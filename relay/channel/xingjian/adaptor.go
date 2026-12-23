@@ -1,0 +1,376 @@
+package xingjian
+
+import (
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+
+	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/relay/channel"
+	relaycommon "github.com/QuantumNous/new-api/relay/common"
+	relayconstant "github.com/QuantumNous/new-api/relay/constant"
+	"github.com/QuantumNous/new-api/relaykit/dto"
+	"github.com/QuantumNous/new-api/relaykit/types"
+	"github.com/QuantumNous/new-api/service"
+
+	"github.com/gin-gonic/gin"
+)
+
+type Adaptor struct {
+	taskID         string
+	responseFormat string
+	language       string
+}
+
+func (a *Adaptor) Init(info *relaycommon.RelayInfo) {}
+
+func (a *Adaptor) GetRequestURL(info *relaycommon.RelayInfo) (string, error) {
+	base := strings.TrimRight(info.ChannelBaseUrl, "/")
+	if base == "" {
+		base = "https://nova.miaojiang.ai"
+	}
+	if info.RelayMode == relayconstant.RelayModeModerations {
+		return base + pathModerations, nil
+	}
+	return base + pathTasks, nil
+}
+
+func (a *Adaptor) SetupRequestHeader(c *gin.Context, req *http.Header, info *relaycommon.RelayInfo) error {
+	channel.SetupApiRequestHeader(info, c, req)
+	req.Set("Authorization", "Bearer "+info.ApiKey)
+	req.Set("Content-Type", "application/json")
+	return nil
+}
+
+func (a *Adaptor) ConvertOpenAIRequest(c *gin.Context, info *relaycommon.RelayInfo, request *dto.GeneralOpenAIRequest) (any, error) {
+	if request == nil {
+		return nil, errors.New("request is nil")
+	}
+	switch info.RelayMode {
+	case relayconstant.RelayModeModerations:
+		return convertModerationRequest(c, info, request)
+	case relayconstant.RelayModeChatCompletions:
+		return convertTranslateRequest(info, request)
+	default:
+		return nil, fmt.Errorf("unsupported relay mode for xingjian: %d", info.RelayMode)
+	}
+}
+
+func convertModerationRequest(c *gin.Context, info *relaycommon.RelayInfo, request *dto.GeneralOpenAIRequest) (any, error) {
+	payload := map[string]any{
+		"model": info.UpstreamModelName,
+		"input": request.Input,
+	}
+	if payload["model"] == "" {
+		payload["model"] = request.Model
+	}
+	storage, err := common.GetBodyStorage(c)
+	if err == nil {
+		if raw, readErr := storage.Bytes(); readErr == nil {
+			var original map[string]any
+			if unmarshalJSON(raw, &original) == nil {
+				if checks, ok := original["checks"]; ok {
+					payload["checks"] = checks
+				}
+			}
+		}
+	}
+	return payload, nil
+}
+
+func convertTranslateRequest(info *relaycommon.RelayInfo, request *dto.GeneralOpenAIRequest) (any, error) {
+	modelName := info.UpstreamModelName
+	if modelName == "" {
+		modelName = request.Model
+	}
+	if modelName != ModelAudioSubtitlesTranslate && request.Model != ModelAudioSubtitlesTranslate {
+		return nil, fmt.Errorf("model %s is not supported on chat completions", request.Model)
+	}
+	if len(request.Messages) == 0 {
+		return nil, errors.New("field messages is required")
+	}
+	messages := make([]map[string]any, 0, len(request.Messages))
+	for _, message := range request.Messages {
+		item := map[string]any{"role": message.Role}
+		content := message.StringContent()
+		var parsed any
+		if strings.HasPrefix(strings.TrimSpace(content), "{") && unmarshalJSON([]byte(content), &parsed) == nil {
+			item["content"] = parsed
+		} else if message.Content != nil {
+			item["content"] = message.Content
+		} else {
+			item["content"] = content
+		}
+		messages = append(messages, item)
+	}
+	return map[string]any{
+		"model": ModelAudioSubtitlesTranslate,
+		"params": map[string]any{
+			"messages": messages,
+		},
+	}, nil
+}
+
+func (a *Adaptor) ConvertRerankRequest(c *gin.Context, relayMode int, request dto.RerankRequest) (any, error) {
+	return nil, errors.New("not implemented")
+}
+
+func (a *Adaptor) ConvertEmbeddingRequest(c *gin.Context, info *relaycommon.RelayInfo, request dto.EmbeddingRequest) (any, error) {
+	return nil, errors.New("not implemented")
+}
+
+func (a *Adaptor) ConvertAudioRequest(c *gin.Context, info *relaycommon.RelayInfo, request dto.AudioRequest) (io.Reader, error) {
+	if info.RelayMode != relayconstant.RelayModeAudioTranscription {
+		return nil, errors.New("only audio transcriptions are supported")
+	}
+	modelName := info.UpstreamModelName
+	if modelName == "" {
+		modelName = request.Model
+	}
+	if modelName != ModelAudioSubtitlesASR && modelName != ModelAudioSubtitlesAuto {
+		return nil, fmt.Errorf("model %s is not supported on audio transcriptions", request.Model)
+	}
+	dataURL, language, err := audioDataURL(c, request)
+	if err != nil {
+		return nil, err
+	}
+	a.responseFormat = request.ResponseFormat
+	if a.responseFormat == "" {
+		a.responseFormat = "json"
+	}
+	a.language = language
+	params := map[string]any{
+		"file":            dataURL,
+		"response_format": a.responseFormat,
+	}
+	if language != "" {
+		params["language"] = language
+	}
+	body, err := marshalJSON(map[string]any{
+		"model":  modelName,
+		"params": params,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return strings.NewReader(string(body)), nil
+}
+
+func audioDataURL(c *gin.Context, request dto.AudioRequest) (string, string, error) {
+	form, err := common.ParseMultipartFormReusable(c)
+	if err != nil {
+		return "", "", fmt.Errorf("failed to parse audio upload: %w", err)
+	}
+	language := ""
+	if values := form.Value["language"]; len(values) > 0 {
+		language = values[0]
+	} else if len(request.Language) > 0 {
+		_ = unmarshalJSON(request.Language, &language)
+		if language == "" {
+			language = strings.Trim(string(request.Language), `"`)
+		}
+	}
+	files := form.File["file"]
+	if len(files) == 0 {
+		return "", language, errors.New("file is required")
+	}
+	file, err := files[0].Open()
+	if err != nil {
+		return "", language, err
+	}
+	defer file.Close()
+	data, err := io.ReadAll(file)
+	if err != nil {
+		return "", language, err
+	}
+	mimeType := files[0].Header.Get("Content-Type")
+	if mimeType == "" || mimeType == "application/octet-stream" {
+		mimeType = "audio/mpeg"
+	}
+	return "data:" + mimeType + ";base64," + base64.StdEncoding.EncodeToString(data), language, nil
+}
+
+func (a *Adaptor) ConvertImageRequest(c *gin.Context, info *relaycommon.RelayInfo, request dto.ImageRequest) (any, error) {
+	if info.RelayMode != relayconstant.RelayModeImagesEdits {
+		return nil, errors.New("only image edits are supported")
+	}
+	modelName := info.UpstreamModelName
+	if modelName == "" {
+		modelName = request.Model
+	}
+	if modelName != ModelImageRemoveWatermark {
+		return nil, fmt.Errorf("model %s is not supported on image edits", request.Model)
+	}
+	dataURL, err := imageDataURL(c, request)
+	if err != nil {
+		return nil, err
+	}
+	a.responseFormat = request.ResponseFormat
+	return map[string]any{
+		"model": ModelImageRemoveWatermark,
+		"params": map[string]any{
+			"image": dataURL,
+		},
+	}, nil
+}
+
+func imageDataURL(c *gin.Context, request dto.ImageRequest) (string, error) {
+	if strings.Contains(c.Request.Header.Get("Content-Type"), "multipart/form-data") {
+		form, err := common.ParseMultipartFormReusable(c)
+		if err != nil {
+			return "", fmt.Errorf("failed to parse image upload: %w", err)
+		}
+		files := form.File["image"]
+		if len(files) == 0 {
+			files = form.File["image[]"]
+		}
+		if len(files) > 0 {
+			file, err := files[0].Open()
+			if err != nil {
+				return "", err
+			}
+			defer file.Close()
+			data, err := io.ReadAll(file)
+			if err != nil {
+				return "", err
+			}
+			mimeType := files[0].Header.Get("Content-Type")
+			if mimeType == "" || !strings.HasPrefix(mimeType, "image/") {
+				mimeType = http.DetectContentType(data)
+			}
+			if !strings.HasPrefix(mimeType, "image/") {
+				mimeType = "image/png"
+			}
+			return "data:" + mimeType + ";base64," + base64.StdEncoding.EncodeToString(data), nil
+		}
+		if imageValue := c.Request.PostForm.Get("image"); imageValue != "" {
+			return normalizeImageInput(imageValue)
+		}
+	}
+	if len(request.Image) > 0 {
+		var asString string
+		if unmarshalJSON(request.Image, &asString) == nil && asString != "" {
+			return normalizeImageInput(asString)
+		}
+		var asList []string
+		if unmarshalJSON(request.Image, &asList) == nil && len(asList) > 0 {
+			return normalizeImageInput(asList[0])
+		}
+	}
+	return "", errors.New("image is required")
+}
+
+func normalizeImageInput(value string) (string, error) {
+	trimmed := strings.TrimSpace(value)
+	if trimmed == "" {
+		return "", errors.New("image is required")
+	}
+	if strings.HasPrefix(trimmed, "data:") {
+		return trimmed, nil
+	}
+	if strings.HasPrefix(trimmed, "http://") || strings.HasPrefix(trimmed, "https://") {
+		mimeType, data, err := service.GetImageFromUrl(trimmed)
+		if err != nil {
+			return "", err
+		}
+		if mimeType == "" || mimeType == "application/octet-stream" {
+			mimeType = "image/png"
+		}
+		return "data:" + mimeType + ";base64," + data, nil
+	}
+	return "data:image/png;base64," + trimmed, nil
+}
+
+func (a *Adaptor) ConvertOpenAIResponsesRequest(c *gin.Context, info *relaycommon.RelayInfo, request dto.OpenAIResponsesRequest) (any, error) {
+	return nil, errors.New("not implemented")
+}
+
+func (a *Adaptor) ConvertClaudeRequest(c *gin.Context, info *relaycommon.RelayInfo, request *dto.ClaudeRequest) (any, error) {
+	return nil, errors.New("not implemented")
+}
+
+func (a *Adaptor) ConvertGeminiRequest(c *gin.Context, info *relaycommon.RelayInfo, request *dto.GeminiChatRequest) (any, error) {
+	return nil, errors.New("not implemented")
+}
+
+func (a *Adaptor) DoRequest(c *gin.Context, info *relaycommon.RelayInfo, requestBody io.Reader) (any, error) {
+	if info.RelayMode == relayconstant.RelayModeModerations {
+		return channel.DoApiRequest(a, c, info, requestBody)
+	}
+	body, err := io.ReadAll(requestBody)
+	if err != nil {
+		return nil, err
+	}
+	envelope, raw, status, err := submitTask(c, info, body)
+	if err != nil {
+		if len(raw) > 0 {
+			return syntheticJSONResponse(statusOrBadGateway(status), openaiErrorBody(SanitizeErrorMessage(err.Error()))), nil
+		}
+		return nil, err
+	}
+	a.taskID = envelope.ID
+	if info.RelayMode == relayconstant.RelayModeChatCompletions && info.IsStream {
+		pending, _ := marshalJSON(map[string]any{"id": envelope.ID, "status": envelope.Status})
+		return syntheticJSONResponse(http.StatusOK, pending), nil
+	}
+	finished, pollErr := pollTask(c.Request.Context(), c, info, envelope.ID, nil)
+	if pollErr != nil {
+		statusCode := http.StatusBadGateway
+		if strings.Contains(pollErr.Error(), "timed out") {
+			statusCode = http.StatusGatewayTimeout
+		}
+		return syntheticJSONResponse(statusCode, openaiErrorBody(SanitizeErrorMessage(pollErr.Error()))), nil
+	}
+	sanitized, convErr := a.clientPayload(c, info, finished)
+	if convErr != nil {
+		return syntheticJSONResponse(http.StatusBadGateway, openaiErrorBody(SanitizeErrorMessage(convErr.Error()))), nil
+	}
+	return syntheticJSONResponse(http.StatusOK, sanitized), nil
+}
+
+func statusOrBadGateway(status int) int {
+	if status >= 400 {
+		return status
+	}
+	return http.StatusBadGateway
+}
+
+func openaiErrorBody(message string) []byte {
+	body, _ := marshalJSON(map[string]any{
+		"error": map[string]any{
+			"message": SanitizeErrorMessage(message),
+			"type":    "invalid_request_error",
+			"code":    "upstream_error",
+		},
+	})
+	return body
+}
+
+func (a *Adaptor) DoResponse(c *gin.Context, resp *http.Response, info *relaycommon.RelayInfo) (any, *types.NewAPIError) {
+	switch info.RelayMode {
+	case relayconstant.RelayModeModerations:
+		return handleModerationResponse(c, resp, info)
+	case relayconstant.RelayModeImagesEdits:
+		return handlePassthroughJSON(c, resp)
+	case relayconstant.RelayModeAudioTranscription:
+		return handleAudioResponse(c, resp, a.responseFormat)
+	case relayconstant.RelayModeChatCompletions:
+		if info.IsStream {
+			return a.handleTranslateStream(c, resp, info)
+		}
+		return handlePassthroughJSON(c, resp)
+	default:
+		return nil, types.NewError(errors.New("unsupported response mode"), types.ErrorCodeBadResponse, types.ErrOptionWithSkipRetry())
+	}
+}
+
+func (a *Adaptor) GetModelList() []string {
+	return ModelList
+}
+
+func (a *Adaptor) GetChannelName() string {
+	return ChannelName
+}

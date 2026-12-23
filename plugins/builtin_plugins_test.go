@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-var expectedKeys = []string{"alibaba", "doubao", "google", "hailuo", "jimeng", "kling", "sora", "sunoapi", "vertex-ai", "vidu", "xai"}
+var expectedKeys = []string{"alibaba", "doubao", "google", "hailuo", "jimeng", "kling", "sora", "sunoapi", "vertex-ai", "vidu", "xai", "xingjian"}
 
 // The built-in request processing plugins and the stage hooks each exports.
 var requestPluginHooks = map[string][]string{
@@ -141,6 +141,7 @@ func TestBuiltInVendorPluginsDeclareNativeRoutesAndLegacyChannelTypes(t *testing
 		{54, "doubao"},
 		{55, "sora"},
 		{48, "xai"},
+		{64, "xingjian"},
 	}
 	for _, channelType := range channelTypes {
 		plugins := generation.PluginsByChannelType(channelType.value)
@@ -177,6 +178,22 @@ func TestBuiltInTaskPluginResponsesAndUsageContracts(t *testing.T) {
 			registry := jsplugin.NewRegistry()
 			plugin, registerErr := registry.RegisterFactory(source, jsplugin.Options{Key: key})
 			require.NoError(t, registerErr)
+
+			if key == "xingjian" {
+				foundVideo := false
+				for _, claim := range plugin.Meta.Protocols {
+					if claim.Name == "openai_video" {
+						foundVideo = true
+						break
+					}
+				}
+				require.True(t, foundVideo, "openai_video claim must be present")
+				for _, hook := range []string{"extractUsage", "extractUsageOnComplete"} {
+					assert.True(t, plugin.Engine.HasExport(hook), hook)
+				}
+				require.NotEmpty(t, plugin.Meta.UsageSchema)
+				return
+			}
 
 			var responsesClaim jsplugin.ProtocolClaim
 			foundResponses := false
@@ -245,6 +262,9 @@ func TestBuiltInResponsesDecodersEchoChannelMappedAlias(t *testing.T) {
 	bodyOverrides := map[string]map[string]any{}
 	for _, key := range expectedKeys {
 		t.Run(key, func(t *testing.T) {
+			if key == "xingjian" {
+				return
+			}
 			source, sourceErr := Source(key)
 			require.NoError(t, sourceErr)
 			registry := jsplugin.NewRegistry()
