@@ -43,9 +43,10 @@ func TestCapabilitySeedLocaleAndConsumeStats(t *testing.T) {
 	item, err := GetEnabledCapabilityByPublicID("audio-asr")
 	require.NoError(t, err)
 	require.NotNil(t, item)
-	assert.Equal(t, "音频转写", CapabilityLocaleText(item.NameI18n, "zh-CN"))
+	assert.Equal(t, "音訊轉寫", CapabilityLocaleText(item.NameI18n, "zh-CN"))
 	assert.Equal(t, "音訊轉寫", CapabilityLocaleText(item.NameI18n, "zh-TW"))
 	assert.Equal(t, "Audio transcription", CapabilityLocaleText(item.NameI18n, "en"))
+	assert.Equal(t, "音频转写", CapabilityLocaleText(`{"zh-CN":"音频转写","en":"Audio transcription"}`, "zh-CN"))
 	assert.NotContains(t, item.PublicID, "xj/")
 	assert.True(t, strings.HasPrefix(item.UpstreamModel, "xj/"))
 
@@ -92,12 +93,16 @@ func TestCapabilitySchemaOnSupportedDatabases(t *testing.T) {
 			assert.True(t, item.Enabled)
 			item.IsFree = true
 			item.PricingTiers = `{"720p":0.04}`
+			item.SkuMatchKey = "resolution"
+			item.SkuPrices = `[{"value":"720p","price_per_unit":0.04,"is_default":true}]`
 			require.NoError(t, item.Update())
 			require.NoError(t, db.AutoMigrate(&Capability{}))
 			var upgraded Capability
 			require.NoError(t, db.Where("public_id = ?", "moderation-multimodal").First(&upgraded).Error)
 			assert.True(t, upgraded.IsFree)
 			assert.Equal(t, `{"720p":0.04}`, upgraded.PricingTiers)
+			assert.Equal(t, "resolution", upgraded.SkuMatchKey)
+			assert.Contains(t, upgraded.SkuPrices, `"720p"`)
 		})
 	}
 }

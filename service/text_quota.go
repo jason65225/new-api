@@ -311,6 +311,7 @@ func calculateTextQuotaSummary(ctx *gin.Context, relayInfo *relaycommon.RelayInf
 			CompletionTokens: summary.CompletionTokens,
 			Seconds:          relayInfo.CapabilityBilling.Seconds,
 			Resolution:       relayInfo.CapabilityBilling.Resolution,
+			SkuValue:         relayInfo.CapabilityBilling.SkuValue,
 		})
 		if err != nil {
 			logger.LogError(ctx, common.LogText("capability settlement failed: %s", err.Error()))

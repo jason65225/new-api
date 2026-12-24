@@ -24,8 +24,9 @@ import { toast } from 'sonner'
 import { Combobox } from '@/components/ui/combobox'
 import { TitledCard } from '@/components/ui/titled-card'
 import {
-  INTERFACE_LANGUAGE_OPTIONS,
+  interfaceLanguageOptionsForRole,
   normalizeInterfaceLanguage,
+  publicInterfaceLanguage,
 } from '@/i18n/languages'
 import { handleServerError } from '@/lib/handle-server-error'
 import { createServerError } from '@/lib/server-error-message'
@@ -47,8 +48,11 @@ export function LanguagePreferencesCard(props: LanguagePreferencesCardProps) {
 
   const savedLanguage = useMemo(() => {
     const settings = parseUserSettings(props.profile?.setting)
-    return normalizeInterfaceLanguage(settings.language || i18n.language)
-  }, [props.profile?.setting, i18n.language])
+    return publicInterfaceLanguage(
+      settings.language || i18n.language,
+      auth.user?.role
+    )
+  }, [props.profile?.setting, i18n.language, auth.user?.role])
 
   const [currentLanguage, setCurrentLanguage] = useState(savedLanguage)
 
@@ -116,10 +120,12 @@ export function LanguagePreferencesCard(props: LanguagePreferencesCardProps) {
         </div>
         <div className='flex items-center gap-2 sm:min-w-48'>
           <Combobox
-            options={INTERFACE_LANGUAGE_OPTIONS.map((language) => ({
-              value: language.code,
-              label: language.label,
-            }))}
+            options={interfaceLanguageOptionsForRole(auth.user?.role).map(
+              (language) => ({
+                value: language.code,
+                label: language.label,
+              })
+            )}
             value={currentLanguage}
             onValueChange={handleLanguageChange}
             disabled={saving}

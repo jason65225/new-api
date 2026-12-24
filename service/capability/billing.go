@@ -4,6 +4,8 @@ import (
 	"errors"
 	"io"
 	"math"
+	"mime"
+	"mime/multipart"
 	"strconv"
 	"strings"
 
@@ -16,7 +18,10 @@ import (
 
 const defaultCapabilitySeconds = 5
 
-var ErrPriceNotConfigured = errors.New("Capability price is not configured")
+var (
+	ErrPriceNotConfigured = errors.New("Capability price is not configured")
+	ErrUnsupportedSKU     = errors.New("Unsupported capability SKU value")
+)
 
 // BillingUsage is the quantity snapshot used to price a capability request.
 type BillingUsage struct {
@@ -24,6 +29,7 @@ type BillingUsage struct {
 	CompletionTokens int
 	Seconds          float64
 	Resolution       string
+	SkuValue         string
 }
 
 func SnapshotFromCapability(capability *model.Capability, groupRatio float64, usage BillingUsage) *hosttypes.CapabilityBillingSnapshot {
@@ -33,6 +39,19 @@ func SnapshotFromCapability(capability *model.Capability, groupRatio float64, us
 	if groupRatio == 0 {
 		groupRatio = 1
 	}
+	skuPrices := make([]hosttypes.CapabilitySkuPrice, 0, len(capability.SkuPriceList()))
+	for _, sku := range capability.SkuPriceList() {
+		skuPrices = append(skuPrices, hosttypes.CapabilitySkuPrice{
+			Value:        sku.Value,
+			Label:        sku.Label,
+			PricePerUnit: sku.PricePerUnit,
+			IsDefault:    sku.IsDefault,
+		})
+	}
+	skuValue := usage.SkuValue
+	if skuValue == "" {
+		skuValue = usage.Resolution
+	}
 	return &hosttypes.CapabilityBillingSnapshot{
 		PublicID:     capability.PublicID,
 		BillingMode:  capability.BillingMode,
@@ -40,6 +59,9 @@ func SnapshotFromCapability(capability *model.Capability, groupRatio float64, us
 		InputPrice:   capability.InputPrice,
 		OutputPrice:  capability.OutputPrice,
 		PricingTiers: capability.PricingTierMap(),
+		SkuMatchKey:  capability.SkuMatchKey,
+		SkuPrices:    skuPrices,
+		SkuValue:     skuValue,
 		IsFree:       capability.IsFree,
 		GroupRatio:   groupRatio,
 		Seconds:      usage.Seconds,
@@ -50,6 +72,9 @@ func SnapshotFromCapability(capability *model.Capability, groupRatio float64, us
 func UnitPrice(snapshot *hosttypes.CapabilityBillingSnapshot) float64 {
 	if snapshot == nil {
 		return 0
+	}
+	if price, ok := matchedSkuPrice(snapshot); ok {
+		return price
 	}
 	if snapshot.BillingMode == model.CapabilityBillingPerSecond {
 		resolution := strings.ToLower(strings.TrimSpace(snapshot.Resolution))
@@ -62,6 +87,31 @@ func UnitPrice(snapshot *hosttypes.CapabilityBillingSnapshot) float64 {
 	return snapshot.PricePerUnit
 }
 
+func matchedSkuPrice(snapshot *hosttypes.CapabilityBillingSnapshot) (float64, bool) {
+	if snapshot == nil || len(snapshot.SkuPrices) == 0 {
+		return 0, false
+	}
+	wanted := strings.ToLower(strings.TrimSpace(snapshot.SkuValue))
+	if wanted == "" {
+		wanted = strings.ToLower(strings.TrimSpace(snapshot.Resolution))
+	}
+	var defaultPrice float64
+	hasDefault := false
+	for _, sku := range snapshot.SkuPrices {
+		if strings.ToLower(strings.TrimSpace(sku.Value)) == wanted && wanted != "" {
+			return sku.PricePerUnit, true
+		}
+		if sku.IsDefault && !hasDefault {
+			defaultPrice = sku.PricePerUnit
+			hasDefault = true
+		}
+	}
+	if wanted == "" && hasDefault {
+		return defaultPrice, true
+	}
+	return 0, false
+}
+
 func EffectivePriceIsZero(snapshot *hosttypes.CapabilityBillingSnapshot) bool {
 	if snapshot == nil {
 		return true
@@ -69,9 +119,14 @@ func EffectivePriceIsZero(snapshot *hosttypes.CapabilityBillingSnapshot) bool {
 	switch snapshot.BillingMode {
 	case model.CapabilityBillingPerToken:
 		return snapshot.InputPrice == 0 && snapshot.OutputPrice == 0
-	case model.CapabilityBillingPerSecond:
+	case model.CapabilityBillingPerSecond, model.CapabilityBillingPerCall:
 		if UnitPrice(snapshot) > 0 {
 			return false
+		}
+		for _, sku := range snapshot.SkuPrices {
+			if sku.PricePerUnit > 0 {
+				return false
+			}
 		}
 		for _, price := range snapshot.PricingTiers {
 			if price > 0 {
@@ -88,38 +143,70 @@ func ChargeUSD(snapshot *hosttypes.CapabilityBillingSnapshot, usage BillingUsage
 	if snapshot == nil {
 		return 0, errors.New("capability billing snapshot is missing")
 	}
-	if EffectivePriceIsZero(snapshot) && !snapshot.IsFree {
+	priced := *snapshot
+	if usage.SkuValue != "" {
+		priced.SkuValue = usage.SkuValue
+	}
+	if usage.Resolution != "" {
+		priced.Resolution = usage.Resolution
+		if priced.SkuValue == "" {
+			priced.SkuValue = usage.Resolution
+		}
+	}
+	if err := validateSnapshotSKU(&priced); err != nil {
+		return 0, err
+	}
+	if EffectivePriceIsZero(&priced) && !priced.IsFree {
 		return 0, ErrPriceNotConfigured
 	}
-	if snapshot.IsFree {
+	if priced.IsFree {
 		return 0, nil
 	}
-	groupRatio := snapshot.GroupRatio
+	groupRatio := priced.GroupRatio
 	if groupRatio == 0 {
 		groupRatio = 1
 	}
-	switch snapshot.BillingMode {
+	switch priced.BillingMode {
 	case model.CapabilityBillingPerCall:
-		return snapshot.PricePerUnit * groupRatio, nil
+		return UnitPrice(&priced) * groupRatio, nil
 	case model.CapabilityBillingPerSecond:
 		seconds := usage.Seconds
 		if seconds <= 0 {
-			seconds = snapshot.Seconds
+			seconds = priced.Seconds
 		}
 		seconds = boundSeconds(seconds)
-		priced := *snapshot
-		if usage.Resolution != "" {
-			priced.Resolution = usage.Resolution
-		}
 		return UnitPrice(&priced) * seconds * groupRatio, nil
 	case model.CapabilityBillingPerToken:
 		prompt := max(usage.PromptTokens, 0)
 		completion := max(usage.CompletionTokens, 0)
-		usd := (float64(prompt)*snapshot.InputPrice + float64(completion)*snapshot.OutputPrice) / 1_000_000
+		usd := (float64(prompt)*priced.InputPrice + float64(completion)*priced.OutputPrice) / 1_000_000
 		return usd * groupRatio, nil
 	default:
 		return 0, errors.New("unsupported capability billing mode")
 	}
+}
+
+func validateSnapshotSKU(snapshot *hosttypes.CapabilityBillingSnapshot) error {
+	if snapshot == nil || strings.TrimSpace(snapshot.SkuMatchKey) == "" || len(snapshot.SkuPrices) == 0 {
+		return nil
+	}
+	wanted := strings.TrimSpace(snapshot.SkuValue)
+	if wanted == "" {
+		wanted = strings.TrimSpace(snapshot.Resolution)
+	}
+	if wanted == "" {
+		for _, sku := range snapshot.SkuPrices {
+			if sku.IsDefault {
+				snapshot.SkuValue = sku.Value
+				return nil
+			}
+		}
+		return nil
+	}
+	if _, ok := matchedSkuPrice(snapshot); ok {
+		return nil
+	}
+	return ErrUnsupportedSKU
 }
 
 func ChargeQuota(snapshot *hosttypes.CapabilityBillingSnapshot, usage BillingUsage) (int, *common.QuotaClamp, error) {
@@ -132,25 +219,18 @@ func ChargeQuota(snapshot *hosttypes.CapabilityBillingSnapshot, usage BillingUsa
 }
 
 func ReadBillingUsage(c *gin.Context) BillingUsage {
+	usage, _ := ReadBillingUsageForCapability(c, nil)
+	return usage
+}
+
+func ReadBillingUsageForCapability(c *gin.Context, capability *model.Capability) (BillingUsage, error) {
 	usage := BillingUsage{Seconds: defaultCapabilitySeconds}
 	if c == nil {
-		return usage
+		return usage, nil
 	}
-	body, err := common.GetBodyStorage(c)
-	if err != nil || body == nil {
-		return usage
-	}
-	if _, err := body.Seek(0, io.SeekStart); err != nil {
-		return usage
-	}
-	raw, err := io.ReadAll(body)
-	_, _ = body.Seek(0, io.SeekStart)
-	if err != nil || len(raw) == 0 {
-		return usage
-	}
-	payload := map[string]any{}
-	if err := common.Unmarshal(raw, &payload); err != nil {
-		return usage
+	payload, err := readRequestPayload(c)
+	if err != nil {
+		return usage, nil
 	}
 	if seconds := numberFromAny(payload["seconds"]); seconds > 0 {
 		usage.Seconds = seconds
@@ -161,7 +241,88 @@ func ReadBillingUsage(c *gin.Context) BillingUsage {
 	if resolution, ok := payload["resolution"].(string); ok {
 		usage.Resolution = strings.ToLower(strings.TrimSpace(resolution))
 	}
-	return usage
+	matchKey := "resolution"
+	if capability != nil && strings.TrimSpace(capability.SkuMatchKey) != "" {
+		matchKey = strings.TrimSpace(capability.SkuMatchKey)
+	}
+	if value := stringifyPayloadValue(payload[matchKey]); value != "" {
+		usage.SkuValue = value
+		if matchKey == "resolution" {
+			usage.Resolution = strings.ToLower(value)
+		}
+	} else if usage.Resolution != "" {
+		usage.SkuValue = usage.Resolution
+	}
+	if capability != nil && capability.HasSkuPricing() {
+		if usage.SkuValue != "" {
+			if _, ok := capability.MatchSku(usage.SkuValue); !ok {
+				return usage, ErrUnsupportedSKU
+			}
+		} else if sku, ok := capability.MatchSku(""); ok {
+			usage.SkuValue = sku.Value
+			if matchKey == "resolution" {
+				usage.Resolution = strings.ToLower(sku.Value)
+			}
+		}
+	}
+	return usage, nil
+}
+
+func stringifyPayloadValue(value any) string {
+	switch typed := value.(type) {
+	case string:
+		return strings.TrimSpace(typed)
+	case float64:
+		return strings.TrimSpace(strconv.FormatFloat(typed, 'f', -1, 64))
+	case int:
+		return strconv.Itoa(typed)
+	default:
+		return ""
+	}
+}
+
+func readRequestPayload(c *gin.Context) (map[string]any, error) {
+	body, err := common.GetBodyStorage(c)
+	if err != nil || body == nil {
+		return map[string]any{}, err
+	}
+	if _, err := body.Seek(0, io.SeekStart); err != nil {
+		return map[string]any{}, err
+	}
+	raw, err := io.ReadAll(body)
+	_, _ = body.Seek(0, io.SeekStart)
+	if err != nil || len(raw) == 0 {
+		return map[string]any{}, err
+	}
+	contentType := c.GetHeader("Content-Type")
+	mediaType, params, _ := mime.ParseMediaType(contentType)
+	if strings.HasPrefix(mediaType, "multipart/") {
+		return readMultipartPayload(raw, params["boundary"])
+	}
+	payload := map[string]any{}
+	if err := common.Unmarshal(raw, &payload); err != nil {
+		return map[string]any{}, err
+	}
+	return payload, nil
+}
+
+func readMultipartPayload(raw []byte, boundary string) (map[string]any, error) {
+	payload := map[string]any{}
+	if boundary == "" {
+		return payload, errors.New("multipart boundary is missing")
+	}
+	reader := multipart.NewReader(strings.NewReader(string(raw)), boundary)
+	form, err := reader.ReadForm(32 << 20)
+	if err != nil {
+		return payload, err
+	}
+	defer form.RemoveAll()
+	for key, values := range form.Value {
+		if len(values) > 0 {
+			payload[key] = values[0]
+		}
+	}
+	return payload, nil
 }
 
 func boundSeconds(seconds float64) float64 {

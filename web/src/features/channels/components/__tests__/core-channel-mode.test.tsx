@@ -71,7 +71,12 @@ describe('core channel mode', () => {
     expect(screen.getByLabelText('Upstream type')).toBeInTheDocument()
     expect(screen.getByLabelText('Base URL')).toBeInTheDocument()
     expect(screen.getByLabelText('API Key')).toBeInTheDocument()
-    expect(screen.getByLabelText('Upstream models')).toBeInTheDocument()
+    expect(screen.getByLabelText('Upstream capability ID')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Enter one key per line to enable native multi-key rotation and per-key failover'
+      )
+    ).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: 'Advanced Settings' })
     ).toBeInTheDocument()

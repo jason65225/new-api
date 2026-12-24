@@ -17,6 +17,17 @@ func capabilityPriceNotConfiguredError(c *gin.Context) error {
 	return errors.New(i18n.T(c, i18n.MsgRelayCapabilityPriceNotConfigured))
 }
 
+func capabilitySkuUnsupportedError(c *gin.Context, capabilityRow *model.Capability, usage capability.BillingUsage) error {
+	key := "sku"
+	if capabilityRow != nil && capabilityRow.SkuMatchKey != "" {
+		key = capabilityRow.SkuMatchKey
+	}
+	return errors.New(i18n.T(c, i18n.MsgRelayCapabilitySkuUnsupported, map[string]any{
+		"Key":   key,
+		"Value": usage.SkuValue,
+	}))
+}
+
 func applyCapabilityPrice(c *gin.Context, info *relaycommon.RelayInfo, promptTokens int) (hosttypes.PriceData, bool, error) {
 	if c == nil || info == nil {
 		return hosttypes.PriceData{}, false, nil
@@ -34,13 +45,22 @@ func applyCapabilityPrice(c *gin.Context, info *relaycommon.RelayInfo, promptTok
 	}
 
 	groupRatioInfo := HandleGroupRatio(c, info)
-	usage := capability.ReadBillingUsage(c)
+	usage, usageErr := capability.ReadBillingUsageForCapability(c, capabilityRow)
+	if usageErr != nil {
+		if errors.Is(usageErr, capability.ErrUnsupportedSKU) {
+			return hosttypes.PriceData{}, true, capabilitySkuUnsupportedError(c, capabilityRow, usage)
+		}
+		return hosttypes.PriceData{}, true, usageErr
+	}
 	usage.PromptTokens = promptTokens
 	snapshot := capability.SnapshotFromCapability(capabilityRow, groupRatioInfo.GroupRatio, usage)
 	quota, clamp, err := capability.ChargeQuota(snapshot, usage)
 	if err != nil {
 		if errors.Is(err, capability.ErrPriceNotConfigured) {
 			return hosttypes.PriceData{}, true, capabilityPriceNotConfiguredError(c)
+		}
+		if errors.Is(err, capability.ErrUnsupportedSKU) {
+			return hosttypes.PriceData{}, true, capabilitySkuUnsupportedError(c, capabilityRow, usage)
 		}
 		return hosttypes.PriceData{}, true, err
 	}

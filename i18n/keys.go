@@ -42,6 +42,7 @@ const (
 	MsgRelayModelPriceNotConfigured      = "relay.model_price_not_configured"
 	MsgRelayModelPriceNotConfiguredAdmin = "relay.model_price_not_configured_admin"
 	MsgRelayCapabilityPriceNotConfigured = "relay.capability_price_not_configured"
+	MsgRelayCapabilitySkuUnsupported     = "relay.capability_sku_unsupported"
 	MsgRelayTaskUsagePriceUnsupported    = "relay.task_usage_price_unsupported"
 	MsgRelaySharedTaskPriceNeedsOverride = "relay.shared_task_price_needs_override"
 	MsgRelayTaskPriceNotConfigured       = "relay.task_price_not_configured"

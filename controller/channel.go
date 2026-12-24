@@ -147,6 +147,51 @@ func closeActiveChannelWebSockets(channelIDs []int) {
 	service.CloseActiveWebSocketsForChannels(channelIDs, service.ChannelDisabledCloseReason)
 }
 
+func applySubmittedChannelKeys(channel *model.Channel, key string) {
+	if channel == nil {
+		return
+	}
+	keys := splitChannelKeys(key)
+	if len(keys) > 1 {
+		channel.ChannelInfo.IsMultiKey = true
+		channel.ChannelInfo.MultiKeySize = len(keys)
+		if channel.ChannelInfo.MultiKeyMode == "" {
+			channel.ChannelInfo.MultiKeyMode = constant.MultiKeyModePolling
+		}
+		return
+	}
+	channel.ChannelInfo.IsMultiKey = false
+	channel.ChannelInfo.MultiKeySize = 0
+}
+
+func splitChannelKeys(key string) []string {
+	trimmed := strings.TrimSpace(key)
+	if trimmed == "" {
+		return nil
+	}
+	if strings.HasPrefix(trimmed, "[") {
+		var arr []string
+		if err := common.UnmarshalJsonStr(trimmed, &arr); err == nil {
+			cleaned := make([]string, 0, len(arr))
+			for _, item := range arr {
+				item = strings.TrimSpace(item)
+				if item != "" {
+					cleaned = append(cleaned, item)
+				}
+			}
+			return cleaned
+		}
+	}
+	cleaned := make([]string, 0)
+	for line := range strings.SplitSeq(trimmed, "\n") {
+		line = strings.TrimSpace(line)
+		if line != "" {
+			cleaned = append(cleaned, line)
+		}
+	}
+	return cleaned
+}
+
 func hasEnabledMultiKey(channel *model.Channel) bool {
 	if channel == nil || !channel.ChannelInfo.IsMultiKey {
 		return true
@@ -1485,10 +1530,19 @@ func UpdateChannel(c *gin.Context) {
 		}
 		keyAfter = stored.Key
 	}
+	if keyChanged {
+		applySubmittedChannelKeys(&channel.Channel, keptKey)
+	}
 	err = channel.Update()
 	if err != nil {
 		common.ApiError(c, err)
 		return
+	}
+	if keyChanged {
+		if saveErr := channel.SaveChannelInfo(); saveErr != nil {
+			common.ApiError(c, saveErr)
+			return
+		}
 	}
 	model.InitChannelCache()
 	if proxyChanged {

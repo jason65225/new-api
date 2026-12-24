@@ -63,16 +63,23 @@ export function normalizeInterfaceLanguage(value?: string | null): string {
 export function convertDetectedLanguage(value: string): string {
   const lower = value.trim().replaceAll('_', '-').toLowerCase()
   if (!lower.startsWith('zh')) return value
-  if (
-    lower === 'zhtw' ||
-    lower === 'zh-tw' ||
-    lower === 'zh-hk' ||
-    lower === 'zh-mo' ||
-    lower.startsWith('zh-hant')
-  ) {
-    return 'zhTW'
-  }
-  return 'zhCN'
+  // Public visitors and saved Chinese locales default to Traditional Chinese.
+  // Signed-in admins can still switch to Simplified Chinese from the language menu.
+  return 'zhTW'
+}
+
+export function interfaceLanguageOptionsForRole(role?: number | null) {
+  if ((role ?? 0) >= 10) return INTERFACE_LANGUAGE_OPTIONS
+  return INTERFACE_LANGUAGE_OPTIONS.filter((lang) => lang.code !== 'zhCN')
+}
+
+export function publicInterfaceLanguage(
+  language: string,
+  role?: number | null
+): string {
+  const normalized = normalizeInterfaceLanguage(language)
+  if (normalized === 'zhCN' && (role ?? 0) < 10) return 'zhTW'
+  return normalized
 }
 
 /**
