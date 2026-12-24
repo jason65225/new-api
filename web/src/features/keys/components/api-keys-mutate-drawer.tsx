@@ -64,6 +64,8 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { RelatedPolicyLink } from '@/features/system-settings/request-policies/related-policy-link'
 import { useStatus } from '@/hooks/use-status'
+import { getPublicCapabilities } from '@/features/capabilities/api'
+import { capabilityDisplayName } from '@/features/capabilities/lib/i18n-fields'
 import { getUserModels, getUserGroups } from '@/lib/api'
 import { getCurrencyDisplay, getCurrencyLabel } from '@/lib/currency'
 import { handleServerError } from '@/lib/handle-server-error'
@@ -106,7 +108,7 @@ export function ApiKeysMutateDrawer({
   onOpenChange,
   currentRow,
 }: ApiKeyMutateDrawerProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const isUpdate = !!currentRow
   const currentRowId = currentRow?.id
   const { triggerRefresh } = useApiKeys()
@@ -122,6 +124,12 @@ export function ApiKeysMutateDrawer({
   const { data: modelsData } = useQuery({
     queryKey: ['user-models'],
     queryFn: async () => requireServerSuccess(await getUserModels()),
+    enabled: open,
+    staleTime: 0,
+  })
+  const { data: capabilitiesData } = useQuery({
+    queryKey: ['public-capabilities'],
+    queryFn: async () => requireServerSuccess(await getPublicCapabilities()),
     enabled: open,
     staleTime: 0,
   })
@@ -161,7 +169,19 @@ export function ApiKeysMutateDrawer({
     staleTime: 0,
   })
 
-  const models = modelsData?.data || []
+  const capabilityOptions = (capabilitiesData?.data || []).map((item) => ({
+    id: item.public_id,
+    label: `${capabilityDisplayName(item.name_i18n, i18n.language) || item.public_id} (${item.public_id})`,
+  }))
+  const models = [
+    ...capabilityOptions.map((item) => item.id),
+    ...(modelsData?.data || []).filter(
+      (item) => !capabilityOptions.some((capability) => capability.id === item)
+    ),
+  ]
+  const capabilityLabels = new Map(
+    capabilityOptions.map((item) => [item.id, item.label])
+  )
   const groups = useMemo<ApiKeyGroupOption[]>(
     () =>
       Object.entries(groupsData?.data || {}).map(([key, info]) => ({
@@ -702,22 +722,24 @@ export function ApiKeysMutateDrawer({
                       name='model_limits'
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>{t('Model Limits')}</FormLabel>
+                          <FormLabel>{t('Capability Restriction')}</FormLabel>
                           <FormControl>
                             <MultiSelect
                               options={models.map((m) => ({
-                                label: m,
+                                label: capabilityLabels.get(m) || m,
                                 value: m,
                               }))}
                               selected={field.value}
                               onChange={field.onChange}
                               placeholder={t(
-                                'Select models (empty for allow all)'
+                                'Select capabilities (empty for allow all)'
                               )}
                             />
                           </FormControl>
                           <FormDescription>
-                            {t('Limit which models can be used with this key')}
+                            {t(
+                              'Limit which capabilities can be used with this key'
+                            )}
                           </FormDescription>
                           <FormMessage />
                         </FormItem>

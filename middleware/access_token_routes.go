@@ -45,6 +45,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"GET /api/models":                     accessTokenScopeRule("profile:read"),
 	"GET /api/status/test":                accessTokenScopeRule("log:read"),
 	"GET /api/pricing":                    accessTokenAnyRule,
+	"GET /api/capabilities":               accessTokenAnyRule,
 	"GET /api/perf-metrics/summary":       accessTokenAnyRule,
 	"GET /api/perf-metrics":               accessTokenAnyRule,
 	"GET /api/rankings":                   accessTokenAnyRule,
@@ -226,6 +227,13 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"DELETE /api/token/:id":      accessTokenScopeRule("api_key:write"),
 	"POST /api/token/batch":      accessTokenScopeRule("api_key:write"),
 	"POST /api/token/batch/keys": accessTokenScopeRule("api_key:reveal"),
+
+	// router/api-router.go: /api/capability
+	"GET /api/capability/protocols": accessTokenScopeRule("capability:read"),
+	"GET /api/capability/":          accessTokenScopeRule("capability:read"),
+	"POST /api/capability/":         accessTokenScopeRule("capability:write"),
+	"PUT /api/capability/:id":       accessTokenScopeRule("capability:write"),
+	"DELETE /api/capability/:id":    accessTokenScopeRule("capability:write"),
 
 	// router/api-router.go: /api/redemption
 	"GET /api/redemption/":           accessTokenScopeRule("redemption:read"),

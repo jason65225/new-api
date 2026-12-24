@@ -15,6 +15,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/i18n"
+	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/middleware"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/relaykit/dto"
@@ -241,15 +242,15 @@ func createQuotaTestOperator(t *testing.T, db *gorm.DB, role int) model.User {
 func TestManageUserQuotaRecordsTopupAndAudit(t *testing.T) {
 	for _, tc := range []struct {
 		name, mode, action, content string
-		value, wantQuota            int
+		value, wantQuota, wantDelta int
 	}{
-		{"add", "add", "user.quota_add", "Increased user quota by 500", 500, 1500},
-		{"subtract", "subtract", "user.quota_subtract", "Decreased user quota by 500", 500, 500},
-		{"override_up", "override", "user.quota_override", "Overrode user quota from 1000 to 1500", 1500, 1500},
-		{"override_down", "override", "user.quota_override", "Overrode user quota from 1000 to 500", 500, 500},
-		{"override_unchanged", "override", "user.quota_override", "Overrode user quota from 1000 to 1000", 1000, 1000},
-		{"override_zero", "override", "user.quota_override", "Overrode user quota from 1000 to 0", 0, 0},
-		{"override_negative", "override", "user.quota_override", "Overrode user quota from 1000 to -1", -1, -1},
+		{"add", "add", "user.quota_add", "Increased user quota by " + logger.FormatQuota(500), 500, 1500, 500},
+		{"subtract", "subtract", "user.quota_subtract", "Decreased user quota by " + logger.FormatQuota(500), 500, 500, -500},
+		{"override_up", "override", "user.quota_override", "Overrode user quota from " + logger.FormatQuota(1000) + " to " + logger.FormatQuota(1500), 1500, 1500, 500},
+		{"override_down", "override", "user.quota_override", "Overrode user quota from " + logger.FormatQuota(1000) + " to " + logger.FormatQuota(500), 500, 500, -500},
+		{"override_unchanged", "override", "user.quota_override", "Overrode user quota from " + logger.FormatQuota(1000) + " to " + logger.FormatQuota(1000), 1000, 1000, 0},
+		{"override_zero", "override", "user.quota_override", "Overrode user quota from " + logger.FormatQuota(1000) + " to " + logger.FormatQuota(0), 0, 0, -1000},
+		{"override_negative", "override", "user.quota_override", "Overrode user quota from " + logger.FormatQuota(1000) + " to " + logger.FormatQuota(-1), -1, -1, -1001},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			db := setupManageUserTestDB(t)
@@ -270,6 +271,7 @@ func TestManageUserQuotaRecordsTopupAndAudit(t *testing.T) {
 			assert.Equal(t, user.Id, logs[0].UserId)
 			assert.Equal(t, user.Username, logs[0].Username)
 			assert.Equal(t, tc.content, logs[0].Content)
+			assert.Equal(t, tc.wantDelta, logs[0].Quota)
 			model.FormatAdminLogs(logs)
 			var other model.AuditOther
 			require.NoError(t, common.UnmarshalJsonStr(logs[0].Other, &other))
