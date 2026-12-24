@@ -127,6 +127,40 @@ func TestMediaUploadServeAndProtectedDelete(t *testing.T) {
 	assert.Contains(t, svgRec.Body.String(), `"success":false`)
 }
 
+func TestMediaUploadAcceptsCommonFormatsAndRejectsMismatchedContent(t *testing.T) {
+	engine := setupMediaTest(t, sqlite.Open("file:media-formats?mode=memory&cache=shared"))
+
+	svg := []byte(`<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg"></svg>`)
+	svgRec := uploadMedia(t, engine, model.MediaKindIcon, "mark.svg", "image/svg+xml", svg)
+	require.Equal(t, http.StatusOK, svgRec.Code)
+	assert.Contains(t, svgRec.Body.String(), `"success":true`)
+
+	webp := append([]byte("RIFF"), []byte{0x24, 0x00, 0x00, 0x00}...)
+	webp = append(webp, []byte("WEBPVP8 ")...)
+	webpRec := uploadMedia(t, engine, model.MediaKindImage, "cover.webp", "image/webp", webp)
+	require.Equal(t, http.StatusOK, webpRec.Code)
+	assert.Contains(t, webpRec.Body.String(), `"success":true`)
+
+	mp4 := []byte{0x00, 0x00, 0x00, 0x18, 'f', 't', 'y', 'p', 'i', 's', 'o', 'm', 0x00, 0x00, 0x00, 0x00, 'i', 's', 'o', 'm'}
+	mp4Rec := uploadMedia(t, engine, model.MediaKindVideo, "clip.mp4", "video/mp4", mp4)
+	require.Equal(t, http.StatusOK, mp4Rec.Code)
+	assert.Contains(t, mp4Rec.Body.String(), `"success":true`)
+
+	mov := []byte{0x00, 0x00, 0x00, 0x14, 'f', 't', 'y', 'p', 'q', 't', ' ', ' ', 0x00, 0x00, 0x00, 0x00}
+	movRec := uploadMedia(t, engine, model.MediaKindVideo, "clip.mov", "video/quicktime", mov)
+	require.Equal(t, http.StatusOK, movRec.Code)
+	assert.Contains(t, movRec.Body.String(), `"success":true`)
+
+	mismatch := uploadMedia(t, engine, model.MediaKindImage, "cover.jpg", "image/jpeg", []byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a})
+	assert.Equal(t, http.StatusOK, mismatch.Code)
+	assert.Contains(t, mismatch.Body.String(), "File content does not match the selected media type")
+
+	oversized := append([]byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a}, bytes.Repeat([]byte{0x00}, 2<<20)...)
+	tooBig := uploadMedia(t, engine, model.MediaKindIcon, "huge.png", "image/png", oversized)
+	assert.Equal(t, http.StatusRequestEntityTooLarge, tooBig.Code)
+	assert.Contains(t, tooBig.Body.String(), "File exceeds the size limit for this media kind")
+}
+
 func TestMediaSchemaOnSupportedDatabases(t *testing.T) {
 	cases := []struct {
 		name      string

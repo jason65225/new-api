@@ -2,6 +2,7 @@ package controller
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -40,6 +41,7 @@ var mediaAllowedExt = map[string]map[string]string{
 	model.MediaKindVideo: {
 		".mp4":  "video/mp4",
 		".webm": "video/webm",
+		".mov":  "video/quicktime",
 	},
 }
 
@@ -59,6 +61,11 @@ func GetMediaAssets(c *gin.Context) {
 }
 
 func UploadMediaAsset(c *gin.Context) {
+	c.Request.Body = http.MaxBytesReader(
+		c.Writer,
+		c.Request.Body,
+		mediaVideoMaxBytes+(1<<20),
+	)
 	kind := strings.TrimSpace(c.PostForm("kind"))
 	if kind == "" {
 		kind = strings.TrimSpace(c.Query("kind"))
@@ -70,6 +77,11 @@ func UploadMediaAsset(c *gin.Context) {
 	}
 	file, header, err := c.Request.FormFile("file")
 	if err != nil {
+		var maxBytesErr *http.MaxBytesError
+		if errors.As(err, &maxBytesErr) {
+			common.ApiErrorStatus(c, http.StatusRequestEntityTooLarge, common.NewMessage("File exceeds the size limit for this media kind"))
+			return
+		}
 		common.ApiErrorT(c, "File is required")
 		return
 	}
@@ -83,23 +95,32 @@ func UploadMediaAsset(c *gin.Context) {
 	}
 	maxBytes := mediaMaxBytes(kind)
 	if header.Size > maxBytes {
-		common.ApiErrorT(c, "File exceeds the size limit for this media kind")
+		common.ApiErrorStatus(c, http.StatusRequestEntityTooLarge, common.NewMessage("File exceeds the size limit for this media kind"))
 		return
 	}
 	limited := io.LimitReader(file, maxBytes+1)
 	payload, err := io.ReadAll(limited)
 	if err != nil {
+		var maxBytesErr *http.MaxBytesError
+		if errors.As(err, &maxBytesErr) {
+			common.ApiErrorStatus(c, http.StatusRequestEntityTooLarge, common.NewMessage("File exceeds the size limit for this media kind"))
+			return
+		}
 		common.ApiError(c, err)
 		return
 	}
 	if int64(len(payload)) > maxBytes {
-		common.ApiErrorT(c, "File exceeds the size limit for this media kind")
+		common.ApiErrorStatus(c, http.StatusRequestEntityTooLarge, common.NewMessage("File exceeds the size limit for this media kind"))
+		return
+	}
+	if !mediaPayloadMatchesExt(ext, payload) {
+		common.ApiErrorT(c, "File content does not match the selected media type")
 		return
 	}
 	if ext == ".svg" {
 		sanitized, sanitizeErr := sanitizeSVG(payload)
 		if sanitizeErr != nil {
-			common.ApiError(c, sanitizeErr)
+			common.ApiErrorT(c, "SVG contains blocked content")
 			return
 		}
 		payload = sanitized
@@ -187,6 +208,68 @@ func ServeMediaAsset(c *gin.Context) {
 		c.Header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
 	}
 	http.ServeFile(c.Writer, c.Request, asset.StoragePath)
+}
+
+func mediaPayloadMatchesExt(ext string, payload []byte) bool {
+	// Trust file signatures over http.DetectContentType and the browser
+	// Content-Type. DetectContentType reports SVG with an XML header as
+	// text/xml, raw SVG as text/plain, and some MP4/MOV files as
+	// application/octet-stream, which would otherwise reject valid uploads.
+	switch ext {
+	case ".png":
+		return bytes.HasPrefix(payload, []byte{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a})
+	case ".jpg", ".jpeg":
+		return bytes.HasPrefix(payload, []byte{0xff, 0xd8, 0xff})
+	case ".gif":
+		return bytes.HasPrefix(payload, []byte("GIF87a")) ||
+			bytes.HasPrefix(payload, []byte("GIF89a"))
+	case ".webp":
+		return len(payload) >= 12 &&
+			bytes.Equal(payload[0:4], []byte("RIFF")) &&
+			bytes.Equal(payload[8:12], []byte("WEBP"))
+	case ".ico":
+		return len(payload) >= 4 &&
+			payload[0] == 0 &&
+			payload[1] == 0 &&
+			(payload[2] == 1 || payload[2] == 2) &&
+			payload[3] == 0
+	case ".svg":
+		return looksLikeSVG(payload)
+	case ".mp4":
+		return hasISOBaseMediaFTYP(payload)
+	case ".mov":
+		return hasISOBaseMediaFTYP(payload) || hasQuickTimeAtom(payload)
+	case ".webm":
+		return bytes.HasPrefix(payload, []byte{0x1a, 0x45, 0xdf, 0xa3})
+	default:
+		return false
+	}
+}
+
+func looksLikeSVG(payload []byte) bool {
+	trimmed := bytes.TrimSpace(bytes.TrimPrefix(payload, []byte{0xef, 0xbb, 0xbf}))
+	lower := bytes.ToLower(trimmed)
+	if bytes.HasPrefix(lower, []byte("<svg")) {
+		return true
+	}
+	limit := min(len(lower), 1024)
+	return bytes.Contains(lower[:limit], []byte("<svg"))
+}
+
+func hasISOBaseMediaFTYP(payload []byte) bool {
+	return len(payload) >= 12 && string(payload[4:8]) == "ftyp"
+}
+
+func hasQuickTimeAtom(payload []byte) bool {
+	if len(payload) < 8 {
+		return false
+	}
+	switch string(payload[4:8]) {
+	case "ftyp", "moov", "mdat", "free", "wide", "skip", "pnot":
+		return true
+	default:
+		return false
+	}
 }
 
 func mediaMaxBytes(kind string) int64 {

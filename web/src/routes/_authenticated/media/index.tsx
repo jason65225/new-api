@@ -22,7 +22,7 @@ import { MediaLibrary } from '@/features/media'
 import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
 
-export const Route = createFileRoute('/_authenticated/console/media/')({
+export const Route = createFileRoute('/_authenticated/media/')({
   beforeLoad: () => {
     const { auth } = useAuthStore.getState()
     if (!auth.user || auth.user.role < ROLE.ADMIN) {

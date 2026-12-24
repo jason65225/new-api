@@ -38,6 +38,7 @@ describe('legacy frontend route migration', () => {
       '/console/log': '/usage-logs',
       '/console/midjourney': '/usage-logs/drawing',
       '/console/task': '/usage-logs/task',
+      '/console/media': '/media',
       '/console/chat/42': '/chat/42',
     }
 
@@ -86,6 +87,7 @@ describe('legacy frontend route migration', () => {
       '/dashboard?page=2#old'
     )
     expect(resolveLegacyRoute('/dashboard')).toBe(null)
+    expect(resolveLegacyRoute('/media')).toBe(null)
     expect(resolveLegacyRoute('/api/status')).toBe(null)
   })
 })

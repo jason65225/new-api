@@ -42,13 +42,57 @@ export async function getMediaAssets(params: {
 
 export async function uploadMediaAsset(
   file: File,
-  kind: MediaKind
+  kind: MediaKind,
+  onUploadProgress?: (percent: number) => void
 ): Promise<{ success: boolean; data?: MediaAsset; message?: string }> {
   const form = new FormData()
   form.append('file', file)
   form.append('kind', kind)
-  const res = await api.post('/api/media/upload', form)
-  return res.data
+  try {
+    const res = await api.post('/api/media/upload', form, {
+      skipErrorHandler: true,
+      onUploadProgress: (event) => {
+        if (!onUploadProgress) return
+        const total = event.total || file.size
+        if (!total) {
+          onUploadProgress(0)
+          return
+        }
+        onUploadProgress(
+          Math.min(100, Math.round((event.loaded / total) * 100))
+        )
+      },
+    })
+    return res.data
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      const data = error.response?.data
+      if (
+        data &&
+        typeof data === 'object' &&
+        typeof (data as { message?: unknown }).message === 'string' &&
+        (data as { message: string }).message.trim()
+      ) {
+        return {
+          success: false,
+          message: (data as { message: string }).message,
+        }
+      }
+      if (error.response?.status === 413) {
+        return {
+          success: false,
+          message: 'File exceeds the size limit for this media kind',
+        }
+      }
+      if (error.response?.status) {
+        return {
+          success: false,
+          message: 'Upload failed',
+        }
+      }
+    }
+    throw error
+  }
 }
 
 export async function deleteMediaAsset(
