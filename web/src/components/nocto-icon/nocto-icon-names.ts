@@ -47,13 +47,8 @@ export function noctoSymbolId(name: NoctoIconName): string {
 
 export function isChineseBrandLocale(language: string | undefined): boolean {
   if (!language) return false
-  const normalized = language.toLowerCase()
-  return (
-    normalized === 'zh' ||
-    normalized === 'zh-cn' ||
-    normalized === 'zh-tw' ||
-    normalized.startsWith('zh-')
-  )
+  const normalized = language.trim().toLowerCase()
+  return normalized.startsWith('zh')
 }
 
 export function noctoLockupName(
