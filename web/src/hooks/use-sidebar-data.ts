@@ -146,7 +146,7 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
           },
           {
             title: t('Media Library'),
-            url: '/console/media',
+            url: '/media',
             icon: Images,
           },
           {

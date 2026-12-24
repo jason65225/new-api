@@ -35,3 +35,8 @@ export type MediaReference = {
   public_id: string
   name: string
 }
+
+export type MediaPickResult = {
+  url: string
+  media_kind: MediaKind
+}

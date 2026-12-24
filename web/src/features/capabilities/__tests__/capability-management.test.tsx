@@ -118,6 +118,11 @@ function mockCatalog() {
         },
       }
     }
+    if (url === '/api/media/') {
+      return {
+        data: { success: true, data: { items: [], total: 0 } },
+      }
+    }
     throw new Error(`Unexpected GET ${url}`)
   })
 }
@@ -210,6 +215,101 @@ describe('capability management actions', () => {
     )
     await user.click(input)
     expect(await screen.findByText('xj/moderation')).toBeInTheDocument()
+  })
+
+  it('shows icon and cover previews and syncs cover type from the picked asset', async () => {
+    mockCatalog()
+    vi.spyOn(api, 'get').mockImplementation(async (url: string, config) => {
+      if (url === '/api/capability/') {
+        return {
+          data: {
+            success: true,
+            data: {
+              items: [
+                {
+                  ...capability,
+                  icon_url: '/api/media/3',
+                  cover_type: 'image',
+                  cover_url: '/api/media/4',
+                },
+              ],
+              total: 1,
+            },
+          },
+        }
+      }
+      if (url === '/api/capability/protocols') {
+        return {
+          data: {
+            success: true,
+            data: [
+              {
+                key: 'xingjian_sync_tool',
+                name: 'Xingjian sync tool',
+                endpoint_path: '/v1/audio/transcriptions',
+                http_method: 'POST',
+                is_async: false,
+                default_doc_schema: '{}',
+              },
+            ],
+          },
+        }
+      }
+      if (url === '/api/channel') {
+        return { data: { success: true, data: { items: [], total: 0 } } }
+      }
+      if (url === '/api/media/') {
+        const kind = (config as { params?: { kind?: string } } | undefined)
+          ?.params?.kind
+        const items =
+          kind === 'video'
+            ? [
+                {
+                  id: 11,
+                  filename: 'cover.mp4',
+                  original_name: 'cover.mp4',
+                  mime_type: 'video/mp4',
+                  media_kind: 'video',
+                  size_bytes: 20,
+                  created_by: 1,
+                  created_time: 1,
+                  url: '/api/media/11',
+                },
+              ]
+            : []
+        return {
+          data: {
+            success: true,
+            data: { items, total: items.length },
+          },
+        }
+      }
+      throw new Error(`Unexpected GET ${url}`)
+    })
+    mount()
+    const user = userEvent.setup()
+    await screen.findByText('audio-asr')
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(await screen.findByAltText('Icon preview')).toHaveAttribute(
+      'src',
+      '/api/media/3'
+    )
+    expect(screen.getByAltText('Cover preview')).toHaveAttribute(
+      'src',
+      '/api/media/4'
+    )
+    await user.click(
+      screen.getAllByRole('button', { name: 'Choose from Media Library' })[1]
+    )
+    await user.click(await screen.findByRole('button', { name: /cover.mp4/ }))
+    expect(await screen.findByLabelText('Cover preview')).toHaveAttribute(
+      'src',
+      '/api/media/11'
+    )
+    expect(screen.getByRole('option', { name: 'Video' })).toHaveProperty(
+      'selected',
+      true
+    )
   })
 
   it('opens the delete confirm dialog for the selected capability', async () => {

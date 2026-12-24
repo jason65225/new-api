@@ -27,20 +27,26 @@ import { Input } from '@/components/ui/input'
 import { handleServerError } from '@/lib/handle-server-error'
 
 import { getMediaAssets, mediaPublicUrl, uploadMediaAsset } from '../api'
-import type { MediaKind } from '../types'
+import type { MediaKind, MediaPickResult } from '../types'
+import { MediaUploadProgress } from './media-upload-progress'
 
 type MediaPickerModalProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
   kinds: MediaKind[]
-  onPick: (url: string) => void
+  onPick: (pick: MediaPickResult) => void
 }
 
 export function MediaPickerModal(props: MediaPickerModalProps) {
   const { t } = useTranslation()
   const fileRef = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
-  const kind = props.kinds[0] || 'image'
+  const [uploadState, setUploadState] = useState<{
+    filename: string
+    percent: number
+  } | null>(null)
+  const [uploadError, setUploadError] = useState('')
+  const fallbackKind = props.kinds[0] || 'image'
   const query = useQuery({
     queryKey: ['media-picker', props.kinds.join(',')],
     queryFn: async () => {
@@ -57,18 +63,44 @@ export function MediaPickerModal(props: MediaPickerModalProps) {
   const handleUpload = async (file: File | undefined) => {
     if (!file) return
     setUploading(true)
+    setUploadError('')
+    setUploadState({ filename: file.name, percent: 0 })
     try {
-      const result = await uploadMediaAsset(file, kind)
+      let uploadKind = fallbackKind
+      const lowerName = file.name.toLowerCase()
+      if (
+        props.kinds.includes('video') &&
+        (file.type.startsWith('video/') ||
+          lowerName.endsWith('.mp4') ||
+          lowerName.endsWith('.webm') ||
+          lowerName.endsWith('.mov'))
+      ) {
+        uploadKind = 'video'
+      } else if (fallbackKind === 'video' && props.kinds.includes('image')) {
+        uploadKind = 'image'
+      }
+      const result = await uploadMediaAsset(file, uploadKind, (percent) => {
+        setUploadState({ filename: file.name, percent })
+      })
       if (!result.success || !result.data) {
-        toast.error(result.message || t('Upload failed'))
+        const message = result.message ? t(result.message) : t('Upload failed')
+        setUploadError(message)
+        toast.error(message)
         return
       }
-      props.onPick(result.data.url || mediaPublicUrl(result.data.id))
+      setUploadState({ filename: file.name, percent: 100 })
+      props.onPick({
+        url: result.data.url || mediaPublicUrl(result.data.id),
+        media_kind: result.data.media_kind,
+      })
       props.onOpenChange(false)
     } catch (error) {
-      handleServerError(error)
+      const message = t('Upload failed')
+      setUploadError(message)
+      handleServerError(error, message)
     } finally {
       setUploading(false)
+      setUploadState(null)
     }
   }
 
@@ -87,7 +119,7 @@ export function MediaPickerModal(props: MediaPickerModalProps) {
             disabled={uploading}
             onClick={() => fileRef.current?.click()}
           >
-            {t('Upload')}
+            {uploading ? t('Uploading...') : t('Upload')}
           </Button>
           <Input
             ref={fileRef}
@@ -99,6 +131,17 @@ export function MediaPickerModal(props: MediaPickerModalProps) {
             }}
           />
         </div>
+        {uploadState ? (
+          <MediaUploadProgress
+            filename={uploadState.filename}
+            percent={uploadState.percent}
+          />
+        ) : null}
+        {uploadError ? (
+          <p className='text-destructive text-sm' role='alert'>
+            {uploadError}
+          </p>
+        ) : null}
         <div className='grid grid-cols-2 gap-3 sm:grid-cols-3'>
           {(query.data || []).map((item) => {
             const url = item.url || mediaPublicUrl(item.id)
@@ -108,7 +151,7 @@ export function MediaPickerModal(props: MediaPickerModalProps) {
                 type='button'
                 className='hover:border-primary rounded-md border p-2 text-left'
                 onClick={() => {
-                  props.onPick(url)
+                  props.onPick({ url, media_kind: item.media_kind })
                   props.onOpenChange(false)
                 }}
               >

@@ -36,6 +36,7 @@ import {
   mediaPublicUrl,
   uploadMediaAsset,
 } from './api'
+import { MediaUploadProgress } from './components/media-upload-progress'
 import type { MediaAsset, MediaKind, MediaReference } from './types'
 
 export function MediaLibrary() {
@@ -47,6 +48,11 @@ export function MediaLibrary() {
   const [deleteRow, setDeleteRow] = useState<MediaAsset | undefined>()
   const [references, setReferences] = useState<MediaReference[]>([])
   const [deleting, setDeleting] = useState(false)
+  const [uploadState, setUploadState] = useState<{
+    filename: string
+    percent: number
+  } | null>(null)
+  const [uploadError, setUploadError] = useState('')
 
   const query = useQuery({
     queryKey: ['admin-media', kind, keyword],
@@ -63,16 +69,27 @@ export function MediaLibrary() {
 
   const handleUpload = async (file: File | undefined) => {
     if (!file) return
+    setUploadError('')
+    setUploadState({ filename: file.name, percent: 0 })
     try {
-      const result = await uploadMediaAsset(file, uploadKind)
+      const result = await uploadMediaAsset(file, uploadKind, (percent) => {
+        setUploadState({ filename: file.name, percent })
+      })
       if (!result.success) {
-        toast.error(result.message || t('Upload failed'))
+        const message = result.message ? t(result.message) : t('Upload failed')
+        setUploadError(message)
+        toast.error(message)
         return
       }
+      setUploadState({ filename: file.name, percent: 100 })
       toast.success(t('Uploaded successfully'))
       void query.refetch()
     } catch (error) {
-      handleServerError(error)
+      const message = t('Upload failed')
+      setUploadError(message)
+      handleServerError(error, message)
+    } finally {
+      setUploadState(null)
     }
   }
 
@@ -110,8 +127,12 @@ export function MediaLibrary() {
             <option value='image'>{t('Image')}</option>
             <option value='video'>{t('Video')}</option>
           </NativeSelect>
-          <Button size='sm' onClick={() => fileRef.current?.click()}>
-            {t('Upload')}
+          <Button
+            size='sm'
+            disabled={!!uploadState}
+            onClick={() => fileRef.current?.click()}
+          >
+            {uploadState ? t('Uploading...') : t('Upload')}
           </Button>
           <input
             ref={fileRef}
@@ -124,6 +145,19 @@ export function MediaLibrary() {
           />
         </SectionPageLayout.Actions>
         <SectionPageLayout.Content>
+          {uploadState ? (
+            <div className='mb-4'>
+              <MediaUploadProgress
+                filename={uploadState.filename}
+                percent={uploadState.percent}
+              />
+            </div>
+          ) : null}
+          {uploadError ? (
+            <p className='text-destructive mb-4 text-sm' role='alert'>
+              {uploadError}
+            </p>
+          ) : null}
           <div className='mb-4 flex flex-wrap gap-2'>
             <NativeSelect
               value={kind}

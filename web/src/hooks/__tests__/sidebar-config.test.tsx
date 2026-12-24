@@ -45,6 +45,7 @@ import {
   type ModelPricingIssue,
 } from '@/features/system-settings/models/pricing-issues'
 import { api } from '@/lib/api'
+import { resolveLegacyRoute } from '@/lib/legacy-route'
 import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -318,5 +319,18 @@ describe('model pricing badge', () => {
     ).toBeInTheDocument()
     expect(get).not.toHaveBeenCalledWith('/api/option/model_pricing/issues')
     expect(badgedEntries()).toHaveLength(0)
+  })
+})
+
+describe('media library sidebar entry', () => {
+  it('points Media Library at /media so the click does not follow the legacy console redirect', () => {
+    const { result } = sidebarFor()
+    const item = result.current
+      .flatMap((group) => group.items)
+      .find((entry) => entry.title === 'Media Library')
+    expect(item).toMatchObject({ url: '/media' })
+    expect(resolveLegacyRoute('/media')).toBe(null)
+    expect(resolveLegacyRoute('/console/media')).toBe('/media')
+    expect(resolveLegacyRoute('/console/media')).not.toBe('/dashboard')
   })
 })

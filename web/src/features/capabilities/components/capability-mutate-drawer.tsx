@@ -60,6 +60,7 @@ import {
 import { parseSkuPrices, stringifySkuPrices } from '../lib/sku-prices'
 import type { Capability, CapabilityI18n, CapabilitySkuPrice } from '../types'
 import { CapabilityI18nModal } from './capability-i18n-modal'
+import { CapabilityMediaPreview } from './capability-media-preview'
 import { CapabilitySkuTable } from './capability-sku-table'
 
 type CapabilityMutateDrawerProps = {
@@ -371,6 +372,14 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
                 {t('Choose from Media Library')}
               </Button>
             </div>
+            {form.icon_url ? (
+              <CapabilityMediaPreview
+                url={form.icon_url}
+                variant='icon'
+                onChange={() => setIconPickerOpen(true)}
+                onClear={() => setForm((prev) => ({ ...prev, icon_url: '' }))}
+              />
+            ) : null}
             <Label>{t('Cover type')}</Label>
             <NativeSelect
               className='w-full'
@@ -402,6 +411,21 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
                 {t('Choose from Media Library')}
               </Button>
             </div>
+            {form.cover_url ? (
+              <CapabilityMediaPreview
+                url={form.cover_url}
+                variant='cover'
+                coverType={form.cover_type}
+                onChange={() => setCoverPickerOpen(true)}
+                onClear={() =>
+                  setForm((prev) => ({
+                    ...prev,
+                    cover_url: '',
+                    cover_type: '',
+                  }))
+                }
+              />
+            ) : null}
             <Label>{t('Billing mode')}</Label>
             <NativeSelect
               className='w-full'
@@ -530,13 +554,19 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
         open={iconPickerOpen}
         onOpenChange={setIconPickerOpen}
         kinds={['icon', 'image']}
-        onPick={(url) => setForm((prev) => ({ ...prev, icon_url: url }))}
+        onPick={(pick) => setForm((prev) => ({ ...prev, icon_url: pick.url }))}
       />
       <MediaPickerModal
         open={coverPickerOpen}
         onOpenChange={setCoverPickerOpen}
-        kinds={form.cover_type === 'video' ? ['video'] : ['image', 'video']}
-        onPick={(url) => setForm((prev) => ({ ...prev, cover_url: url }))}
+        kinds={['image', 'video']}
+        onPick={(pick) =>
+          setForm((prev) => ({
+            ...prev,
+            cover_url: pick.url,
+            cover_type: pick.media_kind === 'video' ? 'video' : 'image',
+          }))
+        }
       />
     </Sheet>
   )
