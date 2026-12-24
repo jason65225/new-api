@@ -150,7 +150,7 @@ export function ModelLimitsCell(props: ApiKeyRestrictionProps) {
     <ApiKeyRestrictionCell
       items={models}
       label={t('{{count}} models', { count: models.length })}
-      title={t('Models')}
+      title={t('Capabilities')}
       emptyLabel={t('Unlimited')}
       detailsTrigger={props.detailsTrigger}
     />

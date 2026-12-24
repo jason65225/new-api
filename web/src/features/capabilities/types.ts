@@ -1,0 +1,66 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+export type CapabilityI18n = {
+  'zh-CN'?: string
+  'zh-TW'?: string
+  en?: string
+}
+
+export type Capability = {
+  id: number
+  public_id: string
+  upstream_model: string
+  channel_id: number
+  protocol_type: string
+  category: string
+  endpoint_path: string
+  http_method: string
+  is_async: boolean
+  name_i18n: string
+  description_i18n: string
+  doc_schema: string
+  icon_url: string
+  cover_type: string
+  cover_url: string
+  billing_mode: string
+  price_unit: string
+  price_per_unit: number
+  input_price: number
+  output_price: number
+  protocol_config: string
+  enabled: boolean
+  sort_order: number
+}
+
+export type ProtocolTemplate = {
+  key: string
+  name: string
+  endpoint_path: string
+  http_method: string
+  is_async: boolean
+  default_doc_schema: string
+}
+
+export type PublicCapability = {
+  public_id: string
+  name: string
+  description: string
+  name_i18n: CapabilityI18n
+  description_i18n: CapabilityI18n
+}

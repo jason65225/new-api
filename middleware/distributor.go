@@ -20,6 +20,7 @@ import (
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/relaykit/types"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/service/capability"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 
 	"github.com/MoeForge/moego/ojson"
@@ -68,8 +69,12 @@ func Distribute() func(c *gin.Context) {
 				if !ok {
 					tokenModelLimit = map[string]bool{}
 				}
-				if !TokenModelLimitAllows(tokenModelLimit, modelRequest.Model) {
-					abortWithOpenAiMessage(c, http.StatusForbidden, i18n.T(c, i18n.MsgDistributorTokenModelForbidden, map[string]any{"Model": modelRequest.Model}))
+				if !tokenAllowsCapabilityOrModel(c, tokenModelLimit, modelRequest.Model) {
+					forbiddenModel := modelRequest.Model
+					if publicID := common.GetContextKeyString(c, constant.ContextKeyCapabilityPublicID); publicID != "" {
+						forbiddenModel = publicID
+					}
+					abortWithOpenAiMessage(c, http.StatusForbidden, i18n.T(c, i18n.MsgDistributorTokenModelForbidden, map[string]any{"Model": forbiddenModel}))
 					return
 				}
 			}
@@ -580,7 +585,26 @@ func getModelRequest(c *gin.Context) (*ModelRequest, bool, error) {
 		common.SetContextKey(c, constant.ContextKeyTokenGroup, modelRequest.Group)
 	}
 
+	if resolved, ok := capability.Resolve(modelRequest.Model); ok {
+		common.SetContextKey(c, constant.ContextKeyCapabilityPublicID, resolved.PublicID)
+		common.SetContextKey(c, constant.ContextKeyCapabilityUpstreamModel, resolved.UpstreamModel)
+		modelRequest.Model = resolved.UpstreamModel
+	}
+
 	return &modelRequest, shouldSelectChannel, nil
+}
+
+func tokenAllowsCapabilityOrModel(c *gin.Context, limit map[string]bool, modelName string) bool {
+	if TokenModelLimitAllows(limit, modelName) {
+		return true
+	}
+	if publicID := common.GetContextKeyString(c, constant.ContextKeyCapabilityPublicID); publicID != "" && TokenModelLimitAllows(limit, publicID) {
+		return true
+	}
+	if upstream := common.GetContextKeyString(c, constant.ContextKeyCapabilityUpstreamModel); upstream != "" && TokenModelLimitAllows(limit, upstream) {
+		return true
+	}
+	return false
 }
 
 // TokenModelLimitAllows reports whether a token model-limit map authorizes

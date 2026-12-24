@@ -153,7 +153,7 @@ func GetLogByTokenId(tokenId int) (logs []*Log, err error) {
 	return logs, err
 }
 
-func RecordLog(userId int, logType int, content *common.Message) {
+func RecordLog(userId int, logType int, content *common.Message, quota ...int) {
 	if logType == LogTypeConsume && !common.LogConsumeEnabled {
 		return
 	}
@@ -167,6 +167,9 @@ func RecordLog(userId int, logType int, content *common.Message) {
 		Content:   other.setContent([]*common.Message{content}),
 		Other:     other.JSONString(),
 	}
+	if len(quota) > 0 {
+		log.Quota = quota[0]
+	}
 	err := createLog(log)
 	if err != nil {
 		common.SysLog(common.LogText("failed to record log: %s", err.Error()))
@@ -176,6 +179,10 @@ func RecordLog(userId int, logType int, content *common.Message) {
 // RecordLogWithAdminInfo stores operator metadata under other.admin_info and
 // an optional, user-visible operation descriptor under other.op for localization.
 func RecordLogWithAdminInfo(userId int, logType int, content string, adminInfo *AuditAdminInfo, operation *AuditOperation, request ...*gin.Context) {
+	RecordLogWithAdminInfoQuota(userId, logType, content, adminInfo, operation, 0, request...)
+}
+
+func RecordLogWithAdminInfoQuota(userId int, logType int, content string, adminInfo *AuditAdminInfo, operation *AuditOperation, quota int, request ...*gin.Context) {
 	if logType == LogTypeConsume && !common.LogConsumeEnabled {
 		return
 	}
@@ -186,6 +193,7 @@ func RecordLogWithAdminInfo(userId int, logType int, content string, adminInfo *
 		CreatedAt: common.GetTimestamp(),
 		Type:      logType,
 		Content:   content,
+		Quota:     quota,
 	}
 	if logType == LogTypeManage {
 		var c *gin.Context
@@ -257,7 +265,7 @@ func RecordOperationAuditLog(logUserId, actorRole int, content string, ip string
 	RecordAuditLog(c, AuditLog{UserId: logUserId, Username: username, ActorRole: actorRole, Category: category, Action: action, Content: content, Ip: ip, Status: status, Success: success, Other: other})
 }
 
-func RecordTopupLog(userId int, content *common.Message, callerIp string, paymentMethod string, callbackPaymentMethod string) {
+func RecordTopupLog(userId int, content *common.Message, callerIp string, paymentMethod string, callbackPaymentMethod string, quota int) {
 	username, _ := GetUsernameById(userId, false)
 	other := NewLogOther()
 	other.MergeAdmin(map[string]any{
@@ -274,6 +282,7 @@ func RecordTopupLog(userId int, content *common.Message, callerIp string, paymen
 		CreatedAt: common.GetTimestamp(),
 		Type:      LogTypeTopup,
 		Content:   other.setContent([]*common.Message{content}),
+		Quota:     quota,
 		Ip:        callerIp,
 		Other:     other.JSONString(),
 	}

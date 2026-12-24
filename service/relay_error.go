@@ -89,6 +89,9 @@ func RecordRelayErrorLog(c *gin.Context, channelId int, err *types.NewAPIError, 
 	userId := c.GetInt("id")
 	tokenName := c.GetString("token_name")
 	modelName := c.GetString("original_model")
+	if publicID := common.GetContextKeyString(c, constant.ContextKeyCapabilityPublicID); publicID != "" {
+		modelName = publicID
+	}
 	tokenId := c.GetInt("token_id")
 	userGroup := c.GetString("group")
 	other := model.NewLogOther()

@@ -463,6 +463,9 @@ func PostTextConsumeQuota(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, us
 	}
 
 	logModel := summary.ModelName
+	if publicID := common.GetContextKeyString(ctx, constant.ContextKeyCapabilityPublicID); publicID != "" {
+		logModel = publicID
+	}
 	if strings.HasPrefix(logModel, "gpt-4-gizmo") {
 		logModel = "gpt-4-gizmo-*"
 		extraContent = append(extraContent, common.NewMessage("Model {{model}}", map[string]any{"model": summary.ModelName}))

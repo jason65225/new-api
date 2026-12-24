@@ -56,6 +56,8 @@ function installApiFixtures(createdPayloads: Array<Record<string, unknown>>) {
         return { data: { data: { default_use_auto_group: true } } }
       case '/api/user/models':
         return { data: { success: true, data: [] } }
+      case '/api/capabilities':
+        return { data: { success: true, data: [] } }
       case '/api/user/self/groups':
         return {
           data: {
@@ -98,6 +100,11 @@ async function renderCreateDrawer(): Promise<void> {
   )
   queryClient.setQueryData(
     ['user-models'],
+    { success: true, data: [] },
+    { updatedAt: freshAt }
+  )
+  queryClient.setQueryData(
+    ['public-capabilities'],
     { success: true, data: [] },
     { updatedAt: freshAt }
   )

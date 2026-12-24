@@ -36,6 +36,7 @@ func SetApiRouter(router *gin.Engine) {
 		//apiRouter.GET("/midjourney", controller.GetMidjourney)
 		apiRouter.GET("/home_page_content", controller.GetHomePageContent)
 		apiRouter.GET("/pricing", middleware.DisableCache(), middleware.HeaderNavModuleAuth("pricing"), controller.GetPricing)
+		apiRouter.GET("/capabilities", middleware.DisableCache(), controller.GetPublicCapabilities)
 		perfMetricsRoute := apiRouter.Group("/perf-metrics")
 		perfMetricsRoute.Use(middleware.DisableCache(), middleware.HeaderNavModulePublicOrUserAuth("pricing"))
 		{
@@ -313,6 +314,16 @@ func SetApiRouter(router *gin.Engine) {
 			{
 				tokenUsageRoute.GET("/", controller.GetTokenUsage)
 			}
+		}
+
+		capabilityRoute := apiRouter.Group("/capability")
+		capabilityRoute.Use(middleware.AdminAuth())
+		{
+			capabilityRoute.GET("/protocols", controller.GetCapabilityProtocols)
+			capabilityRoute.GET("/", controller.GetCapabilitiesAdmin)
+			capabilityRoute.POST("/", controller.CreateCapability)
+			capabilityRoute.PUT("/:id", controller.UpdateCapability)
+			capabilityRoute.DELETE("/:id", controller.DeleteCapability)
 		}
 
 		redemptionRoute := apiRouter.Group("/redemption")

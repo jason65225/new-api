@@ -111,7 +111,7 @@ export function auditFieldLabel(key: string, t: TFunction): string {
     case 'model_limits_enabled':
       return t('Model limits enabled')
     case 'model_limits':
-      return t('Model Limits')
+      return t('Capability Restriction')
     case 'allow_ips':
       return t('IP Whitelist (supports CIDR)')
     case 'allow_user_quota_query':

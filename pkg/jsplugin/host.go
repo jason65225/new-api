@@ -48,6 +48,7 @@ var reservedRouteNamespaces = []string{
 	"/playground",
 	"/profile",
 	"/redemption-codes",
+	"/capabilities",
 	"/request-processing",
 	"/security",
 	"/subscriptions",

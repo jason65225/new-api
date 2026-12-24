@@ -1,0 +1,172 @@
+package controller
+
+import (
+	"strconv"
+	"strings"
+
+	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/service/capability"
+	"github.com/gin-gonic/gin"
+)
+
+func GetCapabilityProtocols(c *gin.Context) {
+	common.ApiSuccess(c, capability.List())
+}
+
+func GetCapabilitiesAdmin(c *gin.Context) {
+	pageInfo := common.GetPageQuery(c)
+	query := model.CapabilityQuery{
+		Keyword:      c.Query("keyword"),
+		Category:     c.Query("category"),
+		ProtocolType: c.Query("protocol_type"),
+	}
+	if enabled := c.Query("enabled"); enabled != "" {
+		value := enabled == "true" || enabled == "1"
+		query.Enabled = &value
+	}
+	items, total, err := model.ListCapabilities(query, pageInfo.GetStartIdx(), pageInfo.GetPageSize())
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	pageInfo.SetTotal(int(total))
+	pageInfo.SetItems(items)
+	common.ApiSuccess(c, pageInfo)
+}
+
+func CreateCapability(c *gin.Context) {
+	var capabilityRow model.Capability
+	if err := c.ShouldBindJSON(&capabilityRow); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	if !capability.Known(capabilityRow.ProtocolType) {
+		common.ApiErrorT(c, "Unknown protocol type")
+		return
+	}
+	applyProtocolDefaults(&capabilityRow, true)
+	if err := capabilityRow.Insert(); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	common.ApiSuccess(c, capabilityRow)
+}
+
+func UpdateCapability(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	existing, err := model.GetCapabilityByID(id)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	var capabilityRow model.Capability
+	if err := c.ShouldBindJSON(&capabilityRow); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	capabilityRow.ID = existing.ID
+	capabilityRow.CreatedTime = existing.CreatedTime
+	if !capability.Known(capabilityRow.ProtocolType) {
+		common.ApiErrorT(c, "Unknown protocol type")
+		return
+	}
+	applyProtocolDefaults(&capabilityRow, false)
+	if err := capabilityRow.Update(); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	common.ApiSuccess(c, capabilityRow)
+}
+
+func DeleteCapability(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	if err := model.DeleteCapability(id); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	common.ApiSuccess(c, nil)
+}
+
+func GetPublicCapabilities(c *gin.Context) {
+	items, err := model.ListEnabledCapabilities()
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	locale := capabilityRequestLocale(c)
+	result := make([]gin.H, 0, len(items))
+	for _, item := range items {
+		result = append(result, gin.H{
+			"public_id":        item.PublicID,
+			"name":             model.CapabilityLocaleText(item.NameI18n, locale),
+			"description":      model.CapabilityLocaleText(item.DescriptionI18n, locale),
+			"name_i18n":        decodeCapabilityJSON(item.NameI18n),
+			"description_i18n": decodeCapabilityJSON(item.DescriptionI18n),
+			"category":         item.Category,
+			"icon_url":         item.IconURL,
+			"cover_type":       item.CoverType,
+			"cover_url":        item.CoverURL,
+			"endpoint_path":    item.EndpointPath,
+			"http_method":      item.HTTPMethod,
+			"is_async":         item.IsAsync,
+			"billing_mode":     item.BillingMode,
+			"price_unit":       item.PriceUnit,
+			"price_per_unit":   item.PricePerUnit,
+			"input_price":      item.InputPrice,
+			"output_price":     item.OutputPrice,
+			"doc_schema":       decodeCapabilityJSON(item.DocSchema),
+			"protocol_type":    item.ProtocolType,
+		})
+	}
+	common.ApiSuccess(c, result)
+}
+
+func applyProtocolDefaults(capabilityRow *model.Capability, fillAsync bool) {
+	adapter, ok := capability.Get(capabilityRow.ProtocolType)
+	if !ok {
+		return
+	}
+	template := adapter.Template()
+	if strings.TrimSpace(capabilityRow.EndpointPath) == "" {
+		capabilityRow.EndpointPath = template.EndpointPath
+	}
+	if strings.TrimSpace(capabilityRow.HTTPMethod) == "" {
+		capabilityRow.HTTPMethod = template.HTTPMethod
+	}
+	if fillAsync && !capabilityRow.IsAsync {
+		capabilityRow.IsAsync = template.IsAsync
+	}
+	if strings.TrimSpace(capabilityRow.DocSchema) == "" {
+		capabilityRow.DocSchema = template.DefaultDocSchema
+	}
+}
+
+func decodeCapabilityJSON(raw string) any {
+	if strings.TrimSpace(raw) == "" {
+		return gin.H{}
+	}
+	var value any
+	if err := common.UnmarshalJsonStr(raw, &value); err != nil {
+		return raw
+	}
+	return value
+}
+
+func capabilityRequestLocale(c *gin.Context) string {
+	if locale := strings.TrimSpace(c.Query("locale")); locale != "" {
+		return locale
+	}
+	if locale := strings.TrimSpace(c.GetHeader("X-Language")); locale != "" {
+		return locale
+	}
+	return c.GetHeader("Accept-Language")
+}
