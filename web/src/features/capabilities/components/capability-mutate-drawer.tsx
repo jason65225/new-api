@@ -41,6 +41,8 @@ import {
 } from '@/components/ui/sheet'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import { getChannels } from '@/features/channels/api'
+import { CHANNEL_TYPES } from '@/features/channels/constants'
 import { handleServerError } from '@/lib/handle-server-error'
 
 import {
@@ -48,10 +50,7 @@ import {
   getCapabilityProtocols,
   updateCapability,
 } from '../api'
-import {
-  parseI18nField,
-  stringifyI18nField,
-} from '../lib/i18n-fields'
+import { parseI18nField, stringifyI18nField } from '../lib/i18n-fields'
 import type { Capability } from '../types'
 
 type CapabilityMutateDrawerProps = {
@@ -88,10 +87,27 @@ function formFromCapability(row?: Capability) {
     price_per_unit: row.price_per_unit,
     input_price: row.input_price,
     output_price: row.output_price,
+    pricing_tiers: parsePricingTiers(row.pricing_tiers),
+    is_free: row.is_free,
     protocol_config: row.protocol_config,
     doc_schema: row.doc_schema,
     enabled: row.enabled,
     sort_order: row.sort_order,
+  }
+}
+
+function parsePricingTiers(raw: string | undefined) {
+  const defaults = { '480p': 0, '720p': 0, '1080p': 0 }
+  if (!raw?.trim()) return defaults
+  try {
+    const parsed = JSON.parse(raw) as Record<string, number>
+    return {
+      '480p': Number(parsed['480p']) || 0,
+      '720p': Number(parsed['720p']) || 0,
+      '1080p': Number(parsed['1080p']) || 0,
+    }
+  } catch {
+    return defaults
   }
 }
 
@@ -118,6 +134,8 @@ const emptyForm = {
   price_per_unit: 0,
   input_price: 0,
   output_price: 0,
+  pricing_tiers: { '480p': 0, '720p': 0, '1080p': 0 },
+  is_free: false,
   protocol_config: '',
   doc_schema: '',
   enabled: true,
@@ -134,6 +152,15 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
     enabled: props.open,
   })
   const protocols = protocolsQuery.data?.data || []
+  const channelsQuery = useQuery({
+    queryKey: ['capability-channel-options'],
+    queryFn: async () => {
+      const result = await getChannels({ p: 1, page_size: 100 })
+      return result.data?.items || []
+    },
+    enabled: props.open,
+  })
+  const channels = channelsQuery.data || []
 
   const applyProtocol = (key: string) => {
     const template = protocols.find((item) => item.key === key)
@@ -177,6 +204,12 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
         price_per_unit: Number(form.price_per_unit) || 0,
         input_price: Number(form.input_price) || 0,
         output_price: Number(form.output_price) || 0,
+        pricing_tiers: JSON.stringify({
+          '480p': Number(form.pricing_tiers['480p']) || 0,
+          '720p': Number(form.pricing_tiers['720p']) || 0,
+          '1080p': Number(form.pricing_tiers['1080p']) || 0,
+        }),
+        is_free: form.is_free,
         protocol_config: form.protocol_config,
         doc_schema: form.doc_schema,
         enabled: form.enabled,
@@ -249,25 +282,40 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
                 setForm((prev) => ({ ...prev, category: event.target.value }))
               }
             >
-              {['llm', 'moderation', 'video', 'image', 'audio', 'digital_human'].map(
-                (item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                )
-              )}
+              {[
+                'llm',
+                'moderation',
+                'video',
+                'image',
+                'audio',
+                'digital_human',
+              ].map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
             </NativeSelect>
-            <Label>{t('Channel ID')}</Label>
-            <Input
-              type='number'
-              value={form.channel_id}
+            <Label>{t('Upstream channel')}</Label>
+            <NativeSelect
+              className='w-full'
+              value={String(form.channel_id)}
               onChange={(event) =>
                 setForm((prev) => ({
                   ...prev,
                   channel_id: Number(event.target.value) || 0,
                 }))
               }
-            />
+            >
+              <option value='0'>{t('Auto-match by upstream model')}</option>
+              {channels.map((channel) => (
+                <option key={channel.id} value={String(channel.id)}>
+                  {`#${channel.id} ${channel.name}`}
+                  {CHANNEL_TYPES[channel.type as keyof typeof CHANNEL_TYPES]
+                    ? ` · ${CHANNEL_TYPES[channel.type as keyof typeof CHANNEL_TYPES]}`
+                    : ''}
+                </option>
+              ))}
+            </NativeSelect>
             <Label>{t('Name (zh-CN)')}</Label>
             <Input
               value={form.name_zh_cn}
@@ -333,7 +381,10 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
             <Input
               value={form.http_method}
               onChange={(event) =>
-                setForm((prev) => ({ ...prev, http_method: event.target.value }))
+                setForm((prev) => ({
+                  ...prev,
+                  http_method: event.target.value,
+                }))
               }
             />
             <div className='flex items-center justify-between'>
@@ -375,57 +426,122 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
             <NativeSelect
               className='w-full'
               value={form.billing_mode}
-              onChange={(event) =>
+              onChange={(event) => {
+                const billingMode = event.target.value
+                let priceUnit = 'call'
+                if (billingMode === 'per_second') priceUnit = 'second'
+                if (billingMode === 'per_token') priceUnit = 'token'
                 setForm((prev) => ({
                   ...prev,
-                  billing_mode: event.target.value,
+                  billing_mode: billingMode,
+                  price_unit: priceUnit,
                 }))
-              }
+              }}
             >
               <option value='per_call'>{t('Per call')}</option>
               <option value='per_second'>{t('Per second')}</option>
               <option value='per_token'>{t('Per token')}</option>
             </NativeSelect>
-            <Label>{t('Price unit')}</Label>
-            <Input
-              value={form.price_unit}
-              onChange={(event) =>
-                setForm((prev) => ({ ...prev, price_unit: event.target.value }))
-              }
-            />
-            <Label>{t('Price per unit')}</Label>
-            <Input
-              type='number'
-              value={form.price_per_unit}
-              onChange={(event) =>
-                setForm((prev) => ({
-                  ...prev,
-                  price_per_unit: Number(event.target.value) || 0,
-                }))
-              }
-            />
-            <Label>{t('Input price')}</Label>
-            <Input
-              type='number'
-              value={form.input_price}
-              onChange={(event) =>
-                setForm((prev) => ({
-                  ...prev,
-                  input_price: Number(event.target.value) || 0,
-                }))
-              }
-            />
-            <Label>{t('Output price')}</Label>
-            <Input
-              type='number'
-              value={form.output_price}
-              onChange={(event) =>
-                setForm((prev) => ({
-                  ...prev,
-                  output_price: Number(event.target.value) || 0,
-                }))
-              }
-            />
+            <div className='flex items-center justify-between'>
+              <Label>{t('Free capability')}</Label>
+              <Switch
+                checked={form.is_free}
+                onCheckedChange={(checked) =>
+                  setForm((prev) => ({ ...prev, is_free: checked }))
+                }
+              />
+            </div>
+            {form.billing_mode !== 'per_token' && (
+              <>
+                <Label>
+                  {form.billing_mode === 'per_second'
+                    ? t('Price (USD / second)')
+                    : t('Price (USD / call)')}
+                </Label>
+                <Input
+                  type='number'
+                  value={form.price_per_unit}
+                  onChange={(event) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      price_per_unit: Number(event.target.value) || 0,
+                    }))
+                  }
+                />
+              </>
+            )}
+            {form.billing_mode === 'per_second' && (
+              <>
+                <Label>{t('480p price (USD / second)')}</Label>
+                <Input
+                  type='number'
+                  value={form.pricing_tiers['480p']}
+                  onChange={(event) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      pricing_tiers: {
+                        ...prev.pricing_tiers,
+                        '480p': Number(event.target.value) || 0,
+                      },
+                    }))
+                  }
+                />
+                <Label>{t('720p price (USD / second)')}</Label>
+                <Input
+                  type='number'
+                  value={form.pricing_tiers['720p']}
+                  onChange={(event) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      pricing_tiers: {
+                        ...prev.pricing_tiers,
+                        '720p': Number(event.target.value) || 0,
+                      },
+                    }))
+                  }
+                />
+                <Label>{t('1080p price (USD / second)')}</Label>
+                <Input
+                  type='number'
+                  value={form.pricing_tiers['1080p']}
+                  onChange={(event) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      pricing_tiers: {
+                        ...prev.pricing_tiers,
+                        '1080p': Number(event.target.value) || 0,
+                      },
+                    }))
+                  }
+                />
+              </>
+            )}
+            {form.billing_mode === 'per_token' && (
+              <>
+                <Label>{t('Input price (USD / 1M tokens)')}</Label>
+                <Input
+                  type='number'
+                  value={form.input_price}
+                  onChange={(event) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      input_price: Number(event.target.value) || 0,
+                    }))
+                  }
+                />
+                <Label>{t('Output price (USD / 1M tokens)')}</Label>
+                <Input
+                  type='number'
+                  value={form.output_price}
+                  onChange={(event) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      output_price: Number(event.target.value) || 0,
+                    }))
+                  }
+                />
+              </>
+            )}
             <Label>{t('Doc schema')}</Label>
             <Textarea
               value={form.doc_schema}

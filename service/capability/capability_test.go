@@ -42,3 +42,86 @@ func TestProtocolRegistryAndPublicIDResolve(t *testing.T) {
 	_, ok = capability.Resolve("xj/video_remove_watermark")
 	assert.False(t, ok)
 }
+
+func TestCapabilityBillingChargeModes(t *testing.T) {
+	quotaPerUnit := 500000.0
+
+	perCall := capability.SnapshotFromCapability(&model.Capability{
+		PublicID:     "moderation-multimodal",
+		BillingMode:  model.CapabilityBillingPerCall,
+		PricePerUnit: 0.02,
+	}, 1, capability.BillingUsage{})
+	usd, err := capability.ChargeUSD(perCall, capability.BillingUsage{})
+	require.NoError(t, err)
+	assert.InDelta(t, 0.02, usd, 1e-9)
+	quota, _, err := capability.ChargeQuota(perCall, capability.BillingUsage{})
+	require.NoError(t, err)
+	assert.Equal(t, int(0.02*quotaPerUnit), quota)
+
+	discounted := capability.SnapshotFromCapability(&model.Capability{
+		PublicID:     "moderation-multimodal",
+		BillingMode:  model.CapabilityBillingPerCall,
+		PricePerUnit: 0.02,
+	}, 0.5, capability.BillingUsage{})
+	usd, err = capability.ChargeUSD(discounted, capability.BillingUsage{})
+	require.NoError(t, err)
+	assert.InDelta(t, 0.01, usd, 1e-9)
+
+	perSecond := capability.SnapshotFromCapability(&model.Capability{
+		PublicID:     "video-watermark-remove",
+		BillingMode:  model.CapabilityBillingPerSecond,
+		PricePerUnit: 0.01,
+		PricingTiers: `{"480p":0.01,"720p":0.02,"1080p":0.04}`,
+	}, 1, capability.BillingUsage{Seconds: 5, Resolution: "720p"})
+	usd, err = capability.ChargeUSD(perSecond, capability.BillingUsage{Seconds: 5, Resolution: "720p"})
+	require.NoError(t, err)
+	assert.InDelta(t, 0.10, usd, 1e-9)
+
+	usd, err = capability.ChargeUSD(perSecond, capability.BillingUsage{Seconds: 8, Resolution: "720p"})
+	require.NoError(t, err)
+	assert.InDelta(t, 0.16, usd, 1e-9)
+
+	usd, err = capability.ChargeUSD(perSecond, capability.BillingUsage{Seconds: 3, Resolution: "480p"})
+	require.NoError(t, err)
+	assert.InDelta(t, 0.03, usd, 1e-9)
+
+	perToken := capability.SnapshotFromCapability(&model.Capability{
+		PublicID:    "chat-white-label",
+		BillingMode: model.CapabilityBillingPerToken,
+		InputPrice:  1,
+		OutputPrice: 2,
+	}, 1, capability.BillingUsage{})
+	usd, err = capability.ChargeUSD(perToken, capability.BillingUsage{PromptTokens: 1000, CompletionTokens: 500})
+	require.NoError(t, err)
+	assert.InDelta(t, 0.002, usd, 1e-9)
+
+	free := capability.SnapshotFromCapability(&model.Capability{
+		PublicID:     "free-tool",
+		BillingMode:  model.CapabilityBillingPerCall,
+		PricePerUnit: 0,
+		IsFree:       true,
+	}, 1, capability.BillingUsage{})
+	usd, err = capability.ChargeUSD(free, capability.BillingUsage{})
+	require.NoError(t, err)
+	assert.Equal(t, 0.0, usd)
+
+	unpriced := capability.SnapshotFromCapability(&model.Capability{
+		PublicID:     "unpriced-tool",
+		BillingMode:  model.CapabilityBillingPerCall,
+		PricePerUnit: 0,
+		IsFree:       false,
+	}, 1, capability.BillingUsage{})
+	_, err = capability.ChargeUSD(unpriced, capability.BillingUsage{})
+	require.ErrorIs(t, err, capability.ErrPriceNotConfigured)
+}
+
+func TestCoreChannelTypesIncludeXingjianAndOpenAICompatible(t *testing.T) {
+	types := capability.CoreChannelTypes()
+	require.Len(t, types, 2)
+	assert.Equal(t, 64, types[0].Type)
+	assert.Equal(t, "https://nova.miaojiang.ai", types[0].DefaultBaseURL)
+	assert.Equal(t, 1, types[1].Type)
+	assert.True(t, capability.IsCoreChannelType(64))
+	assert.True(t, capability.IsCoreChannelType(1))
+	assert.False(t, capability.IsCoreChannelType(14))
+}

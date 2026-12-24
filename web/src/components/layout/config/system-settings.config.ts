@@ -71,7 +71,7 @@ function getSystemSettingsNavGroups(
           badge: badges.modelPricing,
           items: getBillingSectionNavItems(t, {
             'model-pricing': badges.modelPricing,
-          }),
+          }).filter((item) => !item.url.endsWith('/model-pricing')),
         },
         {
           title: t('Models'),

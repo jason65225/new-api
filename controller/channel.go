@@ -25,6 +25,7 @@ import (
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/service/authz"
+	"github.com/QuantumNous/new-api/service/capability"
 	"github.com/QuantumNous/new-api/setting/request_plugin_setting"
 
 	"github.com/gin-gonic/gin"
@@ -262,6 +263,10 @@ func GetChannelOps(c *gin.Context) {
 		"retry_times":    snapshot.RetryTimes,
 		"request_policy": gin.H{"automatic_disable": automaticDisable, "source": source},
 	})
+}
+
+func GetCoreChannelTypes(c *gin.Context) {
+	common.ApiSuccess(c, capability.CoreChannelTypes())
 }
 
 func GetChannelDefaultBaseURLs(c *gin.Context) {

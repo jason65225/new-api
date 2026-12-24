@@ -182,6 +182,21 @@ export function ChannelsPrimaryButtons() {
           )}
         </Tooltip>
 
+        <Button
+          variant='outline'
+          onClick={() => {
+            if (!canEditSensitive) return
+            setCurrentRow(null)
+            setOpen('create-preset-channel')
+          }}
+          disabled={!canEditSensitive}
+        >
+          <span className='max-sm:hidden'>
+            {t('Third-party Preset Providers')}
+          </span>
+          <span className='sm:hidden'>{t('Presets')}</span>
+        </Button>
+
         {/* More Actions */}
         <DropdownMenu>
           <DropdownMenuTrigger

@@ -90,6 +90,14 @@ func TestCapabilitySchemaOnSupportedDatabases(t *testing.T) {
 			require.NoError(t, db.Where("public_id = ?", "moderation-multimodal").First(&item).Error)
 			assert.Equal(t, "xj/moderation", item.UpstreamModel)
 			assert.True(t, item.Enabled)
+			item.IsFree = true
+			item.PricingTiers = `{"720p":0.04}`
+			require.NoError(t, item.Update())
+			require.NoError(t, db.AutoMigrate(&Capability{}))
+			var upgraded Capability
+			require.NoError(t, db.Where("public_id = ?", "moderation-multimodal").First(&upgraded).Error)
+			assert.True(t, upgraded.IsFree)
+			assert.Equal(t, `{"720p":0.04}`, upgraded.PricingTiers)
 		})
 	}
 }

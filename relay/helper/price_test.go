@@ -6,8 +6,12 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"strings"
+
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/i18n"
+	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/pkg/billingexpr"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/relaykit/dto"
@@ -19,8 +23,10 @@ import (
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"github.com/gin-gonic/gin"
+	"github.com/glebarez/sqlite"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 )
 
 func TestModelPriceHelperTieredUsesPreloadedRequestInput(t *testing.T) {
@@ -802,3 +808,57 @@ func (s *priceTestReservation) GetPreConsumedQuota() int { return s.held }
 func (s *priceTestReservation) Reserve(quota int) error  { s.held = max(s.held, quota); return nil }
 
 func (s *priceTestReservation) ReserveBeforeSubmit(quota int) error { return s.Reserve(quota) }
+
+func TestCapabilityPriceHelperUsesCatalogPrices(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	require.NoError(t, i18n.Init())
+
+	db, err := gorm.Open(sqlite.Open("file:capability-price?mode=memory&cache=shared"), &gorm.Config{})
+	require.NoError(t, err)
+	previous := model.DB
+	model.DB = db
+	t.Cleanup(func() {
+		model.DB = previous
+		sqlDB, dbErr := db.DB()
+		if dbErr == nil {
+			_ = sqlDB.Close()
+		}
+	})
+	require.NoError(t, db.AutoMigrate(&model.Capability{}))
+	require.NoError(t, db.Create(&model.Capability{
+		PublicID:      "priced-call",
+		UpstreamModel: "xj/moderation",
+		ProtocolType:  "xingjian_sync_tool",
+		Category:      "moderation",
+		BillingMode:   model.CapabilityBillingPerCall,
+		PricePerUnit:  0.02,
+		Enabled:       true,
+	}).Error)
+	require.NoError(t, db.Create(&model.Capability{
+		PublicID:      "unpriced-call",
+		UpstreamModel: "xj/moderation",
+		ProtocolType:  "xingjian_sync_tool",
+		Category:      "moderation",
+		BillingMode:   model.CapabilityBillingPerCall,
+		Enabled:       true,
+	}).Error)
+
+	recorder := httptest.NewRecorder()
+	ctx, _ := gin.CreateTestContext(recorder)
+	ctx.Request = httptest.NewRequest(http.MethodPost, "/v1/moderations", strings.NewReader(`{"model":"priced-call"}`))
+	ctx.Request.Header.Set("Content-Type", "application/json")
+	common.SetContextKey(ctx, constant.ContextKeyCapabilityPublicID, "priced-call")
+	info := &relaycommon.RelayInfo{OriginModelName: "xj/moderation", UserGroup: "default", UsingGroup: "default"}
+	priceData, err := ModelPriceHelperPerCall(ctx, info)
+	require.NoError(t, err)
+	assert.Equal(t, int(0.02*common.QuotaPerUnit), priceData.Quota)
+	require.NotNil(t, info.CapabilityBilling)
+
+	ctx.Request = httptest.NewRequest(http.MethodPost, "/v1/moderations", strings.NewReader(`{"model":"unpriced-call"}`))
+	ctx.Request.Header.Set("Content-Type", "application/json")
+	common.SetContextKey(ctx, constant.ContextKeyCapabilityPublicID, "unpriced-call")
+	info = &relaycommon.RelayInfo{OriginModelName: "xj/moderation", UserGroup: "default", UsingGroup: "default"}
+	_, err = ModelPriceHelperPerCall(ctx, info)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "Capability price is not configured")
+}

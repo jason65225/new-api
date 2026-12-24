@@ -16,6 +16,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { useQuery } from '@tanstack/react-query'
+
+import { getCoreChannelTypes } from '../api'
 import { CHANNEL_TYPE_VLLM, CHANNEL_TYPE_SGLANG } from '../constants'
 import { useChannels } from './channels-provider'
 import { BalanceQueryDialog } from './dialogs/balance-query-dialog'
@@ -29,9 +32,20 @@ import { OllamaModelsDialog } from './dialogs/ollama-models-dialog'
 import { TagBatchEditDialog } from './dialogs/tag-batch-edit-dialog'
 import { UpstreamUpdateDialog } from './dialogs/upstream-update-dialog'
 import { ChannelMutateDrawer } from './drawers/channel-mutate-drawer'
+import { CoreChannelMutateDrawer } from './drawers/core-channel-mutate-drawer'
 
 export function ChannelsDialogs() {
   const { open, setOpen, currentRow, upstream } = useChannels()
+  const coreTypesQuery = useQuery({
+    queryKey: ['core-channel-types'],
+    queryFn: getCoreChannelTypes,
+    enabled: open === 'update-channel',
+  })
+  const coreTypesReady = open !== 'update-channel' || coreTypesQuery.isSuccess
+  const editingCoreChannel = Boolean(
+    currentRow &&
+    (coreTypesQuery.data || []).some((item) => item.type === currentRow.type)
+  )
 
   return (
     <>
@@ -51,8 +65,19 @@ export function ChannelsDialogs() {
           />
         )}
       {/* Channel Create/Update Drawer */}
+      <CoreChannelMutateDrawer
+        open={
+          open === 'create-channel' ||
+          (open === 'update-channel' && coreTypesReady && editingCoreChannel)
+        }
+        onOpenChange={(v) => !v && setOpen(null)}
+        currentRow={open === 'update-channel' ? currentRow : null}
+      />
       <ChannelMutateDrawer
-        open={open === 'create-channel' || open === 'update-channel'}
+        open={
+          open === 'create-preset-channel' ||
+          (open === 'update-channel' && coreTypesReady && !editingCoreChannel)
+        }
         onOpenChange={(v) => !v && setOpen(null)}
         currentRow={open === 'update-channel' ? currentRow : null}
       />

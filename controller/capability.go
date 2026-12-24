@@ -123,6 +123,8 @@ func GetPublicCapabilities(c *gin.Context) {
 			"price_per_unit":   item.PricePerUnit,
 			"input_price":      item.InputPrice,
 			"output_price":     item.OutputPrice,
+			"pricing_tiers":    decodeCapabilityJSON(item.PricingTiers),
+			"is_free":          item.IsFree,
 			"doc_schema":       decodeCapabilityJSON(item.DocSchema),
 			"protocol_type":    item.ProtocolType,
 		})
