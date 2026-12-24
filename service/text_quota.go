@@ -15,6 +15,7 @@ import (
 	relayconstant "github.com/QuantumNous/new-api/relay/constant"
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/relaykit/types"
+	"github.com/QuantumNous/new-api/service/capability"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 
 	"github.com/gin-gonic/gin"
@@ -304,7 +305,20 @@ func calculateTextQuotaSummary(ctx *gin.Context, relayInfo *relaycommon.RelayInf
 	summary.ToolCallSurchargeQuota = calculateTextToolCallSurcharge(ctx, relayInfo, &summary)
 
 	var audioInputQuota decimal.Decimal
-	if !relayInfo.PriceData.UsePrice {
+	if relayInfo.CapabilityBilling != nil {
+		quota, clamp, err := capability.ChargeQuota(relayInfo.CapabilityBilling, capability.BillingUsage{
+			PromptTokens:     summary.PromptTokens,
+			CompletionTokens: summary.CompletionTokens,
+			Seconds:          relayInfo.CapabilityBilling.Seconds,
+			Resolution:       relayInfo.CapabilityBilling.Resolution,
+		})
+		if err != nil {
+			logger.LogError(ctx, common.LogText("capability settlement failed: %s", err.Error()))
+			quota = relayInfo.PriceData.QuotaToPreConsume
+		}
+		summary.Quota = quota
+		noteQuotaClamp(relayInfo, clamp)
+	} else if !relayInfo.PriceData.UsePrice {
 		baseTokens := dPromptTokens
 
 		var cachedTokensWithRatio decimal.Decimal

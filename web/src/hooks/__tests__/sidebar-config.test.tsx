@@ -274,14 +274,14 @@ describe('model pricing badge', () => {
     expect(badgedEntries()).toHaveLength(1)
   })
 
-  it('inside System Settings shows the count on Billing & Payment and Capability Pricing', async () => {
+  it('inside System Settings shows the count on Billing & Payment without legacy Capability Pricing', async () => {
     await renderSidebar('/system-settings/site', ROLE.SUPER_ADMIN, () => [
       issue('kling-v3', 'kling'),
     ])
 
-    expect(await screen.findByText('Capability Pricing: 1')).toBeInTheDocument()
-    expect(screen.getByText('Billing & Payment: 1')).toBeInTheDocument()
-    expect(badgedEntries()).toHaveLength(2)
+    expect(await screen.findByText('Billing & Payment: 1')).toBeInTheDocument()
+    expect(screen.queryByText('Capability Pricing: 1')).not.toBeInTheDocument()
+    expect(badgedEntries()).toHaveLength(1)
   })
 
   it('follows plugin changes and saved prices without a page reload', async () => {

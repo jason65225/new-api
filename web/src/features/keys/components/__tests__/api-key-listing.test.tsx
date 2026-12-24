@@ -355,7 +355,13 @@ async function renderKeysPage(
 
 it('combines creation and last use while keeping expiry, models and IP restrictions separate', async () => {
   await renderKeysPage()
-  for (const name of ['Name', 'API Key', 'Group', 'Models', 'IP Restriction']) {
+  for (const name of [
+    'Name',
+    'API Key',
+    'Group',
+    'Capabilities',
+    'IP Restriction',
+  ]) {
     expect(screen.getByRole('columnheader', { name })).toBeInTheDocument()
   }
   expect(screen.getByRole('columnheader', { name: 'Time' })).toBeInTheDocument()
@@ -388,7 +394,7 @@ it('restores dates hidden by the old default and preserves unrelated column pref
     screen.getByRole('columnheader', { name: 'Expires' })
   ).toBeInTheDocument()
   expect(
-    screen.queryByRole('columnheader', { name: 'Models' })
+    screen.queryByRole('columnheader', { name: 'Capabilities' })
   ).not.toBeInTheDocument()
 })
 
@@ -661,7 +667,7 @@ it('keeps full mobile information without group or quota section headings', asyn
     ).not.toBeInTheDocument()
     expect(screen.getByText('default')).toBeInTheDocument()
     expect(screen.getByText('1x')).toBeInTheDocument()
-    expect(screen.getByText(zh.translation['Models'])).toBeInTheDocument()
+    expect(screen.getByText(zh.translation['Capabilities'])).toBeInTheDocument()
     expect(
       screen.getByText(zh.translation['IP Restriction'])
     ).toBeInTheDocument()
@@ -704,7 +710,9 @@ it('keeps mobile quota readable and opens complete model and IP restrictions by 
     'font-normal',
     'text-right'
   )
-  await userEvent.click(screen.getByRole('button', { name: /Models: 2 model/ }))
+  await userEvent.click(
+    screen.getByRole('button', { name: /Capabilities: 2 models/ })
+  )
   let details = await screen.findByRole('dialog')
   expect(within(details).getByText('model-alpha')).toBeVisible()
   expect(within(details).getByText('model-beta-with-a-long-name')).toBeVisible()

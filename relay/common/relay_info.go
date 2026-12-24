@@ -189,6 +189,11 @@ type RelayInfo struct {
 	// It is surfaced onto the consume/task log's admin_info for auditing.
 	QuotaClamp *common.QuotaClamp
 
+	// CapabilityBilling freezes catalog prices when the request resolved to an
+	// enabled capability. Settlement reads this snapshot instead of legacy
+	// model pricing tables.
+	CapabilityBilling *hosttypes.CapabilityBillingSnapshot
+
 	// TieredBillingSnapshot captures tiered billing rules at pre-consume time.
 	// Auto-group retries refresh its group-dependent fields before each attempt
 	// and again before settlement. Non-nil only when billing mode is "tiered_expr".

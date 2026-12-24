@@ -43,6 +43,8 @@ export type Capability = {
   price_per_unit: number
   input_price: number
   output_price: number
+  pricing_tiers: string
+  is_free: boolean
   protocol_config: string
   enabled: boolean
   sort_order: number

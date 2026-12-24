@@ -21,6 +21,20 @@ type GroupRatioInfo struct {
 	HasSpecialRatio   bool
 }
 
+// CapabilityBillingSnapshot freezes catalog prices for a capability request.
+type CapabilityBillingSnapshot struct {
+	PublicID     string             `json:"public_id"`
+	BillingMode  string             `json:"billing_mode"`
+	PricePerUnit float64            `json:"price_per_unit"`
+	InputPrice   float64            `json:"input_price"`
+	OutputPrice  float64            `json:"output_price"`
+	PricingTiers map[string]float64 `json:"pricing_tiers,omitempty"`
+	IsFree       bool               `json:"is_free"`
+	GroupRatio   float64            `json:"group_ratio"`
+	Seconds      float64            `json:"seconds,omitempty"`
+	Resolution   string             `json:"resolution,omitempty"`
+}
+
 type PriceData struct {
 	FreeModel             bool
 	ModelPrice            float64

@@ -19,6 +19,7 @@ import (
 	perfmetrics "github.com/QuantumNous/new-api/pkg/perf_metrics"
 	"github.com/QuantumNous/new-api/relay/channel/task/taskcommon"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
+	"github.com/QuantumNous/new-api/service/capability"
 
 	"github.com/MoeForge/moego/ojson"
 	"github.com/bytedance/gopkg/util/gopool"
@@ -772,6 +773,35 @@ func truncateBase64(s string) string {
 //
 // 表达式求值失败会保留预扣额度，因此也视为已接管，避免错误全退。
 func settleTaskBillingOnComplete(ctx context.Context, adaptor TaskPollingAdaptor, task *model.Task, taskResult *relaycommon.TaskInfo) bool {
+	if bc := task.PrivateData.BillingContext; bc != nil && bc.CapabilityBilling != nil {
+		if task.Status == model.TaskStatusFailure {
+			return false
+		}
+		if bc.CapabilityBilling.BillingMode != model.CapabilityBillingPerSecond {
+			return bc.CapabilityBilling.BillingMode == model.CapabilityBillingPerCall
+		}
+		usage := capability.BillingUsage{
+			Seconds:    bc.CapabilityBilling.Seconds,
+			Resolution: bc.CapabilityBilling.Resolution,
+		}
+		if taskResult != nil {
+			if seconds := usageFactNumber(taskResult.UsageFacts, "seconds"); seconds > 0 {
+				usage.Seconds = seconds
+			}
+			if resolution := usageFactString(taskResult.UsageFacts, "resolution"); resolution != "" {
+				usage.Resolution = resolution
+			}
+		}
+		quota, clamp, err := capability.ChargeQuota(bc.CapabilityBilling, usage)
+		if err != nil {
+			logger.LogWarn(ctx, common.LogText("task %s capability settlement failed, keeping the pre-consumed quota: %v", task.TaskID, err))
+			return true
+		}
+		bc.CapabilityBilling.Seconds = usage.Seconds
+		bc.CapabilityBilling.Resolution = usage.Resolution
+		RecalculateTaskQuota(ctx, task, quota, common.NewMessage("Settled by capability per-second pricing"), clamp)
+		return true
+	}
 	if bc := task.PrivateData.BillingContext; bc != nil && bc.TieredSnapshot != nil {
 		// 用量表达式结算只适用于成功任务；失败任务由调用方全额退款。
 		if task.Status == model.TaskStatusFailure {
@@ -925,4 +955,30 @@ func failTasksFromPoll(ctx context.Context, adaptor TaskPollingAdaptor, tasks []
 		}
 	}
 	return firstErr
+}
+
+func usageFactNumber(facts map[string]any, key string) float64 {
+	if facts == nil {
+		return 0
+	}
+	switch typed := facts[key].(type) {
+	case float64:
+		return typed
+	case float32:
+		return float64(typed)
+	case int:
+		return float64(typed)
+	case int64:
+		return float64(typed)
+	default:
+		return 0
+	}
+}
+
+func usageFactString(facts map[string]any, key string) string {
+	if facts == nil {
+		return ""
+	}
+	value, _ := facts[key].(string)
+	return value
 }

@@ -118,7 +118,7 @@ it('shows model mismatch evidence when tapping the mobile model badge', async ()
       name: `Model: ${longName}, Response model: unexpected-model`,
     })
   )
-  const dialog = await screen.findByRole('dialog', { name: 'Model' })
+  const dialog = await screen.findByRole('dialog', { name: 'Capability' })
   expect(
     within(dialog).getByText('Response model: unexpected-model')
   ).toBeVisible()
@@ -318,7 +318,7 @@ it('shows mapped model names in full when inspecting a mobile model badge', asyn
     ],
   })
   await user.click(screen.getByRole('button', { name: `Model: ${longName}` }))
-  const dialog = await screen.findByRole('dialog', { name: 'Model' })
+  const dialog = await screen.findByRole('dialog', { name: 'Capability' })
   expect(within(dialog).getByText('Actual Model')).toBeVisible()
   expect(
     within(dialog).getByText(

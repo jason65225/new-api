@@ -1,0 +1,350 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
+
+import {
+  sideDrawerContentClassName,
+  sideDrawerFooterClassName,
+  sideDrawerFormClassName,
+  sideDrawerHeaderClassName,
+} from '@/components/drawer-layout'
+import { Button } from '@/components/ui/button'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible'
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form'
+import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet'
+import { Textarea } from '@/components/ui/textarea'
+
+import { getChannel, getCoreChannelTypes } from '../../api'
+import { CHANNEL_TYPE_XINGJIAN } from '../../constants'
+import { useChannelMutateForm } from '../../hooks/use-channel-mutate-form'
+import {
+  CHANNEL_FORM_DEFAULT_VALUES,
+  channelFormSchema,
+  channelsQueryKeys,
+  transformChannelToFormDefaults,
+  type ChannelFormValues,
+} from '../../lib'
+import type { Channel } from '../../types'
+
+type CoreChannelMutateDrawerProps = {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  currentRow?: Channel | null
+}
+
+export function CoreChannelMutateDrawer(props: CoreChannelMutateDrawerProps) {
+  const { t } = useTranslation()
+  const queryClient = useQueryClient()
+  const isEditing = Boolean(props.currentRow)
+  const [advancedOpen, setAdvancedOpen] = useState(false)
+  const form = useForm<ChannelFormValues>({
+    resolver: zodResolver(channelFormSchema),
+    defaultValues: {
+      ...CHANNEL_FORM_DEFAULT_VALUES,
+      type: CHANNEL_TYPE_XINGJIAN,
+    },
+  })
+  const coreTypesQuery = useQuery({
+    queryKey: ['core-channel-types'],
+    queryFn: getCoreChannelTypes,
+    enabled: props.open,
+  })
+  const channelQuery = useQuery({
+    queryKey: ['core-channel-detail', props.currentRow?.id],
+    queryFn: async () => {
+      if (!props.currentRow) return null
+      const result = await getChannel(props.currentRow.id)
+      return result.data ?? null
+    },
+    enabled: props.open && Boolean(props.currentRow?.id),
+  })
+  const mutation = useChannelMutateForm({
+    currentRow: props.currentRow,
+    isEditing,
+    isMultiKeyChannel: Boolean(props.currentRow?.channel_info?.is_multi_key),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: channelsQueryKeys.lists(),
+      })
+      props.onOpenChange(false)
+    },
+  })
+
+  useEffect(() => {
+    if (!props.open) return
+    if (channelQuery.data) {
+      form.reset(transformChannelToFormDefaults(channelQuery.data))
+      return
+    }
+    if (!isEditing) {
+      const xingjian = (coreTypesQuery.data || []).find(
+        (item) => item.type === CHANNEL_TYPE_XINGJIAN
+      )
+      form.reset({
+        ...CHANNEL_FORM_DEFAULT_VALUES,
+        type: CHANNEL_TYPE_XINGJIAN,
+        base_url: xingjian?.default_base_url || 'https://nova.miaojiang.ai',
+        models: xingjian?.default_models || '',
+      })
+    }
+  }, [channelQuery.data, coreTypesQuery.data, form, isEditing, props.open])
+
+  const selectedType = useWatch({ control: form.control, name: 'type' })
+  const selectedCoreType = (coreTypesQuery.data || []).find(
+    (item) => item.type === selectedType
+  )
+
+  return (
+    <Sheet open={props.open} onOpenChange={props.onOpenChange}>
+      <SheetContent className={sideDrawerContentClassName()}>
+        <SheetHeader className={sideDrawerHeaderClassName()}>
+          <SheetTitle>
+            {isEditing ? t('Edit Channel') : t('Create Channel')}
+          </SheetTitle>
+          <SheetDescription>{t('Core / Custom Upstream')}</SheetDescription>
+        </SheetHeader>
+        <Form {...form}>
+          <form
+            className={sideDrawerFormClassName()}
+            onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
+          >
+            <div className='grid gap-3'>
+              <FormField
+                control={form.control}
+                name='name'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('Channel name')}</FormLabel>
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name='type'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('Upstream type')}</FormLabel>
+                    <FormControl>
+                      <NativeSelect
+                        className='w-full'
+                        value={String(field.value)}
+                        onChange={(event) => {
+                          const nextType = Number(event.target.value)
+                          field.onChange(nextType)
+                          const next = (coreTypesQuery.data || []).find(
+                            (item) => item.type === nextType
+                          )
+                          if (!isEditing && next?.default_base_url) {
+                            form.setValue('base_url', next.default_base_url)
+                          }
+                          if (!isEditing && next?.default_models) {
+                            form.setValue('models', next.default_models)
+                          }
+                        }}
+                      >
+                        {(coreTypesQuery.data || []).map((item) => (
+                          <option key={item.type} value={String(item.type)}>
+                            {item.name}
+                          </option>
+                        ))}
+                      </NativeSelect>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name='base_url'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('Base URL')}</FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        placeholder={
+                          selectedCoreType?.default_base_url ||
+                          'https://nova.miaojiang.ai'
+                        }
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name='key'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('API Key')}</FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        type='password'
+                        placeholder={
+                          isEditing
+                            ? t('Leave blank to keep the current key')
+                            : ''
+                        }
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name='models'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('Upstream models')}</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>
+                <CollapsibleTrigger
+                  render={
+                    <Button
+                      type='button'
+                      variant='outline'
+                      className='w-full'
+                    />
+                  }
+                >
+                  {t('Advanced Settings')}
+                </CollapsibleTrigger>
+                <CollapsibleContent className='mt-3 grid gap-3'>
+                  <FormField
+                    control={form.control}
+                    name='model_mapping'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('Model Mapping')}</FormLabel>
+                        <FormControl>
+                          <Textarea {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name='priority'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('Priority')}</FormLabel>
+                        <FormControl>
+                          <Input
+                            type='number'
+                            value={field.value ?? 0}
+                            onChange={(event) =>
+                              field.onChange(Number(event.target.value) || 0)
+                            }
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name='weight'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('Weight')}</FormLabel>
+                        <FormControl>
+                          <Input
+                            type='number'
+                            value={field.value ?? 0}
+                            onChange={(event) =>
+                              field.onChange(Number(event.target.value) || 0)
+                            }
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name='remark'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('Remark')}</FormLabel>
+                        <FormControl>
+                          <Input {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </CollapsibleContent>
+              </Collapsible>
+            </div>
+            <SheetFooter className={sideDrawerFooterClassName()}>
+              <Button
+                type='button'
+                variant='outline'
+                onClick={() => props.onOpenChange(false)}
+              >
+                {t('Cancel')}
+              </Button>
+              <Button type='submit' disabled={mutation.isPending}>
+                {isEditing ? t('Save') : t('Create Channel')}
+              </Button>
+            </SheetFooter>
+          </form>
+        </Form>
+      </SheetContent>
+    </Sheet>
+  )
+}

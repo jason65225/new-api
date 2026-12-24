@@ -35,6 +35,8 @@ type Capability struct {
 	PricePerUnit    float64 `json:"price_per_unit"`
 	InputPrice      float64 `json:"input_price"`
 	OutputPrice     float64 `json:"output_price"`
+	PricingTiers    string  `json:"pricing_tiers" gorm:"type:text"`
+	IsFree          bool    `json:"is_free"`
 	ProtocolConfig  string  `json:"protocol_config" gorm:"type:text"`
 	Enabled         bool    `json:"enabled" gorm:"index"`
 	SortOrder       int     `json:"sort_order" gorm:"index"`
@@ -90,6 +92,7 @@ func (capability *Capability) Normalize() {
 	capability.CoverType = strings.TrimSpace(capability.CoverType)
 	capability.BillingMode = strings.TrimSpace(capability.BillingMode)
 	capability.PriceUnit = strings.TrimSpace(capability.PriceUnit)
+	capability.PricingTiers = strings.TrimSpace(capability.PricingTiers)
 	if capability.HTTPMethod == "" {
 		capability.HTTPMethod = "POST"
 	}
@@ -128,7 +131,30 @@ func (capability *Capability) Validate() error {
 	if capability.PricePerUnit < 0 || capability.InputPrice < 0 || capability.OutputPrice < 0 {
 		return errors.New("price fields must not be negative")
 	}
+	if capability.PricingTiers != "" {
+		tiers := map[string]float64{}
+		if err := common.UnmarshalJsonStr(capability.PricingTiers, &tiers); err != nil {
+			return errors.New("pricing_tiers must be a JSON object of dimension prices")
+		}
+		for key, price := range tiers {
+			if strings.TrimSpace(key) == "" {
+				return errors.New("pricing_tiers keys must not be empty")
+			}
+			if price < 0 {
+				return errors.New("pricing_tiers prices must not be negative")
+			}
+		}
+	}
 	return nil
+}
+
+func (capability *Capability) PricingTierMap() map[string]float64 {
+	tiers := map[string]float64{}
+	if capability == nil || strings.TrimSpace(capability.PricingTiers) == "" {
+		return tiers
+	}
+	_ = common.UnmarshalJsonStr(capability.PricingTiers, &tiers)
+	return tiers
 }
 
 func GetEnabledCapabilityByPublicID(publicID string) (*Capability, error) {
@@ -230,6 +256,8 @@ func (capability *Capability) Update() error {
 		"price_per_unit":   capability.PricePerUnit,
 		"input_price":      capability.InputPrice,
 		"output_price":     capability.OutputPrice,
+		"pricing_tiers":    capability.PricingTiers,
+		"is_free":          capability.IsFree,
 		"protocol_config":  capability.ProtocolConfig,
 		"enabled":          capability.Enabled,
 		"sort_order":       capability.SortOrder,
