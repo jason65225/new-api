@@ -20,6 +20,7 @@ import {
   Activity,
   Boxes,
   ClipboardList,
+  Images,
   CreditCard,
   FileText,
   FlaskConical,
@@ -142,6 +143,11 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
             title: t('Capability Management'),
             url: '/capabilities',
             icon: Boxes,
+          },
+          {
+            title: t('Media Library'),
+            url: '/console/media',
+            icon: Images,
           },
           {
             title: t('Users'),

@@ -387,6 +387,7 @@ func migrateDB() error {
 		&AuthzRole{},
 		&UserAccessToken{},
 		&Capability{},
+		&MediaAsset{},
 	)
 	if err != nil {
 		return err

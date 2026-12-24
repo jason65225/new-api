@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -28,6 +28,7 @@ import {
   sideDrawerHeaderClassName,
 } from '@/components/drawer-layout'
 import { Button } from '@/components/ui/button'
+import { Combobox } from '@/components/ui/combobox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/native-select'
@@ -43,6 +44,7 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { getChannels } from '@/features/channels/api'
 import { CHANNEL_TYPES } from '@/features/channels/constants'
+import { MediaPickerModal } from '@/features/media/components/media-picker-modal'
 import { handleServerError } from '@/lib/handle-server-error'
 
 import {
@@ -50,8 +52,15 @@ import {
   getCapabilityProtocols,
   updateCapability,
 } from '../api'
-import { parseI18nField, stringifyI18nField } from '../lib/i18n-fields'
-import type { Capability } from '../types'
+import {
+  capabilityDisplayName,
+  parseI18nField,
+  stringifyI18nField,
+} from '../lib/i18n-fields'
+import { parseSkuPrices, stringifySkuPrices } from '../lib/sku-prices'
+import type { Capability, CapabilityI18n, CapabilitySkuPrice } from '../types'
+import { CapabilityI18nModal } from './capability-i18n-modal'
+import { CapabilitySkuTable } from './capability-sku-table'
 
 type CapabilityMutateDrawerProps = {
   open: boolean
@@ -62,8 +71,6 @@ type CapabilityMutateDrawerProps = {
 
 function formFromCapability(row?: Capability) {
   if (!row) return emptyForm
-  const names = parseI18nField(row.name_i18n)
-  const descriptions = parseI18nField(row.description_i18n)
   return {
     public_id: row.public_id,
     upstream_model: row.upstream_model,
@@ -73,12 +80,8 @@ function formFromCapability(row?: Capability) {
     endpoint_path: row.endpoint_path,
     http_method: row.http_method,
     is_async: row.is_async,
-    name_zh_cn: names['zh-CN'] || '',
-    name_zh_tw: names['zh-TW'] || '',
-    name_en: names.en || '',
-    description_zh_cn: descriptions['zh-CN'] || '',
-    description_zh_tw: descriptions['zh-TW'] || '',
-    description_en: descriptions.en || '',
+    names: parseI18nField(row.name_i18n),
+    descriptions: parseI18nField(row.description_i18n),
     icon_url: row.icon_url,
     cover_type: row.cover_type,
     cover_url: row.cover_url,
@@ -87,27 +90,13 @@ function formFromCapability(row?: Capability) {
     price_per_unit: row.price_per_unit,
     input_price: row.input_price,
     output_price: row.output_price,
-    pricing_tiers: parsePricingTiers(row.pricing_tiers),
+    sku_match_key: row.sku_match_key || (row.pricing_tiers ? 'resolution' : ''),
+    sku_prices: parseSkuPrices(row.sku_prices, row.pricing_tiers),
     is_free: row.is_free,
     protocol_config: row.protocol_config,
     doc_schema: row.doc_schema,
     enabled: row.enabled,
     sort_order: row.sort_order,
-  }
-}
-
-function parsePricingTiers(raw: string | undefined) {
-  const defaults = { '480p': 0, '720p': 0, '1080p': 0 }
-  if (!raw?.trim()) return defaults
-  try {
-    const parsed = JSON.parse(raw) as Record<string, number>
-    return {
-      '480p': Number(parsed['480p']) || 0,
-      '720p': Number(parsed['720p']) || 0,
-      '1080p': Number(parsed['1080p']) || 0,
-    }
-  } catch {
-    return defaults
   }
 }
 
@@ -120,12 +109,8 @@ const emptyForm = {
   endpoint_path: '',
   http_method: 'POST',
   is_async: false,
-  name_zh_cn: '',
-  name_zh_tw: '',
-  name_en: '',
-  description_zh_cn: '',
-  description_zh_tw: '',
-  description_en: '',
+  names: {} as CapabilityI18n,
+  descriptions: {} as CapabilityI18n,
   icon_url: '',
   cover_type: '',
   cover_url: '',
@@ -134,7 +119,8 @@ const emptyForm = {
   price_per_unit: 0,
   input_price: 0,
   output_price: 0,
-  pricing_tiers: { '480p': 0, '720p': 0, '1080p': 0 },
+  sku_match_key: '',
+  sku_prices: [] as CapabilitySkuPrice[],
   is_free: false,
   protocol_config: '',
   doc_schema: '',
@@ -143,9 +129,12 @@ const emptyForm = {
 }
 
 export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [form, setForm] = useState(() => formFromCapability(props.currentRow))
   const [saving, setSaving] = useState(false)
+  const [i18nOpen, setI18nOpen] = useState(false)
+  const [iconPickerOpen, setIconPickerOpen] = useState(false)
+  const [coverPickerOpen, setCoverPickerOpen] = useState(false)
   const protocolsQuery = useQuery({
     queryKey: ['capability-protocols'],
     queryFn: getCapabilityProtocols,
@@ -160,7 +149,17 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
     },
     enabled: props.open,
   })
-  const channels = channelsQuery.data || []
+  const channels = channelsQuery.data
+  const upstreamOptions = useMemo(() => {
+    const ids = new Set<string>()
+    for (const channel of channels || []) {
+      for (const model of String(channel.models || '').split(',')) {
+        const value = model.trim()
+        if (value) ids.add(value)
+      }
+    }
+    return [...ids].sort().map((value) => ({ value, label: value }))
+  }, [channels])
 
   const applyProtocol = (key: string) => {
     const template = protocols.find((item) => item.key === key)
@@ -186,16 +185,8 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
         endpoint_path: form.endpoint_path,
         http_method: form.http_method,
         is_async: form.is_async,
-        name_i18n: stringifyI18nField({
-          'zh-CN': form.name_zh_cn,
-          'zh-TW': form.name_zh_tw,
-          en: form.name_en,
-        }),
-        description_i18n: stringifyI18nField({
-          'zh-CN': form.description_zh_cn,
-          'zh-TW': form.description_zh_tw,
-          en: form.description_en,
-        }),
+        name_i18n: stringifyI18nField(form.names),
+        description_i18n: stringifyI18nField(form.descriptions),
         icon_url: form.icon_url,
         cover_type: form.cover_type,
         cover_url: form.cover_url,
@@ -204,11 +195,9 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
         price_per_unit: Number(form.price_per_unit) || 0,
         input_price: Number(form.input_price) || 0,
         output_price: Number(form.output_price) || 0,
-        pricing_tiers: JSON.stringify({
-          '480p': Number(form.pricing_tiers['480p']) || 0,
-          '720p': Number(form.pricing_tiers['720p']) || 0,
-          '1080p': Number(form.pricing_tiers['1080p']) || 0,
-        }),
+        sku_match_key: form.sku_prices.length ? form.sku_match_key : '',
+        sku_prices: stringifySkuPrices(form.sku_prices),
+        pricing_tiers: '',
         is_free: form.is_free,
         protocol_config: form.protocol_config,
         doc_schema: form.doc_schema,
@@ -264,13 +253,16 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
                 setForm((prev) => ({ ...prev, public_id: event.target.value }))
               }
             />
-            <Label>{t('Upstream model')}</Label>
-            <Input
+            <Label>{t('Upstream capability ID')}</Label>
+            <Combobox
+              options={upstreamOptions}
               value={form.upstream_model}
-              onChange={(event) =>
+              allowCustomValue
+              placeholder={t('Select or type an upstream capability ID')}
+              onValueChange={(value) =>
                 setForm((prev) => ({
                   ...prev,
-                  upstream_model: event.target.value,
+                  upstream_model: value || '',
                 }))
               }
             />
@@ -307,7 +299,7 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
               }
             >
               <option value='0'>{t('Auto-match by upstream model')}</option>
-              {channels.map((channel) => (
+              {(channels || []).map((channel) => (
                 <option key={channel.id} value={String(channel.id)}>
                   {`#${channel.id} ${channel.name}`}
                   {CHANNEL_TYPES[channel.type as keyof typeof CHANNEL_TYPES]
@@ -316,57 +308,24 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
                 </option>
               ))}
             </NativeSelect>
-            <Label>{t('Name (zh-CN)')}</Label>
-            <Input
-              value={form.name_zh_cn}
-              onChange={(event) =>
-                setForm((prev) => ({ ...prev, name_zh_cn: event.target.value }))
-              }
-            />
-            <Label>{t('Name (zh-TW)')}</Label>
-            <Input
-              value={form.name_zh_tw}
-              onChange={(event) =>
-                setForm((prev) => ({ ...prev, name_zh_tw: event.target.value }))
-              }
-            />
-            <Label>{t('Name (en)')}</Label>
-            <Input
-              value={form.name_en}
-              onChange={(event) =>
-                setForm((prev) => ({ ...prev, name_en: event.target.value }))
-              }
-            />
-            <Label>{t('Description (zh-CN)')}</Label>
-            <Input
-              value={form.description_zh_cn}
-              onChange={(event) =>
-                setForm((prev) => ({
-                  ...prev,
-                  description_zh_cn: event.target.value,
-                }))
-              }
-            />
-            <Label>{t('Description (zh-TW)')}</Label>
-            <Input
-              value={form.description_zh_tw}
-              onChange={(event) =>
-                setForm((prev) => ({
-                  ...prev,
-                  description_zh_tw: event.target.value,
-                }))
-              }
-            />
-            <Label>{t('Description (en)')}</Label>
-            <Input
-              value={form.description_en}
-              onChange={(event) =>
-                setForm((prev) => ({
-                  ...prev,
-                  description_en: event.target.value,
-                }))
-              }
-            />
+            <div className='rounded-md border p-3'>
+              <div className='text-sm font-medium'>
+                {capabilityDisplayName(form.names, i18n.language) ||
+                  t('No multilingual name yet')}
+              </div>
+              <p className='text-muted-foreground mt-1 text-sm'>
+                {capabilityDisplayName(form.descriptions, i18n.language) ||
+                  t('No multilingual description yet')}
+              </p>
+              <Button
+                type='button'
+                variant='outline'
+                className='mt-3'
+                onClick={() => setI18nOpen(true)}
+              >
+                {t('Multilingual Config (6 languages)')}
+              </Button>
+            </div>
             <Label>{t('Endpoint path')}</Label>
             <Input
               value={form.endpoint_path}
@@ -397,12 +356,21 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
               />
             </div>
             <Label>{t('Icon URL')}</Label>
-            <Input
-              value={form.icon_url}
-              onChange={(event) =>
-                setForm((prev) => ({ ...prev, icon_url: event.target.value }))
-              }
-            />
+            <div className='flex gap-2'>
+              <Input
+                value={form.icon_url}
+                onChange={(event) =>
+                  setForm((prev) => ({ ...prev, icon_url: event.target.value }))
+                }
+              />
+              <Button
+                type='button'
+                variant='outline'
+                onClick={() => setIconPickerOpen(true)}
+              >
+                {t('Choose from Media Library')}
+              </Button>
+            </div>
             <Label>{t('Cover type')}</Label>
             <NativeSelect
               className='w-full'
@@ -416,12 +384,24 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
               <option value='video'>{t('Video')}</option>
             </NativeSelect>
             <Label>{t('Cover URL')}</Label>
-            <Input
-              value={form.cover_url}
-              onChange={(event) =>
-                setForm((prev) => ({ ...prev, cover_url: event.target.value }))
-              }
-            />
+            <div className='flex gap-2'>
+              <Input
+                value={form.cover_url}
+                onChange={(event) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    cover_url: event.target.value,
+                  }))
+                }
+              />
+              <Button
+                type='button'
+                variant='outline'
+                onClick={() => setCoverPickerOpen(true)}
+              >
+                {t('Choose from Media Library')}
+              </Button>
+            </div>
             <Label>{t('Billing mode')}</Label>
             <NativeSelect
               className='w-full'
@@ -468,50 +448,14 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
                     }))
                   }
                 />
-              </>
-            )}
-            {form.billing_mode === 'per_second' && (
-              <>
-                <Label>{t('480p price (USD / second)')}</Label>
-                <Input
-                  type='number'
-                  value={form.pricing_tiers['480p']}
-                  onChange={(event) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      pricing_tiers: {
-                        ...prev.pricing_tiers,
-                        '480p': Number(event.target.value) || 0,
-                      },
-                    }))
+                <CapabilitySkuTable
+                  matchKey={form.sku_match_key}
+                  rows={form.sku_prices}
+                  onMatchKeyChange={(value) =>
+                    setForm((prev) => ({ ...prev, sku_match_key: value }))
                   }
-                />
-                <Label>{t('720p price (USD / second)')}</Label>
-                <Input
-                  type='number'
-                  value={form.pricing_tiers['720p']}
-                  onChange={(event) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      pricing_tiers: {
-                        ...prev.pricing_tiers,
-                        '720p': Number(event.target.value) || 0,
-                      },
-                    }))
-                  }
-                />
-                <Label>{t('1080p price (USD / second)')}</Label>
-                <Input
-                  type='number'
-                  value={form.pricing_tiers['1080p']}
-                  onChange={(event) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      pricing_tiers: {
-                        ...prev.pricing_tiers,
-                        '1080p': Number(event.target.value) || 0,
-                      },
-                    }))
+                  onRowsChange={(rows) =>
+                    setForm((prev) => ({ ...prev, sku_prices: rows }))
                   }
                 />
               </>
@@ -569,6 +513,31 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
           </Button>
         </SheetFooter>
       </SheetContent>
+      <CapabilityI18nModal
+        open={i18nOpen}
+        onOpenChange={setI18nOpen}
+        names={form.names}
+        descriptions={form.descriptions}
+        onSave={(next) =>
+          setForm((prev) => ({
+            ...prev,
+            names: next.names,
+            descriptions: next.descriptions,
+          }))
+        }
+      />
+      <MediaPickerModal
+        open={iconPickerOpen}
+        onOpenChange={setIconPickerOpen}
+        kinds={['icon', 'image']}
+        onPick={(url) => setForm((prev) => ({ ...prev, icon_url: url }))}
+      />
+      <MediaPickerModal
+        open={coverPickerOpen}
+        onOpenChange={setCoverPickerOpen}
+        kinds={form.cover_type === 'video' ? ['video'] : ['image', 'video']}
+        onPick={(url) => setForm((prev) => ({ ...prev, cover_url: url }))}
+      />
     </Sheet>
   )
 }

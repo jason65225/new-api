@@ -8,6 +8,14 @@ import (
 	"gorm.io/gorm"
 )
 
+// CapabilitySkuPrice is one admin-managed SKU row for a capability.
+type CapabilitySkuPrice struct {
+	Value        string  `json:"value"`
+	Label        string  `json:"label,omitempty"`
+	PricePerUnit float64 `json:"price_per_unit"`
+	IsDefault    bool    `json:"is_default,omitempty"`
+}
+
 const (
 	CapabilityBillingPerCall   = "per_call"
 	CapabilityBillingPerSecond = "per_second"
@@ -36,6 +44,8 @@ type Capability struct {
 	InputPrice      float64 `json:"input_price"`
 	OutputPrice     float64 `json:"output_price"`
 	PricingTiers    string  `json:"pricing_tiers" gorm:"type:text"`
+	SkuMatchKey     string  `json:"sku_match_key" gorm:"size:64"`
+	SkuPrices       string  `json:"sku_prices" gorm:"type:text"`
 	IsFree          bool    `json:"is_free"`
 	ProtocolConfig  string  `json:"protocol_config" gorm:"type:text"`
 	Enabled         bool    `json:"enabled" gorm:"index"`
@@ -68,18 +78,28 @@ func CapabilityLocaleText(raw string, locale string) string {
 
 func capabilityLocaleFallbacks(locale string) []string {
 	normalized := strings.TrimSpace(locale)
-	switch strings.ToLower(normalized) {
-	case "zh", "zh-cn", "zhcn":
-		return []string{"zh-CN", "zh", "en", "zh-TW"}
-	case "zh-tw", "zhtw":
+	lower := strings.ToLower(strings.ReplaceAll(normalized, "_", "-"))
+	switch {
+	case lower == "zh-tw" || lower == "zhtw" || lower == "zh-hk" || lower == "zh-mo" || strings.HasPrefix(lower, "zh-hant"):
+		return []string{"zh-TW", "en"}
+	case lower == "zh" || lower == "zh-cn" || lower == "zhcn" || lower == "zh-hans" || strings.HasPrefix(lower, "zh-hans"):
+		// Public catalog prefers Traditional Chinese when Simplified is absent.
 		return []string{"zh-TW", "zh-CN", "zh", "en"}
-	case "en", "en-us", "en-gb":
-		return []string{"en", "zh-CN", "zh-TW"}
+	case lower == "en" || strings.HasPrefix(lower, "en-"):
+		return []string{"en", "zh-TW"}
+	case lower == "fr" || strings.HasPrefix(lower, "fr-"):
+		return []string{"fr", "en", "zh-TW"}
+	case lower == "ru" || strings.HasPrefix(lower, "ru-"):
+		return []string{"ru", "en", "zh-TW"}
+	case lower == "ja" || strings.HasPrefix(lower, "ja-"):
+		return []string{"ja", "en", "zh-TW"}
+	case lower == "vi" || strings.HasPrefix(lower, "vi-"):
+		return []string{"vi", "en", "zh-TW"}
 	}
 	if normalized == "" {
-		return []string{"zh-CN", "en", "zh-TW"}
+		return []string{"en", "zh-TW"}
 	}
-	return []string{normalized, "en", "zh-CN", "zh-TW"}
+	return []string{normalized, "en", "zh-TW"}
 }
 
 func (capability *Capability) Normalize() {
@@ -93,11 +113,43 @@ func (capability *Capability) Normalize() {
 	capability.BillingMode = strings.TrimSpace(capability.BillingMode)
 	capability.PriceUnit = strings.TrimSpace(capability.PriceUnit)
 	capability.PricingTiers = strings.TrimSpace(capability.PricingTiers)
+	capability.SkuMatchKey = strings.TrimSpace(capability.SkuMatchKey)
+	capability.SkuPrices = strings.TrimSpace(capability.SkuPrices)
+	capability.migrateLegacyPricingTiers()
 	if capability.HTTPMethod == "" {
 		capability.HTTPMethod = "POST"
 	}
 	if capability.BillingMode == "" {
 		capability.BillingMode = CapabilityBillingPerCall
+	}
+}
+
+func (capability *Capability) migrateLegacyPricingTiers() {
+	if capability.SkuPrices != "" || capability.PricingTiers == "" {
+		return
+	}
+	tiers := map[string]float64{}
+	if err := common.UnmarshalJsonStr(capability.PricingTiers, &tiers); err != nil {
+		return
+	}
+	prices := make([]CapabilitySkuPrice, 0, len(tiers))
+	for value, price := range tiers {
+		value = strings.TrimSpace(value)
+		if value == "" {
+			continue
+		}
+		prices = append(prices, CapabilitySkuPrice{Value: value, PricePerUnit: price})
+	}
+	if len(prices) == 0 {
+		return
+	}
+	encoded, err := common.Marshal(prices)
+	if err != nil {
+		return
+	}
+	capability.SkuPrices = string(encoded)
+	if capability.SkuMatchKey == "" {
+		capability.SkuMatchKey = "resolution"
 	}
 }
 
@@ -145,16 +197,89 @@ func (capability *Capability) Validate() error {
 			}
 		}
 	}
+	if capability.SkuPrices != "" {
+		prices := capability.SkuPriceList()
+		if prices == nil {
+			return errors.New("sku_prices must be a JSON array of SKU rows")
+		}
+		seen := map[string]struct{}{}
+		defaults := 0
+		for _, sku := range prices {
+			if strings.TrimSpace(sku.Value) == "" {
+				return errors.New("sku_prices values must not be empty")
+			}
+			if sku.PricePerUnit < 0 {
+				return errors.New("sku_prices prices must not be negative")
+			}
+			key := strings.ToLower(strings.TrimSpace(sku.Value))
+			if _, ok := seen[key]; ok {
+				return errors.New("sku_prices values must be unique")
+			}
+			seen[key] = struct{}{}
+			if sku.IsDefault {
+				defaults++
+			}
+		}
+		if defaults > 1 {
+			return errors.New("sku_prices can have only one default SKU")
+		}
+		if capability.SkuMatchKey == "" {
+			return errors.New("sku_match_key is required when sku_prices are configured")
+		}
+	}
 	return nil
 }
 
 func (capability *Capability) PricingTierMap() map[string]float64 {
 	tiers := map[string]float64{}
-	if capability == nil || strings.TrimSpace(capability.PricingTiers) == "" {
+	if capability == nil {
+		return tiers
+	}
+	for _, sku := range capability.SkuPriceList() {
+		tiers[strings.ToLower(strings.TrimSpace(sku.Value))] = sku.PricePerUnit
+	}
+	if len(tiers) > 0 {
+		return tiers
+	}
+	if strings.TrimSpace(capability.PricingTiers) == "" {
 		return tiers
 	}
 	_ = common.UnmarshalJsonStr(capability.PricingTiers, &tiers)
 	return tiers
+}
+
+func (capability *Capability) SkuPriceList() []CapabilitySkuPrice {
+	if capability == nil || strings.TrimSpace(capability.SkuPrices) == "" {
+		return nil
+	}
+	var prices []CapabilitySkuPrice
+	if err := common.UnmarshalJsonStr(capability.SkuPrices, &prices); err != nil {
+		return nil
+	}
+	return prices
+}
+
+func (capability *Capability) HasSkuPricing() bool {
+	return capability != nil && strings.TrimSpace(capability.SkuMatchKey) != "" && len(capability.SkuPriceList()) > 0
+}
+
+func (capability *Capability) MatchSku(value string) (CapabilitySkuPrice, bool) {
+	wanted := strings.ToLower(strings.TrimSpace(value))
+	var fallback CapabilitySkuPrice
+	hasDefault := false
+	for _, sku := range capability.SkuPriceList() {
+		if strings.ToLower(strings.TrimSpace(sku.Value)) == wanted && wanted != "" {
+			return sku, true
+		}
+		if sku.IsDefault && !hasDefault {
+			fallback = sku
+			hasDefault = true
+		}
+	}
+	if wanted == "" && hasDefault {
+		return fallback, true
+	}
+	return CapabilitySkuPrice{}, false
 }
 
 func GetEnabledCapabilityByPublicID(publicID string) (*Capability, error) {
@@ -257,6 +382,8 @@ func (capability *Capability) Update() error {
 		"input_price":      capability.InputPrice,
 		"output_price":     capability.OutputPrice,
 		"pricing_tiers":    capability.PricingTiers,
+		"sku_match_key":    capability.SkuMatchKey,
+		"sku_prices":       capability.SkuPrices,
 		"is_free":          capability.IsFree,
 		"protocol_config":  capability.ProtocolConfig,
 		"enabled":          capability.Enabled,

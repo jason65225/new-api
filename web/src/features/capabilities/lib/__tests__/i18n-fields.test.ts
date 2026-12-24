@@ -28,7 +28,7 @@ describe('capabilityDisplayName', () => {
   })
 
   test('returns the matching locale and falls back when a locale is empty', () => {
-    expect(capabilityDisplayName(raw, 'zhCN')).toBe('视频去水印')
+    expect(capabilityDisplayName(raw, 'zhCN')).toBe('影片去浮水印')
     expect(capabilityDisplayName(raw, 'zhTW')).toBe('影片去浮水印')
     expect(capabilityDisplayName(raw, 'en')).toBe('Video watermark removal')
     expect(capabilityDisplayName('{"en":"Only English"}', 'zhCN')).toBe(

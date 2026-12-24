@@ -17,7 +17,7 @@ import (
 func SetApiRouter(router *gin.Engine) {
 	apiRouter := router.Group("/api")
 	apiRouter.Use(middleware.RouteTag("api"))
-	apiRouter.Use(gzip.Gzip(gzip.DefaultCompression))
+	apiRouter.Use(gzip.Gzip(gzip.DefaultCompression, gzip.WithExcludedPathsRegexs([]string{`^/api/media/\d+$`})))
 	apiRouter.Use(middleware.AccessTokenAudit())
 	apiRouter.Use(middleware.BodyStorageCleanup()) // 清理请求体存储
 	apiRouter.Use(middleware.GlobalAPIRateLimit())
@@ -37,6 +37,7 @@ func SetApiRouter(router *gin.Engine) {
 		apiRouter.GET("/home_page_content", controller.GetHomePageContent)
 		apiRouter.GET("/pricing", middleware.DisableCache(), middleware.HeaderNavModuleAuth("pricing"), controller.GetPricing)
 		apiRouter.GET("/capabilities", middleware.DisableCache(), controller.GetPublicCapabilities)
+		apiRouter.GET("/media/:id", controller.ServeMediaAsset)
 		perfMetricsRoute := apiRouter.Group("/perf-metrics")
 		perfMetricsRoute.Use(middleware.DisableCache(), middleware.HeaderNavModulePublicOrUserAuth("pricing"))
 		{
@@ -324,6 +325,14 @@ func SetApiRouter(router *gin.Engine) {
 			capabilityRoute.POST("/", controller.CreateCapability)
 			capabilityRoute.PUT("/:id", controller.UpdateCapability)
 			capabilityRoute.DELETE("/:id", controller.DeleteCapability)
+		}
+
+		mediaRoute := apiRouter.Group("/media")
+		mediaRoute.Use(middleware.AdminAuth())
+		{
+			mediaRoute.GET("/", controller.GetMediaAssets)
+			mediaRoute.POST("/upload", controller.UploadMediaAsset)
+			mediaRoute.DELETE("/:id", controller.DeleteMediaAsset)
 		}
 
 		redemptionRoute := apiRouter.Group("/redemption")

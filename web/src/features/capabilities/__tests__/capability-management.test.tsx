@@ -57,6 +57,8 @@ const capability: Capability = {
   input_price: 0,
   output_price: 0,
   pricing_tiers: '',
+  sku_match_key: '',
+  sku_prices: '',
   protocol_config: '',
   is_free: false,
   enabled: true,
@@ -103,7 +105,14 @@ function mockCatalog() {
         data: {
           success: true,
           data: {
-            items: [{ id: 3, name: 'Xingjian prod', type: 64 }],
+            items: [
+              {
+                id: 3,
+                name: 'Xingjian prod',
+                type: 64,
+                models: 'xj/audio_subtitles_asr,xj/moderation',
+              },
+            ],
             total: 1,
           },
         },
@@ -158,6 +167,49 @@ describe('capability management actions', () => {
       )
     })
     expect(toast.success).toHaveBeenCalled()
+  })
+
+  it('opens the six-language modal and SKU table from the edit drawer', async () => {
+    mockCatalog()
+    mount()
+    const user = userEvent.setup()
+    await screen.findByText('audio-asr')
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(
+      await screen.findByRole('button', {
+        name: 'Multilingual Config (6 languages)',
+      })
+    ).toBeInTheDocument()
+    await user.click(
+      screen.getByRole('button', { name: 'Multilingual Config (6 languages)' })
+    )
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Multilingual Config (6 languages)',
+      })
+    ).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: '繁體中文' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'English' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Français' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByText('SKU Pricing')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Add SKU' }))
+    expect(
+      screen.getAllByRole('button', { name: 'Delete' }).length
+    ).toBeGreaterThan(0)
+  })
+
+  it('suggests aggregated upstream capability IDs from configured channels', async () => {
+    mockCatalog()
+    mount()
+    const user = userEvent.setup()
+    await screen.findByText('audio-asr')
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    const input = await screen.findByPlaceholderText(
+      'Select or type an upstream capability ID'
+    )
+    await user.click(input)
+    expect(await screen.findByText('xj/moderation')).toBeInTheDocument()
   })
 
   it('opens the delete confirm dialog for the selected capability', async () => {

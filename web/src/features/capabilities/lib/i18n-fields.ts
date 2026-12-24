@@ -31,11 +31,24 @@ export function parseI18nField(
   }
 }
 
+export const CAPABILITY_PUBLIC_LOCALES = [
+  'zh-TW',
+  'en',
+  'fr',
+  'ru',
+  'ja',
+  'vi',
+] as const
+
 export function stringifyI18nField(value: CapabilityI18n): string {
   return JSON.stringify({
     'zh-CN': value['zh-CN'] || '',
     'zh-TW': value['zh-TW'] || '',
     en: value.en || '',
+    fr: value.fr || '',
+    ru: value.ru || '',
+    ja: value.ja || '',
+    vi: value.vi || '',
   })
 }
 
@@ -44,11 +57,22 @@ export function capabilityDisplayName(
   locale: string
 ): string {
   const values = parseI18nField(raw)
-  if (locale.startsWith('zh-TW') || locale === 'zhTW') {
-    return values['zh-TW'] || values['zh-CN'] || values.en || ''
+  let requested = locale
+  if (
+    locale.startsWith('zh-TW') ||
+    locale === 'zhTW' ||
+    locale.startsWith('zh')
+  ) {
+    requested = 'zh-TW'
   }
-  if (locale.startsWith('zh')) {
-    return values['zh-CN'] || values['zh-TW'] || values.en || ''
+  const order = [requested, 'en', 'zh-TW', 'zh-CN']
+  for (const key of order) {
+    const text = values[key as keyof CapabilityI18n]
+    if (text?.trim()) return text
   }
-  return values.en || values['zh-CN'] || values['zh-TW'] || ''
+  return (
+    Object.values(values).find(
+      (text) => typeof text === 'string' && text.trim()
+    ) || ''
+  )
 }

@@ -20,6 +20,18 @@ export type CapabilityI18n = {
   'zh-CN'?: string
   'zh-TW'?: string
   en?: string
+  fr?: string
+  ru?: string
+  ja?: string
+  vi?: string
+}
+
+export type CapabilitySkuPrice = {
+  id?: string
+  value: string
+  label?: string
+  price_per_unit: number
+  is_default?: boolean
 }
 
 export type Capability = {
@@ -44,6 +56,8 @@ export type Capability = {
   input_price: number
   output_price: number
   pricing_tiers: string
+  sku_match_key: string
+  sku_prices: string
   is_free: boolean
   protocol_config: string
   enabled: boolean

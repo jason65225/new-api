@@ -146,7 +146,18 @@ export function CoreChannelMutateDrawer(props: CoreChannelMutateDrawerProps) {
         <Form {...form}>
           <form
             className={sideDrawerFormClassName()}
-            onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
+            onSubmit={form.handleSubmit((values) => {
+              const keys = String(values.key || '')
+                .split('\n')
+                .map((item) => item.trim())
+                .filter(Boolean)
+              mutation.mutate({
+                ...values,
+                multi_key_mode:
+                  keys.length > 1 ? 'multi_to_single' : values.multi_key_mode,
+                multi_key_type: values.multi_key_type || 'polling',
+              })
+            })}
           >
             <div className='grid gap-3'>
               <FormField
@@ -223,16 +234,20 @@ export function CoreChannelMutateDrawer(props: CoreChannelMutateDrawerProps) {
                   <FormItem>
                     <FormLabel>{t('API Key')}</FormLabel>
                     <FormControl>
-                      <Input
+                      <Textarea
                         {...field}
-                        type='password'
                         placeholder={
                           isEditing
                             ? t('Leave blank to keep the current key')
-                            : ''
+                            : t('One API key per line')
                         }
                       />
                     </FormControl>
+                    <p className='text-muted-foreground text-xs'>
+                      {t(
+                        'Enter one key per line to enable native multi-key rotation and per-key failover'
+                      )}
+                    </p>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -242,7 +257,7 @@ export function CoreChannelMutateDrawer(props: CoreChannelMutateDrawerProps) {
                 name='models'
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>{t('Upstream models')}</FormLabel>
+                    <FormLabel>{t('Upstream capability ID')}</FormLabel>
                     <FormControl>
                       <Textarea {...field} />
                     </FormControl>

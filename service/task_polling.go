@@ -783,6 +783,7 @@ func settleTaskBillingOnComplete(ctx context.Context, adaptor TaskPollingAdaptor
 		usage := capability.BillingUsage{
 			Seconds:    bc.CapabilityBilling.Seconds,
 			Resolution: bc.CapabilityBilling.Resolution,
+			SkuValue:   bc.CapabilityBilling.SkuValue,
 		}
 		if taskResult != nil {
 			if seconds := usageFactNumber(taskResult.UsageFacts, "seconds"); seconds > 0 {
@@ -790,6 +791,12 @@ func settleTaskBillingOnComplete(ctx context.Context, adaptor TaskPollingAdaptor
 			}
 			if resolution := usageFactString(taskResult.UsageFacts, "resolution"); resolution != "" {
 				usage.Resolution = resolution
+				if usage.SkuValue == "" {
+					usage.SkuValue = resolution
+				}
+			}
+			if sku := usageFactString(taskResult.UsageFacts, bc.CapabilityBilling.SkuMatchKey); sku != "" {
+				usage.SkuValue = sku
 			}
 		}
 		quota, clamp, err := capability.ChargeQuota(bc.CapabilityBilling, usage)

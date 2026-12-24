@@ -85,6 +85,42 @@ func TestCapabilityBillingChargeModes(t *testing.T) {
 	require.NoError(t, err)
 	assert.InDelta(t, 0.03, usd, 1e-9)
 
+	skuCall := capability.SnapshotFromCapability(&model.Capability{
+		PublicID:     "sku-call",
+		BillingMode:  model.CapabilityBillingPerCall,
+		PricePerUnit: 0.01,
+		SkuMatchKey:  "quality",
+		SkuPrices:    `[{"value":"standard","price_per_unit":0.02,"is_default":true},{"value":"hd","price_per_unit":0.05}]`,
+	}, 0.5, capability.BillingUsage{SkuValue: "hd"})
+	usd, err = capability.ChargeUSD(skuCall, capability.BillingUsage{SkuValue: "hd"})
+	require.NoError(t, err)
+	assert.InDelta(t, 0.025, usd, 1e-9)
+
+	defaultSku := capability.SnapshotFromCapability(&model.Capability{
+		PublicID:     "sku-call",
+		BillingMode:  model.CapabilityBillingPerCall,
+		PricePerUnit: 0.01,
+		SkuMatchKey:  "quality",
+		SkuPrices:    `[{"value":"standard","price_per_unit":0.02,"is_default":true},{"value":"hd","price_per_unit":0.05}]`,
+	}, 0.5, capability.BillingUsage{})
+	usd, err = capability.ChargeUSD(defaultSku, capability.BillingUsage{})
+	require.NoError(t, err)
+	assert.InDelta(t, 0.01, usd, 1e-9)
+
+	_, err = capability.ChargeUSD(skuCall, capability.BillingUsage{SkuValue: "ultra"})
+	require.ErrorIs(t, err, capability.ErrUnsupportedSKU)
+
+	freeSku := capability.SnapshotFromCapability(&model.Capability{
+		PublicID:    "free-sku",
+		BillingMode: model.CapabilityBillingPerCall,
+		SkuMatchKey: "quality",
+		SkuPrices:   `[{"value":"hd","price_per_unit":0.05,"is_default":true}]`,
+		IsFree:      true,
+	}, 1, capability.BillingUsage{SkuValue: "hd"})
+	usd, err = capability.ChargeUSD(freeSku, capability.BillingUsage{SkuValue: "hd"})
+	require.NoError(t, err)
+	assert.Equal(t, 0.0, usd)
+
 	perToken := capability.SnapshotFromCapability(&model.Capability{
 		PublicID:    "chat-white-label",
 		BillingMode: model.CapabilityBillingPerToken,
