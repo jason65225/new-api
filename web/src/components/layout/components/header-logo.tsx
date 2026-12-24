@@ -16,6 +16,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { SystemLogo } from '@/components/nocto-icon'
+import { isDefaultBrandLogo } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 
 interface HeaderLogoProps {
@@ -24,6 +26,8 @@ interface HeaderLogoProps {
   loading: boolean
   logoLoaded: boolean
   className?: string
+  variant?: 'mark' | 'lockup' | 'stacked'
+  size?: number
 }
 
 /**
@@ -36,16 +40,22 @@ export function HeaderLogo({
   loading,
   logoLoaded,
   className,
+  variant = 'mark',
+  size = 24,
 }: HeaderLogoProps) {
+  const ready = isDefaultBrandLogo(src) || (!loading && logoLoaded)
   return (
-    <img
-      src={src}
+    <SystemLogo
+      logo={src}
       alt={alt}
+      variant={variant}
+      size={size}
       className={cn(
-        'h-6 w-6 rounded-full transition-opacity duration-200',
-        !loading && logoLoaded ? 'opacity-100' : 'opacity-0',
+        'transition-opacity duration-200',
+        ready ? 'opacity-100' : 'opacity-0',
         className
       )}
+      imgClassName={cn('h-6 w-6 rounded-lg object-contain', className)}
     />
   )
 }
