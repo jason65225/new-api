@@ -19,8 +19,10 @@ For commercial licensing, please contact support@quantumnous.com
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
+import { SystemLogo } from '@/components/nocto-icon'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useSystemConfig } from '@/hooks/use-system-config'
+import { isDefaultBrandLogo } from '@/lib/constants'
 
 type AuthLayoutProps = {
   children: React.ReactNode
@@ -36,21 +38,24 @@ export function AuthLayout({ children }: AuthLayoutProps) {
         to='/'
         className='absolute top-4 left-4 z-10 flex items-center gap-2 transition-opacity hover:opacity-80 sm:top-8 sm:left-8'
       >
-        <div className='relative h-8 w-8'>
-          {loading ? (
-            <Skeleton className='absolute inset-0 rounded-full' />
-          ) : (
-            <img
-              src={logo}
-              alt={t('Logo')}
-              className='h-8 w-8 rounded-full object-cover'
-            />
-          )}
-        </div>
         {loading ? (
-          <Skeleton className='h-6 w-24' />
+          <Skeleton className='h-8 w-40' />
         ) : (
-          <h1 className='text-xl font-medium'>{systemName}</h1>
+          <>
+            <SystemLogo
+              logo={logo}
+              alt={t('Logo')}
+              variant={isDefaultBrandLogo(logo) ? 'lockup' : 'mark'}
+              size={32}
+              className='h-8 w-auto max-w-[min(100%,18rem)]'
+              imgClassName='h-8 w-8 rounded-full object-cover'
+            />
+            {isDefaultBrandLogo(logo) ? (
+              <h1 className='sr-only'>{systemName}</h1>
+            ) : (
+              <h1 className='text-xl font-medium'>{systemName}</h1>
+            )}
+          </>
         )}
       </Link>
       <div className='container flex items-center pt-16 sm:pt-0'>

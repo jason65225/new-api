@@ -26,6 +26,7 @@ import { toast } from 'sonner'
 import { ErrorState } from '@/components/error-state'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { LoadingState } from '@/components/loading-state'
+import { SystemLogo } from '@/components/nocto-icon'
 import {
   Card,
   CardContent,
@@ -289,14 +290,17 @@ export function SetupWizard() {
       </div>
       <div className='container mx-auto flex max-w-5xl flex-col gap-8 px-4 sm:px-6'>
         <div className='flex flex-col items-center gap-3'>
-          <div className='relative h-12 w-12'>
+          <div className='relative flex min-h-12 items-center justify-center'>
             {systemConfigLoading ? (
-              <Skeleton className='absolute inset-0 rounded-full' />
+              <Skeleton className='h-12 w-40' />
             ) : (
-              <img
-                src={logo}
+              <SystemLogo
+                logo={logo}
                 alt={t('System logo')}
-                className='h-12 w-12 rounded-full object-cover shadow-sm'
+                variant='lockup'
+                size={48}
+                className='h-12 w-auto max-w-[min(100%,22rem)]'
+                imgClassName='h-12 w-12 rounded-full object-cover shadow-sm'
               />
             )}
           </div>

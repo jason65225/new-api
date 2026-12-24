@@ -19,7 +19,11 @@ For commercial licensing, please contact support@quantumnous.com
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useCallback } from 'react'
 
-import { DEFAULT_LOGO } from '@/lib/constants'
+import {
+  DEFAULT_FAVICON,
+  DEFAULT_LOGO,
+  isDefaultBrandLogo,
+} from '@/lib/constants'
 import { applyFaviconToDom } from '@/lib/dom-utils'
 import { ensureStatus } from '@/lib/status-query'
 import { useSystemConfigStore } from '@/stores/system-config-store'
@@ -88,6 +92,12 @@ export function useSystemConfig(options: UseSystemConfigOptions = {}) {
 
     // Skip if logo is already loaded
     if (!logo || logo === loadedLogoUrl) return
+
+    if (isDefaultBrandLogo(logo)) {
+      setLoadedLogoUrl(logo)
+      applyFaviconToDom(DEFAULT_FAVICON)
+      return
+    }
 
     // Preload new logo
     return preloadImage(

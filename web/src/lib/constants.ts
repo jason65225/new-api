@@ -21,8 +21,21 @@ For commercial licensing, please contact support@quantumnous.com
  */
 
 // System Configuration Defaults
-export const DEFAULT_SYSTEM_NAME = 'New API'
-export const DEFAULT_LOGO = '/logo.png'
+export const DEFAULT_SYSTEM_NAME = 'Nocto 灵枭'
+export const DEFAULT_LOGO = '/logo.svg'
+export const DEFAULT_FAVICON = '/logo.svg'
+
+const DEFAULT_BRAND_LOGOS = new Set([
+  DEFAULT_LOGO,
+  '/logo.png',
+  '/logo.svg',
+  '/favicon.ico',
+])
+
+export function isDefaultBrandLogo(logo: string | undefined | null): boolean {
+  if (!logo) return true
+  return DEFAULT_BRAND_LOGOS.has(logo.trim())
+}
 
 // LocalStorage Keys
 export const STORAGE_KEYS = {
