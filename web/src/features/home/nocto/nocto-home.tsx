@@ -31,6 +31,7 @@ import {
 import { B2_IMAGES } from './b2-images'
 import { ICON_ORANGE, ICON_WHITE } from './brand-paths'
 import { NoctoBrandLockup } from './nocto-brand-lockup'
+import { NoctoContainer } from './nocto-container'
 import { useNoctoCopy } from './nocto-copy'
 import { NOCTO_HOME_CSS } from './nocto-css'
 import { NoctoHeader } from './nocto-header'
@@ -62,6 +63,8 @@ export function NoctoHome() {
   const copy = useNoctoCopy()
   const user = useAuthStore((s) => s.auth.user)
   const heroSectionRef = useRef<HTMLElement | null>(null)
+  const heroRailRef = useRef<HTMLDivElement | null>(null)
+  const swipeStartX = useRef<number | null>(null)
   const [slide, setSlide] = useState(0)
   const [copySlide, setCopySlide] = useState(0)
   const [copyPhase, setCopyPhase] = useState<'idle' | 'out' | 'in'>('idle')
@@ -166,6 +169,20 @@ export function NoctoHome() {
   }, [autoPlay, heroHover, slide])
 
   const go = (dir: number) => setSlide((prev) => (prev + dir + 4) % 4)
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault()
+        setSlide((prev) => (prev + 3) % 4)
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault()
+        setSlide((prev) => (prev + 1) % 4)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   const code = codeSample(codeLang, endpoint)
   const codeLines = code.split('\n').map((line, lineNo) => ({
     id: `code-line-${lineNo + 1}`,
@@ -242,6 +259,16 @@ export function NoctoHome() {
         ref={heroSectionRef}
         onMouseEnter={() => setHeroHover(true)}
         onMouseLeave={() => setHeroHover(false)}
+        onPointerDown={(event) => {
+          swipeStartX.current = event.clientX
+        }}
+        onPointerUp={(event) => {
+          if (swipeStartX.current === null) return
+          const delta = event.clientX - swipeStartX.current
+          swipeStartX.current = null
+          if (Math.abs(delta) < 48) return
+          go(delta < 0 ? 1 : -1)
+        }}
         style={{
           position: 'relative',
           marginTop: -68,
@@ -259,6 +286,7 @@ export function NoctoHome() {
           iconWhite={ICON_WHITE}
           iconOrange={ICON_ORANGE}
           heroRef={heroSectionRef}
+          railRef={heroRailRef}
         />
         <div
           style={{
@@ -278,8 +306,8 @@ export function NoctoHome() {
                 ].join(', '),
           }}
         />
-        <div
-          className='nocto-page-rail'
+        <NoctoContainer
+          ref={heroRailRef}
           style={{
             position: 'relative',
             zIndex: 10,
@@ -407,7 +435,7 @@ export function NoctoHome() {
               </div>
             </div>
           </div>
-        </div>
+        </NoctoContainer>
         <button
           type='button'
           className='nocto-float'
@@ -528,8 +556,8 @@ export function NoctoHome() {
             />
           ))}
         </div>
-        <div
-          className='nocto-hero-readout nocto-page-rail'
+        <NoctoContainer
+          className='nocto-hero-readout'
           style={{
             position: 'absolute',
             left: 0,
@@ -618,7 +646,7 @@ export function NoctoHome() {
               </svg>
             )}
           </button>
-        </div>
+        </NoctoContainer>
       </section>
 
       <section
@@ -629,8 +657,7 @@ export function NoctoHome() {
           zIndex: 1,
         }}
       >
-        <div
-          className='nocto-page-rail'
+        <NoctoContainer
           style={{
             position: 'relative',
             zIndex: 1,
@@ -871,7 +898,7 @@ export function NoctoHome() {
               ))}
             </div>
           </div>
-        </div>
+        </NoctoContainer>
       </section>
 
       <section
@@ -926,8 +953,7 @@ export function NoctoHome() {
             background: 'rgba(19, 24, 31, 0.90)',
           }}
         />
-        <div
-          className='nocto-page-rail'
+        <NoctoContainer
           style={{
             position: 'relative',
             zIndex: 1,
@@ -1240,7 +1266,7 @@ export function NoctoHome() {
               </Link>
             </span>
           </div>
-        </div>
+        </NoctoContainer>
       </section>
 
       <section
@@ -1252,7 +1278,7 @@ export function NoctoHome() {
           overflow: 'visible',
         }}
       >
-        <div className='nocto-page-rail'>
+        <NoctoContainer>
           <div style={{ maxWidth: 720, margin: '0 auto', textAlign: 'center' }}>
             <div
               style={{
@@ -1595,7 +1621,7 @@ export function NoctoHome() {
               </div>
             </Hairline>
           </div>
-        </div>
+        </NoctoContainer>
       </section>
 
       <section
@@ -1605,7 +1631,7 @@ export function NoctoHome() {
           padding: narrow ? '48px 0' : '76px 0',
         }}
       >
-        <div className='nocto-page-rail'>
+        <NoctoContainer>
           <div style={{ maxWidth: 720, margin: '0 auto', textAlign: 'center' }}>
             <div
               style={{
@@ -1976,7 +2002,7 @@ export function NoctoHome() {
               </div>
             ))}
           </div>
-        </div>
+        </NoctoContainer>
       </section>
 
       <section
@@ -2089,9 +2115,7 @@ export function NoctoHome() {
           padding: narrow ? '44px 0 24px' : '60px 0 28px',
         }}
       >
-        <div
-          className='nocto-home-footer-grid nocto-page-rail'
-        >
+        <NoctoContainer className='nocto-home-footer-grid'>
           <div>
             <NoctoBrandLockup height={30} />
             <p
@@ -2160,9 +2184,8 @@ export function NoctoHome() {
               </ul>
             </div>
           ))}
-        </div>
-        <div
-          className='nocto-page-rail'
+        </NoctoContainer>
+        <NoctoContainer
           style={{
             marginTop: 40,
             paddingTop: 20,
@@ -2232,7 +2255,7 @@ export function NoctoHome() {
               </a>
             ))}
           </div>
-        </div>
+        </NoctoContainer>
       </footer>
     </div>
   )

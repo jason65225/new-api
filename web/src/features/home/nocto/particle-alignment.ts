@@ -16,6 +16,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { fallbackNoctoRailBounds } from './nocto-rail'
+
 export type ParticleAlignment = {
   scale: number
   offsetX: number
@@ -24,7 +26,19 @@ export type ParticleAlignment = {
   centerNdcY: number
   centerX: number
   centerY: number
+  railLeft: number
+  railRight: number
 }
+
+// Worst-case projected |x| of a unit sculpture after shape scale, 3D rotation,
+// orbit tilt, and perspective. Alignment clamps scale * this extent to the rail.
+export const SCULPTURE_PROJECTED_EXTENT = 1.42
+
+const DESKTOP_CENTER_MIN = 0.72
+const DESKTOP_CENTER_MAX = 0.76
+const DESKTOP_CENTER_TARGET = 0.74
+const DESKTOP_COPY_CLEAR = 0.46
+const DESKTOP_RIGHT_INSET = 16
 
 export function computeParticleAlignment(input: {
   width: number
@@ -32,6 +46,8 @@ export function computeParticleAlignment(input: {
   heroHeight: number
   viewportWidth: number
   viewportHeight: number
+  railLeft?: number
+  railRight?: number
 }): ParticleAlignment {
   const width = Math.max(320, input.width)
   const height = Math.max(480, input.height)
@@ -41,13 +57,21 @@ export function computeParticleAlignment(input: {
       : Math.max(320, height - 260)
   const viewportWidth = input.viewportWidth || width
   const stacked = viewportWidth < 1024 || width < 860
+  const fallback = fallbackNoctoRailBounds(width, viewportWidth)
+  const railLeft =
+    typeof input.railLeft === 'number' ? input.railLeft : fallback.railLeft
+  const railRight =
+    typeof input.railRight === 'number' ? input.railRight : fallback.railRight
+  const railWidth = Math.max(1, railRight - railLeft)
 
   if (stacked) {
     const compact = viewportWidth <= 480
-    const scale = compact
+    let scale = compact
       ? Math.min(width * 0.22, heroH * 0.13)
       : Math.min(width * 0.28, heroH * 0.16)
-    const centerX = width * 0.5
+    const centerX = (railLeft + railRight) / 2
+    const maxOuter = Math.max(24, railWidth * 0.5 - 8)
+    scale = Math.min(scale, maxOuter / SCULPTURE_PROJECTED_EXTENT)
     const centerY = compact ? heroH * 0.3 : heroH * 0.32
     return {
       scale,
@@ -57,39 +81,38 @@ export function computeParticleAlignment(input: {
       centerY,
       centerNdcX: (centerX / width) * 2 - 1,
       centerNdcY: -((centerY / height) * 2 - 1),
+      railLeft,
+      railRight,
     }
   }
 
-  const containerWidth = Math.min(width, 1200)
-  const containerLeft = (width - containerWidth) / 2
-  const pad = 28
-  const contentLeft = containerLeft + pad
-  const contentRight = containerLeft + containerWidth - pad
-  const copyRight =
-    contentLeft + Math.min((contentRight - contentLeft) * 0.6, 680)
-  const gap = 28
-  const arrowReserve = viewportWidth >= 1440 ? 76 : 68
-  const minLeft = copyRight + gap
-  const maxRight = width - arrowReserve
+  const minCenter = railLeft + railWidth * DESKTOP_CENTER_MIN
+  const maxCenter = railLeft + railWidth * DESKTOP_CENTER_MAX
+  const targetCenter = railLeft + railWidth * DESKTOP_CENTER_TARGET
+  const copyClear = railLeft + railWidth * DESKTOP_COPY_CLEAR
+  const maxRight = railRight - DESKTOP_RIGHT_INSET
   let scale = Math.min(width * 0.262, (input.viewportHeight || height) * 0.292)
-  if (minLeft + scale * 2 > maxRight) {
-    scale = Math.max(180, (maxRight - minLeft) / 2)
-  }
-  const centerX = Math.min(
-    maxRight - scale,
-    Math.max(minLeft + scale, contentLeft + (contentRight - contentLeft) * 0.74)
+  let centerX = Math.min(maxCenter, Math.max(minCenter, targetCenter))
+  const maxOuter = Math.max(
+    24,
+    Math.min(centerX - copyClear, maxRight - centerX)
   )
-  const offsetX = 0
-  const offsetY = 0
+  scale = Math.min(scale, maxOuter / SCULPTURE_PROJECTED_EXTENT)
+  const outer = scale * SCULPTURE_PROJECTED_EXTENT
+  if (centerX + outer > maxRight) centerX = maxRight - outer
+  if (centerX - outer < copyClear) centerX = copyClear + outer
+  centerX = Math.min(maxCenter, Math.max(minCenter, centerX))
   const centerY = heroH * 0.575
 
   return {
     scale,
-    offsetX,
-    offsetY,
+    offsetX: 0,
+    offsetY: 0,
     centerX,
     centerY,
     centerNdcX: (centerX / width) * 2 - 1,
     centerNdcY: -((centerY / height) * 2 - 1),
+    railLeft,
+    railRight,
   }
 }
