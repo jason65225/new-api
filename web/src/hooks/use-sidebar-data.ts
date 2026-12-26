@@ -91,16 +91,6 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
             icon: Key,
           },
           {
-            title: t('Capability Center'),
-            url: '/capabilities',
-            icon: Boxes,
-          },
-          {
-            title: t('Developer Docs'),
-            url: '/docs',
-            icon: FileText,
-          },
-          {
             title: t('Usage Logs'),
             url: '/usage-logs/common',
             icon: FileText,

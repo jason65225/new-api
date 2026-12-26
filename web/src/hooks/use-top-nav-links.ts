@@ -81,6 +81,11 @@ export function useTopNavLinks(): TopNavLink[] {
       href: '/capabilities',
       requiresAuth,
     })
+    links.push({
+      title: t('Pricing'),
+      href: '/pricing',
+      requiresAuth,
+    })
   }
 
   // Rankings

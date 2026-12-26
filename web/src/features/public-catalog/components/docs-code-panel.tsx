@@ -63,7 +63,7 @@ export function DocsCodePanel(props: DocsCodePanelProps) {
           {t('Copy')}
         </CopyButton>
       </div>
-      <pre>
+      <pre className='nocto-docs-code-body'>
         <code>{code}</code>
       </pre>
     </aside>

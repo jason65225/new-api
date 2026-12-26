@@ -95,7 +95,7 @@ export function capabilityCodeSample(
     `curl --location '${url}' \\`,
     `  --header 'Authorization: Bearer YOUR_NOCTO_API_KEY' \\`,
     `  --header 'Content-Type: application/json' \\`,
-    `  --data '${JSON.stringify(body)}'`,
+    `  --data '${json.replaceAll("'", "'\\''")}'`,
   ].join('\n')
 }
 

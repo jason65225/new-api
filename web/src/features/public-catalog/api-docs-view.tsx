@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next'
 import type { PublicCapability } from '@/features/capabilities/types'
 import { NoctoContainer } from '@/features/home/nocto/nocto-container'
 
+import { CatalogHero } from './components/catalog-hero'
 import { DocsCodePanel } from './components/docs-code-panel'
 import { DocsParameterTable } from './components/docs-parameter-table'
 import { usePublicCapabilities } from './hooks/use-public-capabilities'
@@ -79,16 +80,15 @@ export function ApiDocsView(props: ApiDocsViewProps) {
 
   return (
     <NoctoContainer className='nocto-docs-page'>
-      <header className='nocto-catalog-hero'>
-        <p className='nocto-catalog-kicker'>{t('Docs')}</p>
-        <h1>{t('Nocto API documentation')}</h1>
-        <p>
-          {t(
-            'White-label endpoints synced from the live capability catalog. Base URL: {{url}}',
-            { url: NOCTO_API_BASE_URL }
-          )}
-        </p>
-      </header>
+      <CatalogHero
+        eyebrow={t('Docs')}
+        title={t('Nocto API')}
+        accent={t('documentation')}
+        description={t(
+          'White-label endpoints synced from the live capability catalog. Base URL: {{url}}',
+          { url: NOCTO_API_BASE_URL }
+        )}
+      />
       <div className='nocto-docs-layout'>
         <nav className='nocto-docs-toc' aria-label={t('Common Specifications')}>
           <p>{t('Common Specifications')}</p>
@@ -105,7 +105,9 @@ export function ApiDocsView(props: ApiDocsViewProps) {
           <p>{t('Capability Endpoints')}</p>
           {groups.map((group) => (
             <div key={group.category} className='nocto-docs-toc-group'>
-              <span>{t(categoryLabelKey(group.category))}</span>
+              <span className='nocto-docs-toc-badge'>
+                {t(categoryLabelKey(group.category))}
+              </span>
               {group.items.map((capability) => (
                 <a
                   key={capability.public_id}
@@ -138,7 +140,7 @@ export function ApiDocsView(props: ApiDocsViewProps) {
                 <h2>{capabilityDisplayName(capability, language)}</h2>
                 <p>{capabilityDisplayDescription(capability, language)}</p>
                 <div className='nocto-docs-endpoint'>
-                  <span>{schema.method}</span>
+                  <span className='nocto-docs-method'>{schema.method}</span>
                   <code>{schema.endpoint}</code>
                 </div>
                 <p>

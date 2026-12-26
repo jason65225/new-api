@@ -102,6 +102,7 @@ describe('public catalog helpers', () => {
     expect(curl.startsWith("curl --location 'https://run.noctoapi.com/")).toBe(
       true
     )
+    expect(curl).toContain('\n')
     expect(curl).toContain('YOUR_NOCTO_API_KEY')
     expect(curl).not.toContain('-sS')
     expect(curl).not.toMatch(/[\u4e00-\u9fff]/)

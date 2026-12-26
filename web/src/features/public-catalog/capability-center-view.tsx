@@ -23,6 +23,7 @@ import type { PublicCapability } from '@/features/capabilities/types'
 import { NoctoContainer } from '@/features/home/nocto/nocto-container'
 
 import { CapabilityCard } from './components/capability-card'
+import { CatalogHero } from './components/catalog-hero'
 import { CatalogToolbar } from './components/catalog-toolbar'
 import { usePublicCapabilities } from './hooks/use-public-capabilities'
 import {
@@ -59,15 +60,14 @@ export function CapabilityCenterView(props: CapabilityCenterViewProps) {
 
   return (
     <NoctoContainer className='nocto-catalog-page'>
-      <header className='nocto-catalog-hero'>
-        <p className='nocto-catalog-kicker'>{t('Capability Center')}</p>
-        <h1>{t('Browse Nocto capabilities')}</h1>
-        <p>
-          {t(
-            'Explore enabled capabilities, public IDs, billing units, and integration docs.'
-          )}
-        </p>
-      </header>
+      <CatalogHero
+        eyebrow={t('Capability Center')}
+        title={t('Browse Nocto')}
+        accent={t('capabilities')}
+        description={t(
+          'Explore enabled capabilities, public IDs, billing units, and integration docs.'
+        )}
+      />
       <CatalogToolbar
         categories={categories}
         category={category}

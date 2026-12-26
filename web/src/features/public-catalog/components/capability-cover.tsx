@@ -24,6 +24,7 @@ import type { PublicCapability } from '@/features/capabilities/types'
 
 import { categoryLabelKey } from '../lib/catalog'
 import { isVideoMediaUrl } from '../lib/sanitize'
+import { CategoryGlyph } from './category-glyph'
 
 type CapabilityCoverProps = {
   capability: PublicCapability
@@ -45,7 +46,10 @@ export function CapabilityCover(props: CapabilityCoverProps) {
         className='nocto-cap-cover nocto-cap-cover-fallback'
         aria-hidden='true'
       >
-        <span>{t(categoryLabelKey(props.capability.category || 'llm'))}</span>
+        <CategoryGlyph category={props.capability.category || 'llm'} />
+        <span className='nocto-cap-cover-pill'>
+          {t(categoryLabelKey(props.capability.category || 'llm'))}
+        </span>
       </div>
     )
   }

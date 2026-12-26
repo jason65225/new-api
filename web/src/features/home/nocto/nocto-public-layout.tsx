@@ -20,6 +20,7 @@ import type { ReactNode } from 'react'
 
 import { NoctoFooter } from './nocto-footer'
 import { NoctoHeader } from './nocto-header'
+import { WingSolid } from './nocto-visuals'
 
 type NoctoPublicLayoutProps = {
   children: ReactNode
@@ -28,7 +29,7 @@ type NoctoPublicLayoutProps = {
 export function NoctoPublicLayout(props: NoctoPublicLayoutProps) {
   return (
     <div
-      className='nocto-public'
+      className='nocto-public nocto-subpage'
       style={{
         minHeight: '100vh',
         background: '#0B0D0F',
@@ -39,8 +40,12 @@ export function NoctoPublicLayout(props: NoctoPublicLayoutProps) {
         overflowX: 'clip',
       }}
     >
+      <div className='nocto-subpage-ambient' aria-hidden='true' />
+      <div className='nocto-subpage-wing' aria-hidden='true'>
+        <WingSolid fill='rgba(255,255,255,0.035)' />
+      </div>
       <NoctoHeader forceSolid />
-      <main>{props.children}</main>
+      <main className='nocto-subpage-main'>{props.children}</main>
       <NoctoFooter />
     </div>
   )

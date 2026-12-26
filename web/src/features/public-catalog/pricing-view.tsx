@@ -24,6 +24,7 @@ import type { PublicCapability } from '@/features/capabilities/types'
 import { NoctoContainer } from '@/features/home/nocto/nocto-container'
 import { useAuthStore } from '@/stores/auth-store'
 
+import { CatalogHero } from './components/catalog-hero'
 import { CatalogToolbar } from './components/catalog-toolbar'
 import { usePublicCapabilities } from './hooks/use-public-capabilities'
 import { capabilityPriceSummary } from './lib/billing'
@@ -63,15 +64,14 @@ export function PricingView() {
 
   return (
     <NoctoContainer className='nocto-catalog-page'>
-      <header className='nocto-catalog-hero'>
-        <p className='nocto-catalog-kicker'>{t('Pricing')}</p>
-        <h1>{t('Transparent capability pricing')}</h1>
-        <p>
-          {t(
-            'Published unit prices for enabled capabilities. Amounts are shown in billing currency, never as internal quota.'
-          )}
-        </p>
-      </header>
+      <CatalogHero
+        eyebrow={t('Pricing')}
+        title={t('Transparent capability')}
+        accent={t('pricing')}
+        description={t(
+          'Published unit prices for enabled capabilities. Amounts are shown in billing currency, never as internal quota.'
+        )}
+      />
       <CatalogToolbar
         categories={categories}
         category={category}
@@ -127,8 +127,14 @@ export function PricingView() {
                         ) : null}
                       </td>
                       <td>{t(categoryLabelKey(capability.category))}</td>
-                      <td>{t(price.billingKey)}</td>
-                      <td>{pricingCell(capability, price, t)}</td>
+                      <td>
+                        <span className='nocto-cap-badge'>
+                          {t(price.billingKey)}
+                        </span>
+                      </td>
+                      <td className='nocto-pricing-amount'>
+                        {pricingCell(capability, price, t)}
+                      </td>
                       <td>
                         <Link
                           to='/docs'
