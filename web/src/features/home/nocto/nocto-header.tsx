@@ -89,10 +89,9 @@ export function NoctoHeader(props: NoctoHeaderProps) {
         style={{
           paddingTop: 14,
           paddingBottom: 14,
-          display: 'grid',
-          gridTemplateColumns: '1fr auto 1fr',
+          display: 'flex',
           alignItems: 'center',
-          gap: 16,
+          gap: 0,
         }}
       >
         <Link
@@ -110,8 +109,9 @@ export function NoctoHeader(props: NoctoHeaderProps) {
           style={{
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'center',
-            gap: 26,
+            justifyContent: 'flex-start',
+            gap: 28,
+            marginLeft: 40,
             fontSize: 14,
             color: 'rgba(255,255,255,0.72)',
           }}
@@ -140,7 +140,7 @@ export function NoctoHeader(props: NoctoHeaderProps) {
             justifyContent: 'flex-end',
             gap: 10,
             position: 'relative',
-            justifySelf: 'end',
+            marginLeft: 'auto',
           }}
         >
           <button
@@ -333,7 +333,7 @@ export function NoctoHeader(props: NoctoHeaderProps) {
 
 function navLinkStyle(active: boolean) {
   return {
-    color: active ? '#FFB27A' : 'inherit',
+    color: active ? '#FF6B1A' : 'inherit',
     textDecoration: 'none',
   }
 }

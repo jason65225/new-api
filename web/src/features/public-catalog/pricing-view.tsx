@@ -23,13 +23,13 @@ import { useTranslation } from 'react-i18next'
 import type { PublicCapability } from '@/features/capabilities/types'
 import { NoctoContainer } from '@/features/home/nocto/nocto-container'
 import { formatBillingCurrencyFromUSD } from '@/lib/currency'
-import { useAuthStore } from '@/stores/auth-store'
 
 import { CatalogHero } from './components/catalog-hero'
 import { CatalogToolbar } from './components/catalog-toolbar'
 import { usePublicCapabilities } from './hooks/use-public-capabilities'
 import { capabilityPriceSummary, parseSkuPrices } from './lib/billing'
 import {
+  capabilityDisplayDescription,
   capabilityDisplayName,
   categoryLabelKey,
   filterPublicCapabilities,
@@ -41,22 +41,24 @@ const EMPTY_CAPABILITIES: PublicCapability[] = []
 
 const VALUE_CARDS = [
   {
-    title: 'Published unit prices',
-    body: 'Every enabled capability lists its billing unit and unit price.',
+    icon: 'clock',
+    title: 'Bill by actual usage',
+    body: 'Each capability bills per second or per call at the published unit price.',
   },
   {
-    title: 'Per call, second, or token',
-    body: 'Billing follows the capability unit. Amounts stay in billing currency.',
+    icon: 'shield',
+    title: 'Failed tasks are not charged',
+    body: 'Settlement happens only after a task completes successfully.',
   },
   {
-    title: 'Docs for every row',
-    body: 'Open the matching developer docs from any pricing row.',
+    icon: 'card',
+    title: 'No subscription lock-in',
+    body: 'Pay for the usage you call. There is no subscription binding.',
   },
 ] as const
 
 export function PricingView() {
   const { t, i18n } = useTranslation()
-  const user = useAuthStore((s) => s.auth.user)
   const queryResult = usePublicCapabilities()
   const capabilities = queryResult.data ?? EMPTY_CAPABILITIES
   const [category, setCategory] = useState('all')
@@ -76,17 +78,16 @@ export function PricingView() {
     [capabilities, category, query, language]
   )
   const groups = useMemo(() => groupCapabilitiesByCategory(visible), [visible])
-  const startHref = user ? '/keys' : '/sign-up'
-  const fromPerSecond = lowestPerSecondPrice(capabilities)
+  const fromPerSecond = lowestPositivePerSecondPrice(capabilities)
 
   return (
     <NoctoContainer className='nocto-catalog-page'>
       <CatalogHero
         eyebrow={t('Pricing')}
-        title={t('Transparent')}
+        title={t('Usage-based transparent')}
         accent={t('Billing keyword')}
         description={t(
-          'Published unit prices for enabled capabilities. Amounts are shown in billing currency, never as internal quota.'
+          'Each capability bills per second or per call. Unit prices are public, with no subscription lock-in. Settlement happens only after a task completes successfully.'
         )}
         metrics={[
           {
@@ -95,16 +96,20 @@ export function PricingView() {
           },
           {
             value: t('USD'),
-            label: t('Billing currency'),
+            label: t('Settlement currency'),
           },
         ]}
       />
       <div className='nocto-pricing-bento'>
         {VALUE_CARDS.map((card) => (
           <article key={card.title} className='nocto-pricing-bento-card'>
-            <span className='nocto-pricing-bento-icon' aria-hidden='true' />
-            <h2>{t(card.title)}</h2>
-            <p>{t(card.body)}</p>
+            <span className='nocto-pricing-bento-icon' aria-hidden='true'>
+              <PricingValueIcon name={card.icon} />
+            </span>
+            <div>
+              <h3>{t(card.title)}</h3>
+              <p>{t(card.body)}</p>
+            </div>
           </article>
         ))}
       </div>
@@ -128,17 +133,23 @@ export function PricingView() {
       {groups.map((group) => (
         <section key={group.category} className='nocto-pricing-group'>
           <header className='nocto-pricing-group-head'>
-            <h2>{t(categoryLabelKey(group.category))}</h2>
+            <h2>
+              <span className='nocto-pricing-group-dot' aria-hidden='true' />
+              {t(categoryLabelKey(group.category))}
+            </h2>
+            <span>
+              {t('{{count}} capabilities', { count: group.items.length })}
+            </span>
           </header>
           <div className='nocto-pricing-table-wrap'>
             <table className='nocto-pricing-table'>
               <thead>
                 <tr>
-                  <th>{t('Capability name')}</th>
-                  <th>{t('Category')}</th>
+                  <th>{t('Capability')}</th>
                   <th>{t('Billing unit')}</th>
-                  <th>{t('Price')}</th>
-                  <th>{t('Docs')}</th>
+                  <th>{t('Unit price')}</th>
+                  <th>{t('Pricing note')}</th>
+                  <th className='nocto-pricing-docs-col'>{t('Docs')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -147,40 +158,57 @@ export function PricingView() {
                   return (
                     <tr key={capability.public_id}>
                       <td>
-                        <Link
-                          to='/docs'
-                          search={{ capability: capability.public_id }}
-                          hash={capability.public_id}
-                        >
+                        <strong className='nocto-pricing-name'>
                           {capabilityDisplayName(capability, language)}
-                        </Link>
-                        {price.skuLines.length > 0 ? (
-                          <ul className='nocto-pricing-sku'>
-                            {price.skuLines.map((sku) => (
-                              <li key={sku.label}>
-                                {sku.label}: {sku.priceLabel}
-                              </li>
-                            ))}
-                          </ul>
-                        ) : null}
+                        </strong>
+                        <code className='nocto-pricing-id'>
+                          {capability.public_id}
+                        </code>
                       </td>
-                      <td>{t(categoryLabelKey(capability.category))}</td>
                       <td>
                         <span className='nocto-cap-badge'>
                           {t(price.billingKey)}
                         </span>
                       </td>
                       <td className='nocto-pricing-amount'>
-                        {pricingCell(capability, price, t)}
+                        {price.skuLines.length > 0 ? (
+                          <div className='nocto-pricing-sku-list'>
+                            {price.skuLines.map((sku) => (
+                              <div
+                                key={sku.label}
+                                className='nocto-pricing-sku-row'
+                              >
+                                <span className='nocto-pricing-sku-label'>
+                                  {sku.label}
+                                </span>
+                                <span className='nocto-pricing-sku-price'>
+                                  {skuPriceLine(
+                                    capability,
+                                    sku.priceLabel,
+                                    price,
+                                    t
+                                  )}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className='nocto-pricing-sku-price'>
+                            {pricingCell(capability, price, t)}
+                          </span>
+                        )}
                       </td>
-                      <td>
+                      <td className='nocto-pricing-desc'>
+                        {capabilityDisplayDescription(capability, language)}
+                      </td>
+                      <td className='nocto-pricing-docs-col'>
                         <Link
                           to='/docs'
                           search={{ capability: capability.public_id }}
                           hash={capability.public_id}
                           className='nocto-pricing-docs-link'
                         >
-                          {t('View Docs')} &gt;
+                          {t('API Docs')} &gt;
                         </Link>
                       </td>
                     </tr>
@@ -191,17 +219,6 @@ export function PricingView() {
           </div>
         </section>
       ))}
-      <section className='nocto-pricing-cta'>
-        <div>
-          <h2>{t('Ready to integrate?')}</h2>
-          <p>
-            {t('Create an API key and call capabilities with the public ID.')}
-          </p>
-        </div>
-        <Link to={startHref} className='nocto-cap-primary'>
-          {user ? t('Create API key') : t('Start Integrating')}
-        </Link>
-      </section>
     </NoctoContainer>
   )
 }
@@ -217,17 +234,81 @@ function pricingCell(
   return `${price.priceLabel} / ${t(price.unitKey)}`
 }
 
-function lowestPerSecondPrice(capabilities: PublicCapability[]): string {
+function skuPriceLine(
+  capability: { is_free: boolean; billing_mode: string },
+  priceLabel: string,
+  price: ReturnType<typeof capabilityPriceSummary>,
+  t: (key: string) => string
+): string {
+  if (capability.is_free || capability.billing_mode === 'per_token') {
+    return priceLabel
+  }
+  return `${priceLabel} / ${t(price.unitKey)}`
+}
+
+function lowestPositivePerSecondPrice(
+  capabilities: PublicCapability[]
+): string {
   let lowest: number | null = null
   for (const capability of capabilities) {
     if (capability.is_free || capability.billing_mode !== 'per_second') continue
     const skuPrices = parseSkuPrices(capability.sku_prices)
-    const skuPrice =
-      skuPrices.find((sku) => sku.is_default)?.price_per_unit ??
-      skuPrices[0]?.price_per_unit ??
-      capability.price_per_unit
-    if (lowest === null || skuPrice < lowest) lowest = skuPrice
+    const candidates =
+      skuPrices.length > 0
+        ? skuPrices.map((sku) => sku.price_per_unit)
+        : [capability.price_per_unit]
+    for (const price of candidates) {
+      if (!(price > 0)) continue
+      if (lowest === null || price < lowest) lowest = price
+    }
   }
   if (lowest === null) return '—'
   return formatBillingCurrencyFromUSD(lowest)
+}
+
+function PricingValueIcon(props: { name: string }) {
+  if (props.name === 'shield') {
+    return (
+      <svg viewBox='0 0 24 24' width='19' height='19' fill='none'>
+        <path
+          d='M12 3.8 19 6.4v5.3c0 4.1-2.8 6.9-7 8.5-4.2-1.6-7-4.4-7-8.5V6.4L12 3.8Z'
+          stroke='currentColor'
+          strokeWidth='1.6'
+        />
+        <path
+          d='m8.8 12.1 2.1 2.1 4.3-4.4'
+          stroke='currentColor'
+          strokeWidth='1.6'
+          strokeLinecap='round'
+        />
+      </svg>
+    )
+  }
+  if (props.name === 'card') {
+    return (
+      <svg viewBox='0 0 24 24' width='19' height='19' fill='none'>
+        <rect
+          x='3.6'
+          y='6.2'
+          width='16.8'
+          height='11.6'
+          rx='1.8'
+          stroke='currentColor'
+          strokeWidth='1.6'
+        />
+        <path d='M3.6 10h16.8' stroke='currentColor' strokeWidth='1.6' />
+      </svg>
+    )
+  }
+  return (
+    <svg viewBox='0 0 24 24' width='19' height='19' fill='none'>
+      <circle cx='12' cy='12' r='7.2' stroke='currentColor' strokeWidth='1.6' />
+      <path
+        d='M12 8.2V12l2.6 1.8'
+        stroke='currentColor'
+        strokeWidth='1.6'
+        strokeLinecap='round'
+      />
+    </svg>
+  )
 }

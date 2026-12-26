@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 
 type CatalogHeroMetric = {
   value: string
@@ -29,17 +30,28 @@ type CatalogHeroProps = {
   accent: string
   description: ReactNode
   metrics?: CatalogHeroMetric[]
+  children?: ReactNode
 }
 
 export function CatalogHero(props: CatalogHeroProps) {
+  const { i18n } = useTranslation()
+  const language = i18n.resolvedLanguage || i18n.language
+  const spacer = heroTitleSpacer(language, props.title)
+
   return (
     <header className='nocto-catalog-hero'>
       <div className='nocto-catalog-hero-copy'>
-        <p className='nocto-catalog-kicker'>{props.eyebrow}</p>
+        <p className='nocto-catalog-kicker'>
+          <span className='nocto-catalog-kicker-dot' aria-hidden='true' />
+          {props.eyebrow}
+        </p>
         <h1>
-          {props.title} <span>{props.accent}</span>
+          {props.title}
+          {spacer}
+          <span>{props.accent}</span>
         </h1>
         <p>{props.description}</p>
+        {props.children}
       </div>
       {props.metrics && props.metrics.length > 0 ? (
         <div className='nocto-catalog-metrics'>
@@ -53,4 +65,16 @@ export function CatalogHero(props: CatalogHeroProps) {
       ) : null}
     </header>
   )
+}
+
+function heroTitleSpacer(language: string, title: string): string {
+  const locale = language.trim().toLowerCase()
+  const cjk =
+    locale.startsWith('zh') ||
+    locale.startsWith('ja') ||
+    locale === 'zhtw' ||
+    locale === 'zhcn'
+  if (!cjk) return ' '
+  if (/[A-Za-z0-9]$/.test(title.trim())) return ' '
+  return ''
 }

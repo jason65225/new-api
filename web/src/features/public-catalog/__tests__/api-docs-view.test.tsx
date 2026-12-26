@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { api } from '@/lib/api'
@@ -30,7 +31,7 @@ afterEach(() => {
 })
 
 describe('ApiDocsView', () => {
-  test('keeps the request example in the main reading column', async () => {
+  test('shows one selected document and switches when a capability is chosen', async () => {
     vi.spyOn(api, 'get').mockResolvedValue({
       data: {
         success: true,
@@ -73,17 +74,29 @@ describe('ApiDocsView', () => {
     )
 
     expect(
-      await screen.findByRole('heading', { name: 'Nocto Chat' })
+      await screen.findByRole('heading', { name: 'Quick Start' })
     ).toBeInTheDocument()
+    expect(
+      await screen.findByRole('button', { name: 'Nocto Chat' })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { name: 'Nocto Chat' })
+    ).not.toBeInTheDocument()
     const layout = container.querySelector('.nocto-docs-layout')
     expect(layout?.children).toHaveLength(2)
-    const example = screen.getByText('Request example')
-    expect(example.closest('.nocto-docs-main')).not.toBeNull()
     expect(
-      screen.getByText(
-        'Use the request example below with this capability public ID.'
-      )
-    ).toBeInTheDocument()
+      screen.getByText('Request example').closest('.nocto-docs-main')
+    ).not.toBeNull()
     expect(screen.getByText(/curl --location/)).toBeInTheDocument()
+    expect(screen.getByText('Postman importable')).toBeInTheDocument()
+
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Nocto Chat' }))
+    expect(
+      screen.getByRole('heading', { name: 'Nocto Chat' })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { name: 'Quick Start' })
+    ).not.toBeInTheDocument()
   })
 })

@@ -56,6 +56,27 @@ export function CatalogToolbar(props: CatalogToolbarProps) {
       </div>
       <label className='nocto-catalog-search'>
         <span className='sr-only'>{props.searchPlaceholder}</span>
+        <svg
+          viewBox='0 0 24 24'
+          width='15'
+          height='15'
+          fill='none'
+          aria-hidden='true'
+        >
+          <circle
+            cx='11'
+            cy='11'
+            r='6.25'
+            stroke='currentColor'
+            strokeWidth='1.7'
+          />
+          <path
+            d='M16.2 16.2 20 20'
+            stroke='currentColor'
+            strokeWidth='1.7'
+            strokeLinecap='round'
+          />
+        </svg>
         <input
           value={props.query}
           onChange={(event) => props.onQueryChange(event.target.value)}

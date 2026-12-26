@@ -91,6 +91,10 @@ describe('CapabilityCenterView', () => {
       await screen.findByRole('heading', { name: 'Video watermark removal' })
     ).toBeInTheDocument()
     expect(screen.getByText('video-watermark-remove')).toBeInTheDocument()
+    expect(screen.getByText('Transparent billing')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Copy' })
+    ).not.toBeInTheDocument()
     const user = userEvent.setup()
     await user.type(screen.getByPlaceholderText('Search capabilities'), 'chat')
     expect(screen.getByText('No capabilities found')).toBeInTheDocument()

@@ -45,7 +45,7 @@ afterEach(() => {
 })
 
 describe('PricingView', () => {
-  test('renders live pricing rows with docs links and value cards', async () => {
+  test('renders live pricing rows with SKU labels and API docs links', async () => {
     vi.spyOn(api, 'get').mockResolvedValue({
       data: {
         success: true,
@@ -69,8 +69,16 @@ describe('PricingView', () => {
             input_price: 0,
             output_price: 0,
             pricing_tiers: {},
-            sku_match_key: '',
-            sku_prices: [],
+            sku_match_key: 'resolution',
+            sku_prices: [
+              {
+                value: '720p',
+                label: '720p',
+                price_per_unit: 0.02,
+                is_default: true,
+              },
+              { value: '1080p', label: '1080p', price_per_unit: 0.04 },
+            ],
             is_free: false,
             doc_schema: {},
             protocol_type: 'tool_async',
@@ -90,12 +98,18 @@ describe('PricingView', () => {
     expect(
       await screen.findByText('Video watermark removal')
     ).toBeInTheDocument()
-    expect(screen.getByText('Published unit prices')).toBeInTheDocument()
+    expect(screen.getByText('Bill by actual usage')).toBeInTheDocument()
     expect(screen.getByText('From per second')).toBeInTheDocument()
     expect(screen.getByText('USD')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'View Docs >' })).toHaveAttribute(
+    expect(screen.getByText('720p')).toBeInTheDocument()
+    expect(screen.getByText('1080p')).toBeInTheDocument()
+    expect(screen.getByText('$0.02 / second')).toBeInTheDocument()
+    expect(screen.getByText('$0.04 / second')).toBeInTheDocument()
+    expect(screen.queryByText('720p: $0.02')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'API Docs >' })).toHaveAttribute(
       'href',
       '/docs'
     )
+    expect(screen.queryByText('Ready to integrate?')).not.toBeInTheDocument()
   })
 })

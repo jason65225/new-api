@@ -118,7 +118,7 @@ export const NOCTO_LOCALES: { id: LocaleId; label: string }[] = [
 export const UI: Record<LocaleId, UiCopy> = {
   'zh-Hans': {
     navCaps: '产品能力',
-    navDocs: '开发者文档',
+    navDocs: 'API 文档',
     navPricing: '定价',
     login: '登录',
     start: '立即接入',
@@ -151,7 +151,7 @@ export const UI: Record<LocaleId, UiCopy> = {
   },
   'zh-Hant': {
     navCaps: '產品能力',
-    navDocs: '開發者文件',
+    navDocs: 'API 文件',
     navPricing: '定價',
     login: '登入',
     start: '立即接入',
@@ -184,7 +184,7 @@ export const UI: Record<LocaleId, UiCopy> = {
   },
   en: {
     navCaps: 'Capabilities',
-    navDocs: 'Docs',
+    navDocs: 'API Docs',
     navPricing: 'Pricing',
     login: 'Log in',
     start: 'Get Started',
@@ -218,7 +218,7 @@ export const UI: Record<LocaleId, UiCopy> = {
   },
   fr: {
     navCaps: 'Capacités',
-    navDocs: 'Documentation',
+    navDocs: 'Docs API',
     navPricing: 'Tarifs',
     login: 'Connexion',
     start: 'Commencer',
@@ -252,7 +252,7 @@ export const UI: Record<LocaleId, UiCopy> = {
   },
   ru: {
     navCaps: 'Возможности',
-    navDocs: 'Документация',
+    navDocs: 'API-документация',
     navPricing: 'Тарифы',
     login: 'Войти',
     start: 'Начать',
@@ -286,7 +286,7 @@ export const UI: Record<LocaleId, UiCopy> = {
   },
   ja: {
     navCaps: '製品機能',
-    navDocs: '開発者ドキュメント',
+    navDocs: 'APIドキュメント',
     navPricing: '料金',
     login: 'ログイン',
     start: '今すぐ導入',
@@ -321,7 +321,7 @@ export const UI: Record<LocaleId, UiCopy> = {
   },
   vi: {
     navCaps: 'Tính năng',
-    navDocs: 'Tài liệu',
+    navDocs: 'Tài liệu API',
     navPricing: 'Bảng giá',
     login: 'Đăng nhập',
     start: 'Bắt đầu ngay',
@@ -722,7 +722,7 @@ export const V11: Record<LocaleId, V11Copy> = {
         ],
       },
       {
-        title: '開發者文件',
+        title: 'API 文件',
         links: [
           { label: '快速開始', href: '/docs' },
           { label: 'API 參考', href: '/docs' },
@@ -853,7 +853,7 @@ export const V11: Record<LocaleId, V11Copy> = {
         ],
       },
       {
-        title: 'Docs',
+        title: 'API Docs',
         links: [
           { label: 'Quick start', href: '/docs' },
           { label: 'API reference', href: '/docs' },
@@ -985,7 +985,7 @@ export const V11: Record<LocaleId, V11Copy> = {
         ],
       },
       {
-        title: 'Documentation',
+        title: 'Docs API',
         links: [
           { label: 'Démarrage rapide', href: '/docs' },
           { label: 'Référence API', href: '/docs' },
@@ -1123,7 +1123,7 @@ export const V11: Record<LocaleId, V11Copy> = {
         ],
       },
       {
-        title: 'Документация',
+        title: 'API-документация',
         links: [
           { label: 'Быстрый старт', href: '/docs' },
           { label: 'Справочник API', href: '/docs' },
@@ -1253,7 +1253,7 @@ export const V11: Record<LocaleId, V11Copy> = {
         ],
       },
       {
-        title: '開発者ドキュメント',
+        title: 'APIドキュメント',
         links: [
           { label: 'クイックスタート', href: '/docs' },
           { label: 'API リファレンス', href: '/docs' },
@@ -1391,7 +1391,7 @@ export const V11: Record<LocaleId, V11Copy> = {
         ],
       },
       {
-        title: 'Tài liệu',
+        title: 'Tài liệu API',
         links: [
           { label: 'Bắt đầu nhanh', href: '/docs' },
           { label: 'Tham chiếu API', href: '/docs' },

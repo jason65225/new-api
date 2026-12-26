@@ -29,44 +29,57 @@ type DocsCodePanelProps = {
   publicId: string
 }
 
-const LANGS: { id: DocsCodeLang; label: string }[] = [
-  { id: 'curl', label: 'cURL' },
-  { id: 'python', label: 'Python' },
-  { id: 'node', label: 'Node.js' },
+const LANGS: { id: DocsCodeLang; label: string; file: string }[] = [
+  { id: 'curl', label: 'cURL', file: 'request.sh' },
+  { id: 'python', label: 'Python', file: 'request.py' },
+  { id: 'node', label: 'Node.js', file: 'request.js' },
 ]
 
 export function DocsCodePanel(props: DocsCodePanelProps) {
   const { t } = useTranslation()
   const [lang, setLang] = useState<DocsCodeLang>('curl')
   const code = capabilityCodeSample(lang, props.schema, props.publicId)
+  const fileName = LANGS.find((item) => item.id === lang)?.file || 'request.sh'
 
   return (
     <section className='nocto-docs-code'>
-      <div className='nocto-docs-code-tabs'>
-        <strong>{t('Request example')}</strong>
-        {LANGS.map((item) => (
-          <button
-            key={item.id}
-            type='button'
-            className={lang === item.id ? 'is-active' : ''}
-            onClick={() => setLang(item.id)}
+      <h3>{t('Request example')}</h3>
+      <div className='nocto-docs-code-card'>
+        <div className='nocto-docs-code-tabs'>
+          <div className='nocto-docs-code-lang'>
+            {LANGS.map((item) => (
+              <button
+                key={item.id}
+                type='button'
+                className={lang === item.id ? 'is-active' : ''}
+                onClick={() => setLang(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <CopyButton
+            value={code}
+            size='sm'
+            variant='outline'
+            className='nocto-copy-btn'
+            aria-label={t('Copy')}
           >
-            {item.label}
-          </button>
-        ))}
-        <CopyButton
-          value={code}
-          size='sm'
-          variant='outline'
-          className='nocto-copy-btn'
-          aria-label={t('Copy')}
-        >
-          {t('Copy')}
-        </CopyButton>
+            {t('Copy')}
+          </CopyButton>
+        </div>
+        <div className='nocto-docs-code-file'>
+          <span className='nocto-docs-code-dot' aria-hidden='true' />
+          {fileName}
+        </div>
+        <pre className='nocto-docs-code-body'>
+          <code>{code}</code>
+        </pre>
+        <div className='nocto-docs-code-foot'>
+          <span>{t('Postman importable')}</span>
+          <span>HTTPS · JSON</span>
+        </div>
       </div>
-      <pre className='nocto-docs-code-body'>
-        <code>{code}</code>
-      </pre>
     </section>
   )
 }

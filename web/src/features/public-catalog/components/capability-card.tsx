@@ -19,7 +19,6 @@ For commercial licensing, please contact support@quantumnous.com
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
-import { CopyButton } from '@/components/copy-button'
 import type { PublicCapability } from '@/features/capabilities/types'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -47,35 +46,24 @@ export function CapabilityCard(props: CapabilityCardProps) {
     <article className='nocto-cap-card'>
       <CapabilityCover capability={props.capability} title={name} />
       <div className='nocto-cap-card-body'>
-        <div className='nocto-cap-card-heading'>
-          <h2>{name}</h2>
-          <span className='nocto-cap-badge'>{priceBadge(props, price, t)}</span>
-        </div>
-        <div className='nocto-cap-id'>
-          <code>{props.capability.public_id}</code>
-          <CopyButton
-            value={props.capability.public_id}
-            size='sm'
-            variant='outline'
-            className='nocto-copy-btn'
-            aria-label={t('Copy')}
-          >
-            {t('Copy')}
-          </CopyButton>
-        </div>
+        <h2>{name}</h2>
+        <code className='nocto-cap-id'>{props.capability.public_id}</code>
         <p>{description}</p>
         <div className='nocto-cap-actions'>
-          <Link
-            to='/docs'
-            search={{ capability: props.capability.public_id }}
-            hash={props.capability.public_id}
-            className='nocto-cap-secondary'
-          >
-            {t('View Docs')}
-          </Link>
-          <Link to={integrateHref} className='nocto-cap-primary'>
-            {t('Start Integrating')}
-          </Link>
+          <span className='nocto-cap-badge'>{priceBadge(props, price, t)}</span>
+          <div className='nocto-cap-action-buttons'>
+            <Link
+              to='/docs'
+              search={{ capability: props.capability.public_id }}
+              hash={props.capability.public_id}
+              className='nocto-cap-secondary'
+            >
+              {t('View Docs')}
+            </Link>
+            <Link to={integrateHref} className='nocto-cap-primary'>
+              {t('Start Integrating')}
+            </Link>
+          </div>
         </div>
       </div>
     </article>

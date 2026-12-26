@@ -61,11 +61,11 @@ export function CapabilityCenterView(props: CapabilityCenterViewProps) {
   return (
     <NoctoContainer className='nocto-catalog-page'>
       <CatalogHero
-        eyebrow={t('Capabilities')}
-        title={t('Product')}
+        eyebrow={t('Capability Center')}
+        title={t('Explore Nocto')}
         accent={t('Capability keyword')}
         description={t(
-          'Explore enabled capabilities, public IDs, billing units, and integration docs.'
+          'Browse enabled multimodal AI capabilities, public IDs, billing units, and integration docs. One API key calls them all.'
         )}
         metrics={[
           {
@@ -74,7 +74,11 @@ export function CapabilityCenterView(props: CapabilityCenterViewProps) {
           },
           {
             value: String(categories.length),
-            label: t('Categories'),
+            label: t('Modality categories'),
+          },
+          {
+            value: t('Per second / per call'),
+            label: t('Transparent billing'),
           },
         ]}
       />
