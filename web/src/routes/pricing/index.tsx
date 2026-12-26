@@ -16,12 +16,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import z from 'zod'
 
-import { Pricing } from '@/features/pricing'
-import { getModuleAccessForGuard } from '@/lib/nav-modules'
-import { useAuthStore } from '@/stores/auth-store'
+import { NoctoPublicLayout } from '@/features/home/nocto/nocto-public-layout'
+import { PricingView } from '@/features/public-catalog/pricing-view'
 
 const pricingSearchSchema = z.object({
   search: z.string().optional(),
@@ -34,24 +33,18 @@ const pricingSearchSchema = z.object({
   tokenUnit: z.enum(['M', 'K']).optional(),
   view: z.enum(['card', 'table']).optional().catch(undefined),
   rechargePrice: z.boolean().optional(),
+  category: z.string().optional(),
 })
 
 export const Route = createFileRoute('/pricing/')({
   validateSearch: pricingSearchSchema,
-  beforeLoad: async ({ context, location }) => {
-    const access = await getModuleAccessForGuard(context.queryClient, 'pricing')
-    if (!access.enabled) {
-      throw redirect({ to: '/' })
-    }
-    if (access.requireAuth) {
-      const { auth } = useAuthStore.getState()
-      if (!auth.user) {
-        throw redirect({
-          to: '/sign-in',
-          search: { redirect: location.href },
-        })
-      }
-    }
-  },
-  component: Pricing,
+  component: PublicPricingPage,
 })
+
+function PublicPricingPage() {
+  return (
+    <NoctoPublicLayout>
+      <PricingView />
+    </NoctoPublicLayout>
+  )
+}

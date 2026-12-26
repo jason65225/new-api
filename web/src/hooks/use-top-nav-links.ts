@@ -76,7 +76,11 @@ export function useTopNavLinks(): TopNavLink[] {
   const pricing = modules?.pricing
   if (pricing && typeof pricing === 'object' && pricing.enabled) {
     const requiresAuth = pricing.requireAuth && !isAuthed
-    links.push({ title: t('Capabilities'), href: '/pricing', requiresAuth })
+    links.push({
+      title: t('Capabilities'),
+      href: '/capabilities',
+      requiresAuth,
+    })
   }
 
   // Rankings

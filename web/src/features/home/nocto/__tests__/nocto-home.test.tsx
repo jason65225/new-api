@@ -37,6 +37,11 @@ vi.mock('@tanstack/react-router', () => ({
       {children}
     </a>
   ),
+  useRouterState: ({
+    select,
+  }: {
+    select: (state: { location: { pathname: string } }) => string
+  }) => select({ location: { pathname: '/' } }),
 }))
 
 HTMLCanvasElement.prototype.getContext = () => null

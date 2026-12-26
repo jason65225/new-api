@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Link } from '@tanstack/react-router'
+import { Link, useRouterState } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -30,11 +30,19 @@ import { NoctoBrandLockup } from './nocto-brand-lockup'
 import { NoctoContainer } from './nocto-container'
 import { useNoctoCopy } from './nocto-copy'
 
-export function NoctoHeader() {
+type NoctoHeaderProps = {
+  forceSolid?: boolean
+}
+
+export function NoctoHeader(props: NoctoHeaderProps) {
   const { i18n } = useTranslation()
   const copy = useNoctoCopy()
   const user = useAuthStore((s) => s.auth.user)
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  })
   const [scrolled, setScrolled] = useState(false)
+  const headerSolid = Boolean(props.forceSolid) || scrolled
   const [langOpen, setLangOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const languages = interfaceLanguageOptionsForRole(user?.role).filter(
@@ -45,11 +53,12 @@ export function NoctoHeader() {
   const loginHref = user ? '/dashboard' : '/sign-in'
 
   useEffect(() => {
+    if (props.forceSolid) return
     const onScroll = () => setScrolled(window.scrollY > 24)
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
-  }, [])
+  }, [props.forceSolid])
 
   return (
     <header
@@ -57,8 +66,8 @@ export function NoctoHeader() {
         position: 'sticky',
         top: 0,
         zIndex: 40,
-        background: scrolled ? 'rgba(11, 13, 15, 0.78)' : 'transparent',
-        backdropFilter: scrolled ? 'blur(18px)' : 'none',
+        background: headerSolid ? 'rgba(11, 13, 15, 0.78)' : 'transparent',
+        backdropFilter: headerSolid ? 'blur(18px)' : 'none',
         borderBottom: '1px solid transparent',
       }}
     >
@@ -70,7 +79,7 @@ export function NoctoHeader() {
           right: 0,
           bottom: 0,
           height: 1,
-          opacity: scrolled ? 1 : 0,
+          opacity: headerSolid ? 1 : 0,
           background:
             'linear-gradient(90deg, transparent, rgba(255,164,91,0.55), rgba(255,255,255,0.18), transparent)',
         }}
@@ -109,16 +118,16 @@ export function NoctoHeader() {
         >
           <Link
             to='/capabilities'
-            style={{ color: 'inherit', textDecoration: 'none' }}
+            style={navLinkStyle(pathname.startsWith('/capabilities'))}
           >
             {copy.ui.navCaps}
           </Link>
-          <Link to='/docs' style={{ color: 'inherit', textDecoration: 'none' }}>
+          <Link to='/docs' style={navLinkStyle(pathname.startsWith('/docs'))}>
             {copy.ui.navDocs}
           </Link>
           <Link
             to='/pricing'
-            style={{ color: 'inherit', textDecoration: 'none' }}
+            style={navLinkStyle(pathname.startsWith('/pricing'))}
           >
             {copy.ui.navPricing}
           </Link>
@@ -268,21 +277,21 @@ export function NoctoHeader() {
           <Link
             to='/capabilities'
             onClick={() => setMenuOpen(false)}
-            style={{ color: 'inherit', textDecoration: 'none' }}
+            style={navLinkStyle(pathname.startsWith('/capabilities'))}
           >
             {copy.ui.navCaps}
           </Link>
           <Link
             to='/docs'
             onClick={() => setMenuOpen(false)}
-            style={{ color: 'inherit', textDecoration: 'none' }}
+            style={navLinkStyle(pathname.startsWith('/docs'))}
           >
             {copy.ui.navDocs}
           </Link>
           <Link
             to='/pricing'
             onClick={() => setMenuOpen(false)}
-            style={{ color: 'inherit', textDecoration: 'none' }}
+            style={navLinkStyle(pathname.startsWith('/pricing'))}
           >
             {copy.ui.navPricing}
           </Link>
@@ -320,4 +329,11 @@ export function NoctoHeader() {
       ) : null}
     </header>
   )
+}
+
+function navLinkStyle(active: boolean) {
+  return {
+    color: active ? '#FFB27A' : 'inherit',
+    textDecoration: 'none',
+  }
 }

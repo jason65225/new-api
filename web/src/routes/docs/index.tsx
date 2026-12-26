@@ -17,18 +17,25 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { createFileRoute } from '@tanstack/react-router'
+import z from 'zod'
 
-import { PublicFallback } from '@/features/home/nocto/public-fallback'
+import { NoctoPublicLayout } from '@/features/home/nocto/nocto-public-layout'
+import { ApiDocsView } from '@/features/public-catalog/api-docs-view'
 
-export const Route = createFileRoute('/docs/')({
-  component: PublicDocsFallback,
+const docsSearchSchema = z.object({
+  capability: z.string().optional(),
 })
 
-function PublicDocsFallback() {
+export const Route = createFileRoute('/docs/')({
+  validateSearch: docsSearchSchema,
+  component: PublicDocsPage,
+})
+
+function PublicDocsPage() {
+  const search = Route.useSearch()
   return (
-    <PublicFallback
-      title='Docs'
-      body='Developer documentation will land in the next release. The homepage links already point here.'
-    />
+    <NoctoPublicLayout>
+      <ApiDocsView capabilityId={search.capability} />
+    </NoctoPublicLayout>
   )
 }

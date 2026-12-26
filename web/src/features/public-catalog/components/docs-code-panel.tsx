@@ -1,0 +1,71 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import { CopyButton } from '@/components/copy-button'
+import type { CapabilityDocSchema } from '@/features/capabilities/lib/doc-schema'
+
+import { capabilityCodeSample, type DocsCodeLang } from '../lib/code-samples'
+
+type DocsCodePanelProps = {
+  schema: CapabilityDocSchema
+  publicId: string
+}
+
+const LANGS: { id: DocsCodeLang; label: string }[] = [
+  { id: 'curl', label: 'cURL' },
+  { id: 'python', label: 'Python' },
+  { id: 'node', label: 'Node.js' },
+]
+
+export function DocsCodePanel(props: DocsCodePanelProps) {
+  const { t } = useTranslation()
+  const [lang, setLang] = useState<DocsCodeLang>('curl')
+  const code = capabilityCodeSample(lang, props.schema, props.publicId)
+
+  return (
+    <aside className='nocto-docs-code'>
+      <div className='nocto-docs-code-tabs'>
+        {LANGS.map((item) => (
+          <button
+            key={item.id}
+            type='button'
+            className={lang === item.id ? 'is-active' : ''}
+            onClick={() => setLang(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+        <CopyButton
+          value={code}
+          size='sm'
+          variant='outline'
+          className='nocto-copy-btn'
+          aria-label={t('Copy')}
+        >
+          {t('Copy')}
+        </CopyButton>
+      </div>
+      <pre>
+        <code>{code}</code>
+      </pre>
+    </aside>
+  )
+}

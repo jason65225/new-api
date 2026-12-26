@@ -19,7 +19,8 @@ For commercial licensing, please contact support@quantumnous.com
 import { createFileRoute } from '@tanstack/react-router'
 import z from 'zod'
 
-import { PublicFallback } from '@/features/home/nocto/public-fallback'
+import { NoctoPublicLayout } from '@/features/home/nocto/nocto-public-layout'
+import { CapabilityCenterView } from '@/features/public-catalog/capability-center-view'
 
 const capabilitiesSearchSchema = z.object({
   category: z.string().optional(),
@@ -27,14 +28,14 @@ const capabilitiesSearchSchema = z.object({
 
 export const Route = createFileRoute('/capabilities/')({
   validateSearch: capabilitiesSearchSchema,
-  component: PublicCapabilitiesFallback,
+  component: PublicCapabilitiesPage,
 })
 
-function PublicCapabilitiesFallback() {
+function PublicCapabilitiesPage() {
+  const search = Route.useSearch()
   return (
-    <PublicFallback
-      title='Capabilities'
-      body='The public capability center will land in the next release. The homepage links already point here.'
-    />
+    <NoctoPublicLayout>
+      <CapabilityCenterView category={search.category} />
+    </NoctoPublicLayout>
   )
 }
