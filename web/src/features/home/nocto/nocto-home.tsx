@@ -84,7 +84,7 @@ export function NoctoHome() {
   const copySlideRef = useRef(0)
   const startHref = user ? '/dashboard' : '/sign-up'
   const narrow = viewport <= 768
-  const tablet = viewport <= 1024
+  const stackedHero = viewport < 1024
   const slides = copy.slides
   const active = slides[copySlide] ?? slides[0]
   const page = copy.page
@@ -243,11 +243,11 @@ export function NoctoHome() {
           position: 'relative',
           marginTop: -68,
           paddingTop: 68,
-          minHeight: narrow ? 780 : 'clamp(624px, 70vh, 646px)',
+          minHeight: stackedHero ? 860 : 'clamp(624px, 70vh, 646px)',
           boxSizing: 'border-box',
           width: '100%',
           display: 'flex',
-          alignItems: 'center',
+          alignItems: stackedHero ? 'flex-end' : 'center',
           overflow: 'visible',
         }}
       >
@@ -263,9 +263,9 @@ export function NoctoHome() {
             inset: 0,
             zIndex: 1,
             pointerEvents: 'none',
-            backgroundImage: narrow
+            backgroundImage: stackedHero
               ? [
-                  'linear-gradient(180deg, rgba(11,13,15,0.82) 0%, rgba(11,13,15,0.55) 42%, rgba(11,13,15,0.18) 68%, transparent 86%)',
+                  'linear-gradient(180deg, rgba(11,13,15,0.18) 0%, rgba(11,13,15,0.08) 36%, rgba(11,13,15,0.72) 62%, rgba(11,13,15,0.92) 100%)',
                   'linear-gradient(180deg, rgba(11,13,15,0.28) 0%, transparent 16%)',
                 ].join(', ')
               : [
@@ -278,20 +278,20 @@ export function NoctoHome() {
         <div
           style={{
             position: 'relative',
-            zIndex: 2,
+            zIndex: 10,
             width: '100%',
-            maxWidth: 1240,
+            maxWidth: stackedHero ? 1240 : 'none',
             margin: '0 auto',
-            padding: narrow ? '84px 56px 280px' : '96px 84px 64px',
+            padding: stackedHero ? '360px 28px 96px' : '96px 96px 64px',
             pointerEvents: 'none',
           }}
         >
           <div
             style={{
-              width: tablet ? '100%' : '50%',
-              minWidth: tablet ? undefined : 460,
-              maxWidth: tablet ? '100%' : 620,
-              pointerEvents: 'auto',
+              width: stackedHero ? '100%' : 'min(62vw, 960px)',
+              minWidth: stackedHero ? undefined : 560,
+              maxWidth: stackedHero ? '100%' : 960,
+              pointerEvents: 'none',
             }}
           >
             <div className='nocto-hero-copy' data-phase={copyPhase}>
@@ -325,7 +325,10 @@ export function NoctoHome() {
               <h1
                 style={{
                   margin: 0,
-                  fontSize: narrow ? 34 : 'clamp(42px, 4.1vw, 60px)',
+                  fontSize: stackedHero
+                    ? 'clamp(2rem, 7vw, 2.5rem)'
+                    : 'clamp(2.25rem, 3.6vw, 3.75rem)',
+                  maxWidth: '100%',
                   lineHeight: 1.12,
                   letterSpacing: '-0.03em',
                   fontWeight: 620,
@@ -359,7 +362,14 @@ export function NoctoHome() {
               >
                 {active.desc}
               </p>
-              <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  gap: 12,
+                  flexWrap: 'wrap',
+                  pointerEvents: 'auto',
+                }}
+              >
                 <Link
                   to={startHref}
                   style={{
@@ -404,10 +414,10 @@ export function NoctoHome() {
           onClick={() => go(-1)}
           style={{
             position: 'absolute',
-            left: narrow ? 8 : 24,
-            top: '53%',
+            left: stackedHero ? 8 : 24,
+            top: stackedHero ? '30%' : '53%',
             transform: 'translateY(-50%)',
-            zIndex: 4,
+            zIndex: 12,
             width: 40,
             height: 40,
             borderRadius: '50%',
@@ -444,10 +454,10 @@ export function NoctoHome() {
           onClick={() => go(1)}
           style={{
             position: 'absolute',
-            right: narrow ? 8 : 24,
-            top: '53%',
+            right: stackedHero ? 8 : 24,
+            top: stackedHero ? '30%' : '53%',
             transform: 'translateY(-50%)',
-            zIndex: 4,
+            zIndex: 12,
             width: 40,
             height: 40,
             borderRadius: '50%',
@@ -484,7 +494,7 @@ export function NoctoHome() {
             left: '50%',
             bottom: 24,
             transform: 'translateX(-50%)',
-            zIndex: 4,
+            zIndex: 12,
             display: 'flex',
             gap: 7,
             alignItems: 'center',
@@ -521,15 +531,17 @@ export function NoctoHome() {
           className='nocto-hero-readout'
           style={{
             position: 'absolute',
-            right: narrow ? 14 : 28,
+            right: stackedHero ? 24 : 40,
             bottom: 20,
-            zIndex: 4,
+            zIndex: 12,
             display: 'flex',
             alignItems: 'center',
             gap: 12,
+            maxWidth: 'calc(100% - 48px)',
+            overflow: 'visible',
           }}
         >
-          {narrow ? null : (
+          {stackedHero ? null : (
             <span
               style={{
                 fontSize: 11,
@@ -537,6 +549,7 @@ export function NoctoHome() {
                 color: 'rgba(255,204,166,0.48)',
                 pointerEvents: 'none',
                 fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                whiteSpace: 'nowrap',
               }}
             >
               0{slide + 1} / 04 ·{' '}

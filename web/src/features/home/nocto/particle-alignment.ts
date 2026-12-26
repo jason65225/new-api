@@ -40,7 +40,7 @@ export function computeParticleAlignment(input: {
       ? Math.min(input.heroHeight, height)
       : Math.max(320, height - 260)
   const viewportWidth = input.viewportWidth || width
-  const stacked = viewportWidth <= 1024 || width < 860
+  const stacked = viewportWidth < 1024 || width < 860
 
   if (stacked) {
     const compact = viewportWidth <= 480
@@ -48,7 +48,7 @@ export function computeParticleAlignment(input: {
       ? Math.min(width * 0.22, heroH * 0.13)
       : Math.min(width * 0.28, heroH * 0.16)
     const centerX = width * 0.5
-    const centerY = compact ? heroH * 0.74 : heroH * 0.78
+    const centerY = compact ? heroH * 0.3 : heroH * 0.32
     return {
       scale,
       offsetX: 0,
