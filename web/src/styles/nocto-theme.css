@@ -296,11 +296,17 @@ For commercial licensing, please contact support@quantumnous.com
 .nocto-pill {
   border: 1px solid transparent;
   background: transparent;
-  color: #d5dce6;
+  color: #a7b1be;
   border-radius: 999px;
-  padding: 7px 12px;
+  padding: 7px 16px;
   cursor: pointer;
   box-shadow: none;
+  font-size: 13.5px;
+  line-height: 1.2;
+}
+
+.nocto-pill:hover {
+  color: #e6ebf1;
 }
 
 .nocto-pill.is-active {
@@ -840,11 +846,18 @@ For commercial licensing, please contact support@quantumnous.com
 .nocto-docs-code-tabs button {
   border: 1px solid transparent;
   background: transparent;
-  color: #d5dce6;
+  color: #8e9aab;
   border-radius: 999px;
-  padding: 6px 10px;
+  padding: 5px 11px;
   cursor: pointer;
   box-shadow: none;
+  font-size: 12.5px;
+  line-height: 1.2;
+  font-family: var(--mono, ui-monospace, monospace);
+}
+
+.nocto-docs-code-tabs button:hover {
+  color: #e6ebf1;
 }
 
 .nocto-docs-code-tabs button.is-active {

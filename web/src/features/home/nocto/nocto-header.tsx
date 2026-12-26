@@ -112,7 +112,7 @@ export function NoctoHeader(props: NoctoHeaderProps) {
             justifyContent: 'flex-start',
             gap: 28,
             marginLeft: 40,
-            fontSize: 14,
+            fontSize: 13.5,
             color: 'rgba(255,255,255,0.72)',
           }}
         >
@@ -156,14 +156,49 @@ export function NoctoHeader(props: NoctoHeaderProps) {
               border: 'none',
               color: '#D5DCE6',
               padding: '7px 6px',
-              fontSize: 13,
+              fontSize: 13.5,
               cursor: 'pointer',
             }}
           >
+            <svg
+              viewBox='0 0 24 24'
+              width='14'
+              height='14'
+              fill='none'
+              aria-hidden='true'
+            >
+              <circle
+                cx='12'
+                cy='12'
+                r='8.25'
+                stroke='currentColor'
+                strokeWidth='1.6'
+              />
+              <path
+                d='M3.8 12h16.4M12 3.75c2.3 2.4 3.5 5.2 3.5 8.25S14.3 17.85 12 20.25C9.7 17.85 8.5 15.05 8.5 12S9.7 6.15 12 3.75Z'
+                stroke='currentColor'
+                strokeWidth='1.6'
+              />
+            </svg>
             <span>
               {languages.find((item) => item.code === current)?.label ??
                 '繁體中文'}
             </span>
+            <svg
+              viewBox='0 0 12 12'
+              width='9'
+              height='9'
+              fill='none'
+              aria-hidden='true'
+            >
+              <path
+                d='M2.4 4.3 6 7.8l3.6-3.5'
+                stroke='currentColor'
+                strokeWidth='1.5'
+                strokeLinecap='round'
+                strokeLinejoin='round'
+              />
+            </svg>
           </button>
           {langOpen ? (
             <div
@@ -215,6 +250,7 @@ export function NoctoHeader(props: NoctoHeaderProps) {
               color: 'inherit',
               textDecoration: 'none',
               padding: '7px 8px',
+              fontSize: 13.5,
             }}
           >
             {user ? copy.t('Console') : copy.ui.login}
@@ -236,7 +272,7 @@ export function NoctoHeader(props: NoctoHeaderProps) {
                 padding: '8px 16px',
                 background: 'rgba(16,18,22,0.92)',
                 color: '#FFE6D4',
-                fontSize: 13,
+                fontSize: 13.5,
                 fontWeight: 600,
               }}
             >

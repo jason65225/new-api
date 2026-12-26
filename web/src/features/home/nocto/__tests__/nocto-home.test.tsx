@@ -109,6 +109,13 @@ describe('Nocto homepage', () => {
     expect(Number(slider.getAttribute('aria-valuenow'))).toBeGreaterThan(50)
   })
 
+  test('shows the language globe and chevron beside the current language label', () => {
+    render(<NoctoHome />)
+    const languageButton = screen.getByRole('button', { name: 'English' })
+    expect(languageButton.querySelectorAll('svg')).toHaveLength(2)
+    expect(languageButton).toHaveStyle({ fontSize: '13.5px' })
+  })
+
   test('keeps previous and next arrows on the hero viewport edges', async () => {
     render(<NoctoHome />)
     const prev = screen.getByRole('button', { name: 'Previous slide' })
