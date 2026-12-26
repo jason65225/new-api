@@ -104,17 +104,17 @@ describe('Nocto homepage', () => {
     expect(Number(slider.getAttribute('aria-valuenow'))).toBeGreaterThan(50)
   })
 
-  test('places previous and next controls inside the hero readout rail', async () => {
+  test('keeps previous and next arrows on the hero viewport edges', async () => {
     render(<NoctoHome />)
     const prev = screen.getByRole('button', { name: 'Previous slide' })
     const next = screen.getByRole('button', { name: 'Next slide' })
     const pause = screen.getByRole('button', { name: 'Pause autoplay' })
-    const readout = prev.closest('.nocto-hero-readout')
+    const readout = pause.closest('.nocto-hero-readout')
     expect(readout).not.toBeNull()
-    expect(readout).toContainElement(next)
-    expect(readout).toContainElement(pause)
-    expect(prev).not.toHaveStyle({ position: 'absolute' })
-    expect(next).not.toHaveStyle({ position: 'absolute' })
+    expect(readout).not.toContainElement(prev)
+    expect(readout).not.toContainElement(next)
+    expect(prev).toHaveStyle({ position: 'absolute', left: '16px' })
+    expect(next).toHaveStyle({ position: 'absolute', right: '16px' })
     const user = userEvent.setup()
     await user.click(next)
     expect(screen.getByText('02 / 04 · OWL-WINGS')).toBeInTheDocument()

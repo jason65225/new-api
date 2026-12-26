@@ -88,6 +88,9 @@ export function NoctoHome() {
   const startHref = user ? '/dashboard' : '/sign-up'
   const narrow = viewport <= 768
   const stackedHero = viewport < 1024
+  let arrowInset = 16
+  if (stackedHero) arrowInset = 8
+  else if (viewport >= 1440) arrowInset = 24
   const slides = copy.slides
   const active = slides[copySlide] ?? slides[0]
   const page = copy.page
@@ -433,6 +436,86 @@ export function NoctoHome() {
             </div>
           </div>
         </NoctoContainer>
+        <button
+          type='button'
+          className='nocto-float'
+          aria-label={copy.controls.prev}
+          onClick={() => go(-1)}
+          style={{
+            position: 'absolute',
+            left: arrowInset,
+            top: stackedHero ? '30%' : '53%',
+            transform: 'translateY(-50%)',
+            zIndex: 12,
+            width: 40,
+            height: 40,
+            borderRadius: '50%',
+            border: '1px solid rgba(255,255,255,0.14)',
+            background: 'rgba(14,17,22,0.55)',
+            backdropFilter: 'blur(10px)',
+            color: '#F2F5F8',
+            cursor: 'pointer',
+            display: 'grid',
+            placeItems: 'center',
+            padding: 0,
+          }}
+        >
+          <svg
+            width='16'
+            height='16'
+            viewBox='0 0 16 16'
+            fill='none'
+            aria-hidden='true'
+          >
+            <path
+              d='M10 3.5 5.5 8l4.5 4.5'
+              stroke='currentColor'
+              strokeWidth='1.6'
+              strokeLinecap='round'
+              strokeLinejoin='round'
+            />
+          </svg>
+        </button>
+        <button
+          type='button'
+          className='nocto-float'
+          aria-label={copy.controls.next}
+          onClick={() => go(1)}
+          style={{
+            position: 'absolute',
+            right: arrowInset,
+            top: stackedHero ? '30%' : '53%',
+            transform: 'translateY(-50%)',
+            zIndex: 12,
+            width: 40,
+            height: 40,
+            borderRadius: '50%',
+            border: '1px solid rgba(255,255,255,0.14)',
+            background: 'rgba(14,17,22,0.55)',
+            backdropFilter: 'blur(10px)',
+            color: '#F2F5F8',
+            cursor: 'pointer',
+            display: 'grid',
+            placeItems: 'center',
+            padding: 0,
+          }}
+        >
+          <svg
+            width='16'
+            height='16'
+            viewBox='0 0 16 16'
+            fill='none'
+            aria-hidden='true'
+          >
+            <path
+              d='M6 3.5 10.5 8 6 12.5'
+              stroke='currentColor'
+              strokeWidth='1.6'
+              strokeLinecap='round'
+              strokeLinejoin='round'
+            />
+          </svg>
+        </button>
         <div
           className='nocto-hero-dots'
           style={{
@@ -484,7 +567,7 @@ export function NoctoHome() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'flex-end',
-            gap: 8,
+            gap: 12,
             overflow: 'visible',
             pointerEvents: 'none',
           }}
@@ -498,85 +581,12 @@ export function NoctoHome() {
                 pointerEvents: 'none',
                 fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
                 whiteSpace: 'nowrap',
-                marginRight: 4,
               }}
             >
               0{slide + 1} / 04 ·{' '}
               {['OWL-GAZE', 'OWL-WINGS', 'SOUND-WAVE', 'ORBIT-GATEWAY'][slide]}
             </span>
           )}
-          <button
-            type='button'
-            className='nocto-float'
-            aria-label={copy.controls.prev}
-            onClick={() => go(-1)}
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: '50%',
-              border: '1px solid rgba(255,255,255,0.14)',
-              background: 'rgba(14,17,22,0.55)',
-              backdropFilter: 'blur(10px)',
-              color: '#F2F5F8',
-              cursor: 'pointer',
-              display: 'grid',
-              placeItems: 'center',
-              padding: 0,
-              pointerEvents: 'auto',
-            }}
-          >
-            <svg
-              width='14'
-              height='14'
-              viewBox='0 0 16 16'
-              fill='none'
-              aria-hidden='true'
-            >
-              <path
-                d='M10 3.5 5.5 8l4.5 4.5'
-                stroke='currentColor'
-                strokeWidth='1.6'
-                strokeLinecap='round'
-                strokeLinejoin='round'
-              />
-            </svg>
-          </button>
-          <button
-            type='button'
-            className='nocto-float'
-            aria-label={copy.controls.next}
-            onClick={() => go(1)}
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: '50%',
-              border: '1px solid rgba(255,255,255,0.14)',
-              background: 'rgba(14,17,22,0.55)',
-              backdropFilter: 'blur(10px)',
-              color: '#F2F5F8',
-              cursor: 'pointer',
-              display: 'grid',
-              placeItems: 'center',
-              padding: 0,
-              pointerEvents: 'auto',
-            }}
-          >
-            <svg
-              width='14'
-              height='14'
-              viewBox='0 0 16 16'
-              fill='none'
-              aria-hidden='true'
-            >
-              <path
-                d='M6 3.5 10.5 8 6 12.5'
-                stroke='currentColor'
-                strokeWidth='1.6'
-                strokeLinecap='round'
-                strokeLinejoin='round'
-              />
-            </svg>
-          </button>
           <button
             type='button'
             className='nocto-float'
