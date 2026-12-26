@@ -23,6 +23,8 @@ For commercial licensing, please contact support@quantumnous.com
   --nocto-text-muted: #9aa6b5;
   --nocto-accent: #ff6b1a;
   --nocto-accent-soft: #ffb27a;
+  --nocto-rail-max-width: 1200px;
+  --nocto-rail-pad: 28px;
   --nocto-glass: rgba(22, 27, 35, 0.66);
   --nocto-hairline: linear-gradient(
     145deg,
@@ -42,18 +44,22 @@ For commercial licensing, please contact support@quantumnous.com
 
 .nocto-page-rail {
   width: 100%;
-  max-width: 1200px;
+  max-width: var(--nocto-rail-max-width, 1200px);
   margin-left: auto;
   margin-right: auto;
-  padding-left: 28px;
-  padding-right: 28px;
+  padding-left: var(--nocto-rail-pad, 28px);
+  padding-right: var(--nocto-rail-pad, 28px);
   box-sizing: border-box;
 }
 
 @media (max-width: 768px) {
+  .nocto-public {
+    --nocto-rail-pad: 20px;
+  }
+
   .nocto-page-rail {
-    padding-left: 20px;
-    padding-right: 20px;
+    padding-left: var(--nocto-rail-pad, 20px);
+    padding-right: var(--nocto-rail-pad, 20px);
   }
 }
 

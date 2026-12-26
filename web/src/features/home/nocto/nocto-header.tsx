@@ -27,6 +27,7 @@ import {
 import { useAuthStore } from '@/stores/auth-store'
 
 import { NoctoBrandLockup } from './nocto-brand-lockup'
+import { NoctoContainer } from './nocto-container'
 import { useNoctoCopy } from './nocto-copy'
 
 export function NoctoHeader() {
@@ -74,8 +75,8 @@ export function NoctoHeader() {
             'linear-gradient(90deg, transparent, rgba(255,164,91,0.55), rgba(255,255,255,0.18), transparent)',
         }}
       />
-      <div
-        className='nocto-header-bar nocto-page-rail'
+      <NoctoContainer
+        className='nocto-header-bar'
         style={{
           paddingTop: 14,
           paddingBottom: 14,
@@ -250,7 +251,7 @@ export function NoctoHeader() {
         >
           ☰
         </button>
-      </div>
+      </NoctoContainer>
       {menuOpen ? (
         <div
           className='nocto-mobile-menu'

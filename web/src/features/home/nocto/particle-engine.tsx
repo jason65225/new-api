@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 
+import { fallbackNoctoRailBounds, measureNoctoRailBounds } from './nocto-rail'
 import { computeParticleAlignment } from './particle-alignment'
 
 export interface ParticleStageProps {
@@ -25,6 +26,7 @@ export interface ParticleStageProps {
   iconWhite: string[]
   iconOrange: string[]
   heroRef: RefObject<HTMLElement | null>
+  railRef: RefObject<HTMLElement | null>
 }
 
 const WINGS_MASK_B64 =
@@ -956,6 +958,35 @@ void main() {
 }
 `
 
+function projectSculptureXBounds(
+  pos: Float32Array,
+  rotY: number,
+  rotX: number,
+  centerX: number,
+  scale: number
+): { minX: number; maxX: number } {
+  const cy = Math.cos(rotY)
+  const sy = Math.sin(rotY)
+  const cx = Math.cos(rotX)
+  const sx = Math.sin(rotX)
+  let minX = Number.POSITIVE_INFINITY
+  let maxX = Number.NEGATIVE_INFINITY
+  for (let i = 0; i < FOCAL_COUNT; i++) {
+    const x = pos[i * 3]
+    const y = pos[i * 3 + 1]
+    const z = pos[i * 3 + 2]
+    const r1x = x * cy + z * sy
+    const r1z = -x * sy + z * cy
+    const r2x = r1x
+    const r2z = y * sx + r1z * cx
+    const persp = 3.35 / Math.max(0.8, 3.35 - r2z)
+    const px = centerX + r2x * scale * persp
+    if (px < minX) minX = px
+    if (px > maxX) maxX = px
+  }
+  return { minX, maxX }
+}
+
 function compileShader(
   gl: WebGL2RenderingContext,
   type: number,
@@ -978,6 +1009,7 @@ export function ParticleStage({
   iconWhite,
   iconOrange,
   heroRef,
+  railRef,
 }: ParticleStageProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const slideRef = useRef<number>(slide)
@@ -1014,7 +1046,7 @@ export function ParticleStage({
       cancelled = true
       if (cleanupInner) cleanupInner()
     }
-  }, [iconWhite, iconOrange, heroRef])
+  }, [iconWhite, iconOrange, heroRef, railRef])
 
   function setup(
     wingMask: MaskImage | null,
@@ -1139,12 +1171,17 @@ export function ParticleStage({
       const heroRectH0 = heroRef.current
         ? heroRef.current.getBoundingClientRect().height
         : 0
+      const rail0 =
+        measureNoctoRailBounds(railRef.current, canvas) ??
+        fallbackNoctoRailBounds(width, window.innerWidth)
       const aligned0 = computeParticleAlignment({
         width,
         height,
         heroHeight: heroRectH0,
         viewportWidth: window.innerWidth,
         viewportHeight: window.innerHeight,
+        railLeft: rail0.railLeft,
+        railRight: rail0.railRight,
       })
       const centerNdcX0 = aligned0.centerNdcX
       const centerNdcY0 = aligned0.centerNdcY
@@ -1265,6 +1302,7 @@ export function ParticleStage({
     const resizeObserver = new ResizeObserver(() => resize())
     resizeObserver.observe(canvas)
     if (heroRef.current) resizeObserver.observe(heroRef.current)
+    if (railRef.current) resizeObserver.observe(railRef.current)
 
     let transStart = introPending ? performance.now() : performance.now() - 2000
     let globeEnter = performance.now()
@@ -1510,16 +1548,37 @@ export function ParticleStage({
           const rotX = Math.cos(tSec * 0.25) * 0.028 - mouse.y * 0.065
 
           const heroRectH = heroEl ? heroEl.getBoundingClientRect().height : 0
+          const rail =
+            measureNoctoRailBounds(railRef.current, canvas) ??
+            fallbackNoctoRailBounds(width, window.innerWidth)
           const aligned = computeParticleAlignment({
             width,
             height,
             heroHeight: heroRectH,
             viewportWidth: window.innerWidth,
             viewportHeight: window.innerHeight,
+            railLeft: rail.railLeft,
+            railRight: rail.railRight,
           })
           const centerNdcX = aligned.centerNdcX
           const centerNdcY = aligned.centerNdcY
           const scalePx = aligned.scale
+          const sculptureX = projectSculptureXBounds(
+            toPos,
+            rotY,
+            rotX,
+            aligned.centerX,
+            scalePx
+          )
+          const debugWindow = window as unknown as {
+            __noctoRail?: { railLeft: number; railRight: number }
+            __noctoSculptureX?: { minX: number; maxX: number }
+          }
+          debugWindow.__noctoRail = {
+            railLeft: aligned.railLeft,
+            railRight: aligned.railRight,
+          }
+          debugWindow.__noctoSculptureX = sculptureX
 
           gl.clearColor(0, 0, 0, 0)
           gl.clear(gl.COLOR_BUFFER_BIT)
@@ -1589,12 +1648,17 @@ export function ParticleStage({
       ctx2d.clearRect(0, 0, width, height)
       ctx2d.globalCompositeOperation = 'source-over'
       const heroRectH2 = heroEl ? heroEl.getBoundingClientRect().height : 0
+      const rail2 =
+        measureNoctoRailBounds(railRef.current, canvas) ??
+        fallbackNoctoRailBounds(width, window.innerWidth)
       const aligned2 = computeParticleAlignment({
         width,
         height,
         heroHeight: heroRectH2,
         viewportWidth: window.innerWidth,
         viewportHeight: window.innerHeight,
+        railLeft: rail2.railLeft,
+        railRight: rail2.railRight,
       })
       const cx = aligned2.centerX
       const cy = aligned2.centerY
