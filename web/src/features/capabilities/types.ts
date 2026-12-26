@@ -79,4 +79,22 @@ export type PublicCapability = {
   description: string
   name_i18n: CapabilityI18n
   description_i18n: CapabilityI18n
+  category: string
+  icon_url: string
+  cover_type: string
+  cover_url: string
+  endpoint_path: string
+  http_method: string
+  is_async: boolean
+  billing_mode: string
+  price_unit: string
+  price_per_unit: number
+  input_price: number
+  output_price: number
+  pricing_tiers: Record<string, number> | string
+  sku_match_key: string
+  sku_prices: CapabilitySkuPrice[] | string
+  is_free: boolean
+  doc_schema: unknown
+  protocol_type: string
 }

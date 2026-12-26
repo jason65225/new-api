@@ -62,10 +62,12 @@ export async function deleteCapability(
   return res.data
 }
 
-export async function getPublicCapabilities(): Promise<{
+export async function getPublicCapabilities(locale?: string): Promise<{
   success: boolean
   data?: PublicCapability[]
 }> {
-  const res = await api.get('/api/capabilities')
+  const res = await api.get('/api/capabilities', {
+    params: locale ? { locale } : undefined,
+  })
   return res.data
 }

@@ -37,6 +37,11 @@ vi.mock('@tanstack/react-router', () => ({
       {children}
     </a>
   ),
+  useRouterState: ({
+    select,
+  }: {
+    select: (state: { location: { pathname: string } }) => string
+  }) => select({ location: { pathname: '/' } }),
 }))
 
 HTMLCanvasElement.prototype.getContext = () => null
@@ -102,6 +107,13 @@ describe('Nocto homepage', () => {
       { keys: '[/MouseLeft]' },
     ])
     expect(Number(slider.getAttribute('aria-valuenow'))).toBeGreaterThan(50)
+  })
+
+  test('shows the language globe and chevron beside the current language label', () => {
+    render(<NoctoHome />)
+    const languageButton = screen.getByRole('button', { name: 'English' })
+    expect(languageButton.querySelectorAll('svg')).toHaveLength(2)
+    expect(languageButton).toHaveStyle({ fontSize: '13.5px' })
   })
 
   test('keeps previous and next arrows on the hero viewport edges', async () => {

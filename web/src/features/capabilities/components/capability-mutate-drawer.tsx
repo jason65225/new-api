@@ -41,7 +41,6 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { Switch } from '@/components/ui/switch'
-import { Textarea } from '@/components/ui/textarea'
 import { getChannels } from '@/features/channels/api'
 import { CHANNEL_TYPES } from '@/features/channels/constants'
 import { MediaPickerModal } from '@/features/media/components/media-picker-modal'
@@ -59,6 +58,7 @@ import {
 } from '../lib/i18n-fields'
 import { parseSkuPrices, stringifySkuPrices } from '../lib/sku-prices'
 import type { Capability, CapabilityI18n, CapabilitySkuPrice } from '../types'
+import { CapabilityDocSchemaEditor } from './capability-doc-schema-editor'
 import { CapabilityI18nModal } from './capability-i18n-modal'
 import { CapabilityMediaPreview } from './capability-media-preview'
 import { CapabilitySkuTable } from './capability-sku-table'
@@ -510,11 +510,10 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
                 />
               </>
             )}
-            <Label>{t('Doc schema')}</Label>
-            <Textarea
+            <CapabilityDocSchemaEditor
               value={form.doc_schema}
-              onChange={(event) =>
-                setForm((prev) => ({ ...prev, doc_schema: event.target.value }))
+              onChange={(value) =>
+                setForm((prev) => ({ ...prev, doc_schema: value }))
               }
             />
             <div className='flex items-center justify-between'>

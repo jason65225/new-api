@@ -1,0 +1,102 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, test, vi } from 'vitest'
+
+import { api } from '@/lib/api'
+
+import { ApiDocsView } from '../api-docs-view'
+
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
+
+describe('ApiDocsView', () => {
+  test('shows one selected document and switches when a capability is chosen', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue({
+      data: {
+        success: true,
+        data: [
+          {
+            public_id: 'nocto-chat',
+            name: 'Nocto Chat',
+            description: 'Chat with a language model',
+            name_i18n: { en: 'Nocto Chat' },
+            description_i18n: { en: 'Chat with a language model' },
+            category: 'llm',
+            icon_url: '',
+            cover_type: '',
+            cover_url: '',
+            endpoint_path: '/v1/chat/completions',
+            http_method: 'POST',
+            is_async: false,
+            billing_mode: 'per_token',
+            price_unit: 'token',
+            price_per_unit: 0,
+            input_price: 0.001,
+            output_price: 0.002,
+            pricing_tiers: {},
+            sku_match_key: '',
+            sku_prices: [],
+            is_free: false,
+            doc_schema: {},
+            protocol_type: 'openai_standard',
+          },
+        ],
+      },
+    })
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    const { container } = render(
+      <QueryClientProvider client={client}>
+        <ApiDocsView />
+      </QueryClientProvider>
+    )
+
+    expect(
+      await screen.findByRole('heading', { name: 'Quick Start' })
+    ).toBeInTheDocument()
+    expect(
+      await screen.findByRole('button', { name: 'Nocto Chat' })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { name: 'Nocto Chat' })
+    ).not.toBeInTheDocument()
+    const layout = container.querySelector('.nocto-docs-layout')
+    expect(layout?.children).toHaveLength(2)
+    expect(
+      screen.getByText('Request example').closest('.nocto-docs-main')
+    ).not.toBeNull()
+    expect(screen.getByText(/curl --location/)).toBeInTheDocument()
+    expect(screen.getByText('Postman importable')).toBeInTheDocument()
+
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Nocto Chat' }))
+    expect(
+      screen.getByRole('heading', { name: 'Nocto Chat' })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { name: 'Quick Start' })
+    ).not.toBeInTheDocument()
+  })
+})
