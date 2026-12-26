@@ -119,7 +119,7 @@ const URL_TO_CONFIG_MAP: Record<string, { section: string; module: string }> = {
   '/models/deployments': { section: 'admin', module: 'models' },
   '/users': { section: 'admin', module: 'user' },
   '/redemption-codes': { section: 'admin', module: 'redemption' },
-  '/capabilities': { section: 'admin', module: 'capabilities' },
+  '/capability-management': { section: 'admin', module: 'capabilities' },
   '/media': { section: 'admin', module: 'media' },
   '/subscriptions': { section: 'admin', module: 'subscription' },
   '/system-settings': { section: 'admin', module: 'setting' },

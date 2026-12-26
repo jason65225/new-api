@@ -26,6 +26,7 @@ import {
 } from '@tanstack/react-router'
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { NavigationProgress } from '@/components/navigation-progress'
 import { Toaster } from '@/components/ui/sonner'
@@ -35,6 +36,10 @@ import { GeneralError } from '@/features/errors/general-error'
 import { NotFoundError } from '@/features/errors/not-found-error'
 import { getSetupStatus } from '@/features/setup/api'
 import { useSystemConfig } from '@/hooks/use-system-config'
+import {
+  normalizeInterfaceLanguage,
+  publicInterfaceLanguage,
+} from '@/i18n/languages'
 import {
   bootstrapAuthentication,
   clearAuthenticatedClientState,
@@ -47,6 +52,15 @@ import { useAuthStore } from '@/stores/auth-store'
 function RootComponent() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const { i18n } = useTranslation()
+  const role = useAuthStore((s) => s.auth.user?.role)
+
+  useEffect(() => {
+    const next = publicInterfaceLanguage(i18n.language, role)
+    if (normalizeInterfaceLanguage(i18n.language) !== next) {
+      void i18n.changeLanguage(next)
+    }
+  }, [i18n, role])
 
   // Load system configuration (logo, system name, etc.) from backend
   useSystemConfig({ autoLoad: true })

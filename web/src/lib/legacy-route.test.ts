@@ -24,6 +24,7 @@ describe('legacy frontend route migration', () => {
   test('maps former public and console routes to their current destinations', () => {
     const routes = {
       '/login': '/sign-in',
+      '/register': '/sign-up',
       '/forbidden': '/403',
       '/console': '/dashboard',
       '/console/models': '/models',

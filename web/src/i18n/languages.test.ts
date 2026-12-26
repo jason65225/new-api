@@ -37,7 +37,7 @@ describe('convertDetectedLanguage', () => {
 
   test('keeps already-normalized interface codes stable (localStorage round-trip)', () => {
     expect(convertDetectedLanguage('zhTW')).toBe('zhTW')
-    expect(convertDetectedLanguage('zhCN')).toBe('zhTW')
+    expect(convertDetectedLanguage('zhCN')).toBe('zhCN')
   })
 
   test('passes non-Chinese values through unchanged', () => {
