@@ -29,9 +29,10 @@ describe('computeParticleAlignment', () => {
       viewportWidth: 1440,
       viewportHeight: 900,
     })
-    expect(aligned.centerX).toBeGreaterThan(720)
+    expect(aligned.centerX).toBeCloseTo(1440 * 0.7, 5)
+    expect(aligned.centerY).toBeCloseTo(640 * 0.575, 5)
+    expect(aligned.scale).toBeCloseTo(Math.min(1440 * 0.262, 900 * 0.292), 5)
     expect(aligned.centerX + aligned.scale).toBeLessThan(1440 - 48)
-    expect(aligned.scale).toBeGreaterThan(180)
   })
 
   test('centers and shrinks the sculpture on a 390px mobile viewport', () => {
@@ -44,6 +45,7 @@ describe('computeParticleAlignment', () => {
     })
     expect(aligned.centerX).toBeCloseTo(195, 0)
     expect(aligned.scale).toBeLessThan(110)
-    expect(aligned.centerY).toBeGreaterThan(540)
+    expect(aligned.centerY).toBeGreaterThan(420)
+    expect(aligned.centerY + aligned.scale).toBeLessThan(720)
   })
 })

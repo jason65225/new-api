@@ -34,6 +34,23 @@ For commercial licensing, please contact support@quantumnous.com
   color: var(--nocto-text);
 }
 
+/* Tailwind preflight zeros button/anchor chrome. Keep v25 borders, fills, and padding. */
+.nocto-public button,
+.nocto-public a {
+  font-family: inherit;
+}
+
+.nocto-public .nocto-browse-all {
+  transition:
+    box-shadow 0.25s ease,
+    transform 0.25s ease;
+}
+
+.nocto-public .nocto-browse-all:hover {
+  box-shadow: 0 0 22px rgba(255, 107, 26, 0.28);
+  transform: translateY(-1px);
+}
+
 .nocto-public-header-logo,
 .nocto-public-header-logo svg {
   color: #ffffff;
@@ -58,6 +75,11 @@ For commercial licensing, please contact support@quantumnous.com
 }
 
 @media (max-width: 1024px) {
+  .nocto-header-bar {
+    display: flex !important;
+    justify-content: space-between;
+  }
+
   .nocto-desktop-nav,
   .nocto-desktop-actions {
     display: none !important;

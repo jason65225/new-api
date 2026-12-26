@@ -75,17 +75,25 @@ export function NoctoHeader() {
         }}
       />
       <div
+        className='nocto-header-bar'
         style={{
           maxWidth: 1200,
           margin: '0 auto',
           padding: '14px 28px',
-          display: 'flex',
+          display: 'grid',
+          gridTemplateColumns: '1fr auto 1fr',
           alignItems: 'center',
-          justifyContent: 'space-between',
           gap: 16,
         }}
       >
-        <Link to='/' style={{ textDecoration: 'none', color: '#FFFFFF' }}>
+        <Link
+          to='/'
+          style={{
+            textDecoration: 'none',
+            color: '#FFFFFF',
+            justifySelf: 'start',
+          }}
+        >
           <NoctoBrandLockup height={34} />
         </Link>
         <nav
@@ -93,6 +101,7 @@ export function NoctoHeader() {
           style={{
             display: 'flex',
             alignItems: 'center',
+            justifyContent: 'center',
             gap: 26,
             fontSize: 14,
             color: 'rgba(255,255,255,0.72)',
@@ -119,8 +128,10 @@ export function NoctoHeader() {
           style={{
             display: 'flex',
             alignItems: 'center',
+            justifyContent: 'flex-end',
             gap: 10,
             position: 'relative',
+            justifySelf: 'end',
           }}
         >
           <button

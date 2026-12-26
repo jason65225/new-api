@@ -45,10 +45,10 @@ export function computeParticleAlignment(input: {
   if (stacked) {
     const compact = viewportWidth <= 480
     const scale = compact
-      ? Math.min(width * 0.24, heroH * 0.15)
-      : Math.min(width * 0.3, heroH * 0.18)
+      ? Math.min(width * 0.22, heroH * 0.13)
+      : Math.min(width * 0.28, heroH * 0.16)
     const centerX = width * 0.5
-    const centerY = compact ? heroH * 0.9 : heroH * 0.86
+    const centerY = compact ? heroH * 0.74 : heroH * 0.78
     return {
       scale,
       offsetX: 0,
@@ -60,19 +60,14 @@ export function computeParticleAlignment(input: {
     }
   }
 
-  const leftCopyEnd = Math.min(width * 0.5, 620 + 84)
-  const rightArrowPad = viewportWidth >= 1440 ? 88 : 76
-  const available = Math.max(280, width - leftCopyEnd - rightArrowPad)
   const scale = Math.min(
-    available * 0.46,
-    heroH * 0.4,
-    input.viewportHeight * 0.3,
-    width * 0.24
+    width * 0.262,
+    (input.viewportHeight || height) * 0.292
   )
-  const offsetX = viewportWidth >= 1600 ? 12 : 0
-  const offsetY = heroH > 680 ? -8 : 0
-  const centerX = leftCopyEnd + available * 0.52 + offsetX
-  const centerY = heroH * 0.575 + offsetY
+  const offsetX = 0
+  const offsetY = 0
+  const centerX = width * 0.7
+  const centerY = heroH * 0.575
 
   return {
     scale,

@@ -55,6 +55,24 @@ describe('Nocto homepage', () => {
     expect(screen.getByText('Browse all capabilities →')).toBeInTheDocument()
   })
 
+  test('keeps module 3 resting titles, category pills, and browse-all hairline visible', () => {
+    render(<NoctoHome />)
+    const restingTitles = screen.getAllByText('Multimodal Content Moderation')
+    expect(restingTitles.length).toBeGreaterThanOrEqual(2)
+    expect(screen.getByText('MODERATION')).toHaveStyle({
+      border: '1px solid rgba(255,176,120,0.35)',
+      borderRadius: '999px',
+    })
+    const browse = screen.getByText('Browse all capabilities →')
+    expect(browse.parentElement).toHaveStyle({
+      padding: '1px',
+      borderRadius: '999px',
+    })
+    expect(browse.parentElement?.getAttribute('style') ?? '').toContain(
+      'linear-gradient(90deg, rgba(255, 255, 255, 0.16), rgba(255, 107, 26, 0.7), rgba(255, 255, 255, 0.12))'
+    )
+  })
+
   test('before/after slider updates when dragged', async () => {
     render(<NoctoHome />)
     const slider = screen.getByRole('slider', {
