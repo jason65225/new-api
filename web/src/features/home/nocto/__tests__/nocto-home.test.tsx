@@ -1,0 +1,88 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, test, vi } from 'vitest'
+
+import { NoctoHome } from '../nocto-home'
+
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({
+    children,
+    to,
+    search: _search,
+    ...props
+  }: {
+    children: React.ReactNode
+    to: string
+    search?: unknown
+  }) => (
+    <a href={to} {...props}>
+      {children}
+    </a>
+  ),
+}))
+
+HTMLCanvasElement.prototype.getContext = () => null
+
+afterEach(() => {
+  cleanup()
+})
+
+describe('Nocto homepage', () => {
+  test('renders locked module 3 cards and browse-all link', () => {
+    render(<NoctoHome />)
+    expect(screen.getByText('Featured')).toBeInTheDocument()
+    expect(
+      screen.getAllByText('Multimodal Content Moderation').length
+    ).toBeGreaterThan(0)
+    expect(screen.getByText('Browse all capabilities →')).toBeInTheDocument()
+  })
+
+  test('before/after slider updates when dragged', async () => {
+    render(<NoctoHome />)
+    const slider = screen.getByRole('slider', {
+      name: 'Before / after watermark removal',
+    })
+    expect(slider).toHaveAttribute('aria-valuenow', '50')
+    slider.getBoundingClientRect = () =>
+      ({
+        left: 0,
+        width: 200,
+        top: 0,
+        height: 100,
+        right: 200,
+        bottom: 100,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      }) as DOMRect
+    const user = userEvent.setup()
+    await user.pointer([
+      {
+        keys: '[MouseLeft>]',
+        target: slider,
+        coords: { clientX: 40, clientY: 20 },
+      },
+      { coords: { clientX: 150, clientY: 20 } },
+      { keys: '[/MouseLeft]' },
+    ])
+    expect(Number(slider.getAttribute('aria-valuenow'))).toBeGreaterThan(50)
+  })
+})

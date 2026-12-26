@@ -141,7 +141,7 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
           },
           {
             title: t('Capability Management'),
-            url: '/capabilities',
+            url: '/capability-management',
             icon: Boxes,
           },
           {

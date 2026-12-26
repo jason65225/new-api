@@ -76,6 +76,9 @@ export function resolveLegacyRoute(rawHref: string): string | null {
   if (pathname === '/login') {
     return buildTargetHref('/sign-in', source)
   }
+  if (pathname === '/register') {
+    return buildTargetHref('/sign-up', source)
+  }
   if (pathname === '/forbidden') {
     return buildTargetHref('/403', source)
   }

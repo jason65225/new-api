@@ -16,20 +16,25 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
+import z from 'zod'
 
-import { Capabilities } from '@/features/capabilities'
-import { ROLE } from '@/lib/roles'
-import { useAuthStore } from '@/stores/auth-store'
+import { PublicFallback } from '@/features/home/nocto/public-fallback'
 
-export const Route = createFileRoute('/_authenticated/capabilities/')({
-  beforeLoad: () => {
-    const { auth } = useAuthStore.getState()
-    if (!auth.user || auth.user.role < ROLE.ADMIN) {
-      throw redirect({
-        to: '/403',
-      })
-    }
-  },
-  component: Capabilities,
+const capabilitiesSearchSchema = z.object({
+  category: z.string().optional(),
 })
+
+export const Route = createFileRoute('/capabilities/')({
+  validateSearch: capabilitiesSearchSchema,
+  component: PublicCapabilitiesFallback,
+})
+
+function PublicCapabilitiesFallback() {
+  return (
+    <PublicFallback
+      title='Capabilities'
+      body='The public capability center will land in the next release. The homepage links already point here.'
+    />
+  )
+}
