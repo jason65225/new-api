@@ -18,25 +18,39 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import type { ReactNode } from 'react'
 
+type CatalogHeroMetric = {
+  value: string
+  label: string
+}
+
 type CatalogHeroProps = {
   eyebrow: string
   title: string
   accent: string
   description: ReactNode
+  metrics?: CatalogHeroMetric[]
 }
 
 export function CatalogHero(props: CatalogHeroProps) {
   return (
     <header className='nocto-catalog-hero'>
-      <p className='nocto-catalog-kicker'>
-        <span className='nocto-catalog-kicker-dot' aria-hidden='true' />
-        {props.eyebrow}
-      </p>
-      <h1>
-        {props.title} <span>{props.accent}</span>
-      </h1>
-      <i className='nocto-catalog-hero-rule' aria-hidden='true' />
-      <p>{props.description}</p>
+      <div className='nocto-catalog-hero-copy'>
+        <p className='nocto-catalog-kicker'>{props.eyebrow}</p>
+        <h1>
+          {props.title} <span>{props.accent}</span>
+        </h1>
+        <p>{props.description}</p>
+      </div>
+      {props.metrics && props.metrics.length > 0 ? (
+        <div className='nocto-catalog-metrics'>
+          {props.metrics.map((metric) => (
+            <div key={metric.label} className='nocto-catalog-metric'>
+              <strong>{metric.value}</strong>
+              <span>{metric.label}</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
     </header>
   )
 }

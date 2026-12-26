@@ -22,12 +22,13 @@ import { useTranslation } from 'react-i18next'
 
 import type { PublicCapability } from '@/features/capabilities/types'
 import { NoctoContainer } from '@/features/home/nocto/nocto-container'
+import { formatBillingCurrencyFromUSD } from '@/lib/currency'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { CatalogHero } from './components/catalog-hero'
 import { CatalogToolbar } from './components/catalog-toolbar'
 import { usePublicCapabilities } from './hooks/use-public-capabilities'
-import { capabilityPriceSummary } from './lib/billing'
+import { capabilityPriceSummary, parseSkuPrices } from './lib/billing'
 import {
   capabilityDisplayName,
   categoryLabelKey,
@@ -37,6 +38,21 @@ import {
 } from './lib/catalog'
 
 const EMPTY_CAPABILITIES: PublicCapability[] = []
+
+const VALUE_CARDS = [
+  {
+    title: 'Published unit prices',
+    body: 'Every enabled capability lists its billing unit and unit price.',
+  },
+  {
+    title: 'Per call, second, or token',
+    body: 'Billing follows the capability unit. Amounts stay in billing currency.',
+  },
+  {
+    title: 'Docs for every row',
+    body: 'Open the matching developer docs from any pricing row.',
+  },
+] as const
 
 export function PricingView() {
   const { t, i18n } = useTranslation()
@@ -61,17 +77,37 @@ export function PricingView() {
   )
   const groups = useMemo(() => groupCapabilitiesByCategory(visible), [visible])
   const startHref = user ? '/keys' : '/sign-up'
+  const fromPerSecond = lowestPerSecondPrice(capabilities)
 
   return (
     <NoctoContainer className='nocto-catalog-page'>
       <CatalogHero
         eyebrow={t('Pricing')}
-        title={t('Transparent capability')}
-        accent={t('pricing')}
+        title={t('Transparent')}
+        accent={t('Billing keyword')}
         description={t(
           'Published unit prices for enabled capabilities. Amounts are shown in billing currency, never as internal quota.'
         )}
+        metrics={[
+          {
+            value: fromPerSecond,
+            label: t('From per second'),
+          },
+          {
+            value: t('USD'),
+            label: t('Billing currency'),
+          },
+        ]}
       />
+      <div className='nocto-pricing-bento'>
+        {VALUE_CARDS.map((card) => (
+          <article key={card.title} className='nocto-pricing-bento-card'>
+            <span className='nocto-pricing-bento-icon' aria-hidden='true' />
+            <h2>{t(card.title)}</h2>
+            <p>{t(card.body)}</p>
+          </article>
+        ))}
+      </div>
       <CatalogToolbar
         categories={categories}
         category={category}
@@ -91,7 +127,9 @@ export function PricingView() {
       ) : null}
       {groups.map((group) => (
         <section key={group.category} className='nocto-pricing-group'>
-          <h2>{t(categoryLabelKey(group.category))}</h2>
+          <header className='nocto-pricing-group-head'>
+            <h2>{t(categoryLabelKey(group.category))}</h2>
+          </header>
           <div className='nocto-pricing-table-wrap'>
             <table className='nocto-pricing-table'>
               <thead>
@@ -140,8 +178,9 @@ export function PricingView() {
                           to='/docs'
                           search={{ capability: capability.public_id }}
                           hash={capability.public_id}
+                          className='nocto-pricing-docs-link'
                         >
-                          {t('Docs')}
+                          {t('View Docs')} &gt;
                         </Link>
                       </td>
                     </tr>
@@ -160,7 +199,7 @@ export function PricingView() {
           </p>
         </div>
         <Link to={startHref} className='nocto-cap-primary'>
-          {user ? t('Create API key') : t('Sign up')}
+          {user ? t('Create API key') : t('Start Integrating')}
         </Link>
       </section>
     </NoctoContainer>
@@ -176,4 +215,19 @@ function pricingCell(
     return price.priceLabel
   }
   return `${price.priceLabel} / ${t(price.unitKey)}`
+}
+
+function lowestPerSecondPrice(capabilities: PublicCapability[]): string {
+  let lowest: number | null = null
+  for (const capability of capabilities) {
+    if (capability.is_free || capability.billing_mode !== 'per_second') continue
+    const skuPrices = parseSkuPrices(capability.sku_prices)
+    const skuPrice =
+      skuPrices.find((sku) => sku.is_default)?.price_per_unit ??
+      skuPrices[0]?.price_per_unit ??
+      capability.price_per_unit
+    if (lowest === null || skuPrice < lowest) lowest = skuPrice
+  }
+  if (lowest === null) return '—'
+  return formatBillingCurrencyFromUSD(lowest)
 }

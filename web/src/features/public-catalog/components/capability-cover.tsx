@@ -64,6 +64,9 @@ export function CapabilityCover(props: CapabilityCoverProps) {
           aria-label={t('Preview demo')}
         >
           <video src={mediaUrl} muted playsInline preload='metadata' />
+          <span className='nocto-cap-cover-pill'>
+            {t(categoryLabelKey(props.capability.category || 'video'))}
+          </span>
           <span className='nocto-cap-play'>{t('Play')}</span>
         </button>
         <Dialog
@@ -86,6 +89,9 @@ export function CapabilityCover(props: CapabilityCoverProps) {
   return (
     <div className='nocto-cap-cover'>
       <img src={mediaUrl} alt={props.title} onError={() => setBroken(true)} />
+      <span className='nocto-cap-cover-pill'>
+        {t(categoryLabelKey(props.capability.category || 'image'))}
+      </span>
     </div>
   )
 }

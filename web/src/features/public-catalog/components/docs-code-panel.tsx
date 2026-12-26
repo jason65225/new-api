@@ -41,8 +41,9 @@ export function DocsCodePanel(props: DocsCodePanelProps) {
   const code = capabilityCodeSample(lang, props.schema, props.publicId)
 
   return (
-    <aside className='nocto-docs-code'>
+    <section className='nocto-docs-code'>
       <div className='nocto-docs-code-tabs'>
+        <strong>{t('Request example')}</strong>
         {LANGS.map((item) => (
           <button
             key={item.id}
@@ -66,6 +67,6 @@ export function DocsCodePanel(props: DocsCodePanelProps) {
       <pre className='nocto-docs-code-body'>
         <code>{code}</code>
       </pre>
-    </aside>
+    </section>
   )
 }

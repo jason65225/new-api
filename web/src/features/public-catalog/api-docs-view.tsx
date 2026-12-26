@@ -51,6 +51,32 @@ const COMMON_SECTIONS = [
 
 const EMPTY_CAPABILITIES: PublicCapability[] = []
 
+const DEFAULT_DOC_CAPABILITY: PublicCapability = {
+  public_id: 'YOUR_CAPABILITY_ID',
+  name: 'Nocto',
+  description: '',
+  name_i18n: {},
+  description_i18n: {},
+  category: 'llm',
+  icon_url: '',
+  cover_type: '',
+  cover_url: '',
+  endpoint_path: '/v1/chat/completions',
+  http_method: 'POST',
+  is_async: false,
+  billing_mode: 'per_token',
+  price_unit: 'token',
+  price_per_unit: 0,
+  input_price: 0,
+  output_price: 0,
+  pricing_tiers: {},
+  sku_match_key: '',
+  sku_prices: [],
+  is_free: false,
+  doc_schema: {},
+  protocol_type: 'openai_standard',
+}
+
 export function ApiDocsView(props: ApiDocsViewProps) {
   const { t, i18n } = useTranslation()
   const queryResult = usePublicCapabilities()
@@ -68,9 +94,8 @@ export function ApiDocsView(props: ApiDocsViewProps) {
   const activeCapability = capabilities.find(
     (item) => item.public_id === activeId
   )
-  const activeSchema = activeCapability
-    ? resolveCapabilityDocSchema(activeCapability)
-    : null
+  const exampleCapability = activeCapability ?? DEFAULT_DOC_CAPABILITY
+  const exampleSchema = resolveCapabilityDocSchema(exampleCapability)
 
   useEffect(() => {
     if (!clickedId && !props.capabilityId && !hashId) return
@@ -81,16 +106,43 @@ export function ApiDocsView(props: ApiDocsViewProps) {
   return (
     <NoctoContainer className='nocto-docs-page'>
       <CatalogHero
-        eyebrow={t('Docs')}
-        title={t('Nocto API')}
-        accent={t('documentation')}
+        eyebrow={t('Developer Docs')}
+        title={t('Developer')}
+        accent={t('Docs keyword')}
         description={t(
           'White-label endpoints synced from the live capability catalog. Base URL: {{url}}',
           { url: NOCTO_API_BASE_URL }
         )}
+        metrics={[
+          {
+            value: String(capabilities.length),
+            label: t('Live catalog'),
+          },
+          {
+            value: 'HTTPS',
+            label: t('Base URL'),
+          },
+        ]}
       />
       <div className='nocto-docs-layout'>
         <nav className='nocto-docs-toc' aria-label={t('Common Specifications')}>
+          <div className='nocto-docs-toc-head'>
+            <span className='nocto-docs-toc-icon' aria-hidden='true'>
+              <svg viewBox='0 0 24 24' width='16' height='16' fill='none'>
+                <path
+                  d='M7 4.5h7.2L18 8.3V19.5H7V4.5Z'
+                  stroke='currentColor'
+                  strokeWidth='1.6'
+                />
+                <path
+                  d='M14 4.5V8.5H18'
+                  stroke='currentColor'
+                  strokeWidth='1.6'
+                />
+              </svg>
+            </span>
+            <strong>{t('Developer Docs')}</strong>
+          </div>
           <p>{t('Common Specifications')}</p>
           {COMMON_SECTIONS.map((section) => (
             <a
@@ -127,6 +179,10 @@ export function ApiDocsView(props: ApiDocsViewProps) {
           {queryResult.isLoading ? (
             <p className='nocto-catalog-status'>{t('Loading...')}</p>
           ) : null}
+          <div className='nocto-docs-base-url'>
+            <span>{t('Base URL')}</span>
+            <code>{NOCTO_API_BASE_URL}</code>
+          </div>
           <CommonDocSections />
           {capabilities.map((capability) => {
             const schema = resolveCapabilityDocSchema(capability)
@@ -159,6 +215,11 @@ export function ApiDocsView(props: ApiDocsViewProps) {
                   {t(price.billingKey)}
                   {capability.is_free ? '' : ` · ${price.priceLabel}`}
                 </p>
+                <div className='nocto-docs-callout'>
+                  {t(
+                    'Use the request example below with this capability public ID.'
+                  )}
+                </div>
                 <h3>{t('Request parameters')}</h3>
                 <DocsParameterTable parameters={schema.parameters} />
                 {schema.response_fields.length > 0 ? (
@@ -180,42 +241,11 @@ export function ApiDocsView(props: ApiDocsViewProps) {
               </section>
             )
           })}
+          <DocsCodePanel
+            schema={exampleSchema}
+            publicId={exampleCapability.public_id}
+          />
         </div>
-        {activeSchema && activeCapability ? (
-          <DocsCodePanel
-            schema={activeSchema}
-            publicId={activeCapability.public_id}
-          />
-        ) : (
-          <DocsCodePanel
-            schema={resolveCapabilityDocSchema({
-              public_id: 'YOUR_CAPABILITY_ID',
-              name: 'Nocto',
-              description: '',
-              name_i18n: {},
-              description_i18n: {},
-              category: 'llm',
-              icon_url: '',
-              cover_type: '',
-              cover_url: '',
-              endpoint_path: '/v1/chat/completions',
-              http_method: 'POST',
-              is_async: false,
-              billing_mode: 'per_token',
-              price_unit: 'token',
-              price_per_unit: 0,
-              input_price: 0,
-              output_price: 0,
-              pricing_tiers: {},
-              sku_match_key: '',
-              sku_prices: [],
-              is_free: false,
-              doc_schema: {},
-              protocol_type: 'openai_standard',
-            })}
-            publicId='YOUR_CAPABILITY_ID'
-          />
-        )}
       </div>
     </NoctoContainer>
   )
@@ -227,12 +257,30 @@ function CommonDocSections() {
     <>
       <section id='quick-start' className='nocto-docs-section'>
         <h2>{t('Quick Start')}</h2>
-        <p>
+        <div className='nocto-docs-steps'>
+          <article>
+            <strong>01</strong>
+            <p>{t('Create a Nocto API key.')}</p>
+          </article>
+          <article>
+            <strong>02</strong>
+            <p>{t('Pick a capability public ID from the catalog.')}</p>
+          </article>
+          <article>
+            <strong>03</strong>
+            <p>
+              {t('Send the request to {{url}} and read the example below.', {
+                url: NOCTO_API_BASE_URL,
+              })}
+            </p>
+          </article>
+        </div>
+        <div className='nocto-docs-callout'>
           {t(
             'Create a Nocto API key, pick a capability public ID, and send requests to {{url}}.',
             { url: NOCTO_API_BASE_URL }
           )}
-        </p>
+        </div>
       </section>
       <section id='authentication' className='nocto-docs-section'>
         <h2>{t('Authentication')}</h2>

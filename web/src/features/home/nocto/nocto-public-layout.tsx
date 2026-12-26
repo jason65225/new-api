@@ -40,9 +40,9 @@ export function NoctoPublicLayout(props: NoctoPublicLayoutProps) {
         overflowX: 'clip',
       }}
     >
-      <div className='nocto-subpage-ambient' aria-hidden='true' />
+      <div className='ambient nocto-subpage-ambient' aria-hidden='true' />
       <div className='nocto-subpage-wing' aria-hidden='true'>
-        <WingSolid fill='rgba(255,255,255,0.035)' />
+        <WingSolid fill='#ffffff' />
       </div>
       <NoctoHeader forceSolid />
       <main className='nocto-subpage-main'>{props.children}</main>

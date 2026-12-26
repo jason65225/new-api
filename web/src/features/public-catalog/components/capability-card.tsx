@@ -51,7 +51,6 @@ export function CapabilityCard(props: CapabilityCardProps) {
           <h2>{name}</h2>
           <span className='nocto-cap-badge'>{priceBadge(props, price, t)}</span>
         </div>
-        <p>{description}</p>
         <div className='nocto-cap-id'>
           <code>{props.capability.public_id}</code>
           <CopyButton
@@ -59,11 +58,12 @@ export function CapabilityCard(props: CapabilityCardProps) {
             size='sm'
             variant='outline'
             className='nocto-copy-btn'
-            aria-label={t('Copy ID')}
+            aria-label={t('Copy')}
           >
-            {t('Copy ID')}
+            {t('Copy')}
           </CopyButton>
         </div>
+        <p>{description}</p>
         <div className='nocto-cap-actions'>
           <Link
             to='/docs'
