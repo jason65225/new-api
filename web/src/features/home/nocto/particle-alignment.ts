@@ -60,13 +60,27 @@ export function computeParticleAlignment(input: {
     }
   }
 
-  const scale = Math.min(
-    width * 0.262,
-    (input.viewportHeight || height) * 0.292
+  const containerWidth = Math.min(width, 1200)
+  const containerLeft = (width - containerWidth) / 2
+  const pad = 28
+  const contentLeft = containerLeft + pad
+  const contentRight = containerLeft + containerWidth - pad
+  const copyRight =
+    contentLeft + Math.min((contentRight - contentLeft) * 0.6, 680)
+  const gap = 28
+  const arrowReserve = viewportWidth >= 1440 ? 76 : 68
+  const minLeft = copyRight + gap
+  const maxRight = width - arrowReserve
+  let scale = Math.min(width * 0.262, (input.viewportHeight || height) * 0.292)
+  if (minLeft + scale * 2 > maxRight) {
+    scale = Math.max(180, (maxRight - minLeft) / 2)
+  }
+  const centerX = Math.min(
+    maxRight - scale,
+    Math.max(minLeft + scale, contentLeft + (contentRight - contentLeft) * 0.74)
   )
   const offsetX = 0
   const offsetY = 0
-  const centerX = width * 0.7
   const centerY = heroH * 0.575
 
   return {

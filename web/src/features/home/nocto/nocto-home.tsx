@@ -85,6 +85,9 @@ export function NoctoHome() {
   const startHref = user ? '/dashboard' : '/sign-up'
   const narrow = viewport <= 768
   const stackedHero = viewport < 1024
+  let arrowInset = 16
+  if (stackedHero) arrowInset = 8
+  else if (viewport >= 1440) arrowInset = 24
   const slides = copy.slides
   const active = slides[copySlide] ?? slides[0]
   const page = copy.page
@@ -276,21 +279,19 @@ export function NoctoHome() {
           }}
         />
         <div
+          className='nocto-page-rail'
           style={{
             position: 'relative',
             zIndex: 10,
-            width: '100%',
-            maxWidth: stackedHero ? 1240 : 'none',
-            margin: '0 auto',
-            padding: stackedHero ? '360px 28px 96px' : '96px 96px 64px',
+            paddingTop: stackedHero ? 360 : 96,
+            paddingBottom: stackedHero ? 96 : 64,
             pointerEvents: 'none',
           }}
         >
           <div
             style={{
-              width: stackedHero ? '100%' : 'min(62vw, 960px)',
-              minWidth: stackedHero ? undefined : 560,
-              maxWidth: stackedHero ? '100%' : 960,
+              width: stackedHero ? '100%' : '60%',
+              maxWidth: stackedHero ? '100%' : 680,
               pointerEvents: 'none',
             }}
           >
@@ -327,7 +328,7 @@ export function NoctoHome() {
                   margin: 0,
                   fontSize: stackedHero
                     ? 'clamp(2rem, 7vw, 2.5rem)'
-                    : 'clamp(2.25rem, 3.6vw, 3.75rem)',
+                    : 'clamp(2.15rem, 2.85vw, 2.65rem)',
                   maxWidth: '100%',
                   lineHeight: 1.12,
                   letterSpacing: '-0.03em',
@@ -414,7 +415,7 @@ export function NoctoHome() {
           onClick={() => go(-1)}
           style={{
             position: 'absolute',
-            left: stackedHero ? 8 : 24,
+            left: arrowInset,
             top: stackedHero ? '30%' : '53%',
             transform: 'translateY(-50%)',
             zIndex: 12,
@@ -454,7 +455,7 @@ export function NoctoHome() {
           onClick={() => go(1)}
           style={{
             position: 'absolute',
-            right: stackedHero ? 8 : 24,
+            right: arrowInset,
             top: stackedHero ? '30%' : '53%',
             transform: 'translateY(-50%)',
             zIndex: 12,
@@ -528,17 +529,19 @@ export function NoctoHome() {
           ))}
         </div>
         <div
-          className='nocto-hero-readout'
+          className='nocto-hero-readout nocto-page-rail'
           style={{
             position: 'absolute',
-            right: stackedHero ? 24 : 40,
+            left: 0,
+            right: 0,
             bottom: 20,
             zIndex: 12,
             display: 'flex',
             alignItems: 'center',
+            justifyContent: 'flex-end',
             gap: 12,
-            maxWidth: 'calc(100% - 48px)',
             overflow: 'visible',
+            pointerEvents: 'none',
           }}
         >
           {stackedHero ? null : (
@@ -574,6 +577,7 @@ export function NoctoHome() {
               display: 'grid',
               placeItems: 'center',
               padding: 0,
+              pointerEvents: 'auto',
             }}
           >
             {autoPlay ? (
@@ -620,17 +624,16 @@ export function NoctoHome() {
       <section
         style={{
           position: 'relative',
-          padding: narrow ? '44px 20px 56px' : '48px 28px 80px',
+          padding: narrow ? '44px 0 56px' : '48px 0 80px',
           overflow: 'visible',
           zIndex: 1,
         }}
       >
         <div
+          className='nocto-page-rail'
           style={{
             position: 'relative',
             zIndex: 1,
-            maxWidth: 1200,
-            margin: '0 auto',
           }}
         >
           <div style={{ maxWidth: 720, margin: '0 auto', textAlign: 'center' }}>
@@ -876,7 +879,7 @@ export function NoctoHome() {
         style={{
           position: 'relative',
           zIndex: 1,
-          padding: narrow ? '72px 20px 72px' : '104px 28px 96px',
+          padding: narrow ? '72px 0' : '104px 0 96px',
           borderTop: '1px solid rgba(255, 255, 255, 0.065)',
           borderBottom: '1px solid rgba(255, 255, 255, 0.065)',
           overflow: 'hidden',
@@ -924,11 +927,10 @@ export function NoctoHome() {
           }}
         />
         <div
+          className='nocto-page-rail'
           style={{
             position: 'relative',
             zIndex: 1,
-            maxWidth: 1200,
-            margin: '0 auto',
           }}
         >
           <div style={{ textAlign: 'center', marginBottom: 40 }}>
@@ -1246,11 +1248,11 @@ export function NoctoHome() {
         style={{
           position: 'relative',
           zIndex: 1,
-          padding: narrow ? '64px 20px 40px' : '100px 28px 60px',
+          padding: narrow ? '64px 0 40px' : '100px 0 60px',
           overflow: 'visible',
         }}
       >
-        <div style={{ maxWidth: 1200, margin: '0 auto' }}>
+        <div className='nocto-page-rail'>
           <div style={{ maxWidth: 720, margin: '0 auto', textAlign: 'center' }}>
             <div
               style={{
@@ -1600,10 +1602,10 @@ export function NoctoHome() {
         style={{
           position: 'relative',
           zIndex: 1,
-          padding: narrow ? '48px 20px' : '76px 28px',
+          padding: narrow ? '48px 0' : '76px 0',
         }}
       >
-        <div style={{ maxWidth: 1200, margin: '0 auto' }}>
+        <div className='nocto-page-rail'>
           <div style={{ maxWidth: 720, margin: '0 auto', textAlign: 'center' }}>
             <div
               style={{
@@ -2084,12 +2086,11 @@ export function NoctoHome() {
           zIndex: 1,
           background: 'rgba(255,255,255,0.025)',
           borderTop: '1px solid rgba(255,255,255,0.06)',
-          padding: narrow ? '44px 20px 24px' : '60px 28px 28px',
+          padding: narrow ? '44px 0 24px' : '60px 0 28px',
         }}
       >
         <div
-          className='nocto-home-footer-grid'
-          style={{ maxWidth: 1200, margin: '0 auto' }}
+          className='nocto-home-footer-grid nocto-page-rail'
         >
           <div>
             <NoctoBrandLockup height={30} />
@@ -2161,9 +2162,9 @@ export function NoctoHome() {
           ))}
         </div>
         <div
+          className='nocto-page-rail'
           style={{
-            maxWidth: 1200,
-            margin: '40px auto 0',
+            marginTop: 40,
             paddingTop: 20,
             borderTop: '1px solid rgba(255,255,255,0.06)',
             display: 'flex',

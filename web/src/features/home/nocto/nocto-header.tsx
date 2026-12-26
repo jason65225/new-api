@@ -75,11 +75,10 @@ export function NoctoHeader() {
         }}
       />
       <div
-        className='nocto-header-bar'
+        className='nocto-header-bar nocto-page-rail'
         style={{
-          maxWidth: 1200,
-          margin: '0 auto',
-          padding: '14px 28px',
+          paddingTop: 14,
+          paddingBottom: 14,
           display: 'grid',
           gridTemplateColumns: '1fr auto 1fr',
           alignItems: 'center',

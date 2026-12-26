@@ -40,6 +40,23 @@ For commercial licensing, please contact support@quantumnous.com
   font-family: inherit;
 }
 
+.nocto-page-rail {
+  width: 100%;
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 28px;
+  padding-right: 28px;
+  box-sizing: border-box;
+}
+
+@media (max-width: 768px) {
+  .nocto-page-rail {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+}
+
 .nocto-public .nocto-browse-all {
   transition:
     box-shadow 0.25s ease,
