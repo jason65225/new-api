@@ -25,7 +25,6 @@ import { toast } from 'sonner'
 import type { z } from 'zod'
 
 import { Dialog } from '@/components/dialog'
-import { PasswordInput } from '@/components/password-input'
 import {
   PasswordConfirmationStatus,
   PasswordStrength,
@@ -71,6 +70,7 @@ export function SignUpForm({
   const [wechatCode, setWeChatCode] = useState('')
   const [isWeChatDialogOpen, setIsWeChatDialogOpen] = useState(false)
   const [isWeChatSubmitting, setIsWeChatSubmitting] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
   const legalConsentErrorMessage = t('Please agree to the legal terms first')
 
   const { status } = useStatus()
@@ -272,57 +272,92 @@ export function SignUpForm({
   if (passwordRegisterEnabled) {
     passwordFields = (
       <>
-        {/* Username Field */}
         <FormField
           control={form.control}
           name='username'
           render={({ field }) => (
-            <FormItem>
+            <FormItem className='field'>
               <FormLabel>{t('Username')}</FormLabel>
               <FormControl>
-                <Input placeholder={t('Enter your username')} {...field} />
+                <div className='input-wrap'>
+                  <svg className='input-icon' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+                    <path d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2' />
+                    <circle cx='12' cy='7' r='4' />
+                  </svg>
+                  <input
+                    className='input'
+                    placeholder={t('Letters, numbers, or underscore, e.g. dev_team')}
+                    autoComplete='username'
+                    {...field}
+                  />
+                </div>
               </FormControl>
-              <FormMessage />
+              <FormMessage className='field-error' />
             </FormItem>
           )}
         />
 
-        {/* Password Field */}
         <FormField
           control={form.control}
           name='password'
           render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t('Password')}</FormLabel>
+            <FormItem className='field'>
+              <FormLabel>{t('Set password')}</FormLabel>
               <FormControl describedBy='sign-up-password-strength'>
-                <PasswordInput
-                  placeholder={t('Enter password (8–128 characters)')}
-                  autoComplete='new-password'
-                  {...field}
-                />
+                <div className='input-wrap'>
+                  <svg className='input-icon' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+                    <rect width='18' height='11' x='3' y='11' rx='2' ry='2' />
+                    <path d='M7 11V7a5 5 0 0 1 10 0v4' />
+                  </svg>
+                  <input
+                    className='input with-right'
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder={t('At least 8 characters')}
+                    autoComplete='new-password'
+                    {...field}
+                  />
+                  <button
+                    className='eye-btn'
+                    type='button'
+                    aria-label={t('Show password')}
+                    onClick={() => setShowPassword((value) => !value)}
+                  >
+                    <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+                      <path d='M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z' />
+                      <circle cx='12' cy='12' r='3' />
+                    </svg>
+                  </button>
+                </div>
               </FormControl>
               <PasswordStrength
                 id='sign-up-password-strength'
                 value={passwordValue}
               />
-              <FormMessage />
+              <FormMessage className='field-error' />
             </FormItem>
           )}
         />
 
-        {/* Confirm Password Field */}
         <FormField
           control={form.control}
           name='confirmPassword'
           render={({ field, fieldState }) => (
-            <FormItem>
+            <FormItem className='field'>
               <FormLabel>{t('Confirm password')}</FormLabel>
               <FormControl describedBy='sign-up-password-confirmation-status'>
-                <PasswordInput
-                  placeholder={t('Confirm password')}
-                  autoComplete='new-password'
-                  {...field}
-                />
+                <div className='input-wrap'>
+                  <svg className='input-icon' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+                    <rect width='18' height='11' x='3' y='11' rx='2' ry='2' />
+                    <path d='M7 11V7a5 5 0 0 1 10 0v4' />
+                  </svg>
+                  <input
+                    className='input'
+                    type='password'
+                    placeholder={t('Enter the password again')}
+                    autoComplete='new-password'
+                    {...field}
+                  />
+                </div>
               </FormControl>
               <PasswordConfirmationStatus
                 id='sign-up-password-confirmation-status'
@@ -330,46 +365,44 @@ export function SignUpForm({
                 confirmation={confirmationValue}
                 hasFieldError={!!fieldState.error}
               />
-              <FormMessage />
+              <FormMessage className='field-error' />
             </FormItem>
           )}
         />
 
-        {/* Email Verification Section */}
         {emailVerificationRequired && (
           <>
-            {/* Email Field */}
             <FormField
               control={form.control}
               name='email'
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel>
-                    {t('Email (required for verification)')}
-                  </FormLabel>
+                <FormItem className='field'>
+                  <FormLabel>{t('Email (required for verification)')}</FormLabel>
                   <FormControl>
-                    <Input
-                      placeholder={t('name@example.com')}
-                      type='email'
-                      {...field}
-                    />
+                    <div className='input-wrap'>
+                      <input
+                        className='input'
+                        style={{ paddingLeft: 14 }}
+                        placeholder={t('name@example.com')}
+                        type='email'
+                        autoComplete='email'
+                        {...field}
+                      />
+                    </div>
                   </FormControl>
-                  <FormMessage />
+                  <FormMessage className='field-error' />
                 </FormItem>
               )}
             />
-
-            {/* Verification Code Field */}
-            <div className='flex items-end gap-2'>
-              <div className='flex-1'>
-                <Input
-                  placeholder={t('Verification code')}
-                  value={verificationCode}
-                  onChange={(e) => setVerificationCode(e.target.value)}
-                />
-              </div>
-              <Button
-                variant='outline'
+            <div className='code-row'>
+              <input
+                className='input'
+                placeholder={t('Verification code')}
+                value={verificationCode}
+                onChange={(e) => setVerificationCode(e.target.value)}
+              />
+              <button
+                className='btn-code'
                 type='button'
                 disabled={
                   isLoading ||
@@ -381,16 +414,13 @@ export function SignUpForm({
                 onClick={() => void sendCode(emailValue || '')}
               >
                 {verificationCodeAction}
-              </Button>
+              </button>
             </div>
           </>
         )}
 
-        {/* Turnstile */}
         {isTurnstileEnabled && (
-          <div className='mt-2'>
-            <Turnstile key={turnstileWidgetKey} {...turnstileProps} />
-          </div>
+          <Turnstile key={turnstileWidgetKey} {...turnstileProps} />
         )}
       </>
     )
@@ -410,7 +440,7 @@ export function SignUpForm({
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(onSubmit)}
-        className={cn('grid gap-4', className)}
+        className={cn('form-stack', className)}
         {...props}
       >
         {passwordFields}
@@ -418,14 +448,12 @@ export function SignUpForm({
           status={status}
           checked={agreedToLegal}
           onCheckedChange={setAgreedToLegal}
-          className='mt-1'
         />
 
-        {/* Submit Button */}
         {passwordRegisterEnabled && (
-          <Button
+          <button
+            className='btn-primary'
             type='submit'
-            className='mt-2 w-full justify-center gap-2'
             disabled={
               isLoading ||
               isSendingCode ||
@@ -433,9 +461,12 @@ export function SignUpForm({
               !turnstileReady
             }
           >
-            {isLoading ? <Loader2 className='h-4 w-4 animate-spin' /> : null}
-            {t('Create account')}
-          </Button>
+            {isLoading ? t('Creating account...') : t('Create account and enter console')}
+            <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.4'>
+              <path d='M5 12h14' />
+              <path d='m12 5 7 7-7 7' />
+            </svg>
+          </button>
         )}
 
         {oauthRegisterEnabled && (
@@ -444,7 +475,7 @@ export function SignUpForm({
             disabled={isLoading || (requiresLegalConsent && !agreedToLegal)}
             onWeChatLogin={hasWeChatLogin ? handleOpenWeChatDialog : undefined}
             isWeChatLoading={isWeChatSubmitting}
-            className='pt-2'
+            variant='nocto'
           />
         )}
       </form>

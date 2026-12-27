@@ -18,8 +18,8 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { createFileRoute } from '@tanstack/react-router'
 
-import { Profile } from '@/features/profile'
+import { NoctoSettingsPage } from '@/features/nocto-console/pages/settings-page'
 
 export const Route = createFileRoute('/_authenticated/profile/')({
-  component: Profile,
+  component: NoctoSettingsPage,
 })

@@ -18,7 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link } from '@tanstack/react-router'
-import { Loader2, LogIn, KeyRound } from 'lucide-react'
+import { Loader2, KeyRound } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -26,7 +26,6 @@ import { toast } from 'sonner'
 import type { z } from 'zod'
 
 import { Dialog } from '@/components/dialog'
-import { PasswordInput } from '@/components/password-input'
 import { Turnstile } from '@/components/turnstile'
 import { Button } from '@/components/ui/button'
 import {
@@ -292,117 +291,94 @@ export function UserAuthForm({
     }
   }
 
-  const alternativeLoginMethods = (
-    <>
-      {passkeyLoginEnabled && (
-        <div className='mt-2 space-y-1'>
-          <Button
-            type='button'
-            variant='outline'
-            disabled={passkeyButtonDisabled}
-            onClick={handlePasskeyLogin}
-            className='h-11 w-full justify-center gap-2 rounded-lg'
-          >
-            {isPasskeyLoading ? (
-              <Loader2 className='h-4 w-4 animate-spin' />
-            ) : (
-              <KeyRound className='h-4 w-4' />
-            )}
-            {t('Sign in with Passkey')}
-          </Button>
-          <PasskeyDomainSelector
-            domains={passkeyDomains}
-            value={passkeyRPID}
-            onChange={setPasskeyRPID}
-            disabled={passkeyButtonDisabled}
-          />
-          {!passkeySupported && (
-            <p className='text-muted-foreground text-xs'>
-              {t('Passkey is not supported on this device.')}
-            </p>
-          )}
-        </div>
-      )}
-
-      {/* OAuth Providers */}
-      <OAuthProviders
-        status={status}
-        redirectTo={redirectTo}
-        disabled={isLoading || (requiresLegalConsent && !agreedToLegal)}
-        onWeChatLogin={hasWeChatLogin ? handleOpenWeChatDialog : undefined}
-        isWeChatLoading={isWeChatSubmitting}
-      />
-    </>
-  )
+  const [showPassword, setShowPassword] = useState(false)
 
   return (
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(onSubmit)}
-        className={cn('grid gap-4', className)}
+        className={cn('form-stack', className)}
         {...props}
       >
-        {hasAlternativeLogin && alternativeLoginMethods}
-
         {passwordLoginEnabled && (
           <>
-            {/* Username Field */}
             <FormField
               control={form.control}
               name='username'
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('Username or Email')}</FormLabel>
+                <FormItem className='field'>
+                  <FormLabel>{t('Account')}</FormLabel>
                   <FormControl>
-                    <Input
-                      placeholder={t('Enter your username or email')}
-                      {...field}
-                    />
+                    <div className='input-wrap'>
+                      <svg className='input-icon' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+                        <path d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2' />
+                        <circle cx='12' cy='7' r='4' />
+                      </svg>
+                      <input
+                        className='input'
+                        placeholder={t('Username or email')}
+                        autoComplete='username'
+                        {...field}
+                      />
+                    </div>
                   </FormControl>
-                  <FormMessage />
+                  <FormMessage className='field-error' />
                 </FormItem>
               )}
             />
 
-            {/* Password Field */}
             <FormField
               control={form.control}
               name='password'
               render={({ field }) => (
-                <FormItem className='relative'>
-                  <FormLabel>{t('Password')}</FormLabel>
+                <FormItem className='field'>
+                  <div className='field-row'>
+                    <FormLabel>{t('Password')}</FormLabel>
+                    <Link to='/forgot-password' className='field-link'>
+                      {t('Forgot password?')}
+                    </Link>
+                  </div>
                   <FormControl>
-                    <PasswordInput
-                      placeholder={t('Enter password')}
-                      {...field}
-                    />
+                    <div className='input-wrap'>
+                      <svg className='input-icon' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+                        <rect width='18' height='11' x='3' y='11' rx='2' ry='2' />
+                        <path d='M7 11V7a5 5 0 0 1 10 0v4' />
+                      </svg>
+                      <input
+                        className='input with-right'
+                        type={showPassword ? 'text' : 'password'}
+                        placeholder={t('Enter your password')}
+                        autoComplete='current-password'
+                        {...field}
+                      />
+                      <button
+                        className='eye-btn'
+                        type='button'
+                        aria-label={t('Show password')}
+                        onClick={() => setShowPassword((value) => !value)}
+                      >
+                        <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+                          <path d='M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z' />
+                          <circle cx='12' cy='12' r='3' />
+                        </svg>
+                      </button>
+                    </div>
                   </FormControl>
-                  <FormMessage />
-                  <Link
-                    to='/forgot-password'
-                    className='text-muted-foreground absolute end-0 -top-0.5 z-10 text-sm font-medium hover:opacity-75'
-                  >
-                    {t('Forgot password?')}
-                  </Link>
+                  <FormMessage className='field-error' />
                 </FormItem>
               )}
             />
 
-            {/* Submit Button */}
-            <Button
-              type='submit'
-              className='mt-2 w-full justify-center gap-2'
-              disabled={isLoading}
-            >
-              {isLoading ? <Loader2 className='animate-spin' /> : <LogIn />}
-              {t('Sign in')}
-            </Button>
+            <button className='btn-primary' type='submit' disabled={isLoading}>
+              {isLoading ? t('Signing in...') : t('Sign in to console')}
+              <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.4'>
+                <path d='M5 12h14' />
+                <path d='m12 5 7 7-7 7' />
+              </svg>
+            </button>
 
-            {/* Turnstile */}
             {isTurnstileEnabled && (
-              <div className='mt-2'>
-                <Turnstile key={turnstileWidgetKey} {...turnstileProps} />
-              </div>
+              <Turnstile key={turnstileWidgetKey} {...turnstileProps} />
             )}
           </>
         )}
@@ -411,10 +387,45 @@ export function UserAuthForm({
           status={status}
           checked={agreedToLegal}
           onCheckedChange={setAgreedToLegal}
-          className='mt-1'
         />
 
-        {!hasAlternativeLogin && alternativeLoginMethods}
+        {hasAlternativeLogin ? (
+          <>
+            {passkeyLoginEnabled ? (
+              <PasskeyDomainSelector
+                domains={passkeyDomains}
+                value={passkeyRPID}
+                onChange={setPasskeyRPID}
+                disabled={passkeyButtonDisabled}
+              />
+            ) : null}
+            <OAuthProviders
+              status={status}
+              redirectTo={redirectTo}
+              disabled={isLoading || (requiresLegalConsent && !agreedToLegal)}
+              onWeChatLogin={hasWeChatLogin ? handleOpenWeChatDialog : undefined}
+              isWeChatLoading={isWeChatSubmitting}
+              variant='nocto'
+              extraButtons={
+                passkeyLoginEnabled
+                  ? [
+                      {
+                        key: 'passkey',
+                        label: 'Passkey',
+                        onClick: handlePasskeyLogin,
+                        disabled: passkeyButtonDisabled,
+                        icon: isPasskeyLoading ? (
+                          <Loader2 className='h-4 w-4 animate-spin' />
+                        ) : (
+                          <KeyRound className='h-4 w-4' />
+                        ),
+                      },
+                    ]
+                  : []
+              }
+            />
+          </>
+        ) : null}
       </form>
 
       {hasWeChatLogin && (

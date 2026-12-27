@@ -23,6 +23,7 @@ import {
   DASHBOARD_SECTION_IDS,
   DASHBOARD_DEFAULT_SECTION,
 } from '@/features/dashboard/section-registry'
+import { NoctoOverviewPage } from '@/features/nocto-console/pages/overview-page'
 
 export const Route = createFileRoute('/_authenticated/dashboard/$section')({
   beforeLoad: ({ params }) => {
@@ -34,5 +35,11 @@ export const Route = createFileRoute('/_authenticated/dashboard/$section')({
       })
     }
   },
-  component: Dashboard,
+  component: DashboardSectionRoute,
 })
+
+function DashboardSectionRoute() {
+  const { section } = Route.useParams()
+  if (section === 'overview') return <NoctoOverviewPage />
+  return <Dashboard />
+}
