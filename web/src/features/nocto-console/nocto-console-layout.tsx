@@ -58,22 +58,42 @@ const USER_NAV = [
   { to: '/profile', label: 'Settings', icon: IconSettings },
 ] as const
 
-const ADMIN_NAV = [
-  { to: '/security', label: 'Security & Access', icon: IconAdmin },
-  { to: '/channels', label: 'Channels', icon: IconChannels },
-  { to: '/capability-management', label: 'Capability Management', icon: IconCapabilities },
-  { to: '/media', label: 'Media Library', icon: IconMedia },
-  { to: '/users', label: 'Users', icon: IconUsers },
-  { to: '/redemption-codes', label: 'Redemption Codes', icon: IconRedeem },
-  { to: '/subscriptions', label: 'Subscriptions', icon: IconSubscriptions },
-  { to: '/dashboard/models', label: 'Dashboard', icon: IconDashboard },
-  { to: '/usage-logs/common', label: 'Common Logs', icon: IconLogs },
-  { to: '/usage-logs/audit', label: 'Audit Logs', icon: IconLogs },
-  { to: '/usage-logs/task', label: 'Task Logs', icon: IconLogs },
-  { to: '/system-info', label: 'System Info', icon: IconSystem, minRole: ROLE.SUPER_ADMIN },
-  { to: '/task-plugins', label: 'Plugins', icon: IconPlugins, minRole: ROLE.SUPER_ADMIN },
-  { to: '/request-processing', label: 'Request processing', icon: IconSystem, minRole: ROLE.SUPER_ADMIN },
-  { to: '/system-settings/site', label: 'System Settings', icon: IconSettings, minRole: ROLE.SUPER_ADMIN },
+const ADMIN_GROUPS = [
+  {
+    label: 'Capability & supply',
+    items: [
+      { to: '/capability-management', label: 'Capability Management', icon: IconCapabilities },
+      { to: '/channels', label: 'Upstream channels', icon: IconChannels },
+      { to: '/media', label: 'Media Library', icon: IconMedia },
+      { to: '/task-plugins', label: 'Plugin management', icon: IconPlugins, minRole: ROLE.SUPER_ADMIN },
+    ],
+  },
+  {
+    label: 'Users & finance',
+    items: [
+      { to: '/users', label: 'User management', icon: IconUsers },
+      { to: '/redemption-codes', label: 'Redemption Codes', icon: IconRedeem },
+      { to: '/subscriptions', label: 'Subscription management', icon: IconSubscriptions },
+    ],
+  },
+  {
+    label: 'Monitoring & logs',
+    items: [
+      { to: '/dashboard/models', label: 'Dashboard', icon: IconDashboard },
+      { to: '/usage-logs/common', label: 'Common Logs', icon: IconLogs },
+      { to: '/usage-logs/task', label: 'Task Logs', icon: IconLogs },
+      { to: '/usage-logs/audit', label: 'Audit Logs', icon: IconLogs },
+    ],
+  },
+  {
+    label: 'System & security',
+    items: [
+      { to: '/system-settings/site', label: 'System Settings', icon: IconSettings, minRole: ROLE.SUPER_ADMIN },
+      { to: '/security', label: 'Security & Access', icon: IconAdmin },
+      { to: '/request-processing', label: 'Request processing', icon: IconSystem, minRole: ROLE.SUPER_ADMIN },
+      { to: '/system-info', label: 'System Info', icon: IconSystem, minRole: ROLE.SUPER_ADMIN },
+    ],
+  },
 ] as const
 
 const USER_PATHS = new Set([
@@ -141,11 +161,14 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
       .catch(() => undefined)
   }, [signedIn, pathname])
 
-  const adminItems = useMemo(
+  const adminGroups = useMemo(
     () =>
-      ADMIN_NAV.filter(
-        (item) => !('minRole' in item) || (user?.role ?? 0) >= item.minRole
-      ),
+      ADMIN_GROUPS.map((group) => ({
+        ...group,
+        items: group.items.filter(
+          (item) => !('minRole' in item) || (user?.role ?? 0) >= item.minRole
+        ),
+      })).filter((group) => group.items.length > 0),
     [user?.role]
   )
 
@@ -194,28 +217,30 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
           )
         })}
       </nav>
-      {isAdmin ? (
-        <>
-          <div className='nav-label' style={{ marginTop: 18 }}>
-            {t('Admin')}
-          </div>
-          <nav className='nav-list'>
-            {adminItems.map((item) => {
-              const Icon = item.icon
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  className={`nav-item${pathname === item.to || pathname.startsWith(`${item.to}/`) ? ' active' : ''}`}
-                >
-                  <Icon />
-                  <span>{t(item.label)}</span>
-                </Link>
-              )
-            })}
-          </nav>
-        </>
-      ) : null}
+      {isAdmin
+        ? adminGroups.map((group) => (
+            <div key={group.label}>
+              <div className='nav-label' style={{ marginTop: 18 }}>
+                {t(group.label)}
+              </div>
+              <nav className='nav-list'>
+                {group.items.map((item) => {
+                  const Icon = item.icon
+                  return (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      className={`nav-item${pathname === item.to || pathname.startsWith(`${item.to}/`) ? ' active' : ''}`}
+                    >
+                      <Icon />
+                      <span>{t(item.label)}</span>
+                    </Link>
+                  )
+                })}
+              </nav>
+            </div>
+          ))
+        : null}
       <div className='sidebar-foot'>
         <div className='balance-mini'>
           <div className='balance-mini-top'>

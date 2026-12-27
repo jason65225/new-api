@@ -170,7 +170,7 @@ export function NoctoLogsPage() {
           </div>
         </div>
       </div>
-      <div className='toolbar'>
+      <div className='toolbar filter-bar'>
         <select className='select' value={capability} onChange={(event) => setCapability(event.target.value)}>
           <option value=''>{t('All capabilities')}</option>
           {capabilities.map((item) => (

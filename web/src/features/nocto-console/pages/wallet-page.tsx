@@ -66,7 +66,7 @@ function formatUsdAmount(value: number, positive: boolean): string {
 }
 
 function parseUsdFromContent(content: string): number | null {
-  const match = content.match(/\$\s*([0-9]+(?:\.[0-9]+)?)/)
+  const match = content.match(/[\$＄]\s*([0-9]+(?:\.[0-9]+)?)/)
   if (!match) return null
   const value = Number(match[1])
   return Number.isFinite(value) ? value : null
@@ -185,24 +185,31 @@ export function NoctoWalletPage() {
       ) {
         continue
       }
-      const redeem = log.type === LOG_TYPE_ENUM.TOPUP && isRedemptionLog(log.content)
-      const manage = log.type === LOG_TYPE_ENUM.MANAGE
+      const quotaDelta = parseQuotaDelta(log.content)
+      const isManualAdjust =
+        log.type === LOG_TYPE_ENUM.MANAGE || quotaDelta !== null
+      const redeem =
+        log.type === LOG_TYPE_ENUM.TOPUP &&
+        isRedemptionLog(log.content) &&
+        !isManualAdjust
       const refund = log.type === LOG_TYPE_ENUM.REFUND
-      const topup = log.type === LOG_TYPE_ENUM.TOPUP && !redeem
-      let amount = `${refund || manage || topup || redeem ? '+' : '-'}${formatLogQuota(Math.abs(log.quota))}`
-      let positive = refund || manage || topup || redeem
-      if (log.quota === 0) {
+      const topup =
+        log.type === LOG_TYPE_ENUM.TOPUP && !redeem && !isManualAdjust
+      let amount = `${refund || isManualAdjust || topup || redeem ? '+' : '-'}${formatLogQuota(Math.abs(log.quota))}`
+      let positive = refund || isManualAdjust || topup || redeem
+      if (!log.quota || log.quota === 0) {
         const usd = parseUsdFromContent(log.content)
-        const delta = parseQuotaDelta(log.content)
         if (usd != null) {
           positive = !/decreas|减少|減少/i.test(log.content)
           amount = formatUsdAmount(usd, positive)
-        } else if (delta) {
-          positive = delta.increase
-          amount = `${delta.increase ? '+' : '-'}${formatQuota(delta.quota)}`
+        } else if (quotaDelta) {
+          positive = quotaDelta.increase
+          amount = `${quotaDelta.increase ? '+' : '-'}${formatQuota(quotaDelta.quota)}`
         }
-      } else if (manage) {
-        positive = log.quota > 0 || /increas|增加/i.test(log.content)
+      } else if (isManualAdjust) {
+        positive = quotaDelta
+          ? quotaDelta.increase
+          : log.quota > 0 || /increas|增加/i.test(log.content)
         amount = `${positive ? '+' : '-'}${formatLogQuota(Math.abs(log.quota))}`
       }
       let type: LedgerRow['type'] = 'usage'
@@ -213,14 +220,14 @@ export function NoctoWalletPage() {
         label = t('Redemption code')
         const codeId = redemptionCodeId(log.content)
         detail = `${t('Redemption code top-up')}${codeId ? ` #${codeId}` : ''}`
+      } else if (isManualAdjust) {
+        type = 'refund'
+        label = t('Adjustment / refund')
+        detail = t('Admin manual adjustment')
       } else if (topup) {
         type = 'topup'
         label = t('Online top-up')
         detail = t('Online top-up')
-      } else if (manage) {
-        type = 'refund'
-        label = t('Adjustment / refund')
-        detail = t('Admin balance adjustment')
       } else if (refund) {
         type = 'refund'
         label = t('Refund')

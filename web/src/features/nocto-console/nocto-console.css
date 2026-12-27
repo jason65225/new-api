@@ -192,26 +192,31 @@
   font-family: var(--mono);
   font-size: 20px;
   font-weight: 700;
-  color: #ffffff;
+  color: #FFFFFF;
   letter-spacing: -0.02em;
 }
 
 .nocto-console .balance-mini-btn {
+  display: block;
   margin-top: 8px;
   width: 100%;
   padding: 6px 10px;
   border-radius: 8px;
   border: 1px solid rgba(255, 107, 26, 0.38);
   background: rgba(255, 107, 26, 0.16);
-  color: #ffb48a;
+  color: #FFB48A;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+  box-sizing: border-box;
+  transition: all 0.16s ease;
 }
 
 .nocto-console .balance-mini-btn:hover {
   background: var(--orange);
-  color: #ffffff;
+  color: #FFFFFF;
   border-color: var(--orange);
 }
 
@@ -385,6 +390,13 @@
   border-color: rgba(255, 138, 76, 0.5);
   color: #ffffff;
   box-shadow: 0 6px 18px rgba(255, 107, 26, 0.28);
+}
+
+.nocto-console .btn.btn-primary:hover {
+  background: linear-gradient(135deg, #ff8a4c 0%, #ff7a2f 100%);
+  border-color: rgba(255, 168, 112, 0.7);
+  color: #FFFFFF;
+  box-shadow: 0 8px 22px rgba(255, 107, 26, 0.38);
 }
 
 .nocto-console .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
@@ -718,7 +730,20 @@
   font-weight: 500;
 }
 .nocto-console .field .input,
-.nocto-console .field .select { width: 100%; }
+.nocto-console .field .select {
+  width: 100%;
+  height: 42px;
+  box-sizing: border-box;
+}
+
+.nocto-console .field .select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%239CA3AF' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 36px;
+}
 
 .nocto-console .oauth-row {
   display: flex;
@@ -797,6 +822,20 @@
   background: var(--orange-soft);
   border-color: rgba(255, 107, 26, 0.4);
   color: #ffb084;
+}
+
+.nocto-console .filter-bar select,
+.nocto-console .filter-bar .date-range-wrap,
+.nocto-console .filter-bar .date-preset,
+.nocto-console .filter-bar .input,
+.nocto-console .filter-bar button {
+  height: 36px;
+  box-sizing: border-box;
+}
+
+.nocto-console .filter-bar .date-range-wrap {
+  padding-top: 0;
+  padding-bottom: 0;
 }
 
 .nocto-console .menu-btn {
