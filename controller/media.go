@@ -47,7 +47,7 @@ var mediaAllowedExt = map[string]map[string]string{
 
 func GetMediaAssets(c *gin.Context) {
 	pageInfo := common.GetPageQuery(c)
-	items, total, err := model.ListMediaAssets(model.MediaAssetQuery{
+	items, total, err := model.ListMediaAssetViews(model.MediaAssetQuery{
 		Kind:    c.Query("kind"),
 		Keyword: c.Query("keyword"),
 	}, pageInfo.GetStartIdx(), pageInfo.GetPageSize())

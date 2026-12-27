@@ -40,6 +40,22 @@ func TestStatus(c *gin.Context) {
 	return
 }
 
+func noctoOption(key string, fallback string) string {
+	value, ok := common.OptionMap[key]
+	if !ok {
+		return fallback
+	}
+	return strings.TrimSpace(value)
+}
+
+func noctoOptionOrDefault(key string, fallback string) string {
+	value := noctoOption(key, fallback)
+	if value == "" {
+		return fallback
+	}
+	return value
+}
+
 func GetStatus(c *gin.Context) {
 
 	cs := console_setting.GetConsoleSetting()
@@ -70,6 +86,20 @@ func GetStatus(c *gin.Context) {
 		"wechat_qrcode":               common.WeChatAccountQRCodeImageURL,
 		"wechat_login":                common.WeChatAuthEnabled,
 		"server_address":              system_setting.ServerAddress,
+		"nocto_contact_email":         noctoOption("NoctoContactEmail", "support@noctoapi.com"),
+		"nocto_contact_telegram":      noctoOption("NoctoContactTelegram", "@noctoapi"),
+		"nocto_contact_github":        noctoOption("NoctoContactGithub", "github.com/noctoapi"),
+		"nocto_contact_discord":       noctoOption("NoctoContactDiscord", "discord.gg/noctoapi"),
+		"nocto_contact_x":             noctoOption("NoctoContactX", "@noctoapi"),
+		"nocto_enterprise_email":      noctoOption("NoctoEnterpriseEmail", ""),
+		"nocto_enterprise_telegram":   noctoOption("NoctoEnterpriseTelegram", ""),
+		"nocto_wallet_topup_presets":  noctoOptionOrDefault("NoctoWalletTopupPresets", "10,50,100,500"),
+		"nocto_wallet_min_topup":      noctoOptionOrDefault("NoctoWalletMinTopup", "5"),
+		"nocto_brand_copyright":       noctoOption("NoctoBrandCopyright", ""),
+		"nocto_legal_email":           noctoOption("NoctoLegalEmail", ""),
+		"nocto_announcement_enabled":  noctoOption("NoctoAnnouncementEnabled", "false") == "true",
+		"nocto_announcement_text":     noctoOption("NoctoAnnouncementText", ""),
+		"nocto_announcement_link":     noctoOption("NoctoAnnouncementLink", ""),
 		"turnstile_check":             common.TurnstileCheckEnabled,
 		"turnstile_site_key":          common.TurnstileSiteKey,
 		"docs_link":                   operation_setting.GetGeneralSetting().DocsLink,

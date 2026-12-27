@@ -56,7 +56,6 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import {
-  sideDrawerContentClassName,
   sideDrawerFooterClassName,
   sideDrawerFormClassName,
   sideDrawerHeaderClassName,
@@ -95,18 +94,19 @@ import {
 } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
 import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { SecureVerificationDialog } from '@/features/auth/secure-verification'
+import '@/features/capabilities/nocto-admin.css'
 import { PluginIcon } from '@/features/task-plugins/components/plugin-icon'
 import type { PluginIconInput } from '@/features/task-plugins/lib/plugin-icon'
 import { fromRequestPluginConfigDraft } from '@/features/task-plugins/lib/request-plugins'
@@ -1949,7 +1949,7 @@ export function ChannelMutateDrawer({
 
   // Handle drawer close
   const handleOpenChange = useCallback<
-    NonNullable<ComponentProps<typeof Sheet>['onOpenChange']>
+    NonNullable<ComponentProps<typeof Dialog>['onOpenChange']>
   >(
     (v, details) => {
       if (!v && isSubmitting) return
@@ -5149,23 +5149,22 @@ export function ChannelMutateDrawer({
 
   return (
     <>
-      <Sheet open={open} onOpenChange={handleOpenChange}>
-        <SheetContent
-          side={drawerSide}
-          className={sideDrawerContentClassName('sm:max-w-7xl')}
+      <Dialog open={open} onOpenChange={handleOpenChange}>
+        <DialogContent
+          className="nocto-admin-modal sm:max-w-7xl max-h-[88vh] overflow-hidden p-0"
         >
-          <SheetHeader className={sideDrawerHeaderClassName('pr-12 sm:pr-14')}>
+          <DialogHeader className={sideDrawerHeaderClassName('pr-12 sm:pr-14')}>
             <div className='flex flex-col gap-2'>
               <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
                 <div className='flex min-w-0 items-center gap-2 sm:gap-3'>
-                  <SheetTitle className='flex shrink-0 items-center gap-2 sm:gap-3'>
+                  <DialogTitle className='flex shrink-0 items-center gap-2 sm:gap-3'>
                     <IconBadge tone='info' size='title'>
                       <Server className='size-5' />
                     </IconBadge>
                     <span>
                       {isEditing ? t('Edit Channel') : t('Create Channel')}
                     </span>
-                  </SheetTitle>
+                  </DialogTitle>
                   {(!showProviderPicker || providerTarget) && (
                     <Button
                       ref={providerControlRef}
@@ -5240,7 +5239,7 @@ export function ChannelMutateDrawer({
                       )}
                     </Badge>
                   )}
-                  <SheetDescription
+                  <DialogDescription
                     className={cn(
                       showProviderPicker && providerTarget && 'truncate'
                     )}
@@ -5251,7 +5250,7 @@ export function ChannelMutateDrawer({
                     }
                   >
                     {description}
-                  </SheetDescription>
+                  </DialogDescription>
                 </div>
                 {viewportWide &&
                   !showProviderPicker &&
@@ -5271,7 +5270,7 @@ export function ChannelMutateDrawer({
                   )}
               </div>
             </div>
-          </SheetHeader>
+          </DialogHeader>
 
           {showProviderPicker && (
             <ChannelProviderPicker
@@ -5347,7 +5346,7 @@ export function ChannelMutateDrawer({
             </form>
           </Form>
 
-          <SheetFooter className={sideDrawerFooterClassName()}>
+          <DialogFooter className={sideDrawerFooterClassName()}>
             {showProviderPicker && providerTarget ? (
               <Button
                 type='button'
@@ -5358,11 +5357,11 @@ export function ChannelMutateDrawer({
                 {t('Cancel')}
               </Button>
             ) : (
-              <SheetClose
+              <DialogClose
                 render={<Button variant='outline' disabled={isSubmitting} />}
               >
                 {t('Cancel')}
-              </SheetClose>
+              </DialogClose>
             )}
             {!showProviderPicker && (
               <Button
@@ -5380,7 +5379,7 @@ export function ChannelMutateDrawer({
                 {submitLabel}
               </Button>
             )}
-          </SheetFooter>
+          </DialogFooter>
           {redirectPanelActive && redirectPanelPlacement && (
             <ModelRedirectPanel
               defaultPosition={{
@@ -5412,8 +5411,8 @@ export function ChannelMutateDrawer({
               disabled={isSubmitting}
             />
           )}
-        </SheetContent>
-      </Sheet>
+        </DialogContent>
+      </Dialog>
 
       {open && modelConfiguration && (
         <ConfigureModelsDialog

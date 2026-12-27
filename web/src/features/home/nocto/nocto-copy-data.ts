@@ -734,7 +734,7 @@ export const V11: Record<LocaleId, V11Copy> = {
         links: [
           { label: '服務條款', href: '/terms' },
           { label: '隱私政策', href: '/privacy' },
-          { label: '聯絡我們', href: 'mailto:support@noctoapi.com' },
+          { label: '聯絡我們', href: '/contact' },
         ],
       },
     ],
@@ -852,7 +852,7 @@ export const V11: Record<LocaleId, V11Copy> = {
         links: [
           { label: 'Terms of service', href: '/terms' },
           { label: 'Privacy policy', href: '/privacy' },
-          { label: 'Contact us', href: 'mailto:support@noctoapi.com' },
+          { label: 'Contact us', href: '/contact' },
         ],
       },
     ],
@@ -971,7 +971,7 @@ export const V11: Record<LocaleId, V11Copy> = {
         links: [
           { label: 'Conditions d’utilisation', href: '/terms' },
           { label: 'Politique de confidentialité', href: '/privacy' },
-          { label: 'Nous contacter', href: 'mailto:support@noctoapi.com' },
+          { label: 'Nous contacter', href: '/contact' },
         ],
       },
     ],
@@ -1090,7 +1090,7 @@ export const V11: Record<LocaleId, V11Copy> = {
         links: [
           { label: 'Условия использования', href: '/terms' },
           { label: 'Политика конфиденциальности', href: '/privacy' },
-          { label: 'Связаться с нами', href: 'mailto:support@noctoapi.com' },
+          { label: 'Связаться с нами', href: '/contact' },
         ],
       },
     ],
@@ -1207,7 +1207,7 @@ export const V11: Record<LocaleId, V11Copy> = {
         links: [
           { label: '利用規約', href: '/terms' },
           { label: 'プライバシーポリシー', href: '/privacy' },
-          { label: 'お問い合わせ', href: 'mailto:support@noctoapi.com' },
+          { label: 'お問い合わせ', href: '/contact' },
         ],
       },
     ],
@@ -1326,7 +1326,7 @@ export const V11: Record<LocaleId, V11Copy> = {
         links: [
           { label: 'Điều khoản dịch vụ', href: '/terms' },
           { label: 'Chính sách bảo mật', href: '/privacy' },
-          { label: 'Liên hệ', href: 'mailto:support@noctoapi.com' },
+          { label: 'Liên hệ', href: '/contact' },
         ],
       },
     ],
