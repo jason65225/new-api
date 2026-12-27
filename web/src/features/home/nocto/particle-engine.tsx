@@ -1093,6 +1093,19 @@ export function ParticleStage({
       }
     })
 
+    // Bake per-shape desktop fit into vertex positions so slide switches keep
+    // global scale / center constant and the morph interpolates size smoothly.
+    const fitMul = [0.96, 0.94, 1.06, 0.95] as const
+    shapes.forEach((sh, idx) => {
+      const mul = fitMul[idx] ?? 1
+      const yOff = idx === 0 ? 0.01 : 0
+      for (let i = 0; i < FOCAL_COUNT; i++) {
+        sh.pos[i * 3] *= mul
+        sh.pos[i * 3 + 1] = sh.pos[i * 3 + 1] * mul + yOff
+        sh.pos[i * 3 + 2] *= mul
+      }
+    })
+
     // Build shared full-bleed ambient stardust + per-particle deterministic seeds
     const rng = makeRng(777777)
     const seedBuf = new Float32Array(TOTAL_COUNT * 4)
@@ -1182,7 +1195,6 @@ export function ParticleStage({
         viewportHeight: window.innerHeight,
         railLeft: rail0.railLeft,
         railRight: rail0.railRight,
-        slide: 0,
       })
       const centerNdcX0 = aligned0.centerNdcX
       const centerNdcY0 = aligned0.centerNdcY
@@ -1560,7 +1572,6 @@ export function ParticleStage({
             viewportHeight: window.innerHeight,
             railLeft: rail.railLeft,
             railRight: rail.railRight,
-            slide: slideRef.current,
           })
           const centerNdcX = aligned.centerNdcX
           const centerNdcY = aligned.centerNdcY
@@ -1661,7 +1672,6 @@ export function ParticleStage({
         viewportHeight: window.innerHeight,
         railLeft: rail2.railLeft,
         railRight: rail2.railRight,
-        slide: slideRef.current,
       })
       const cx = aligned2.centerX
       const cy = aligned2.centerY

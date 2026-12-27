@@ -34,7 +34,7 @@ function desktopRail(viewportWidth: number) {
 
 describe('computeParticleAlignment', () => {
   test.each([1280, 1440, 1920, 2560])(
-    'places desktop sculptures on the locked v28 rail focus at %ipx',
+    'keeps desktop scale, centerX, and centerY constant at %ipx independent of slide',
     (viewportWidth) => {
       const aligned = computeParticleAlignment({
         width: viewportWidth,
@@ -42,15 +42,16 @@ describe('computeParticleAlignment', () => {
         heroHeight: 640,
         viewportWidth,
         viewportHeight: 900,
-        slide: 0,
       })
       const railSide = Math.max(0, (viewportWidth - 1256) / 2)
       const railLeft = railSide + 28
       const railW = Math.min(1200, viewportWidth - 56)
       const scaleDesk = Math.min(railW * 0.305, 640 * 0.54, 900 * 0.34)
       expect(aligned.centerX).toBeCloseTo(railLeft + railW * 0.685, 5)
-      expect(aligned.scale).toBeCloseTo(scaleDesk * 0.96, 5)
-      expect(aligned.centerY).toBeCloseTo(640 * 0.575 - 0.01 * aligned.scale, 5)
+      expect(aligned.scale).toBeCloseTo(scaleDesk, 5)
+      expect(aligned.centerY).toBeCloseTo(640 * 0.575, 5)
+      expect(aligned.offsetX).toBe(0)
+      expect(aligned.offsetY).toBe(0)
     }
   )
 
@@ -64,7 +65,6 @@ describe('computeParticleAlignment', () => {
       viewportHeight: 1080,
       railLeft: rail.railLeft,
       railRight: rail.railRight,
-      slide: 1,
     })
     expect(rail.railRight).toBe(
       (1920 - NOCTO_RAIL_MAX_WIDTH) / 2 + NOCTO_RAIL_MAX_WIDTH - NOCTO_RAIL_PAD

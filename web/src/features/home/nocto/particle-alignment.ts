@@ -38,8 +38,6 @@ const DESKTOP_RAIL_OUTER = 1256
 const DESKTOP_RAIL_PAD = 28
 const DESKTOP_RAIL_CONTENT = 1200
 const DESKTOP_CENTER_FRAC = 0.685
-const DESKTOP_FIT_MUL = [0.96, 0.94, 1.06, 0.95] as const
-const DESKTOP_FIT_DX = [0, 0, 0, 0] as const
 
 export function computeParticleAlignment(input: {
   width: number
@@ -49,7 +47,6 @@ export function computeParticleAlignment(input: {
   viewportHeight: number
   railLeft?: number
   railRight?: number
-  slide?: number
 }): ParticleAlignment {
   const width = Math.max(320, input.width)
   const height = Math.max(480, input.height)
@@ -88,7 +85,6 @@ export function computeParticleAlignment(input: {
     }
   }
 
-  const slide = Math.max(0, Math.min(3, input.slide ?? 0))
   const railSide = Math.max(0, (width - DESKTOP_RAIL_OUTER) / 2)
   const desktopRailLeft = railSide + DESKTOP_RAIL_PAD
   const railW = Math.min(DESKTOP_RAIL_CONTENT, width - 56)
@@ -98,17 +94,14 @@ export function computeParticleAlignment(input: {
     heroH * 0.54,
     (input.viewportHeight || height) * 0.34
   )
-  const fitMul = DESKTOP_FIT_MUL[slide] ?? 1
-  const fitDx = DESKTOP_FIT_DX[slide] ?? 0
-  const scale = scaleDesk * fitMul
-  const centerX = cxFrac * width + fitDx * scale
-  const owlLift = slide === 0 ? 0.01 : 0
-  const centerY = heroH * 0.575 - owlLift * scale
+  const scale = scaleDesk
+  const centerX = cxFrac * width
+  const centerY = heroH * 0.575
 
   return {
     scale,
-    offsetX: fitDx * scale,
-    offsetY: owlLift * scale,
+    offsetX: 0,
+    offsetY: 0,
     centerX,
     centerY,
     centerNdcX: (centerX / width) * 2 - 1,
