@@ -677,6 +677,16 @@ For commercial licensing, please contact support@quantumnous.com
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
+.nocto-docs-toc .nav-group {
+  display: grid;
+  gap: 8px;
+}
+
+.nocto-docs-toc .nav-group + .nav-group {
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
 .nocto-docs-toc p {
   display: block;
   margin: 12px 0 0;
@@ -1904,6 +1914,36 @@ For commercial licensing, please contact support@quantumnous.com
 
 .nocto-pricing-docs-col {
   text-align: right;
+  white-space: nowrap;
+}
+
+.nocto-pricing-group .nocto-pricing-table {
+  table-layout: fixed;
+}
+
+.nocto-pricing-group .nocto-pricing-table th:nth-child(1),
+.nocto-pricing-group .nocto-pricing-table td:nth-child(1) {
+  width: 24%;
+}
+
+.nocto-pricing-group .nocto-pricing-table th:nth-child(2),
+.nocto-pricing-group .nocto-pricing-table td:nth-child(2) {
+  width: 18%;
+}
+
+.nocto-pricing-group .nocto-pricing-table th:nth-child(3),
+.nocto-pricing-group .nocto-pricing-table td:nth-child(3) {
+  width: 22%;
+}
+
+.nocto-pricing-group .nocto-pricing-table th:nth-child(4),
+.nocto-pricing-group .nocto-pricing-table td:nth-child(4) {
+  width: 24%;
+}
+
+.nocto-pricing-group .nocto-pricing-table th:nth-child(5),
+.nocto-pricing-group .nocto-pricing-table td:nth-child(5) {
+  width: 12%;
 }
 
 .nocto-pricing-amount {
