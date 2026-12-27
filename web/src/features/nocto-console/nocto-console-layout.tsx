@@ -33,10 +33,19 @@ import { useAuthStore } from '@/stores/auth-store'
 
 import {
   IconAdmin,
+  IconCapabilities,
+  IconChannels,
+  IconDashboard,
   IconKeys,
   IconLogs,
+  IconMedia,
   IconOverview,
+  IconPlugins,
+  IconRedeem,
   IconSettings,
+  IconSubscriptions,
+  IconSystem,
+  IconUsers,
   IconWallet,
 } from './icons'
 import './nocto-console.css'
@@ -50,22 +59,21 @@ const USER_NAV = [
 ] as const
 
 const ADMIN_NAV = [
-  { to: '/playground', label: 'Playground' },
-  { to: '/security', label: 'Security & Access' },
-  { to: '/channels', label: 'Channels' },
-  { to: '/capability-management', label: 'Capability Management' },
-  { to: '/media', label: 'Media Library' },
-  { to: '/users', label: 'Users' },
-  { to: '/redemption-codes', label: 'Redemption Codes' },
-  { to: '/subscriptions', label: 'Subscriptions' },
-  { to: '/dashboard/models', label: 'Dashboard' },
-  { to: '/usage-logs/common', label: 'Common Logs' },
-  { to: '/usage-logs/audit', label: 'Audit Logs' },
-  { to: '/usage-logs/task', label: 'Task Logs' },
-  { to: '/system-info', label: 'System Info', minRole: ROLE.SUPER_ADMIN },
-  { to: '/task-plugins', label: 'Plugins', minRole: ROLE.SUPER_ADMIN },
-  { to: '/request-processing', label: 'Request processing', minRole: ROLE.SUPER_ADMIN },
-  { to: '/system-settings/site', label: 'System Settings', minRole: ROLE.SUPER_ADMIN },
+  { to: '/security', label: 'Security & Access', icon: IconAdmin },
+  { to: '/channels', label: 'Channels', icon: IconChannels },
+  { to: '/capability-management', label: 'Capability Management', icon: IconCapabilities },
+  { to: '/media', label: 'Media Library', icon: IconMedia },
+  { to: '/users', label: 'Users', icon: IconUsers },
+  { to: '/redemption-codes', label: 'Redemption Codes', icon: IconRedeem },
+  { to: '/subscriptions', label: 'Subscriptions', icon: IconSubscriptions },
+  { to: '/dashboard/models', label: 'Dashboard', icon: IconDashboard },
+  { to: '/usage-logs/common', label: 'Common Logs', icon: IconLogs },
+  { to: '/usage-logs/audit', label: 'Audit Logs', icon: IconLogs },
+  { to: '/usage-logs/task', label: 'Task Logs', icon: IconLogs },
+  { to: '/system-info', label: 'System Info', icon: IconSystem, minRole: ROLE.SUPER_ADMIN },
+  { to: '/task-plugins', label: 'Plugins', icon: IconPlugins, minRole: ROLE.SUPER_ADMIN },
+  { to: '/request-processing', label: 'Request processing', icon: IconSystem, minRole: ROLE.SUPER_ADMIN },
+  { to: '/system-settings/site', label: 'System Settings', icon: IconSettings, minRole: ROLE.SUPER_ADMIN },
 ] as const
 
 const USER_PATHS = new Set([
@@ -192,16 +200,19 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
             {t('Admin')}
           </div>
           <nav className='nav-list'>
-            {adminItems.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={`nav-item${pathname === item.to || pathname.startsWith(`${item.to}/`) ? ' active' : ''}`}
-              >
-                <IconAdmin />
-                <span>{t(item.label)}</span>
-              </Link>
-            ))}
+            {adminItems.map((item) => {
+              const Icon = item.icon
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className={`nav-item${pathname === item.to || pathname.startsWith(`${item.to}/`) ? ' active' : ''}`}
+                >
+                  <Icon />
+                  <span>{t(item.label)}</span>
+                </Link>
+              )
+            })}
           </nav>
         </>
       ) : null}

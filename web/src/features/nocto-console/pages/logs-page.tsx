@@ -49,7 +49,7 @@ export function NoctoLogsPage() {
   async function load() {
     const startTs = start ? Math.floor(new Date(`${start}T00:00:00Z`).getTime() / 1000) : undefined
     const endTs = end ? Math.floor(new Date(`${end}T23:59:59Z`).getTime() / 1000) : undefined
-    const response = await getUserLogs({
+    const base = {
       p: 1,
       page_size: 100,
       model_name: capability || undefined,
@@ -57,12 +57,29 @@ export function NoctoLogsPage() {
       request_id: requestId || undefined,
       start_timestamp: startTs,
       end_timestamp: endTs,
-      type: status === 'err' ? LOG_TYPE_ENUM.ERROR : status === 'ok' ? LOG_TYPE_ENUM.CONSUME : undefined,
-    })
-    if (response.success && response.data) {
-      setLogs((response.data.items || []) as UsageLog[])
+    }
+    const responses =
+      status === 'err'
+        ? [await getUserLogs({ ...base, type: LOG_TYPE_ENUM.ERROR })]
+        : status === 'ok'
+          ? [await getUserLogs({ ...base, type: LOG_TYPE_ENUM.CONSUME })]
+          : await Promise.all([
+              getUserLogs({ ...base, type: LOG_TYPE_ENUM.CONSUME }),
+              getUserLogs({ ...base, type: LOG_TYPE_ENUM.ERROR }),
+            ])
+    const failed = responses.find((item) => !item.success)
+    if (failed) {
+      handleServerError(failed, t('Failed to load usage logs'))
     } else {
-      handleServerError(response, t('Failed to load usage logs'))
+      const items = responses
+        .flatMap((item) => (item.data?.items || []) as UsageLog[])
+        .filter(
+          (item) =>
+            item.type === LOG_TYPE_ENUM.CONSUME ||
+            item.type === LOG_TYPE_ENUM.ERROR
+        )
+        .sort((a, b) => b.created_at - a.created_at)
+      setLogs(items)
     }
     const stats = await getUserLogStats({
       start_timestamp: startTs,
@@ -231,7 +248,9 @@ export function NoctoLogsPage() {
                   <td className='mono'>
                     {log.prompt_tokens + log.completion_tokens > 0
                       ? `${t('Tokens')} · ${log.prompt_tokens} / ${log.completion_tokens}`
-                      : log.content || '—'}
+                      : log.use_time > 0
+                        ? `${t('Latency')} · ${log.use_time}s`
+                        : t('1 call')}
                   </td>
                   <td className='mono' style={{ fontWeight: 600 }}>
                     {formatLogQuota(log.quota)}

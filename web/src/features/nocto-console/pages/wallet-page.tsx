@@ -31,6 +31,7 @@ import {
   useTopupInfo,
 } from '@/features/wallet/hooks'
 import { dispatchSelectedPayment, getDefaultPaymentType } from '@/features/wallet/lib'
+import { getPaymentMethodName } from '@/features/wallet/lib/billing'
 import type { PaymentMethod, TopupRecord, UserWalletData } from '@/features/wallet/types'
 import { toIntlLocale } from '@/i18n/languages'
 import { getSelf } from '@/lib/api'
@@ -57,6 +58,48 @@ function toDateInput(date: Date): string {
 
 function formatGmt(timestamp: number): string {
   return new Date(timestamp * 1000).toISOString().slice(0, 16).replace('T', ' ')
+}
+
+function formatUsdAmount(value: number, positive: boolean): string {
+  const rounded = Math.round(Math.abs(value) * 100) / 100
+  return `${positive ? '+' : '-'}$${rounded.toFixed(2)}`
+}
+
+function parseUsdFromContent(content: string): number | null {
+  const match = content.match(/\$\s*([0-9]+(?:\.[0-9]+)?)/)
+  if (!match) return null
+  const value = Number(match[1])
+  return Number.isFinite(value) ? value : null
+}
+
+function parseQuotaDelta(
+  content: string
+): { quota: number; increase: boolean } | null {
+  const increase = content.match(
+    /(?:Increased user quota by|增加用户额度|增加使用者額度|增加用户配额)\s*([0-9]+)/i
+  )
+  if (increase) return { quota: Number(increase[1]), increase: true }
+  const decrease = content.match(
+    /(?:Decreased user quota by|减少用户额度|減少使用者額度|减少用户配额)\s*([0-9]+)/i
+  )
+  if (decrease) return { quota: Number(decrease[1]), increase: false }
+  return null
+}
+
+function isRedemptionLog(content: string): boolean {
+  return /redemption code|兑换码|兌換碼|code ID/i.test(content)
+}
+
+function redemptionCodeId(content: string): string {
+  const match =
+    content.match(/code ID[:\s#]*([0-9A-Za-z-]+)/i) ||
+    content.match(/#([0-9A-Za-z-]+)/)
+  return match?.[1] || ''
+}
+
+function isPlaceholderPayMethod(method: PaymentMethod): boolean {
+  const name = `${method.name} ${method.type}`.toLowerCase()
+  return /自定义|自定義|custom\s*\d*/i.test(name)
 }
 
 export function NoctoWalletPage() {
@@ -94,13 +137,22 @@ export function NoctoWalletPage() {
     void refresh()
   }, [])
 
-  useEffect(() => {
-    if (!method && topupInfo?.pay_methods?.[0]) {
-      setMethod(topupInfo.pay_methods[0])
-    }
-  }, [method, topupInfo])
+  const onlineTopupEnabled = Boolean(
+    topupInfo?.enable_online_topup ||
+      topupInfo?.enable_stripe_topup ||
+      topupInfo?.enable_creem_topup ||
+      topupInfo?.enable_waffo_topup ||
+      topupInfo?.enable_waffo_pancake_topup
+  )
+  const methods = onlineTopupEnabled
+    ? (topupInfo?.pay_methods ?? []).filter((item) => !isPlaceholderPayMethod(item))
+    : []
 
-  const methods = topupInfo?.pay_methods ?? []
+  useEffect(() => {
+    if (!method && methods[0]) {
+      setMethod(methods[0])
+    }
+  }, [method, methods])
 
   const rows = useMemo(() => {
     const ledger: LedgerRow[] = []
@@ -113,7 +165,9 @@ export function NoctoWalletPage() {
         date: new Date(time * 1000).toISOString().slice(0, 10),
         type: redeemLike ? 'redeem' : 'topup',
         label: redeemLike ? t('Redemption code') : t('Online top-up'),
-        detail: `${item.payment_method || t('Payment')} · ${item.trade_no}`,
+        detail: redeemLike
+          ? t('Redemption code top-up')
+          : `${getPaymentMethodName(item.payment_method, t)} · ${item.trade_no}`,
         amount: `+${
           item.credit_quota != null
             ? formatQuota(item.credit_quota)
@@ -131,21 +185,58 @@ export function NoctoWalletPage() {
       ) {
         continue
       }
-      const refund = log.type === LOG_TYPE_ENUM.REFUND || log.type === LOG_TYPE_ENUM.MANAGE
-      const topup = log.type === LOG_TYPE_ENUM.TOPUP
+      const redeem = log.type === LOG_TYPE_ENUM.TOPUP && isRedemptionLog(log.content)
+      const manage = log.type === LOG_TYPE_ENUM.MANAGE
+      const refund = log.type === LOG_TYPE_ENUM.REFUND
+      const topup = log.type === LOG_TYPE_ENUM.TOPUP && !redeem
+      let amount = `${refund || manage || topup || redeem ? '+' : '-'}${formatLogQuota(Math.abs(log.quota))}`
+      let positive = refund || manage || topup || redeem
+      if (log.quota === 0) {
+        const usd = parseUsdFromContent(log.content)
+        const delta = parseQuotaDelta(log.content)
+        if (usd != null) {
+          positive = !/decreas|减少|減少/i.test(log.content)
+          amount = formatUsdAmount(usd, positive)
+        } else if (delta) {
+          positive = delta.increase
+          amount = `${delta.increase ? '+' : '-'}${formatQuota(delta.quota)}`
+        }
+      } else if (manage) {
+        positive = log.quota > 0 || /increas|增加/i.test(log.content)
+        amount = `${positive ? '+' : '-'}${formatLogQuota(Math.abs(log.quota))}`
+      }
+      let type: LedgerRow['type'] = 'usage'
+      let label = t('Usage charge')
+      let detail = log.model_name || t('Capability')
+      if (redeem) {
+        type = 'redeem'
+        label = t('Redemption code')
+        const codeId = redemptionCodeId(log.content)
+        detail = `${t('Redemption code top-up')}${codeId ? ` #${codeId}` : ''}`
+      } else if (topup) {
+        type = 'topup'
+        label = t('Online top-up')
+        detail = t('Online top-up')
+      } else if (manage) {
+        type = 'refund'
+        label = t('Adjustment / refund')
+        detail = t('Admin balance adjustment')
+      } else if (refund) {
+        type = 'refund'
+        label = t('Refund')
+        detail = `${t('Refund')}${log.model_name ? ` · ${log.model_name}` : ''}`
+      } else if (log.prompt_tokens + log.completion_tokens > 0) {
+        detail = `${log.model_name || t('Capability')} · ${log.prompt_tokens} / ${log.completion_tokens}`
+      }
       ledger.push({
         id: `log-${log.id}`,
         time: log.created_at,
         date: new Date(log.created_at * 1000).toISOString().slice(0, 10),
-        type: topup ? 'topup' : refund ? 'refund' : 'usage',
-        label: topup
-          ? t('Balance adjustment')
-          : refund
-            ? t('Adjustment / refund')
-            : t('Usage charge'),
-        detail: `${log.model_name || log.content || t('Capability')} · ${log.request_id || log.id}`,
-        amount: `${refund || topup ? '+' : '-'}${formatLogQuota(Math.abs(log.quota))}`,
-        positive: refund || topup,
+        type,
+        label,
+        detail,
+        amount,
+        positive,
       })
     }
     return ledger
@@ -171,8 +262,8 @@ export function NoctoWalletPage() {
       return
     }
     const paymentType = method?.type || getDefaultPaymentType(topupInfo, amount)
-    if (!paymentType) {
-      toast.error(t('No payment method is enabled'))
+    if (!onlineTopupEnabled || methods.length === 0 || !paymentType) {
+      toast.error(t('Online top-up is not enabled. Use a redemption code first.'))
       return
     }
     const selected = method ?? { name: paymentType, type: paymentType }
@@ -251,7 +342,9 @@ export function NoctoWalletPage() {
           </div>
           <div className='pay-methods'>
             {methods.length === 0 ? (
-              <span className='muted'>{t('No payment method is enabled')}</span>
+              <span className='muted'>
+                {t('Online top-up is not enabled. Use a redemption code first.')}
+              </span>
             ) : (
               methods.map((item) => (
                 <button
@@ -260,12 +353,18 @@ export function NoctoWalletPage() {
                   type='button'
                   onClick={() => setMethod(item)}
                 >
-                  {item.name}
+                  {getPaymentMethodName(item.type, t) || item.name}
                 </button>
               ))
             )}
           </div>
-          <button className='btn btn-primary' style={{ width: '100%', padding: 11 }} type='button' onClick={() => void pay()}>
+          <button
+            className='btn btn-primary'
+            style={{ width: '100%', padding: 11 }}
+            type='button'
+            disabled={methods.length === 0}
+            onClick={() => void pay()}
+          >
             {t('Top up now')} ${formatNumber(amount, locale)}.00 →
           </button>
         </div>

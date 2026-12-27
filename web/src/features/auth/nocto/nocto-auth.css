@@ -280,6 +280,16 @@
   box-shadow: 0 0 0 3px rgba(255, 107, 26, 0.14);
 }
 
+.nocto-auth input:-webkit-autofill,
+.nocto-auth input:-webkit-autofill:hover,
+.nocto-auth input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #161A20 inset !important;
+  box-shadow: 0 0 0 1000px #161A20 inset !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+  caret-color: #FFFFFF;
+  transition: background-color 99999s ease-in-out 0s;
+}
+
 .nocto-auth .eye-btn {
   position: absolute;
   right: 10px;
@@ -549,8 +559,9 @@
   height: 100%;
   object-fit: contain;
   display: block;
-  -webkit-mask-image: radial-gradient(ellipse 84% 84% at 50% 50%, #000 66%, rgba(0, 0, 0, 0.6) 84%, transparent 100%);
-  mask-image: radial-gradient(ellipse 84% 84% at 50% 50%, #000 66%, rgba(0, 0, 0, 0.6) 84%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 52%, transparent 98%);
+  mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 52%, transparent 98%);
+  mix-blend-mode: lighten;
   filter: contrast(1.04) saturate(1.05);
   pointer-events: none;
 }

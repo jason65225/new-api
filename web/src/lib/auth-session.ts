@@ -77,7 +77,10 @@ const authClient = axios.create({
 })
 
 const refreshRaceDelays = [80, 200, 500] as const
+const REFRESH_RATE_LIMIT_COOLDOWN_MS = 30_000
 let refreshPromise: Promise<RefreshOutcome> | null = null
+let refreshCooldownUntil = 0
+let lastRateLimitedOutcome: RefreshOutcome | null = null
 let authEpoch = 0
 
 class AuthRefreshSupersededError extends Error {
@@ -332,13 +335,34 @@ async function performRefreshWithBrowserLock(
   }
 }
 
+function refreshErrorStatus(error: unknown): number | undefined {
+  if (axios.isAxiosError(error)) return error.response?.status
+  return undefined
+}
+
 export function refreshAuthentication(): Promise<RefreshOutcome> {
-  if (!refreshPromise) {
-    const refreshEpoch = authEpoch
-    refreshPromise = performRefreshWithBrowserLock(refreshEpoch).finally(() => {
+  if (refreshPromise) return refreshPromise
+  if (Date.now() < refreshCooldownUntil && lastRateLimitedOutcome) {
+    return Promise.resolve(lastRateLimitedOutcome)
+  }
+  const refreshEpoch = authEpoch
+  refreshPromise = performRefreshWithBrowserLock(refreshEpoch)
+    .then((outcome) => {
+      if (
+        outcome.kind === 'transient_error' &&
+        refreshErrorStatus(outcome.error) === 429
+      ) {
+        refreshCooldownUntil = Date.now() + REFRESH_RATE_LIMIT_COOLDOWN_MS
+        lastRateLimitedOutcome = outcome
+      } else if (outcome.kind === 'authenticated') {
+        refreshCooldownUntil = 0
+        lastRateLimitedOutcome = null
+      }
+      return outcome
+    })
+    .finally(() => {
       refreshPromise = null
     })
-  }
   return refreshPromise
 }
 

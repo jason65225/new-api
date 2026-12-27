@@ -27,6 +27,7 @@ import { getApiKeys } from '@/features/keys/api'
 import type { ApiKey } from '@/features/keys/types'
 import { usePublicApiBaseUrl } from '@/features/public-catalog/lib/api-base-url'
 import { getUserLogs } from '@/features/usage-logs/api'
+import { LOG_TYPE_ENUM } from '@/features/usage-logs/constants'
 import type { UsageLog } from '@/features/usage-logs/data/schema'
 import { getSelf } from '@/lib/api'
 import { copyToClipboard } from '@/lib/copy-to-clipboard'
@@ -72,14 +73,22 @@ export function NoctoOverviewPage() {
     void getApiKeys({ p: 1, size: 50 }).then((response) => {
       if (response.success && response.data) setKeys(response.data.items || [])
     })
-    void getUserLogs({ p: 1, page_size: 5 }).then((response) => {
-      if (response.success && response.data) {
-        setLogs((response.data.items || []) as UsageLog[])
+    void getUserLogs({ p: 1, page_size: 20, type: LOG_TYPE_ENUM.CONSUME }).then(
+      (response) => {
+        if (response.success && response.data) {
+          const items = ((response.data.items || []) as UsageLog[]).filter(
+            (item) =>
+              item.type === LOG_TYPE_ENUM.CONSUME ||
+              item.type === LOG_TYPE_ENUM.ERROR
+          )
+          setLogs(items.slice(0, 5))
+        }
       }
-    })
+    )
     void getUserLogs({
       p: 1,
       page_size: 1,
+      type: LOG_TYPE_ENUM.CONSUME,
       start_timestamp: Math.floor(new Date().setHours(0, 0, 0, 0) / 1000),
       end_timestamp: end,
     }).then((response) => {
@@ -99,7 +108,7 @@ export function NoctoOverviewPage() {
   const enabledKeys = keys.filter((item) => item.status === 1).length
   const hasTopup = quota > 0 || usedQuota > 0
   const hasKey = keys.length > 0
-  const hasLog = logs.length > 0 || requestCount > 0
+  const hasLog = usedQuota > 0 || logs.some((item) => item.type === LOG_TYPE_ENUM.CONSUME)
   const completedSteps = [hasTopup, hasKey, hasLog].filter(Boolean).length
   const onboardComplete = completedSteps === 3
 
@@ -133,7 +142,7 @@ export function NoctoOverviewPage() {
   const line = points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`).join(' ')
   const area = `${line} L ${points[points.length - 1]?.x ?? 600} 185 L 60 185 Z`
 
-  const snippet = `curl --location '${apiBase}/v1/capabilities' --header 'Authorization: Bearer YOUR_API_KEY'`
+  const snippet = `curl --location '${apiBase}/v1/models' --header 'Authorization: Bearer YOUR_API_KEY'`
 
   async function copySnippet() {
     const ok = await copyToClipboard(snippet)

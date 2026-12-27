@@ -307,7 +307,7 @@ export function UserAuthForm({
               name='username'
               render={({ field }) => (
                 <FormItem className='field'>
-                  <FormLabel>{t('Account')}</FormLabel>
+                  <FormLabel>{t('Account / Email')}</FormLabel>
                   <FormControl>
                     <div className='input-wrap'>
                       <svg className='input-icon' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
