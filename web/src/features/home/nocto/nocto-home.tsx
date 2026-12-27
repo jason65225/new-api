@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 
+import { usePublicApiBaseUrl } from '@/features/public-catalog/lib/api-base-url'
 import { useAuthStore } from '@/stores/auth-store'
 
 import {
@@ -56,6 +57,8 @@ function endpointPath(endpoint: EndpointId): string {
 export function NoctoHome() {
   const copy = useNoctoCopy()
   const user = useAuthStore((s) => s.auth.user)
+  const apiBaseUrl = usePublicApiBaseUrl()
+  const apiV1Url = `${apiBaseUrl}/v1`
   const heroSectionRef = useRef<HTMLElement | null>(null)
   const heroRailRef = useRef<HTMLDivElement | null>(null)
   const swipeStartX = useRef<number | null>(null)
@@ -177,7 +180,7 @@ export function NoctoHome() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
-  const code = codeSample(codeLang, endpoint)
+  const code = codeSample(codeLang, endpoint, apiBaseUrl)
   const codeLines = code.split('\n').map((line, lineNo) => ({
     id: `code-line-${lineNo + 1}`,
     line,
@@ -1464,8 +1467,7 @@ export function NoctoHome() {
                         letterSpacing: '0.04em',
                       }}
                     >
-                      POST https://run.noctoapi.com/v1/
-                      {endpointPath(endpoint)}
+                      POST {apiV1Url}/{endpointPath(endpoint)}
                     </span>
                   </div>
                   <button
@@ -1609,7 +1611,7 @@ export function NoctoHome() {
                     borderTop: '1px solid rgba(255,255,255,0.05)',
                   }}
                 >
-                  <span>Base URL: https://run.noctoapi.com/v1</span>
+                  <span>Base URL: {apiV1Url}</span>
                   <span>AI Agent Ready: CLI / Skill / MCP (V1.1)</span>
                 </div>
               </div>
@@ -1679,7 +1681,7 @@ export function NoctoHome() {
               position: 'relative',
               display: 'grid',
               gridTemplateColumns: narrow ? '1fr' : 'repeat(3, minmax(0, 1fr))',
-              gap: 24,
+              gap: narrow ? 24 : 40,
               marginTop: 48,
             }}
           >
@@ -1693,9 +1695,9 @@ export function NoctoHome() {
                     aria-hidden='true'
                     style={{
                       position: 'absolute',
-                      left: -24,
+                      left: -40,
                       top: 46,
-                      width: 24,
+                      width: 40,
                       height: 24,
                       display: 'flex',
                       alignItems: 'center',
@@ -1719,7 +1721,7 @@ export function NoctoHome() {
                       height='10'
                       viewBox='0 0 8 10'
                       fill='none'
-                      style={{ position: 'relative', marginLeft: 6 }}
+                      style={{ position: 'relative' }}
                     >
                       <path
                         d='M1.5 1 6 5 1.5 9'
@@ -1901,7 +1903,7 @@ export function NoctoHome() {
                                 padding: '1px 3px',
                               }}
                             >
-                              "https://run.noctoapi.com/v1"
+                              {`"${apiV1Url}"`}
                             </span>
                           </div>
                         </>

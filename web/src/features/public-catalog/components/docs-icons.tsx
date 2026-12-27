@@ -104,6 +104,78 @@ function iconPath(name: string) {
       </>
     )
   }
+  if (name === 'cli-tool') {
+    return (
+      <>
+        <rect
+          x='3.8'
+          y='5.4'
+          width='16.4'
+          height='13.2'
+          rx='1.8'
+          stroke='currentColor'
+          strokeWidth='1.6'
+        />
+        <path
+          d='m7.2 10.2 2.4 2-2.4 2M12.2 14.2h4.4'
+          stroke='currentColor'
+          strokeWidth='1.6'
+          strokeLinecap='round'
+          strokeLinejoin='round'
+        />
+      </>
+    )
+  }
+  if (name === 'agent-skill') {
+    return (
+      <>
+        <path
+          d='M7 4.6h7.4L18.2 8.4V19.4H7V4.6Z'
+          stroke='currentColor'
+          strokeWidth='1.6'
+        />
+        <path d='M14.2 4.6V8.6H18.2' stroke='currentColor' strokeWidth='1.6' />
+        <path
+          d='M9.4 12.2h5.4M9.4 15.2h3.6'
+          stroke='currentColor'
+          strokeWidth='1.6'
+          strokeLinecap='round'
+        />
+      </>
+    )
+  }
+  if (name === 'mcp-service') {
+    return (
+      <>
+        <circle
+          cx='7.2'
+          cy='12'
+          r='2.4'
+          stroke='currentColor'
+          strokeWidth='1.6'
+        />
+        <circle
+          cx='16.8'
+          cy='7.4'
+          r='2.4'
+          stroke='currentColor'
+          strokeWidth='1.6'
+        />
+        <circle
+          cx='16.8'
+          cy='16.6'
+          r='2.4'
+          stroke='currentColor'
+          strokeWidth='1.6'
+        />
+        <path
+          d='M9.4 11.1 14.5 8.3M9.4 12.9l5.1 2.8'
+          stroke='currentColor'
+          strokeWidth='1.6'
+        />
+      </>
+    )
+  }
   if (name === 'billing-rules') {
     return (
       <>

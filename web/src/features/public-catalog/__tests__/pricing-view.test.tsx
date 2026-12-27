@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { api } from '@/lib/api'
@@ -99,7 +100,7 @@ describe('PricingView', () => {
       await screen.findByText('Video watermark removal')
     ).toBeInTheDocument()
     expect(screen.getByText('Bill by actual usage')).toBeInTheDocument()
-    expect(screen.getByText('From per second')).toBeInTheDocument()
+    expect(screen.queryByText('From per second')).not.toBeInTheDocument()
     expect(screen.getByText('USD')).toBeInTheDocument()
     expect(screen.getByText('720p')).toBeInTheDocument()
     expect(screen.getByText('1080p')).toBeInTheDocument()
@@ -111,5 +112,11 @@ describe('PricingView', () => {
       '/docs'
     )
     expect(screen.queryByText('Ready to integrate?')).not.toBeInTheDocument()
+
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: '1 capabilities' }))
+    expect(
+      screen.queryByText('Video watermark removal')
+    ).not.toBeInTheDocument()
   })
 })

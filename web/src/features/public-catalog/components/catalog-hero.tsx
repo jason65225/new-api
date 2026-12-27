@@ -54,7 +54,13 @@ export function CatalogHero(props: CatalogHeroProps) {
         {props.children}
       </div>
       {props.metrics && props.metrics.length > 0 ? (
-        <div className='nocto-catalog-metrics'>
+        <div
+          className={
+            props.metrics.length === 1
+              ? 'nocto-catalog-metrics is-single'
+              : 'nocto-catalog-metrics'
+          }
+        >
           {props.metrics.map((metric) => (
             <div key={metric.label} className='nocto-catalog-metric'>
               <strong>{metric.value}</strong>

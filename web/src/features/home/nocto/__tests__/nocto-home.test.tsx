@@ -16,11 +16,23 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { NoctoHome } from '../nocto-home'
+
+function renderHome() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
+  return render(
+    <QueryClientProvider client={client}>
+      <NoctoHome />
+    </QueryClientProvider>
+  )
+}
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
@@ -52,7 +64,7 @@ afterEach(() => {
 
 describe('Nocto homepage', () => {
   test('renders locked module 3 cards and browse-all link', () => {
-    render(<NoctoHome />)
+    renderHome()
     expect(screen.getByText('Featured')).toBeInTheDocument()
     expect(
       screen.getAllByText('Multimodal Content Moderation').length
@@ -61,7 +73,7 @@ describe('Nocto homepage', () => {
   })
 
   test('keeps module 3 resting titles, category pills, and browse-all hairline visible', () => {
-    render(<NoctoHome />)
+    renderHome()
     const restingTitles = screen.getAllByText('Multimodal Content Moderation')
     expect(restingTitles.length).toBeGreaterThanOrEqual(2)
     expect(screen.getByText('MODERATION')).toHaveStyle({
@@ -79,7 +91,7 @@ describe('Nocto homepage', () => {
   })
 
   test('before/after slider updates when dragged', async () => {
-    render(<NoctoHome />)
+    renderHome()
     const slider = screen.getByRole('slider', {
       name: 'Before / after watermark removal',
     })
@@ -110,14 +122,14 @@ describe('Nocto homepage', () => {
   })
 
   test('shows the language globe and chevron beside the current language label', () => {
-    render(<NoctoHome />)
+    renderHome()
     const languageButton = screen.getByRole('button', { name: 'English' })
     expect(languageButton.querySelectorAll('svg')).toHaveLength(2)
     expect(languageButton).toHaveStyle({ fontSize: '13.5px' })
   })
 
   test('keeps previous and next arrows on the hero viewport edges', async () => {
-    render(<NoctoHome />)
+    renderHome()
     const prev = screen.getByRole('button', { name: 'Previous slide' })
     const next = screen.getByRole('button', { name: 'Next slide' })
     const pause = screen.getByRole('button', { name: 'Pause autoplay' })

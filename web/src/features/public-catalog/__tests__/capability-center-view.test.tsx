@@ -92,6 +92,13 @@ describe('CapabilityCenterView', () => {
     ).toBeInTheDocument()
     expect(screen.getByText('video-watermark-remove')).toBeInTheDocument()
     expect(screen.getByText('Transparent billing')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'API Docs' })).toHaveAttribute(
+      'href',
+      '/docs'
+    )
+    expect(
+      screen.queryByRole('link', { name: 'Start Integrating' })
+    ).not.toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: 'Copy' })
     ).not.toBeInTheDocument()

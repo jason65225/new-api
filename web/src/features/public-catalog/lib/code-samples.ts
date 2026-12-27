@@ -18,8 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import type { CapabilityDocSchema } from '@/features/capabilities/lib/doc-schema'
 
-export const NOCTO_API_BASE_URL = 'https://run.noctoapi.com'
-export type DocsCodeLang = 'curl' | 'python' | 'node'
+export type DocsCodeLang = 'curl' | 'python' | 'node' | 'go' | 'java'
 
 export function capabilityRequestExample(
   schema: CapabilityDocSchema,
@@ -50,12 +49,13 @@ export function capabilityRequestExample(
 export function capabilityCodeSample(
   lang: DocsCodeLang,
   schema: CapabilityDocSchema,
-  publicId: string
+  publicId: string,
+  baseUrl: string
 ): string {
   const path = schema.endpoint.startsWith('/')
     ? schema.endpoint
     : `/${schema.endpoint}`
-  const url = `${NOCTO_API_BASE_URL}${path}`
+  const url = `${baseUrl}${path}`
   const method = (schema.method || 'POST').toUpperCase()
   const body = capabilityRequestExample(schema, publicId)
   const json = JSON.stringify(body, null, 2)
@@ -67,7 +67,7 @@ export function capabilityCodeSample(
       `response = requests.${method.toLowerCase()}(`,
       `    "${url}",`,
       '    headers={',
-      '        "Authorization": "Bearer YOUR_NOCTO_API_KEY",',
+      '        "Authorization": "Bearer YOUR_API_KEY",',
       '        "Content-Type": "application/json",',
       '    },',
       `    json=${indentJson(json, 4)},`,
@@ -81,7 +81,7 @@ export function capabilityCodeSample(
       `const response = await fetch("${url}", {`,
       `  method: "${method}",`,
       '  headers: {',
-      '    Authorization: "Bearer YOUR_NOCTO_API_KEY",',
+      '    Authorization: "Bearer YOUR_API_KEY",',
       '    "Content-Type": "application/json",',
       '  },',
       `  body: JSON.stringify(${indentJson(json, 2)}),`,
@@ -91,9 +91,65 @@ export function capabilityCodeSample(
     ].join('\n')
   }
 
+  if (lang === 'go') {
+    return [
+      'package main',
+      '',
+      'import (',
+      '  "bytes"',
+      '  "fmt"',
+      '  "io"',
+      '  "net/http"',
+      ')',
+      '',
+      'func main() {',
+      `  body := []byte(\`${json.replaceAll('`', '')}\`)`,
+      `  req, err := http.NewRequest("${method}", "${url}", bytes.NewBuffer(body))`,
+      '  if err != nil {',
+      '    panic(err)',
+      '  }',
+      '  req.Header.Set("Authorization", "Bearer YOUR_API_KEY")',
+      '  req.Header.Set("Content-Type", "application/json")',
+      '  resp, err := http.DefaultClient.Do(req)',
+      '  if err != nil {',
+      '    panic(err)',
+      '  }',
+      '  defer resp.Body.Close()',
+      '  data, _ := io.ReadAll(resp.Body)',
+      '  fmt.Println(string(data))',
+      '}',
+    ].join('\n')
+  }
+
+  if (lang === 'java') {
+    return [
+      'import java.net.URI;',
+      'import java.net.http.HttpClient;',
+      'import java.net.http.HttpRequest;',
+      'import java.net.http.HttpResponse;',
+      '',
+      'public class Request {',
+      '  public static void main(String[] args) throws Exception {',
+      '    String body = """',
+      indentJson(json, 6),
+      '      """;',
+      '    HttpRequest request = HttpRequest.newBuilder()',
+      `        .uri(URI.create("${url}"))`,
+      '        .header("Authorization", "Bearer YOUR_API_KEY")',
+      '        .header("Content-Type", "application/json")',
+      `        .${method === 'GET' ? 'GET()' : `method("${method}", HttpRequest.BodyPublishers.ofString(body))`}`,
+      '        .build();',
+      '    HttpResponse<String> response = HttpClient.newHttpClient()',
+      '        .send(request, HttpResponse.BodyHandlers.ofString());',
+      '    System.out.println(response.body());',
+      '  }',
+      '}',
+    ].join('\n')
+  }
+
   return [
     `curl --location '${url}' \\`,
-    `  --header 'Authorization: Bearer YOUR_NOCTO_API_KEY' \\`,
+    `  --header 'Authorization: Bearer YOUR_API_KEY' \\`,
     `  --header 'Content-Type: application/json' \\`,
     `  --data '${json.replaceAll("'", "'\\''")}'`,
   ].join('\n')

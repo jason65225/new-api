@@ -49,6 +49,7 @@ export interface UiCopy {
   navPricing: string
   login: string
   start: string
+  consoleCta: string
   heroPrimary: string
   heroSecondary: string
   auto: string
@@ -122,6 +123,7 @@ export const UI: Record<LocaleId, UiCopy> = {
     navPricing: '定价',
     login: '登录',
     start: '立即接入',
+    consoleCta: '进入控制台',
     heroPrimary: '获取 API Key',
     heroSecondary: '查看接口文档',
     auto: '自动轮播',
@@ -155,6 +157,7 @@ export const UI: Record<LocaleId, UiCopy> = {
     navPricing: '定價',
     login: '登入',
     start: '立即接入',
+    consoleCta: '進入控制台',
     heroPrimary: '取得 API Key',
     heroSecondary: '查看接口文件',
     auto: '自動輪播',
@@ -188,6 +191,7 @@ export const UI: Record<LocaleId, UiCopy> = {
     navPricing: 'Pricing',
     login: 'Log in',
     start: 'Get Started',
+    consoleCta: 'Enter console',
     heroPrimary: 'Get API Key',
     heroSecondary: 'View API docs',
     auto: 'Auto',
@@ -222,6 +226,7 @@ export const UI: Record<LocaleId, UiCopy> = {
     navPricing: 'Tarifs',
     login: 'Connexion',
     start: 'Commencer',
+    consoleCta: 'Ouvrir la console',
     heroPrimary: 'Obtenir une clé API',
     heroSecondary: 'Voir la documentation',
     auto: 'Auto',
@@ -256,6 +261,7 @@ export const UI: Record<LocaleId, UiCopy> = {
     navPricing: 'Тарифы',
     login: 'Войти',
     start: 'Начать',
+    consoleCta: 'Открыть консоль',
     heroPrimary: 'Получить API Key',
     heroSecondary: 'Документация API',
     auto: 'Авто',
@@ -290,6 +296,7 @@ export const UI: Record<LocaleId, UiCopy> = {
     navPricing: '料金',
     login: 'ログイン',
     start: '今すぐ導入',
+    consoleCta: 'コンソールへ',
     heroPrimary: 'APIキーを取得',
     heroSecondary: 'APIドキュメント',
     auto: '自動再生',
@@ -325,6 +332,7 @@ export const UI: Record<LocaleId, UiCopy> = {
     navPricing: 'Bảng giá',
     login: 'Đăng nhập',
     start: 'Bắt đầu ngay',
+    consoleCta: 'Vào bảng điều khiển',
     heroPrimary: 'Lấy API Key',
     heroSecondary: 'Xem tài liệu API',
     auto: 'Tự động',

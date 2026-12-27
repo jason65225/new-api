@@ -89,12 +89,22 @@ describe('ApiDocsView', () => {
     ).not.toBeNull()
     expect(screen.getByText(/curl --location/)).toBeInTheDocument()
     expect(screen.getByText('Postman importable')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Go' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Java' })).toBeInTheDocument()
+    expect(
+      screen.getAllByRole('button', { name: 'CLI tool' }).length
+    ).toBeGreaterThan(0)
 
     const user = userEvent.setup()
+    await user.click(screen.getAllByRole('button', { name: 'CLI tool' })[0])
+    expect(
+      screen.getByRole('heading', { name: 'CLI tool' })
+    ).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Nocto Chat' }))
     expect(
       screen.getByRole('heading', { name: 'Nocto Chat' })
     ).toBeInTheDocument()
+    expect(screen.getByText('Billing notes')).toBeInTheDocument()
     expect(
       screen.queryByRole('heading', { name: 'Quick Start' })
     ).not.toBeInTheDocument()

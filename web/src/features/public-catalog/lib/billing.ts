@@ -22,12 +22,26 @@ import type {
 } from '@/features/capabilities/types'
 import { formatBillingCurrencyFromUSD } from '@/lib/currency'
 
+export type CapabilityPriceStatus = 'free' | 'tbd' | 'priced'
+
+export type CapabilitySkuLine = {
+  value: string
+  label: string
+  price: number
+  priceLabel: string
+  isDefault: boolean
+}
+
 export type CapabilityPriceSummary = {
   billingKey: string
   unitKey: string
   priceLabel: string
-  skuLines: { label: string; priceLabel: string }[]
-  mainSkuLabel: string
+  status: CapabilityPriceStatus
+  skuLines: CapabilitySkuLine[]
+  skuMatchKey: string
+  hasDistinctSkuPrices: boolean
+  minPriceLabel: string
+  maxPriceLabel: string
 }
 
 export function parseSkuPrices(
@@ -45,7 +59,7 @@ export function parseSkuPrices(
 }
 
 export function billingModeKey(capability: PublicCapability): string {
-  if (capability.is_free) return 'Free'
+  if (capability.is_free) return 'Capability free'
   if (capability.billing_mode === 'per_second') return 'Per second'
   if (capability.billing_mode === 'per_token') return 'Per token'
   return 'Per call'
@@ -56,55 +70,103 @@ export function capabilityPriceSummary(
 ): CapabilityPriceSummary {
   const skuPrices = parseSkuPrices(capability.sku_prices)
   const skuLines = skuPrices.map((sku) => ({
+    value: sku.value,
     label: sku.label?.trim() || sku.value,
+    price: sku.price_per_unit,
     priceLabel: formatUsd(sku.price_per_unit),
+    isDefault: Boolean(sku.is_default),
   }))
-
-  const mainSku = featuredSku(skuPrices)
-  const mainSkuLabel =
-    skuPrices.length > 1 ? mainSku?.label?.trim() || mainSku?.value || '' : ''
+  const unitKey = unitKeyFor(capability)
+  const billingKey = billingModeKey(capability)
+  const skuMatchKey = capability.sku_match_key?.trim() || ''
 
   if (capability.is_free) {
     return {
-      billingKey: 'Free',
-      unitKey: 'Free',
-      priceLabel: formatUsd(0),
+      billingKey: 'Capability free',
+      unitKey: 'Capability free',
+      priceLabel: 'Capability free',
+      status: 'free',
       skuLines,
-      mainSkuLabel,
+      skuMatchKey,
+      hasDistinctSkuPrices: false,
+      minPriceLabel: '',
+      maxPriceLabel: '',
     }
   }
 
-  if (capability.billing_mode === 'per_token') {
+  const positivePrices = collectPositivePrices(capability, skuPrices)
+  if (positivePrices.length === 0) {
     return {
-      billingKey: 'Per token',
-      unitKey: '1M tokens',
-      priceLabel: `${formatUsd(capability.input_price)} / ${formatUsd(capability.output_price)}`,
+      billingKey,
+      unitKey,
+      priceLabel: 'Price TBD',
+      status: 'tbd',
       skuLines,
-      mainSkuLabel,
+      skuMatchKey,
+      hasDistinctSkuPrices: false,
+      minPriceLabel: '',
+      maxPriceLabel: '',
     }
   }
 
-  const unitKey = capability.billing_mode === 'per_second' ? 'second' : 'call'
-  const basePrice = mainSku?.price_per_unit ?? capability.price_per_unit
+  const minPrice = Math.min(...positivePrices)
+  const maxPrice = Math.max(...positivePrices)
+  const hasDistinctSkuPrices = minPrice !== maxPrice
+  const priceLabel =
+    capability.billing_mode === 'per_token'
+      ? `${formatUsd(capability.input_price)} / ${formatUsd(capability.output_price)}`
+      : formatUsd(minPrice)
 
   return {
-    billingKey: billingModeKey(capability),
+    billingKey,
     unitKey,
-    priceLabel: formatUsd(basePrice),
+    priceLabel,
+    status: 'priced',
     skuLines,
-    mainSkuLabel,
+    skuMatchKey,
+    hasDistinctSkuPrices,
+    minPriceLabel: formatUsd(minPrice),
+    maxPriceLabel: formatUsd(maxPrice),
   }
 }
 
-function featuredSku(
+export function capabilityCardPriceLabel(
+  capability: PublicCapability,
+  t: (key: string) => string
+): string {
+  const price = capabilityPriceSummary(capability)
+  if (price.status === 'free') return t('Capability free')
+  if (price.status === 'tbd') return t('Price TBD')
+  if (capability.billing_mode === 'per_token') {
+    return `${t(price.billingKey)} · ${price.priceLabel}`
+  }
+  const amount = price.hasDistinctSkuPrices
+    ? `${price.minPriceLabel}–${price.maxPriceLabel}`
+    : price.priceLabel
+  return `${t(price.billingKey)} · ${amount} / ${t(price.unitKey)}`
+}
+
+function collectPositivePrices(
+  capability: PublicCapability,
   skuPrices: CapabilitySkuPrice[]
-): CapabilitySkuPrice | undefined {
-  const marked = skuPrices.find((sku) => sku.is_default)
-  if (marked) return marked
-  if (skuPrices.length === 0) return undefined
-  return skuPrices.reduce((lowest, sku) =>
-    sku.price_per_unit < lowest.price_per_unit ? sku : lowest
-  )
+): number[] {
+  if (capability.billing_mode === 'per_token') {
+    return [capability.input_price, capability.output_price].filter(
+      (price) => price > 0
+    )
+  }
+  if (skuPrices.length > 0) {
+    return skuPrices
+      .map((sku) => sku.price_per_unit)
+      .filter((price) => price > 0)
+  }
+  return capability.price_per_unit > 0 ? [capability.price_per_unit] : []
+}
+
+function unitKeyFor(capability: PublicCapability): string {
+  if (capability.billing_mode === 'per_second') return 'second'
+  if (capability.billing_mode === 'per_token') return '1M tokens'
+  return 'call'
 }
 
 function formatUsd(amount: number): string {

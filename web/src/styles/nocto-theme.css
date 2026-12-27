@@ -79,6 +79,18 @@ For commercial licensing, please contact support@quantumnous.com
   color: #ffffff;
 }
 
+.nocto-lang-switcher {
+  outline: none;
+}
+
+.nocto-lang-switcher:focus-visible {
+  border-color: rgba(255, 107, 26, 0.55);
+}
+
+.nocto-catalog-metrics.is-single .nocto-catalog-metric {
+  text-align: center;
+}
+
 .nocto-home-caps {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -360,18 +372,30 @@ For commercial licensing, please contact support@quantumnous.com
   border: 1px solid rgba(255, 255, 255, 0.06);
   box-shadow: none;
   transition:
-    border-color 0.2s ease,
-    transform 0.2s ease;
+    background 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .nocto-cap-card:hover {
-  border-color: rgba(255, 107, 26, 0.35);
+  background: linear-gradient(
+    155deg,
+    rgba(255, 107, 26, 0.16) 0%,
+    rgba(28, 18, 12, 0.94) 55%,
+    rgba(16, 12, 10, 0.98) 100%
+  );
+  border-color: #ff6b1a;
+  box-shadow: 0 12px 32px rgba(255, 107, 26, 0.14);
   transform: translateY(-3px);
 }
 
 .nocto-cap-cover {
   position: relative;
   overflow: hidden;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  border-bottom: 0;
 }
 
 .nocto-cap-cover,
@@ -386,7 +410,8 @@ For commercial licensing, please contact support@quantumnous.com
 
 .nocto-cap-cover img,
 .nocto-cap-cover video {
-  transition: transform 0.25s ease;
+  will-change: transform;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .nocto-cap-card:hover .nocto-cap-cover img,
@@ -423,7 +448,10 @@ For commercial licensing, please contact support@quantumnous.com
 .nocto-cap-cover::after {
   content: '';
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: -1px;
+  bottom: -2px;
+  left: -1px;
   pointer-events: none;
   background: linear-gradient(
     180deg,
@@ -464,6 +492,11 @@ For commercial licensing, please contact support@quantumnous.com
   font-size: 17px;
   font-weight: 600;
   color: #f5f7fa;
+  transition: color 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nocto-cap-card:hover h2 {
+  color: #ff6b1a;
 }
 
 .nocto-cap-card p {
@@ -471,6 +504,11 @@ For commercial licensing, please contact support@quantumnous.com
   color: #9aa6b5;
   font-size: 13.5px;
   line-height: 1.65;
+  transition: color 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nocto-cap-card:hover p {
+  color: #f5f7fa;
 }
 
 .nocto-cap-badge {
@@ -489,6 +527,11 @@ For commercial licensing, please contact support@quantumnous.com
   color: #7c8796;
   font-size: 12px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  transition: color 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nocto-cap-card:hover .nocto-cap-id {
+  color: #e6ebf1;
 }
 
 .nocto-cap-actions {
@@ -688,6 +731,97 @@ For commercial licensing, please contact support@quantumnous.com
   margin: 0 0 12px;
   font-size: 28px;
   color: #f8fafc;
+}
+
+.nocto-docs-pricing {
+  margin: 16px 0 8px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(11, 13, 17, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.nocto-docs-pricing h3 {
+  margin: 0 0 8px;
+}
+
+.nocto-docs-sku-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.nocto-docs-sku-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.nocto-docs-sku-row strong {
+  color: #f8fafc;
+  font-variant-numeric: tabular-nums;
+}
+
+.nocto-docs-sku-default {
+  border-radius: 999px;
+  border: 1px solid rgba(255, 107, 26, 0.35);
+  color: #ff9152;
+  font-size: 11px;
+  padding: 2px 7px;
+}
+
+.nocto-docs-entry-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.nocto-docs-entry-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  text-align: left;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(11, 13, 17, 0.42);
+  color: #d5dce6;
+  cursor: pointer;
+}
+
+.nocto-docs-entry-card:hover {
+  border-color: rgba(255, 107, 26, 0.42);
+  color: #f5f7fa;
+}
+
+.nocto-docs-entry-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(255, 107, 26, 0.12);
+  color: #ff9152;
+}
+
+.nocto-docs-entry-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.nocto-docs-entry-card strong {
+  color: #f5f7fa;
+  font-size: 15px;
+}
+
+.nocto-docs-entry-card span:last-child {
+  color: #9aa6b5;
+  font-size: 12.5px;
+  line-height: 1.5;
 }
 
 .nocto-docs-title-row {
@@ -1067,7 +1201,7 @@ For commercial licensing, please contact support@quantumnous.com
   text-align: left;
   padding: 12px 10px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  vertical-align: top;
+  vertical-align: middle;
 }
 
 .nocto-pricing-table tbody tr:hover {
@@ -1082,6 +1216,28 @@ For commercial licensing, please contact support@quantumnous.com
   color: #d5dce6;
   text-decoration: none;
   white-space: nowrap;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.nocto-pricing-group-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: #9aa6b5;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.nocto-pricing-group-toggle svg {
+  transition: transform 160ms ease;
+}
+
+.nocto-pricing-group-toggle svg.is-collapsed {
+  transform: rotate(-90deg);
 }
 
 .nocto-pricing-docs-link:hover {
@@ -1110,7 +1266,8 @@ For commercial licensing, please contact support@quantumnous.com
 
 @media (max-width: 768px) {
   .nocto-catalog-grid,
-  .nocto-pricing-bento {
+  .nocto-pricing-bento,
+  .nocto-docs-entry-grid {
     grid-template-columns: 1fr;
   }
 

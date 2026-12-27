@@ -20,6 +20,7 @@ import { describe, expect, test } from 'vitest'
 
 import type { PublicCapability } from '@/features/capabilities/types'
 
+import { capabilityCardPriceLabel, capabilityPriceSummary } from '../billing'
 import { filterPublicCapabilities } from '../catalog'
 import { capabilityCodeSample } from '../code-samples'
 import { resolveCapabilityDocSchema } from '../doc-fallback'
@@ -98,13 +99,39 @@ describe('public catalog helpers', () => {
 
   test('emits a Postman-importable cURL sample with English placeholders', () => {
     const schema = resolveCapabilityDocSchema(watermark)
-    const curl = capabilityCodeSample('curl', schema, watermark.public_id)
-    expect(curl.startsWith("curl --location 'https://run.noctoapi.com/")).toBe(
-      true
+    const curl = capabilityCodeSample(
+      'curl',
+      schema,
+      watermark.public_id,
+      'https://gateway.example.com'
     )
+    expect(
+      curl.startsWith("curl --location 'https://gateway.example.com/")
+    ).toBe(true)
     expect(curl).toContain('\n')
-    expect(curl).toContain('YOUR_NOCTO_API_KEY')
+    expect(curl).toContain('YOUR_API_KEY')
     expect(curl).not.toContain('-sS')
     expect(curl).not.toMatch(/[\u4e00-\u9fff]/)
+  })
+
+  test('shows TBD instead of a zero price for unconfigured capabilities', () => {
+    const unconfigured = { ...watermark, price_per_unit: 0, sku_prices: [] }
+    expect(capabilityPriceSummary(unconfigured).status).toBe('tbd')
+    expect(capabilityCardPriceLabel(unconfigured, (key) => key)).toBe(
+      'Price TBD'
+    )
+  })
+
+  test('shows a min-max range when SKU prices differ', () => {
+    const ranged = {
+      ...watermark,
+      sku_prices: [
+        { value: '720p', label: '720p', price_per_unit: 0.1 },
+        { value: '1080p', label: '1080p', price_per_unit: 0.2 },
+      ],
+    }
+    const summary = capabilityPriceSummary(ranged)
+    expect(summary.hasDistinctSkuPrices).toBe(true)
+    expect(capabilityCardPriceLabel(ranged, (key) => key)).toContain('–')
   })
 })

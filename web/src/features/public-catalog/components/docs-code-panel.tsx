@@ -27,18 +27,26 @@ import { capabilityCodeSample, type DocsCodeLang } from '../lib/code-samples'
 type DocsCodePanelProps = {
   schema: CapabilityDocSchema
   publicId: string
+  baseUrl: string
 }
 
 const LANGS: { id: DocsCodeLang; label: string; file: string }[] = [
   { id: 'curl', label: 'cURL', file: 'request.sh' },
   { id: 'python', label: 'Python', file: 'request.py' },
   { id: 'node', label: 'Node.js', file: 'request.js' },
+  { id: 'go', label: 'Go', file: 'request.go' },
+  { id: 'java', label: 'Java', file: 'Request.java' },
 ]
 
 export function DocsCodePanel(props: DocsCodePanelProps) {
   const { t } = useTranslation()
   const [lang, setLang] = useState<DocsCodeLang>('curl')
-  const code = capabilityCodeSample(lang, props.schema, props.publicId)
+  const code = capabilityCodeSample(
+    lang,
+    props.schema,
+    props.publicId,
+    props.baseUrl
+  )
   const fileName = LANGS.find((item) => item.id === lang)?.file || 'request.sh'
 
   return (

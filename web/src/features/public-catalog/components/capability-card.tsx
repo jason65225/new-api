@@ -20,9 +20,8 @@ import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import type { PublicCapability } from '@/features/capabilities/types'
-import { useAuthStore } from '@/stores/auth-store'
 
-import { capabilityPriceSummary } from '../lib/billing'
+import { capabilityCardPriceLabel } from '../lib/billing'
 import {
   capabilityDisplayDescription,
   capabilityDisplayName,
@@ -35,12 +34,9 @@ type CapabilityCardProps = {
 
 export function CapabilityCard(props: CapabilityCardProps) {
   const { t, i18n } = useTranslation()
-  const user = useAuthStore((s) => s.auth.user)
   const language = i18n.resolvedLanguage || i18n.language
   const name = capabilityDisplayName(props.capability, language)
   const description = capabilityDisplayDescription(props.capability, language)
-  const price = capabilityPriceSummary(props.capability)
-  const integrateHref = user ? '/keys' : '/sign-up'
 
   return (
     <article className='nocto-cap-card'>
@@ -50,34 +46,19 @@ export function CapabilityCard(props: CapabilityCardProps) {
         <code className='nocto-cap-id'>{props.capability.public_id}</code>
         <p>{description}</p>
         <div className='nocto-cap-actions'>
-          <span className='nocto-cap-badge'>{priceBadge(props, price, t)}</span>
-          <div className='nocto-cap-action-buttons'>
-            <Link
-              to='/docs'
-              search={{ capability: props.capability.public_id }}
-              hash={props.capability.public_id}
-              className='nocto-cap-secondary'
-            >
-              {t('View Docs')}
-            </Link>
-            <Link to={integrateHref} className='nocto-cap-primary'>
-              {t('Start Integrating')}
-            </Link>
-          </div>
+          <span className='nocto-cap-badge'>
+            {capabilityCardPriceLabel(props.capability, t)}
+          </span>
+          <Link
+            to='/docs'
+            search={{ capability: props.capability.public_id }}
+            hash={props.capability.public_id}
+            className='nocto-cap-primary'
+          >
+            {t('API Docs')}
+          </Link>
         </div>
       </div>
     </article>
   )
-}
-
-function priceBadge(
-  props: CapabilityCardProps,
-  price: ReturnType<typeof capabilityPriceSummary>,
-  t: (key: string) => string
-): string {
-  if (props.capability.is_free) return t(price.billingKey)
-  if (props.capability.billing_mode === 'per_token') {
-    return `${t(price.billingKey)} · ${price.priceLabel}`
-  }
-  return `${t(price.billingKey)} · ${price.priceLabel} / ${t(price.unitKey)}`
 }

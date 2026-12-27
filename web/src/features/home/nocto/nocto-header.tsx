@@ -50,7 +50,8 @@ export function NoctoHeader(props: NoctoHeaderProps) {
   )
   const current = publicInterfaceLanguage(i18n.language, user?.role)
   const startHref = user ? '/dashboard' : '/sign-up'
-  const loginHref = user ? '/dashboard' : '/sign-in'
+  const loginHref = '/sign-in'
+  const consoleLabel = copy.ui.consoleCta
 
   useEffect(() => {
     if (props.forceSolid) return
@@ -97,8 +98,11 @@ export function NoctoHeader(props: NoctoHeaderProps) {
         <Link
           to='/'
           style={{
+            display: 'flex',
+            alignItems: 'center',
             textDecoration: 'none',
             color: '#FFFFFF',
+            lineHeight: 1,
             justifySelf: 'start',
           }}
         >
@@ -111,8 +115,9 @@ export function NoctoHeader(props: NoctoHeaderProps) {
             alignItems: 'center',
             justifyContent: 'flex-start',
             gap: 28,
-            marginLeft: 40,
+            marginLeft: 26,
             fontSize: 13.5,
+            lineHeight: 1,
             color: 'rgba(255,255,255,0.72)',
           }}
         >
@@ -145,6 +150,7 @@ export function NoctoHeader(props: NoctoHeaderProps) {
         >
           <button
             type='button'
+            className='nocto-lang-switcher'
             onClick={() => setLangOpen((open) => !open)}
             aria-haspopup='listbox'
             aria-expanded={langOpen}
@@ -153,7 +159,8 @@ export function NoctoHeader(props: NoctoHeaderProps) {
               alignItems: 'center',
               gap: 6,
               background: 'transparent',
-              border: 'none',
+              border: '1px solid transparent',
+              borderRadius: 999,
               color: '#D5DCE6',
               padding: '7px 6px',
               fontSize: 13.5,
@@ -244,17 +251,19 @@ export function NoctoHeader(props: NoctoHeaderProps) {
               ))}
             </div>
           ) : null}
-          <Link
-            to={loginHref}
-            style={{
-              color: 'inherit',
-              textDecoration: 'none',
-              padding: '7px 8px',
-              fontSize: 13.5,
-            }}
-          >
-            {user ? copy.t('Console') : copy.ui.login}
-          </Link>
+          {user ? null : (
+            <Link
+              to={loginHref}
+              style={{
+                color: 'inherit',
+                textDecoration: 'none',
+                padding: '7px 8px',
+                fontSize: 13.5,
+              }}
+            >
+              {copy.ui.login}
+            </Link>
+          )}
           <span
             style={{
               padding: 1,
@@ -276,7 +285,7 @@ export function NoctoHeader(props: NoctoHeaderProps) {
                 fontWeight: 600,
               }}
             >
-              {copy.ui.start}
+              {user ? consoleLabel : copy.ui.start}
             </Link>
           </span>
         </div>
@@ -349,17 +358,19 @@ export function NoctoHeader(props: NoctoHeaderProps) {
               {item.label}
             </button>
           ))}
-          <Link
-            to={loginHref}
-            style={{ color: 'inherit', textDecoration: 'none' }}
-          >
-            {user ? copy.t('Console') : copy.ui.login}
-          </Link>
+          {user ? null : (
+            <Link
+              to={loginHref}
+              style={{ color: 'inherit', textDecoration: 'none' }}
+            >
+              {copy.ui.login}
+            </Link>
+          )}
           <Link
             to={startHref}
             style={{ color: '#FFE6D4', textDecoration: 'none' }}
           >
-            {copy.ui.start}
+            {user ? consoleLabel : copy.ui.start}
           </Link>
         </div>
       ) : null}

@@ -27,12 +27,12 @@ import { DocsCodePanel } from './components/docs-code-panel'
 import { DocsNavIcon } from './components/docs-icons'
 import { DocsParameterTable } from './components/docs-parameter-table'
 import { usePublicCapabilities } from './hooks/use-public-capabilities'
+import { usePublicApiBaseUrl } from './lib/api-base-url'
 import { capabilityPriceSummary } from './lib/billing'
 import {
   capabilityDisplayDescription,
   capabilityDisplayName,
 } from './lib/catalog'
-import { NOCTO_API_BASE_URL } from './lib/code-samples'
 import { resolveCapabilityDocSchema } from './lib/doc-fallback'
 import { localizedCapabilityText } from './lib/locale'
 
@@ -40,13 +40,20 @@ type ApiDocsViewProps = {
   capabilityId?: string
 }
 
-const COMMON_SECTIONS = [
+const GUIDE_SECTIONS = [
   { id: 'quick-start', label: 'Quick Start' },
-  { id: 'authentication', label: 'Authentication' },
+  { id: 'authentication', label: 'Authentication & permissions' },
   { id: 'async-task-polling', label: 'Async Task Polling' },
   { id: 'error-codes', label: 'Error Codes & Rate Limits' },
-  { id: 'billing-rules', label: 'Billing Rules' },
 ] as const
+
+const TOOL_SECTIONS = [
+  { id: 'cli-tool', label: 'CLI tool' },
+  { id: 'agent-skill', label: 'Agent Skill' },
+  { id: 'mcp-service', label: 'MCP service' },
+] as const
+
+const ALL_COMMON_SECTIONS = [...GUIDE_SECTIONS, ...TOOL_SECTIONS]
 
 const EMPTY_CAPABILITIES: PublicCapability[] = []
 
@@ -81,21 +88,25 @@ export function ApiDocsView(props: ApiDocsViewProps) {
   const queryResult = usePublicCapabilities()
   const capabilities = queryResult.data ?? EMPTY_CAPABILITIES
   const language = i18n.resolvedLanguage || i18n.language
+  const apiBaseUrl = usePublicApiBaseUrl()
   const [clickedId, setClickedId] = useState('')
   const hashId =
     typeof window === 'undefined' ? '' : window.location.hash.replace(/^#/, '')
   const requestedId =
-    clickedId || props.capabilityId || hashId || COMMON_SECTIONS[0].id
+    clickedId || props.capabilityId || hashId || GUIDE_SECTIONS[0].id
   const activeCapability = capabilities.find(
     (item) => item.public_id === requestedId
   )
-  const activeCommon = COMMON_SECTIONS.find((item) => item.id === requestedId)
+  const activeCommon = ALL_COMMON_SECTIONS.find(
+    (item) => item.id === requestedId
+  )
   const activeId =
-    activeCapability || activeCommon ? requestedId : COMMON_SECTIONS[0].id
+    activeCapability || activeCommon ? requestedId : GUIDE_SECTIONS[0].id
   const exampleCapability =
     activeCapability ?? capabilities[0] ?? DEFAULT_DOC_CAPABILITY
   const exampleSchema = resolveCapabilityDocSchema(exampleCapability)
   const isCapabilityDoc = Boolean(activeCapability)
+  const isToolDoc = TOOL_SECTIONS.some((item) => item.id === activeId)
 
   const selectDoc = (id: string) => {
     setClickedId(id)
@@ -116,11 +127,11 @@ export function ApiDocsView(props: ApiDocsViewProps) {
       >
         <div className='nocto-docs-base-url'>
           <span>{t('Base URL')}</span>
-          <code>{NOCTO_API_BASE_URL}</code>
+          <code>{apiBaseUrl}</code>
         </div>
       </CatalogHero>
       <div className='nocto-docs-layout'>
-        <nav className='nocto-docs-toc' aria-label={t('Common Specifications')}>
+        <nav className='nocto-docs-toc' aria-label={t('Integration guide')}>
           <div className='nocto-docs-toc-head'>
             <span className='nocto-docs-toc-icon' aria-hidden='true'>
               <DocsNavIcon name='quick-start' />
@@ -130,8 +141,20 @@ export function ApiDocsView(props: ApiDocsViewProps) {
               <span className='nocto-docs-toc-meta'>v1 · REST</span>
             </div>
           </div>
-          <p>{t('Common Specifications')}</p>
-          {COMMON_SECTIONS.map((section) => (
+          <p>{t('Integration guide')}</p>
+          {GUIDE_SECTIONS.map((section) => (
+            <button
+              key={section.id}
+              type='button'
+              className={activeId === section.id ? 'is-active' : ''}
+              onClick={() => selectDoc(section.id)}
+            >
+              <DocsNavIcon name={section.id} />
+              {t(section.label)}
+            </button>
+          ))}
+          <p>{t('Tools & Agent integration')}</p>
+          {TOOL_SECTIONS.map((section) => (
             <button
               key={section.id}
               type='button'
@@ -160,19 +183,21 @@ export function ApiDocsView(props: ApiDocsViewProps) {
             <p className='nocto-catalog-status'>{t('Loading...')}</p>
           ) : null}
           <p className='nocto-docs-crumb'>
-            {t('API Docs')} /{' '}
-            {isCapabilityDoc
-              ? t('Capability Endpoints')
-              : t('Common Specifications')}
+            {t('API Docs')} / {docsCrumbLabel(isCapabilityDoc, isToolDoc, t)}
           </p>
           {activeCapability ? (
             <CapabilityDoc capability={activeCapability} language={language} />
           ) : (
-            <CommonDocSection id={activeId} />
+            <CommonDocSection
+              id={activeId}
+              apiBaseUrl={apiBaseUrl}
+              onSelect={selectDoc}
+            />
           )}
           <DocsCodePanel
             schema={exampleSchema}
             publicId={exampleCapability.public_id}
+            baseUrl={apiBaseUrl}
           />
         </div>
       </div>
@@ -186,16 +211,9 @@ function CapabilityDoc(props: {
 }) {
   const { t } = useTranslation()
   const schema = resolveCapabilityDocSchema(props.capability)
-  const price = capabilityPriceSummary(props.capability)
   return (
     <article className='nocto-docs-article'>
-      <div className='nocto-docs-title-row'>
-        <h2>{capabilityDisplayName(props.capability, props.language)}</h2>
-        <span className='nocto-cap-badge'>
-          {t(price.billingKey)}
-          {props.capability.is_free ? '' : ` · ${price.priceLabel}`}
-        </span>
-      </div>
+      <h2>{capabilityDisplayName(props.capability, props.language)}</h2>
       <p>{capabilityDisplayDescription(props.capability, props.language)}</p>
       <div className='nocto-docs-endpoint'>
         <span className='nocto-docs-method'>{schema.method}</span>
@@ -213,6 +231,7 @@ function CapabilityDoc(props: {
           ? t('This capability runs as an async task.')
           : t('This capability returns a synchronous response.')}
       </p>
+      <CapabilityPricingBlock capability={props.capability} />
       <h3>{t('Request parameters')}</h3>
       <DocsParameterTable parameters={schema.parameters} />
       {schema.response_fields.length > 0 ? (
@@ -233,15 +252,67 @@ function CapabilityDoc(props: {
   )
 }
 
-function CommonDocSection(props: { id: string }) {
+function CapabilityPricingBlock(props: { capability: PublicCapability }) {
+  const { t } = useTranslation()
+  const price = capabilityPriceSummary(props.capability)
+  const multiSku = price.skuLines.length > 1
+  return (
+    <section className='nocto-docs-pricing'>
+      <h3>{multiSku ? t('Billing & SKU mapping') : t('Billing notes')}</h3>
+      {price.status === 'free' ? <p>{t('Capability free')}</p> : null}
+      {price.status === 'tbd' ? <p>{t('Price TBD')}</p> : null}
+      {price.status === 'priced' && !multiSku ? (
+        <p>
+          {props.capability.billing_mode === 'per_token'
+            ? `${t(price.billingKey)} · ${price.priceLabel}`
+            : `${t(price.billingKey)} · ${price.priceLabel} / ${t(price.unitKey)}`}
+        </p>
+      ) : null}
+      {multiSku ? (
+        <>
+          <p>
+            {t('Match SKUs with the {{key}} request parameter.', {
+              key: price.skuMatchKey || 'sku',
+            })}
+          </p>
+          {price.skuMatchKey ? (
+            <p>
+              <code>{price.skuMatchKey}</code>
+            </p>
+          ) : null}
+          <div className='nocto-docs-sku-list'>
+            {price.skuLines.map((sku) => (
+              <div key={sku.value} className='nocto-docs-sku-row'>
+                <code>{sku.value}</code>
+                {sku.label !== sku.value ? <span>{sku.label}</span> : null}
+                <strong>
+                  {skuPriceText(price, sku.price, sku.priceLabel, t)}
+                </strong>
+                {sku.isDefault ? (
+                  <span className='nocto-docs-sku-default'>{t('Default')}</span>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        </>
+      ) : null}
+    </section>
+  )
+}
+
+function CommonDocSection(props: {
+  id: string
+  apiBaseUrl: string
+  onSelect: (id: string) => void
+}) {
   const { t } = useTranslation()
   if (props.id === 'authentication') {
     return (
       <article className='nocto-docs-article'>
-        <h2>{t('Authentication')}</h2>
+        <h2>{t('Authentication & permissions')}</h2>
         <p>
           {t(
-            'Send Authorization: Bearer YOUR_NOCTO_API_KEY on every request. Keep keys on the server.'
+            'Send Authorization: Bearer YOUR_API_KEY on every request. Keep keys on the server.'
           )}
         </p>
       </article>
@@ -271,13 +342,76 @@ function CommonDocSection(props: { id: string }) {
       </article>
     )
   }
-  if (props.id === 'billing-rules') {
+  if (props.id === 'cli-tool') {
     return (
       <article className='nocto-docs-article'>
-        <h2>{t('Billing Rules')}</h2>
+        <h2>{t('CLI tool')}</h2>
         <p>
           {t(
-            'Each capability bills per call, per second, or per token using the published unit price. Free capabilities do not consume balance.'
+            'Install the Nocto CLI, sign in with an API key and the gateway base URL, then list or run capabilities.'
+          )}
+        </p>
+        <pre className='nocto-docs-example'>
+          <code>{`npm i -g @nocto/cli
+nocto login
+nocto list
+nocto run <public_id>`}</code>
+        </pre>
+        <p>
+          {t('Use {{baseUrl}} as the CLI base URL during login.', {
+            baseUrl: props.apiBaseUrl,
+          })}
+        </p>
+      </article>
+    )
+  }
+  if (props.id === 'agent-skill') {
+    return (
+      <article className='nocto-docs-article'>
+        <h2>{t('Agent Skill')}</h2>
+        <p>
+          {t(
+            'Add the nocto-skill SKILL.md to Cursor, Claude Code, Codex, or OpenClaw. Point the skill at {{baseUrl}} and a Nocto API key.',
+            { baseUrl: props.apiBaseUrl }
+          )}
+        </p>
+        <pre className='nocto-docs-example'>
+          <code>{`# nocto-skill / SKILL.md
+NOCTO_BASE_URL=${props.apiBaseUrl}
+NOCTO_API_KEY=YOUR_API_KEY`}</code>
+        </pre>
+      </article>
+    )
+  }
+  if (props.id === 'mcp-service') {
+    const mcpUrl = `${props.apiBaseUrl}/mcp`
+    const mcpConfig = JSON.stringify(
+      {
+        mcpServers: {
+          nocto: {
+            url: mcpUrl,
+            headers: { Authorization: 'Bearer YOUR_API_KEY' },
+          },
+        },
+      },
+      null,
+      2
+    )
+    return (
+      <article className='nocto-docs-article'>
+        <h2>{t('MCP service')}</h2>
+        <p>
+          {t(
+            'Connect Cursor or Claude Desktop to the remote MCP endpoint {{url}} with Authorization: Bearer YOUR_API_KEY.',
+            { url: mcpUrl }
+          )}
+        </p>
+        <pre className='nocto-docs-example'>
+          <code>{mcpConfig}</code>
+        </pre>
+        <p>
+          {t(
+            'Supported tools list capabilities, run a capability by public ID, and poll async tasks.'
           )}
         </p>
       </article>
@@ -289,7 +423,7 @@ function CommonDocSection(props: { id: string }) {
       <p>
         {t(
           'Create a Nocto API key, pick a capability public ID, and send requests to {{url}}.',
-          { url: NOCTO_API_BASE_URL }
+          { url: props.apiBaseUrl }
         )}
       </p>
       <div className='nocto-docs-steps'>
@@ -313,15 +447,58 @@ function CommonDocSection(props: { id: string }) {
             <strong>{t('Send a request')}</strong>
             <p>
               {t('Send the request to {{url}} and read the example below.', {
-                url: NOCTO_API_BASE_URL,
+                url: props.apiBaseUrl,
               })}
             </p>
           </div>
         </article>
+      </div>
+      <div className='nocto-docs-entry-grid'>
+        {TOOL_SECTIONS.map((section) => (
+          <button
+            key={section.id}
+            type='button'
+            className='nocto-docs-entry-card'
+            onClick={() => props.onSelect(section.id)}
+          >
+            <span className='nocto-docs-entry-icon' aria-hidden='true'>
+              <DocsNavIcon name={section.id} />
+            </span>
+            <strong>{t(section.label)}</strong>
+            <span>{toolEntryCopy(section.id, t)}</span>
+          </button>
+        ))}
       </div>
       <div className='nocto-docs-callout'>
         {t('The example below can be imported directly into Postman.')}
       </div>
     </article>
   )
+}
+
+function docsCrumbLabel(
+  isCapabilityDoc: boolean,
+  isToolDoc: boolean,
+  t: (key: string) => string
+): string {
+  if (isCapabilityDoc) return t('Capability Endpoints')
+  if (isToolDoc) return t('Tools & Agent integration')
+  return t('Integration guide')
+}
+
+function skuPriceText(
+  price: ReturnType<typeof capabilityPriceSummary>,
+  amount: number,
+  priceLabel: string,
+  t: (key: string) => string
+): string {
+  if (price.status === 'free') return t('Capability free')
+  if (amount > 0) return `${priceLabel} / ${t(price.unitKey)}`
+  return t('Price TBD')
+}
+
+function toolEntryCopy(id: string, t: (key: string) => string): string {
+  if (id === 'cli-tool') return t('CLI tool entry')
+  if (id === 'agent-skill') return t('Agent Skill entry')
+  return t('MCP service entry')
 }
