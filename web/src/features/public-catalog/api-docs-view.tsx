@@ -525,10 +525,11 @@ function CommonDocSection(props: {
           )}
         </p>
         <pre className='nocto-docs-example'>
-          <code>{`npm i -g @nocto/cli
+          <code>{`npm i -g @noctoapi/cli
 nocto login
-nocto list
-nocto run <public_id>`}</code>
+nocto capabilities
+nocto run <capability-id> --data '<json>'
+nocto mcp-config`}</code>
         </pre>
         <p>
           {t('Use {{baseUrl}} as the CLI base URL during login.', {
@@ -551,7 +552,15 @@ nocto run <public_id>`}</code>
         <pre className='nocto-docs-example'>
           <code>{`# nocto-skill / SKILL.md
 NOCTO_BASE_URL=${props.apiBaseUrl}
-NOCTO_API_KEY=YOUR_API_KEY`}</code>
+NOCTO_API_KEY=YOUR_API_KEY
+
+# Discover capabilities
+GET ${props.apiBaseUrl}/api/capabilities
+GET ${props.apiBaseUrl}/v1/models
+
+# Remote MCP
+POST ${props.apiBaseUrl}/mcp
+Authorization: Bearer YOUR_API_KEY`}</code>
         </pre>
       </article>
     )
@@ -717,7 +726,7 @@ function entryBadge(id: string): string {
 }
 
 function entryCommand(id: string, apiBaseUrl: string): string {
-  if (id === 'cli-tool') return 'npx @nocto/cli run'
+  if (id === 'cli-tool') return 'npx @noctoapi/cli run'
   if (id === 'agent-skill') return 'nocto-skill / SKILL.md'
   return `${apiBaseUrl}/mcp`
 }

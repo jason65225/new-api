@@ -40,6 +40,15 @@ import { getCurrencyDisplay } from '@/lib/currency'
 import { formatNumber, formatQuota } from '@/lib/format'
 import { handleServerError } from '@/lib/handle-server-error'
 
+function statusFlag(status: unknown, key: string): boolean {
+  const root = status as { data?: Record<string, unknown> } | Record<string, unknown> | null
+  const data =
+    root && typeof root === 'object' && 'data' in root && root.data
+      ? root.data
+      : (root as Record<string, unknown> | null)
+  return data?.[key] === true
+}
+
 function statusText(status: unknown, key: string, fallback: string): string {
   const root = status as { data?: Record<string, unknown> } | Record<string, unknown> | null
   const data =
@@ -149,8 +158,8 @@ export function NoctoWalletPage() {
   const { processPayment } = usePayment()
   const { redeemCode, redeeming } = useRedemption()
   const [user, setUser] = useState<UserWalletData | null>(null)
-  const [amount, setAmount] = useState(100)
-  const [custom, setCustom] = useState('100')
+  const [amount, setAmount] = useState(presets[0] || minTopup)
+  const [custom, setCustom] = useState(String(presets[0] || minTopup))
   const [method, setMethod] = useState<PaymentMethod | null>(null)
   const [redeem, setRedeem] = useState('')
   const [topups, setTopups] = useState<TopupRecord[]>([])
@@ -178,7 +187,9 @@ export function NoctoWalletPage() {
   }, [])
 
   const onlineTopupEnabled = Boolean(
-    topupInfo?.enable_online_topup ||
+    statusFlag(status, 'online_topup_enabled') ||
+      topupInfo?.online_topup_enabled ||
+      topupInfo?.enable_online_topup ||
       topupInfo?.enable_stripe_topup ||
       topupInfo?.enable_creem_topup ||
       topupInfo?.enable_waffo_topup ||
@@ -358,68 +369,100 @@ export function NoctoWalletPage() {
               </div>
             </div>
           </div>
-          <div className='amount-grid'>
-            {presets.map((value) => (
+          {onlineTopupEnabled ? (
+            <>
+              <div className='amount-grid'>
+                {presets.map((value) => (
+                  <button
+                    key={value}
+                    className={`amt-btn${amount === value ? ' active' : ''}`}
+                    type='button'
+                    onClick={() => {
+                      setAmount(value)
+                      setCustom(String(value))
+                    }}
+                  >
+                    ${formatNumber(value, locale)}
+                  </button>
+                ))}
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10, flexWrap: 'wrap' }}>
+                <span className='muted' style={{ fontSize: 12.5, whiteSpace: 'nowrap' }}>
+                  {t('Custom amount (USD)')}
+                </span>
+                <input
+                  className='input mono'
+                  style={{ width: 150 }}
+                  value={custom}
+                  onChange={(event) => {
+                    setCustom(event.target.value)
+                    const next = Math.max(
+                      minTopup,
+                      Number.parseInt(event.target.value || String(minTopup), 10) ||
+                        minTopup
+                    )
+                    setAmount(next)
+                  }}
+                />
+                <span className='muted' style={{ fontSize: 12 }}>
+                  {t('Minimum top-up ${{amount}}', { amount: minTopup.toFixed(2) })}
+                </span>
+              </div>
+              <div className='pay-methods'>
+                {methods.length === 0 ? (
+                  <span className='muted'>
+                    {t('Online top-up is not enabled. Use a redemption code first.')}
+                  </span>
+                ) : (
+                  methods.map((item) => (
+                    <button
+                      key={item.type}
+                      className={`pay-chip${method?.type === item.type ? ' active' : ''}`}
+                      type='button'
+                      onClick={() => setMethod(item)}
+                    >
+                      {getPaymentMethodName(item.type, t) || item.name}
+                    </button>
+                  ))
+                )}
+              </div>
               <button
-                key={value}
-                className={`amt-btn${amount === value ? ' active' : ''}`}
+                className='btn btn-primary'
+                style={{ width: '100%', padding: 11 }}
                 type='button'
-                onClick={() => {
-                  setAmount(value)
-                  setCustom(String(value))
-                }}
+                disabled={methods.length === 0}
+                onClick={() => void pay()}
               >
-                ${formatNumber(value, locale)}
+                {t('Top up now')} ${formatNumber(amount, locale)}.00 →
               </button>
-            ))}
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10, flexWrap: 'wrap' }}>
-            <span className='muted' style={{ fontSize: 12.5, whiteSpace: 'nowrap' }}>
-              {t('Custom amount (USD)')}
-            </span>
-            <input
-              className='input mono'
-              style={{ width: 150 }}
-              value={custom}
-              onChange={(event) => {
-                setCustom(event.target.value)
-                const next = Math.max(100, Number.parseInt(event.target.value || '100', 10) || 100)
-                setAmount(next)
+            </>
+          ) : (
+            <div
+              style={{
+                marginTop: 8,
+                padding: '14px 16px',
+                borderRadius: 12,
+                background: 'rgba(255,107,26,0.08)',
+                border: '1px solid rgba(255,107,26,0.22)',
               }}
-            />
-            <span className='muted' style={{ fontSize: 12 }}>
-              {t('Minimum top-up $100.00')}
-            </span>
-          </div>
-          <div className='pay-methods'>
-            {methods.length === 0 ? (
-              <span className='muted'>
-                {t('Online top-up is not enabled. Use a redemption code first.')}
-              </span>
-            ) : (
-              methods.map((item) => (
-                <button
-                  key={item.type}
-                  className={`pay-chip${method?.type === item.type ? ' active' : ''}`}
-                  type='button'
-                  onClick={() => setMethod(item)}
-                >
-                  {getPaymentMethodName(item.type, t) || item.name}
-                </button>
-              ))
-            )}
-          </div>
-          <button
-            className='btn btn-primary'
-            style={{ width: '100%', padding: 11 }}
-            type='button'
-            disabled={methods.length === 0}
-            onClick={() => void pay()}
-          >
-            {t('Top up now')} ${formatNumber(amount, locale)}.00 →
-          </button>
+            >
+              <p style={{ margin: '0 0 10px', color: '#FFD0B5', fontSize: 13.5 }}>
+                {t(
+                  'Online recharge is unavailable until a payment gateway is configured. Redeem a code or contact us for an enterprise top-up.'
+                )}
+              </p>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <a className='btn btn-sm' href='#redeem-code'>
+                  {t('Redeem a code')}
+                </a>
+                <Link to='/contact/' className='btn btn-sm'>
+                  {t('Enterprise top-up')}
+                </Link>
+              </div>
+            </div>
+          )}
         </div>
-        <div className='card' style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+        <div id='redeem-code' className='card' style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
           <div>
             <div className='card-title'>{t('Redeem a code')}</div>
             <p className='card-sub' style={{ margin: '4px 0 16px' }}>

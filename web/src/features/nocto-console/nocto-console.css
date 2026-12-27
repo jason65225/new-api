@@ -622,13 +622,25 @@
 
 .nocto-console .input,
 .nocto-console .select {
-  background: rgba(11, 13, 18, 0.85);
+  background-color: rgba(11, 13, 18, 0.85);
   border: 1px solid var(--border);
   border-radius: 9px;
   padding: 8px 12px;
   color: var(--text);
   font-size: 13px;
   outline: none;
+}
+
+.nocto-console select,
+.nocto-console .select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: rgba(11, 13, 18, 0.85);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%239CA3AF' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px 8px;
+  padding-right: 32px;
 }
 
 .nocto-console .input:focus,
@@ -739,10 +751,12 @@
 .nocto-console .field .select {
   appearance: none;
   -webkit-appearance: none;
+  background-color: rgba(11, 13, 18, 0.85);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%239CA3AF' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 12px center;
-  padding-right: 36px;
+  background-size: 12px 8px;
+  padding-right: 32px;
 }
 
 .nocto-console .oauth-row {

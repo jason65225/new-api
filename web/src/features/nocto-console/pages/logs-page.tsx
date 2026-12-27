@@ -22,11 +22,27 @@ import { useTranslation } from 'react-i18next'
 import { getUserLogs, getUserLogStats } from '@/features/usage-logs/api'
 import { LOG_TYPE_ENUM } from '@/features/usage-logs/constants'
 import type { UsageLog } from '@/features/usage-logs/data/schema'
-import { formatLogQuota, formatQuota } from '@/lib/format'
+import { getCurrencyDisplay } from '@/lib/currency'
+import { formatQuota } from '@/lib/format'
 import { handleServerError } from '@/lib/handle-server-error'
 
 function toDateInput(date: Date): string {
   return date.toISOString().slice(0, 10)
+}
+
+function formatUsageCostUsd(quota: number): string {
+  const { config } = getCurrencyDisplay()
+  const unit = config.quotaPerUnit > 0 ? config.quotaPerUnit : 500000
+  const usd = quota / unit
+  const abs = Math.abs(usd)
+  let digits = 2
+  if (abs > 0 && abs < 0.01) {
+    const trimmed = abs.toFixed(6).replace(/0+$/, '').replace(/\.$/, '')
+    const frac = trimmed.split('.')[1] || ''
+    digits = Math.min(6, Math.max(4, frac.length))
+  }
+  const sign = usd < 0 ? '-' : ''
+  return `${sign}$${abs.toFixed(digits)}`
 }
 
 export function NoctoLogsPage() {
@@ -120,7 +136,7 @@ export function NoctoLogsPage() {
           new Date(log.created_at * 1000).toISOString(),
           log.model_name,
           log.token_name,
-          formatLogQuota(log.quota),
+          formatUsageCostUsd(log.quota),
           log.use_time,
           log.type,
         ].join(',')
@@ -253,7 +269,7 @@ export function NoctoLogsPage() {
                         : t('1 call')}
                   </td>
                   <td className='mono' style={{ fontWeight: 600 }}>
-                    {formatLogQuota(log.quota)}
+                    {formatUsageCostUsd(log.quota)}
                   </td>
                   <td className='mono muted'>{log.use_time}s</td>
                   <td>
@@ -283,7 +299,7 @@ export function NoctoLogsPage() {
             </div>
             <p className='mono muted'>{selected.request_id || selected.id}</p>
             <p>{selected.model_name}</p>
-            <p className='mono'>{formatLogQuota(selected.quota)}</p>
+            <p className='mono'>{formatUsageCostUsd(selected.quota)}</p>
             <p className='muted'>{selected.content}</p>
           </div>
         ) : null}

@@ -113,3 +113,11 @@ func isEpayWebhookConfigured() bool {
 func isEpayWebhookEnabled() bool {
 	return isEpayTopUpEnabled()
 }
+
+func isOnlineTopUpEnabled() bool {
+	return isStripeTopUpEnabled() ||
+		isEpayTopUpEnabled() ||
+		isCreemTopUpEnabled() ||
+		isWaffoTopUpEnabled() ||
+		isWaffoPancakeTopUpEnabled()
+}
