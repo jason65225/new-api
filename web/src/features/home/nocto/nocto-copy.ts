@@ -56,7 +56,6 @@ export function brandLocaleSuffix(language?: string | null): string | null {
   const locale = noctoLocaleFromLanguage(language)
   if (locale === 'zh-Hant') return '靈梟'
   if (locale === 'zh-Hans') return '灵枭'
-  if (locale === 'ja') return '霊梟'
   return null
 }
 

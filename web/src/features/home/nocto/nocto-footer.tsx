@@ -27,8 +27,6 @@ type NoctoFooterProps = {
 }
 
 function mapFooterHref(href: string): string {
-  if (href === '/terms') return '/user-agreement'
-  if (href === '/privacy') return '/privacy-policy'
   return href
 }
 
@@ -108,22 +106,20 @@ export function NoctoFooter(props: NoctoFooterProps) {
                 gap: 10,
               }}
             >
-              {col.links
-                .filter((link) => !link.href.startsWith('mailto:'))
-                .map((link) => (
-                  <li key={link.label}>
-                    <a
-                      href={mapFooterHref(link.href)}
-                      style={{
-                        color: '#8E9AAB',
-                        textDecoration: 'none',
-                        fontSize: 13.5,
-                      }}
-                    >
-                      {link.label}
-                    </a>
-                  </li>
-                ))}
+              {col.links.map((link) => (
+                <li key={link.label}>
+                  <a
+                    href={mapFooterHref(link.href)}
+                    style={{
+                      color: '#8E9AAB',
+                      textDecoration: 'none',
+                      fontSize: 13.5,
+                    }}
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
         ))}

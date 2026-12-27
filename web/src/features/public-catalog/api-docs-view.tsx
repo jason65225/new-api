@@ -32,6 +32,8 @@ import { capabilityPriceSummary } from './lib/billing'
 import {
   capabilityDisplayDescription,
   capabilityDisplayName,
+  categoryLabelKey,
+  groupCapabilitiesByCategory,
 } from './lib/catalog'
 import { resolveCapabilityDocSchema } from './lib/doc-fallback'
 import { localizedCapabilityText } from './lib/locale'
@@ -90,8 +92,15 @@ export function ApiDocsView(props: ApiDocsViewProps) {
   const language = i18n.resolvedLanguage || i18n.language
   const apiBaseUrl = usePublicApiBaseUrl()
   const [clickedId, setClickedId] = useState('')
+  const [navQuery, setNavQuery] = useState('')
+  const [tocOpen, setTocOpen] = useState(false)
+  const [collapsedCats, setCollapsedCats] = useState<Record<string, boolean>>(
+    {}
+  )
   const hashId =
-    typeof window === 'undefined' ? '' : window.location.hash.replace(/^#/, '')
+    typeof window === 'undefined'
+      ? ''
+      : normalizeDocsId(window.location.hash.replace(/^#/, ''))
   const requestedId =
     clickedId || props.capabilityId || hashId || GUIDE_SECTIONS[0].id
   const activeCapability = capabilities.find(
@@ -110,10 +119,26 @@ export function ApiDocsView(props: ApiDocsViewProps) {
 
   const selectDoc = (id: string) => {
     setClickedId(id)
+    setTocOpen(false)
     if (typeof window !== 'undefined') {
-      window.history.replaceState(null, '', `#${id}`)
+      window.history.replaceState(null, '', `#${publicDocsHash(id)}`)
     }
   }
+  const query = navQuery.trim().toLowerCase()
+  const visibleGuides = GUIDE_SECTIONS.filter((section) =>
+    matchesQuery(t(section.label), query)
+  )
+  const visibleTools = TOOL_SECTIONS.filter((section) =>
+    matchesQuery(t(section.label), query)
+  )
+  const visibleCapabilities = capabilities.filter((capability) => {
+    if (!query) return true
+    const name = capabilityDisplayName(capability, language).toLowerCase()
+    return (
+      name.includes(query) || capability.public_id.toLowerCase().includes(query)
+    )
+  })
+  const capabilityGroups = groupCapabilitiesByCategory(visibleCapabilities)
 
   return (
     <NoctoContainer className='nocto-docs-page'>
@@ -124,25 +149,67 @@ export function ApiDocsView(props: ApiDocsViewProps) {
         description={t(
           'Unified API conventions and capability integration notes. Examples import directly into Postman.'
         )}
+        aside={
+          <div className='nocto-docs-hero-meta'>
+            <span className='nocto-docs-version'>Nocto API · v1 · REST</span>
+          </div>
+        }
       >
         <div className='nocto-docs-base-url'>
           <span>{t('Base URL')}</span>
           <code>{apiBaseUrl}</code>
         </div>
       </CatalogHero>
+      <button
+        type='button'
+        className='nocto-docs-toc-toggle'
+        aria-expanded={tocOpen}
+        onClick={() => setTocOpen((open) => !open)}
+      >
+        {t('Contents and search')}
+      </button>
       <div className='nocto-docs-layout'>
-        <nav className='nocto-docs-toc' aria-label={t('Integration guide')}>
-          <div className='nocto-docs-toc-head'>
-            <span className='nocto-docs-toc-icon' aria-hidden='true'>
-              <DocsNavIcon name='quick-start' />
+        <nav
+          className={tocOpen ? 'nocto-docs-toc is-open' : 'nocto-docs-toc'}
+          aria-label={t('Integration guide')}
+        >
+          <div className='nocto-docs-search'>
+            <span className='nocto-docs-search-icon' aria-hidden='true'>
+              <svg width='14' height='14' viewBox='0 0 16 16' fill='none'>
+                <circle
+                  cx='7'
+                  cy='7'
+                  r='4.4'
+                  stroke='currentColor'
+                  strokeWidth='1.5'
+                />
+                <path
+                  d='m10.4 10.4 3 3'
+                  stroke='currentColor'
+                  strokeWidth='1.5'
+                  strokeLinecap='round'
+                />
+              </svg>
             </span>
-            <div>
-              <strong>Nocto API</strong>
-              <span className='nocto-docs-toc-meta'>v1 · REST</span>
-            </div>
+            <input
+              value={navQuery}
+              onChange={(event) => setNavQuery(event.target.value)}
+              placeholder={t('Search docs or capabilities')}
+              aria-label={t('Search docs or capabilities')}
+            />
+            {navQuery ? (
+              <button
+                type='button'
+                className='nocto-docs-search-clear'
+                aria-label={t('Clear')}
+                onClick={() => setNavQuery('')}
+              >
+                ×
+              </button>
+            ) : null}
           </div>
-          <p>{t('Integration guide')}</p>
-          {GUIDE_SECTIONS.map((section) => (
+          {visibleGuides.length > 0 ? <p>{t('Integration guide')}</p> : null}
+          {visibleGuides.map((section) => (
             <button
               key={section.id}
               type='button'
@@ -153,8 +220,10 @@ export function ApiDocsView(props: ApiDocsViewProps) {
               {t(section.label)}
             </button>
           ))}
-          <p>{t('Tools & Agent integration')}</p>
-          {TOOL_SECTIONS.map((section) => (
+          {visibleTools.length > 0 ? (
+            <p>{t('Tools & Agent integration')}</p>
+          ) : null}
+          {visibleTools.map((section) => (
             <button
               key={section.id}
               type='button'
@@ -165,18 +234,47 @@ export function ApiDocsView(props: ApiDocsViewProps) {
               {t(section.label)}
             </button>
           ))}
-          <p>{t('Capability Endpoints')}</p>
-          {capabilities.map((capability) => (
-            <button
-              key={capability.public_id}
-              type='button'
-              className={activeId === capability.public_id ? 'is-active' : ''}
-              onClick={() => selectDoc(capability.public_id)}
-            >
-              <DocsNavIcon name={capability.category || 'llm'} />
-              {capabilityDisplayName(capability, language)}
-            </button>
-          ))}
+          {capabilityGroups.length > 0 ? (
+            <p>{t('Capability Endpoints')}</p>
+          ) : null}
+          {capabilityGroups.map((group) => {
+            const expanded = query ? true : !collapsedCats[group.category]
+            return (
+              <div key={group.category} className='nocto-docs-cat'>
+                <button
+                  type='button'
+                  className='nocto-docs-cat-toggle'
+                  aria-expanded={expanded}
+                  onClick={() =>
+                    setCollapsedCats((current) => ({
+                      ...current,
+                      [group.category]: !current[group.category],
+                    }))
+                  }
+                >
+                  <span>{t(categoryLabelKey(group.category))}</span>
+                  <span className='nocto-docs-cat-count'>
+                    {group.items.length}
+                  </span>
+                </button>
+                {expanded
+                  ? group.items.map((capability) => (
+                      <button
+                        key={capability.public_id}
+                        type='button'
+                        className={
+                          activeId === capability.public_id ? 'is-active' : ''
+                        }
+                        onClick={() => selectDoc(capability.public_id)}
+                      >
+                        <DocsNavIcon name={capability.category || 'llm'} />
+                        {capabilityDisplayName(capability, language)}
+                      </button>
+                    ))
+                  : null}
+              </div>
+            )
+          })}
         </nav>
         <div className='nocto-docs-main'>
           {queryResult.isLoading ? (
@@ -420,6 +518,25 @@ NOCTO_API_KEY=YOUR_API_KEY`}</code>
   return (
     <article className='nocto-docs-article'>
       <h2>{t('Quick Start')}</h2>
+      <div className='nocto-docs-entry-grid'>
+        {TOOL_SECTIONS.map((section) => (
+          <button
+            key={section.id}
+            type='button'
+            className={`nocto-docs-entry-card ${entryCardTone(section.id)}`}
+            onClick={() => props.onSelect(section.id)}
+          >
+            <span className='nocto-docs-entry-icon' aria-hidden='true'>
+              <DocsNavIcon name={section.id} />
+            </span>
+            <strong>{t(section.label)}</strong>
+            <span>{toolEntryCopy(section.id, t)}</span>
+            <span className='nocto-docs-entry-action'>
+              {t('View integration guide')} →
+            </span>
+          </button>
+        ))}
+      </div>
       <p>
         {t(
           'Create a Nocto API key, pick a capability public ID, and send requests to {{url}}.',
@@ -453,22 +570,6 @@ NOCTO_API_KEY=YOUR_API_KEY`}</code>
           </div>
         </article>
       </div>
-      <div className='nocto-docs-entry-grid'>
-        {TOOL_SECTIONS.map((section) => (
-          <button
-            key={section.id}
-            type='button'
-            className='nocto-docs-entry-card'
-            onClick={() => props.onSelect(section.id)}
-          >
-            <span className='nocto-docs-entry-icon' aria-hidden='true'>
-              <DocsNavIcon name={section.id} />
-            </span>
-            <strong>{t(section.label)}</strong>
-            <span>{toolEntryCopy(section.id, t)}</span>
-          </button>
-        ))}
-      </div>
       <div className='nocto-docs-callout'>
         {t('The example below can be imported directly into Postman.')}
       </div>
@@ -501,4 +602,29 @@ function toolEntryCopy(id: string, t: (key: string) => string): string {
   if (id === 'cli-tool') return t('CLI tool entry')
   if (id === 'agent-skill') return t('Agent Skill entry')
   return t('MCP service entry')
+}
+
+function entryCardTone(id: string): string {
+  if (id === 'cli-tool') return 'is-cli'
+  if (id === 'agent-skill') return 'is-skill'
+  return 'is-mcp'
+}
+
+function normalizeDocsId(id: string): string {
+  if (id === 'quickstart') return 'quick-start'
+  if (id === 'cli') return 'cli-tool'
+  if (id === 'mcp') return 'mcp-service'
+  return id
+}
+
+function publicDocsHash(id: string): string {
+  if (id === 'quick-start') return 'quickstart'
+  if (id === 'cli-tool') return 'cli'
+  if (id === 'mcp-service') return 'mcp'
+  return id
+}
+
+function matchesQuery(label: string, query: string): boolean {
+  if (!query) return true
+  return label.toLowerCase().includes(query)
 }

@@ -59,7 +59,7 @@ export function NoctoBrandLockup(props: NoctoBrandLockupProps) {
             }}
           />
           <span
-            lang={suffix === '霊梟' ? 'ja' : 'zh-Hant'}
+            lang={suffix === '灵枭' ? 'zh-Hans' : 'zh-Hant'}
             style={{
               fontSize: 14,
               fontWeight: 500,

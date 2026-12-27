@@ -138,12 +138,12 @@ export function capabilityCardPriceLabel(
   if (price.status === 'free') return t('Capability free')
   if (price.status === 'tbd') return t('Price TBD')
   if (capability.billing_mode === 'per_token') {
-    return `${t(price.billingKey)} · ${price.priceLabel}`
+    return price.priceLabel
   }
   const amount = price.hasDistinctSkuPrices
     ? `${price.minPriceLabel}–${price.maxPriceLabel}`
     : price.priceLabel
-  return `${t(price.billingKey)} · ${amount} / ${t(price.unitKey)}`
+  return `${amount} / ${t(price.unitKey)}`
 }
 
 function collectPositivePrices(

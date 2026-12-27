@@ -30,6 +30,7 @@ type CatalogHeroProps = {
   accent: string
   description: ReactNode
   metrics?: CatalogHeroMetric[]
+  aside?: ReactNode
   children?: ReactNode
 }
 
@@ -53,6 +54,7 @@ export function CatalogHero(props: CatalogHeroProps) {
         <p>{props.description}</p>
         {props.children}
       </div>
+      {props.aside}
       {props.metrics && props.metrics.length > 0 ? (
         <div
           className={

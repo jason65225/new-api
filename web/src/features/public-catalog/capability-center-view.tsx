@@ -41,8 +41,14 @@ export function CapabilityCenterView(props: CapabilityCenterViewProps) {
   const { t, i18n } = useTranslation()
   const queryResult = usePublicCapabilities()
   const capabilities = queryResult.data ?? EMPTY_CAPABILITIES
-  const [category, setCategory] = useState(props.category || 'all')
+  const [categoryOverride, setCategoryOverride] = useState<string | null>(null)
+  const [seenCategory, setSeenCategory] = useState(props.category)
   const [query, setQuery] = useState('')
+  if (props.category !== seenCategory) {
+    setSeenCategory(props.category)
+    setCategoryOverride(null)
+  }
+  const category = categoryOverride ?? props.category ?? 'all'
   const language = i18n.resolvedLanguage || i18n.language
   const categories = useMemo(
     () => uniqueCapabilityCategories(capabilities),
@@ -87,7 +93,7 @@ export function CapabilityCenterView(props: CapabilityCenterViewProps) {
         category={category}
         query={query}
         searchPlaceholder={t('Search capabilities')}
-        onCategoryChange={setCategory}
+        onCategoryChange={setCategoryOverride}
         onQueryChange={setQuery}
       />
       {queryResult.isLoading ? (

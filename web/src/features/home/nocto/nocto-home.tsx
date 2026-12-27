@@ -660,7 +660,13 @@ export function NoctoHome() {
             zIndex: 1,
           }}
         >
-          <div style={{ maxWidth: 720, margin: '0 auto', textAlign: 'center' }}>
+          <div
+            style={{
+              maxWidth: narrow ? 720 : 960,
+              margin: '0 auto',
+              textAlign: 'center',
+            }}
+          >
             <div
               style={{
                 color: '#FF9A55',
@@ -678,7 +684,7 @@ export function NoctoHome() {
                 lineHeight: 1.18,
                 letterSpacing: '-0.035em',
                 fontWeight: 700,
-                whiteSpace: 'pre-line',
+                whiteSpace: 'normal',
               }}
             >
               {page.b2Title}
@@ -1276,7 +1282,13 @@ export function NoctoHome() {
         }}
       >
         <NoctoContainer>
-          <div style={{ maxWidth: 720, margin: '0 auto', textAlign: 'center' }}>
+          <div
+            style={{
+              maxWidth: narrow ? 720 : 960,
+              margin: '0 auto',
+              textAlign: 'center',
+            }}
+          >
             <div
               style={{
                 color: '#FF9A55',
@@ -1628,7 +1640,13 @@ export function NoctoHome() {
         }}
       >
         <NoctoContainer>
-          <div style={{ maxWidth: 720, margin: '0 auto', textAlign: 'center' }}>
+          <div
+            style={{
+              maxWidth: narrow ? 720 : 960,
+              margin: '0 auto',
+              textAlign: 'center',
+            }}
+          >
             <div
               style={{
                 color: '#FF9A55',
@@ -1681,7 +1699,7 @@ export function NoctoHome() {
               position: 'relative',
               display: 'grid',
               gridTemplateColumns: narrow ? '1fr' : 'repeat(3, minmax(0, 1fr))',
-              gap: narrow ? 24 : 40,
+              gap: narrow ? 24 : 56,
               marginTop: 48,
             }}
           >
@@ -1695,27 +1713,17 @@ export function NoctoHome() {
                     aria-hidden='true'
                     style={{
                       position: 'absolute',
-                      left: -40,
+                      left: -56,
                       top: 46,
-                      width: 40,
+                      width: 56,
                       height: 24,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       zIndex: 2,
+                      pointerEvents: 'none',
                     }}
                   >
-                    <span
-                      style={{
-                        position: 'absolute',
-                        left: 0,
-                        right: 0,
-                        top: '50%',
-                        height: 1,
-                        background:
-                          'linear-gradient(90deg, rgba(255,164,91,0.15), rgba(255,164,91,0.55))',
-                      }}
-                    />
                     <svg
                       width='8'
                       height='10'

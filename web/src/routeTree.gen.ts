@@ -33,8 +33,10 @@ import { Route as CapabilitiesIndexRouteImport } from './routes/capabilities/ind
 import { Route as DocsIndexRouteImport } from './routes/docs/index'
 import { Route as OauthProviderRouteImport } from './routes/oauth/$provider'
 import { Route as PricingIndexRouteImport } from './routes/pricing/index'
+import { Route as PrivacyIndexRouteImport } from './routes/privacy/index'
 import { Route as RankingsIndexRouteImport } from './routes/rankings/index'
 import { Route as SetupIndexRouteImport } from './routes/setup/index'
+import { Route as TermsIndexRouteImport } from './routes/terms/index'
 import { Route as authUserResetRouteImport } from './routes/(auth)/user/reset'
 import { Route as AuthenticatedCapabilityManagementIndexRouteImport } from './routes/_authenticated/capability-management/index'
 import { Route as AuthenticatedChannelsIndexRouteImport } from './routes/_authenticated/channels/index'
@@ -200,6 +202,11 @@ const PricingIndexRoute = PricingIndexRouteImport.update({
   path: '/pricing/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyIndexRoute = PrivacyIndexRouteImport.update({
+  id: '/privacy/',
+  path: '/privacy/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RankingsIndexRoute = RankingsIndexRouteImport.update({
   id: '/rankings/',
   path: '/rankings/',
@@ -208,6 +215,11 @@ const RankingsIndexRoute = RankingsIndexRouteImport.update({
 const SetupIndexRoute = SetupIndexRouteImport.update({
   id: '/setup/',
   path: '/setup/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsIndexRoute = TermsIndexRouteImport.update({
+  id: '/terms/',
+  path: '/terms/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const authUserResetRoute = authUserResetRouteImport.update({
@@ -497,8 +509,10 @@ export interface FileRoutesByFullPath {
   '/capabilities/': typeof CapabilitiesIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/pricing/': typeof PricingIndexRoute
+  '/privacy/': typeof PrivacyIndexRoute
   '/rankings/': typeof RankingsIndexRoute
   '/setup/': typeof SetupIndexRoute
+  '/terms/': typeof TermsIndexRoute
   '/user/reset': typeof authUserResetRoute
   '/chat/$chatId': typeof AuthenticatedChatChatIdRoute
   '/dashboard/$section': typeof AuthenticatedDashboardSectionRoute
@@ -567,8 +581,10 @@ export interface FileRoutesByTo {
   '/capabilities': typeof CapabilitiesIndexRoute
   '/docs': typeof DocsIndexRoute
   '/pricing': typeof PricingIndexRoute
+  '/privacy': typeof PrivacyIndexRoute
   '/rankings': typeof RankingsIndexRoute
   '/setup': typeof SetupIndexRoute
+  '/terms': typeof TermsIndexRoute
   '/user/reset': typeof authUserResetRoute
   '/chat/$chatId': typeof AuthenticatedChatChatIdRoute
   '/dashboard/$section': typeof AuthenticatedDashboardSectionRoute
@@ -641,8 +657,10 @@ export interface FileRoutesById {
   '/capabilities/': typeof CapabilitiesIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/pricing/': typeof PricingIndexRoute
+  '/privacy/': typeof PrivacyIndexRoute
   '/rankings/': typeof RankingsIndexRoute
   '/setup/': typeof SetupIndexRoute
+  '/terms/': typeof TermsIndexRoute
   '/(auth)/user/reset': typeof authUserResetRoute
   '/_authenticated/chat/$chatId': typeof AuthenticatedChatChatIdRoute
   '/_authenticated/dashboard/$section': typeof AuthenticatedDashboardSectionRoute
@@ -714,8 +732,10 @@ export interface FileRouteTypes {
     | '/capabilities/'
     | '/docs/'
     | '/pricing/'
+    | '/privacy/'
     | '/rankings/'
     | '/setup/'
+    | '/terms/'
     | '/user/reset'
     | '/chat/$chatId'
     | '/dashboard/$section'
@@ -784,8 +804,10 @@ export interface FileRouteTypes {
     | '/capabilities'
     | '/docs'
     | '/pricing'
+    | '/privacy'
     | '/rankings'
     | '/setup'
+    | '/terms'
     | '/user/reset'
     | '/chat/$chatId'
     | '/dashboard/$section'
@@ -857,8 +879,10 @@ export interface FileRouteTypes {
     | '/capabilities/'
     | '/docs/'
     | '/pricing/'
+    | '/privacy/'
     | '/rankings/'
     | '/setup/'
+    | '/terms/'
     | '/(auth)/user/reset'
     | '/_authenticated/chat/$chatId'
     | '/_authenticated/dashboard/$section'
@@ -922,8 +946,10 @@ export interface RootRouteChildren {
   CapabilitiesIndexRoute: typeof CapabilitiesIndexRoute
   DocsIndexRoute: typeof DocsIndexRoute
   PricingIndexRoute: typeof PricingIndexRoute
+  PrivacyIndexRoute: typeof PrivacyIndexRoute
   RankingsIndexRoute: typeof RankingsIndexRoute
   SetupIndexRoute: typeof SetupIndexRoute
+  TermsIndexRoute: typeof TermsIndexRoute
   ConsoleCapabilitiesIndexRoute: typeof ConsoleCapabilitiesIndexRoute
   ConsoleDocsIndexRoute: typeof ConsoleDocsIndexRoute
   PricingModelIdIndexRoute: typeof PricingModelIdIndexRoute
@@ -1099,6 +1125,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PricingIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy/': {
+      id: '/privacy/'
+      path: '/privacy'
+      fullPath: '/privacy/'
+      preLoaderRoute: typeof PrivacyIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/rankings/': {
       id: '/rankings/'
       path: '/rankings'
@@ -1111,6 +1144,13 @@ declare module '@tanstack/react-router' {
       path: '/setup'
       fullPath: '/setup/'
       preLoaderRoute: typeof SetupIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms/': {
+      id: '/terms/'
+      path: '/terms'
+      fullPath: '/terms/'
+      preLoaderRoute: typeof TermsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(auth)/user/reset': {
@@ -1602,8 +1642,10 @@ const rootRouteChildren: RootRouteChildren = {
   CapabilitiesIndexRoute: CapabilitiesIndexRoute,
   DocsIndexRoute: DocsIndexRoute,
   PricingIndexRoute: PricingIndexRoute,
+  PrivacyIndexRoute: PrivacyIndexRoute,
   RankingsIndexRoute: RankingsIndexRoute,
   SetupIndexRoute: SetupIndexRoute,
+  TermsIndexRoute: TermsIndexRoute,
   ConsoleCapabilitiesIndexRoute: ConsoleCapabilitiesIndexRoute,
   ConsoleDocsIndexRoute: ConsoleDocsIndexRoute,
   PricingModelIdIndexRoute: PricingModelIdIndexRoute,

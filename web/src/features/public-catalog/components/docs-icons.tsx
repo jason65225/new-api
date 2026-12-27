@@ -130,13 +130,25 @@ function iconPath(name: string) {
     return (
       <>
         <path
-          d='M7 4.6h7.4L18.2 8.4V19.4H7V4.6Z'
+          d='M12 3.6v2.2'
+          stroke='currentColor'
+          strokeWidth='1.6'
+          strokeLinecap='round'
+        />
+        <circle cx='12' cy='3.2' r='0.9' fill='currentColor' />
+        <rect
+          x='5.4'
+          y='6.2'
+          width='13.2'
+          height='11.4'
+          rx='3.2'
           stroke='currentColor'
           strokeWidth='1.6'
         />
-        <path d='M14.2 4.6V8.6H18.2' stroke='currentColor' strokeWidth='1.6' />
+        <circle cx='9.3' cy='11.4' r='1.15' fill='currentColor' />
+        <circle cx='14.7' cy='11.4' r='1.15' fill='currentColor' />
         <path
-          d='M9.4 12.2h5.4M9.4 15.2h3.6'
+          d='M9.2 14.6h5.6'
           stroke='currentColor'
           strokeWidth='1.6'
           strokeLinecap='round'

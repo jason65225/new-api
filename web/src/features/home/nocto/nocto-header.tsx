@@ -138,12 +138,10 @@ export function NoctoHeader(props: NoctoHeaderProps) {
           </Link>
         </nav>
         <div
-          className='nocto-desktop-actions'
+          className='nocto-header-lang'
           style={{
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'flex-end',
-            gap: 10,
             position: 'relative',
             marginLeft: 'auto',
           }}
@@ -187,7 +185,7 @@ export function NoctoHeader(props: NoctoHeaderProps) {
                 strokeWidth='1.6'
               />
             </svg>
-            <span>
+            <span style={{ whiteSpace: 'nowrap' }}>
               {languages.find((item) => item.code === current)?.label ??
                 '繁體中文'}
             </span>
@@ -213,7 +211,7 @@ export function NoctoHeader(props: NoctoHeaderProps) {
               style={{
                 position: 'absolute',
                 top: 42,
-                right: 118,
+                right: 0,
                 minWidth: 148,
                 padding: 6,
                 borderRadius: 14,
@@ -251,6 +249,17 @@ export function NoctoHeader(props: NoctoHeaderProps) {
               ))}
             </div>
           ) : null}
+        </div>
+        <div
+          className='nocto-desktop-actions'
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'flex-end',
+            gap: 10,
+            marginLeft: 10,
+          }}
+        >
           {user ? null : (
             <Link
               to={loginHref}
@@ -259,6 +268,7 @@ export function NoctoHeader(props: NoctoHeaderProps) {
                 textDecoration: 'none',
                 padding: '7px 8px',
                 fontSize: 13.5,
+                whiteSpace: 'nowrap',
               }}
             >
               {copy.ui.login}
@@ -283,6 +293,7 @@ export function NoctoHeader(props: NoctoHeaderProps) {
                 color: '#FFE6D4',
                 fontSize: 13.5,
                 fontWeight: 600,
+                whiteSpace: 'nowrap',
               }}
             >
               {user ? consoleLabel : copy.ui.start}
@@ -301,9 +312,40 @@ export function NoctoHeader(props: NoctoHeaderProps) {
             border: 'none',
             color: '#FFFFFF',
             cursor: 'pointer',
+            marginLeft: 8,
           }}
         >
-          ☰
+          {menuOpen ? (
+            <svg
+              width='20'
+              height='20'
+              viewBox='0 0 20 20'
+              fill='none'
+              aria-hidden='true'
+            >
+              <path
+                d='M5 5l10 10M15 5 5 15'
+                stroke='currentColor'
+                strokeWidth='1.6'
+                strokeLinecap='round'
+              />
+            </svg>
+          ) : (
+            <svg
+              width='20'
+              height='20'
+              viewBox='0 0 20 20'
+              fill='none'
+              aria-hidden='true'
+            >
+              <path
+                d='M3.5 6h13M3.5 10h13M3.5 14h13'
+                stroke='currentColor'
+                strokeWidth='1.6'
+                strokeLinecap='round'
+              />
+            </svg>
+          )}
         </button>
       </NoctoContainer>
       {menuOpen ? (
@@ -382,5 +424,6 @@ function navLinkStyle(active: boolean) {
   return {
     color: active ? '#FF6B1A' : 'inherit',
     textDecoration: 'none',
+    whiteSpace: 'nowrap',
   }
 }
