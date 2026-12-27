@@ -20,7 +20,7 @@ func CoreChannelTypes() []CoreChannelType {
 			Type:           constant.ChannelTypeXingjian,
 			Name:           constant.GetChannelTypeName(constant.ChannelTypeXingjian),
 			DefaultBaseURL: constant.GetChannelBaseURL(constant.ChannelTypeXingjian),
-			DefaultModels:  "xj/moderation,xj/video_remove_watermark,xj/video_remove_watermark_vsr,xj/video_upscale,xj/xingjian_subtitle_render,xj/image_remove_watermark,xj/audio_subtitles_asr,xj/audio_subtitles_auto,xj/audio_subtitles_translate",
+			DefaultModels:  "xj/moderation,xj/video_remove_watermark,xj/video_remove_watermark_audit,xj/video_remove_watermark_vsr,xj/video_upscale,xj/xingjian_subtitle_render,xj/image_remove_watermark,xj/audio_subtitles_asr,xj/audio_subtitles_auto,xj/audio_subtitles_translate",
 		},
 		{
 			Type:           constant.ChannelTypeOpenAI,

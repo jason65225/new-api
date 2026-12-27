@@ -404,17 +404,33 @@ func SeedCapabilitiesIfEmpty() error {
 	if err := DB.Model(&Capability{}).Count(&count).Error; err != nil {
 		return err
 	}
-	if count > 0 {
-		return nil
-	}
 	now := common.GetTimestamp()
 	seeds := defaultCapabilitySeeds()
+	if count == 0 {
+		for i := range seeds {
+			seeds[i].CreatedTime = now
+			seeds[i].UpdatedTime = now
+			seeds[i].Enabled = true
+		}
+		return DB.Create(&seeds).Error
+	}
 	for i := range seeds {
+		var existing Capability
+		err := DB.Where("public_id = ?", seeds[i].PublicID).First(&existing).Error
+		if err == nil {
+			continue
+		}
+		if !errors.Is(err, gorm.ErrRecordNotFound) {
+			return err
+		}
 		seeds[i].CreatedTime = now
 		seeds[i].UpdatedTime = now
 		seeds[i].Enabled = true
+		if err := DB.Create(&seeds[i]).Error; err != nil {
+			return err
+		}
 	}
-	return DB.Create(&seeds).Error
+	return nil
 }
 
 func defaultCapabilitySeeds() []Capability {
@@ -427,6 +443,10 @@ func defaultCapabilitySeeds() []Capability {
 			`{"zh-CN":"视频去水印","zh-TW":"影片去浮水印","en":"Video watermark removal"}`,
 			`{"zh-CN":"去除视频中的水印并返回处理后的视频","zh-TW":"去除影片中的浮水印並返回處理後的影片","en":"Remove watermarks from a video and return the processed file"}`,
 			seedDoc("/v1/videos", "video-watermark-remove", `{"model":"video-watermark-remove","prompt":"remove watermark"}`)),
+		seedCapability("video-watermark-remove-audit", "xj/video_remove_watermark_audit", "xingjian_async_task", "video", "/v1/videos", true, 25, CapabilityBillingPerSecond, "second",
+			`{"zh-CN":"视频去水印局部重绘","zh-TW":"影片去浮水印局部重繪","en":"Video watermark removal inpaint"}`,
+			`{"zh-CN":"通过局部重绘去除视频中的水印","zh-TW":"透過局部重繪去除影片中的浮水印","en":"Remove watermarks from a video by inpainting the marked region"}`,
+			seedDoc("/v1/videos", "video-watermark-remove-audit", `{"model":"video-watermark-remove-audit","prompt":"remove watermark"}`)),
 		seedCapability("video-watermark-remove-vsr", "xj/video_remove_watermark_vsr", "xingjian_async_task", "video", "/v1/videos", true, 30, CapabilityBillingPerSecond, "second",
 			`{"zh-CN":"视频去水印增强","zh-TW":"影片去浮水印增強","en":"Video watermark removal VSR"}`,
 			`{"zh-CN":"去水印同时提升画面清晰度","zh-TW":"去浮水印同時提升畫面清晰度","en":"Remove watermarks while enhancing video resolution"}`,

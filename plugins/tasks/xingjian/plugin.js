@@ -7,11 +7,12 @@ export const meta = {
     en: "Xingjian video watermark removal, upscale, and subtitle render",
     zh: "星鉴视频去水印、超清放大与字幕压制",
   },
-  version: "1.0.0",
+  version: "1.0.1",
   author: { name: "QuantumNous" },
   channelTypes: [64],
   models: [
     "xj/video_remove_watermark",
+    "xj/video_remove_watermark_audit",
     "xj/video_remove_watermark_vsr",
     "xj/video_upscale",
     "xj/xingjian_subtitle_render",
@@ -26,7 +27,7 @@ export const meta = {
   },
   usageProfiles: [
     {
-      models: ["xj/video_remove_watermark"],
+      models: ["xj/video_remove_watermark", "xj/video_remove_watermark_audit"],
       schema: {
         seconds: {
           type: "number",
@@ -44,18 +45,65 @@ export const meta = {
         },
       },
     },
+    {
+      models: ["xj/video_remove_watermark_vsr"],
+      schema: {
+        seconds: {
+          type: "number",
+          unit: "second",
+          description: { en: "Video generation unit price", zh: "视频生成单价" },
+        },
+        resolution: {
+          enum: ["480p", "720p", "1080p", "1440p", "2160p"],
+          enumLabels: {
+            "480p": { en: "480p", zh: "480p" },
+            "720p": { en: "720p", zh: "720p" },
+            "1080p": { en: "1080p", zh: "1080p" },
+            "1440p": { en: "1440p", zh: "1440p" },
+            "2160p": { en: "2160p", zh: "2160p" },
+          },
+          description: { en: "Output video resolution", zh: "输出视频分辨率" },
+        },
+      },
+    },
+    {
+      models: ["xj/video_upscale"],
+      schema: {
+        seconds: {
+          type: "number",
+          unit: "second",
+          description: { en: "Video generation unit price", zh: "视频生成单价" },
+        },
+        resolution: {
+          enum: ["1080p", "1440p", "2160p"],
+          enumLabels: {
+            "1080p": { en: "1080p", zh: "1080p" },
+            "1440p": { en: "1440p", zh: "1440p" },
+            "2160p": { en: "2160p", zh: "2160p" },
+          },
+          description: { en: "Output video resolution", zh: "输出视频分辨率" },
+        },
+      },
+    },
   ],
   protocols: ["openai_video"],
 };
 
 const VIDEO_MODELS = {
   "xj/video_remove_watermark": true,
+  "xj/video_remove_watermark_audit": true,
   "xj/video_remove_watermark_vsr": true,
   "xj/video_upscale": true,
   "xj/xingjian_subtitle_render": true,
 };
 
-const RESOLUTIONS = ["480p", "720p", "1080p"];
+const RESOLUTION_TIERS = {
+  "xj/video_remove_watermark": { allowed: ["480p", "720p", "1080p"], fallback: "480p" },
+  "xj/video_remove_watermark_audit": { allowed: ["480p", "720p", "1080p"], fallback: "480p" },
+  "xj/video_remove_watermark_vsr": { allowed: ["480p", "720p", "1080p", "1440p", "2160p"], fallback: "480p" },
+  "xj/video_upscale": { allowed: ["1080p", "1440p", "2160p"], fallback: "1080p" },
+};
+const ALL_RESOLUTIONS = ["480p", "720p", "1080p", "1440p", "2160p"];
 const DEFAULT_SECONDS = 5;
 const MAX_SECONDS = 3600;
 
@@ -85,9 +133,12 @@ function boundedSeconds(value) {
 }
 
 function requestResolution(model, req) {
-  if (model !== "xj/video_remove_watermark") return "";
-  const resolution = trimmed(req.resolution || "480p").toLowerCase();
-  if (RESOLUTIONS.indexOf(resolution) < 0) throw new Error("resolution must be 480p, 720p, or 1080p");
+  const tiers = RESOLUTION_TIERS[model];
+  if (!tiers) return "";
+  let resolution = trimmed(req.resolution || tiers.fallback).toLowerCase();
+  // Upstream upscale @1080p covers 1080p and below.
+  if (model === "xj/video_upscale" && (resolution === "480p" || resolution === "720p")) resolution = "1080p";
+  if (tiers.allowed.indexOf(resolution) < 0) throw new Error("resolution must be " + tiers.allowed.join(", "));
   return resolution;
 }
 
@@ -160,7 +211,7 @@ export function extractUsageOnComplete(task, taskResult, body) {
   const seconds = Number((body || {}).seconds || (taskResult || {}).duration || 0);
   if (Number.isFinite(seconds) && seconds > 0) facts.seconds = Math.min(seconds, MAX_SECONDS);
   const resolution = trimmed((body || {}).resolution || ((task && task.data) || {}).resolution).toLowerCase();
-  if (RESOLUTIONS.indexOf(resolution) >= 0) facts.resolution = resolution;
+  if (ALL_RESOLUTIONS.indexOf(resolution) >= 0) facts.resolution = resolution;
   return facts;
 }
 
