@@ -71,6 +71,7 @@ import {
   isChannelEnabled,
   isMultiKeyChannel,
 } from '../lib'
+import { CHANNEL_TYPE_XINGJIAN } from '../constants'
 import type { Channel } from '../types'
 import { ChannelRowActionsLayoutContext } from './channel-row-actions-context'
 import { useChannels } from './channels-provider'
@@ -94,6 +95,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
 
   const isEnabled = isChannelEnabled(channel)
   const isMultiKey = isMultiKeyChannel(channel)
+  const llmChannel = channel.type !== CHANNEL_TYPE_XINGJIAN
   const canEditSensitive = hasPermission(
     currentUser,
     ADMIN_PERMISSION_RESOURCES.CHANNEL,
@@ -210,7 +212,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
         <TooltipContent>{t('Test Connection')}</TooltipContent>
       </Tooltip>
 
-      {layout === 'card' && (
+      {layout === 'card' && llmChannel && (
         <Tooltip>
           <TooltipTrigger
             render={
@@ -278,12 +280,14 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
           )}
 
           {/* Test Connection */}
-          <DropdownMenuItem onClick={handleTest}>
-            {t('Test Connection')}
-            <DropdownMenuShortcut>
-              <PlugZap size={16} />
-            </DropdownMenuShortcut>
-          </DropdownMenuItem>
+          {llmChannel && (
+            <DropdownMenuItem onClick={handleTest}>
+              {t('Test Channel Connection')}
+              <DropdownMenuShortcut>
+                <PlugZap size={16} />
+              </DropdownMenuShortcut>
+            </DropdownMenuItem>
+          )}
 
           {/* Query Balance */}
           {balanceQueryable && (
@@ -296,15 +300,17 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
           )}
 
           {/* Fetch Models */}
-          <DropdownMenuItem onClick={handleFetchModels}>
-            {t('Fetch Models')}
-            <DropdownMenuShortcut>
-              <Download size={16} />
-            </DropdownMenuShortcut>
-          </DropdownMenuItem>
+          {llmChannel && (
+            <DropdownMenuItem onClick={handleFetchModels}>
+              {t('Fetch Models')}
+              <DropdownMenuShortcut>
+                <Download size={16} />
+              </DropdownMenuShortcut>
+            </DropdownMenuItem>
+          )}
 
           {/* Detect Upstream Updates (only for fetchable channel types) */}
-          {modelFetchable && (
+          {llmChannel && modelFetchable && (
             <DropdownMenuItem
               onClick={() => upstream.detectChannelUpdates(channel)}
             >

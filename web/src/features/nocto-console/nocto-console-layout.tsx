@@ -20,6 +20,7 @@ import { Link, useLocation } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { NoctoAnnouncementBar } from '@/features/home/nocto/nocto-announcement'
 import { NoctoBrandLockup } from '@/features/home/nocto/nocto-brand-lockup'
 import { getApiKeys } from '@/features/keys/api'
 import {
@@ -88,7 +89,7 @@ const ADMIN_GROUPS = [
   {
     label: 'System & security',
     items: [
-      { to: '/system-settings/site', label: 'System Settings', icon: IconSettings, minRole: ROLE.SUPER_ADMIN },
+      { to: '/system-settings/nocto', label: 'System Settings', icon: IconSettings, minRole: ROLE.SUPER_ADMIN },
       { to: '/security', label: 'Security & Access', icon: IconAdmin },
       { to: '/request-processing', label: 'Request processing', icon: IconSystem, minRole: ROLE.SUPER_ADMIN },
       { to: '/system-info', label: 'System Info', icon: IconSystem, minRole: ROLE.SUPER_ADMIN },
@@ -260,6 +261,7 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
 
   return (
     <div className='nocto-console'>
+      <NoctoAnnouncementBar />
       <div className='shell'>
         {sidebar}
         <div

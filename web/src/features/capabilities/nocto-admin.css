@@ -1,0 +1,265 @@
+/* Locked Nocto admin visual system from nocto-admin-v1.html */
+.nocto-admin-page {
+  --bg: #0b0d0f;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --text: #f3f4f6;
+  --text-2: #9ca3af;
+  --text-3: #6b7280;
+  --orange: #ff6b1a;
+  --orange-soft: rgba(255, 107, 26, 0.14);
+  --green-soft: rgba(16, 185, 129, 0.13);
+  --red-soft: rgba(239, 68, 68, 0.13);
+  --cyan-soft: rgba(34, 211, 238, 0.12);
+  --violet-soft: rgba(167, 139, 250, 0.13);
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: var(--text);
+}
+
+.nocto-admin-page .page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+.nocto-admin-page .page-title {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+.nocto-admin-page .page-sub {
+  font-size: 13px;
+  color: var(--text-2);
+  margin-top: 3px;
+}
+
+.nocto-admin-page .card {
+  background: linear-gradient(160deg, rgba(22, 27, 38, 0.92) 0%, rgba(16, 20, 28, 0.96) 100%);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.26);
+}
+.nocto-admin-page .toolbar-card { padding: 14px 16px; margin-bottom: 16px; }
+.nocto-admin-page .toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.nocto-admin-page .search-wrap { position: relative; flex: 1 1 260px; min-width: 220px; max-width: 340px; }
+.nocto-admin-page .search-wrap svg {
+  position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+  width: 15px; height: 15px; color: var(--text-3); pointer-events: none;
+}
+.nocto-admin-page .input,
+.nocto-admin-page .select {
+  background: rgba(11, 13, 18, 0.85);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 8px 12px;
+  color: var(--text);
+  font-size: 13px;
+  outline: none;
+}
+.nocto-admin-page .search-wrap .input { width: 100%; padding-left: 34px; }
+.nocto-admin-page .select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 30px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239CA3AF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+.nocto-admin-page .toolbar-spacer { flex: 1; }
+.nocto-admin-page .result-count { font-size: 12px; color: var(--text-3); white-space: nowrap; }
+
+.nocto-admin-page .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 8px 15px; border-radius: 9px; font-size: 13px; font-weight: 600;
+  cursor: pointer; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.04);
+  color: var(--text); white-space: nowrap;
+}
+.nocto-admin-page .btn-primary {
+  background: linear-gradient(135deg, #ff7a2f 0%, #ff6b1a 100%);
+  border-color: rgba(255, 138, 76, 0.5); color: #fff;
+  box-shadow: 0 6px 18px rgba(255, 107, 26, 0.28);
+}
+.nocto-admin-page .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
+
+.nocto-admin-page .table-wrap {
+  overflow-x: auto; border-radius: 12px; border: 1px solid var(--border);
+  background: rgba(12, 15, 21, 0.55);
+}
+.nocto-admin-page table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.nocto-admin-page th {
+  text-align: left; padding: 11px 14px; font-size: 11.5px; font-weight: 600;
+  color: var(--text-3); text-transform: uppercase; letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--border); background: rgba(255, 255, 255, 0.02); white-space: nowrap;
+}
+.nocto-admin-page td {
+  padding: 12px 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.045);
+  color: var(--text); vertical-align: middle;
+}
+.nocto-admin-page tr:last-child td { border-bottom: none; }
+.nocto-admin-page .cap-table { min-width: 1040px; }
+.nocto-admin-page .cap-info { display: flex; align-items: center; gap: 12px; min-width: 230px; }
+.nocto-admin-page .cap-icon, .nocto-admin-page .icon-live {
+  width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+  display: grid; place-items: center; border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03); overflow: hidden;
+}
+.nocto-admin-page .cap-icon img, .nocto-admin-page .icon-live img { width: 100%; height: 100%; object-fit: contain; }
+.nocto-admin-page .cap-name { font-weight: 600; color: #fff; font-size: 13.5px; white-space: nowrap; }
+.nocto-admin-page .cap-pid { font-family: var(--mono); font-size: 11.5px; color: var(--text-3); margin-top: 2px; }
+.nocto-admin-page tr.row-disabled .cap-name { color: var(--text-2); }
+.nocto-admin-page .cover-thumb {
+  position: relative; width: 72px; height: 40px; border-radius: 7px; overflow: hidden;
+  border: 1px solid var(--border-strong); cursor: pointer; padding: 0; display: block; background: #0e1117;
+}
+.nocto-admin-page .cover-thumb img, .nocto-admin-page .cover-thumb video,
+.nocto-admin-page .cover-live img, .nocto-admin-page .cover-live video {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.nocto-admin-page .media-badge {
+  position: absolute; right: 4px; bottom: 4px; width: 16px; height: 16px; border-radius: 50%;
+  display: grid; place-items: center; background: rgba(5, 7, 10, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.28); color: #fff; font-size: 8px;
+}
+.nocto-admin-page .cat-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.nocto-admin-page .proto-pill {
+  display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 600; border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04); color: var(--text-2);
+}
+.nocto-admin-page .proto-pill.llm { color: #c4b5fd; border-color: rgba(167, 139, 250, 0.28); background: var(--violet-soft); }
+.nocto-admin-page .proto-pill.tool { color: #67e8f9; border-color: rgba(34, 211, 238, 0.24); background: var(--cyan-soft); }
+.nocto-admin-page .bill-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.nocto-admin-page .bill-mode { font-size: 12px; color: var(--text-2); }
+.nocto-admin-page .bill-line { font-family: var(--mono); font-size: 12.5px; }
+.nocto-admin-page .bill-free {
+  display: inline-flex; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+  background: rgba(45, 212, 191, 0.12); color: #5eead4; border: 1px solid rgba(45, 212, 191, 0.3);
+}
+.nocto-admin-page .badge {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 600; white-space: nowrap;
+}
+.nocto-admin-page .badge-dot { width: 6px; height: 6px; border-radius: 50%; }
+.nocto-admin-page .b-green { background: var(--green-soft); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.26); }
+.nocto-admin-page .b-green .badge-dot { background: #10b981; }
+.nocto-admin-page .b-red { background: var(--red-soft); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.26); }
+.nocto-admin-page .b-red .badge-dot { background: #ef4444; }
+.nocto-admin-page .row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.nocto-admin-page .ta-r { text-align: right; }
+.nocto-admin-page .table-foot {
+  display: flex; justify-content: space-between; padding: 12px 4px 0; font-size: 12px; color: var(--text-3);
+}
+
+.nocto-admin-modal {
+  width: 100%;
+  max-width: 780px;
+  max-height: 88vh;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #141822;
+  color: #f3f4f6;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+}
+.nocto-admin-modal .m-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+  padding: 18px 24px 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); background: #141822;
+}
+.nocto-admin-modal .m-title { font-size: 17px; font-weight: 700; color: #fff; }
+.nocto-admin-modal .m-sub { font-size: 12.5px; color: #9ca3af; margin-top: 3px; }
+.nocto-admin-modal .m-body { padding: 6px 24px 20px; overflow-y: auto; flex: 1; min-height: 0; }
+.nocto-admin-modal .m-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 24px; border-top: 1px solid rgba(255, 255, 255, 0.08); background: #12161f;
+}
+.nocto-admin-modal .form-sec { padding: 18px 0 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+.nocto-admin-modal .sec-head { display: flex; align-items: center; gap: 9px; margin-bottom: 14px; }
+.nocto-admin-modal .sec-num {
+  width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center;
+  font-family: ui-monospace, Menlo, monospace; font-size: 11px; font-weight: 700;
+  color: #ffb084; background: rgba(255, 107, 26, 0.14); border: 1px solid rgba(255, 107, 26, 0.28);
+}
+.nocto-admin-modal .sec-title { font-size: 14px; font-weight: 600; color: #fff; }
+.nocto-admin-modal .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+.nocto-admin-modal .field { margin-bottom: 14px; }
+.nocto-admin-modal .field label { display: block; font-size: 12.5px; color: #9ca3af; margin-bottom: 6px; }
+.nocto-admin-modal .input, .nocto-admin-modal .select {
+  width: 100%; background: rgba(11, 13, 18, 0.85); border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 9px; padding: 8px 12px; color: #f3f4f6; font-size: 13px;
+}
+.nocto-admin-modal .help { font-size: 11.5px; color: #6b7280; margin-top: 5px; }
+.nocto-admin-modal .help.warn { color: #fca5a5; }
+.nocto-admin-modal .bill-seg {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+  padding: 4px; border-radius: 11px; background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.08); margin-bottom: 14px;
+}
+.nocto-admin-modal .bill-seg button {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 8px 10px; border-radius: 8px; border: 1px solid transparent; background: transparent;
+  color: #9ca3af; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.nocto-admin-modal .bill-seg button.active {
+  background: linear-gradient(135deg, rgba(255, 122, 47, 0.24), rgba(255, 107, 26, 0.14));
+  border-color: rgba(255, 107, 26, 0.42); color: #ffd2ba;
+}
+.nocto-admin-modal .bill-seg button.active[data-mode='free'] {
+  background: rgba(45, 212, 191, 0.14); border-color: rgba(45, 212, 191, 0.4); color: #99f6e4;
+}
+.nocto-admin-modal .free-callout {
+  display: flex; gap: 11px; padding: 13px 15px; border-radius: 11px; margin-bottom: 14px;
+  background: rgba(45, 212, 191, 0.08); border: 1px solid rgba(45, 212, 191, 0.28); color: #cffaf3; font-size: 13px;
+}
+.nocto-admin-modal .asset-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 14px; }
+.nocto-admin-modal .asset-card {
+  padding: 14px; border-radius: 12px; background: rgba(11, 13, 18, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.08); display: flex; flex-direction: column; gap: 10px;
+}
+.nocto-admin-modal .cover-live {
+  position: relative; width: 128px; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14); background: #0e1117;
+}
+.nocto-admin-modal .toggle-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 11px 14px; border-radius: 10px; background: rgba(11, 13, 18, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.nocto-lb-frame {
+  position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14); background: #080a0d;
+}
+.nocto-lb-frame img, .nocto-lb-frame video { width: 100%; height: 100%; object-fit: contain; background: #080a0d; }
+
+.nocto-media-card { position: relative; }
+.nocto-media-badge {
+  position: absolute; top: 8px; right: 8px; z-index: 2;
+  padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+}
+.nocto-media-badge.in-use { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
+.nocto-media-badge.unused { background: rgba(255, 255, 255, 0.08); color: #9ca3af; border: 1px solid rgba(255, 255, 255, 0.12); }
+.nocto-filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+.nocto-fpill {
+  padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03); color: #9ca3af; font-size: 12.5px; cursor: pointer;
+}
+.nocto-fpill.active { background: rgba(255, 107, 26, 0.14); border-color: rgba(255, 107, 26, 0.4); color: #ffb084; }
+
+.chan-icon-xj {
+  width: 24px; height: 24px; display: inline-grid; place-items: center;
+}
+
+@media (max-width: 1024px) {
+  .nocto-admin-modal .grid-2, .nocto-admin-modal .asset-grid { grid-template-columns: 1fr; }
+}

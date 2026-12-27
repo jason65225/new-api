@@ -18,9 +18,29 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useEffect, useState } from 'react'
 
+import { useStatus } from '@/hooks/use-status'
+
 import { NoctoBrandLockup } from './nocto-brand-lockup'
 import { NoctoContainer } from './nocto-container'
 import { useNoctoCopy } from './nocto-copy'
+
+function statusText(status: unknown, key: string): string {
+  const root = status as { data?: Record<string, unknown> } | Record<string, unknown> | null
+  const data =
+    root && typeof root === 'object' && 'data' in root && root.data
+      ? root.data
+      : (root as Record<string, unknown> | null)
+  const value = data?.[key]
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+function socialHref(kind: 'x' | 'github' | 'discord' | 'telegram', value: string): string {
+  if (!value) return ''
+  if (/^https?:\/\//i.test(value)) return value
+  if (kind === 'x') return `https://x.com/${value.replace(/^@/, '')}`
+  if (kind === 'telegram') return `https://t.me/${value.replace(/^@/, '')}`
+  return `https://${value.replace(/^\/+/, '')}`
+}
 
 type NoctoFooterProps = {
   narrow?: boolean
@@ -33,6 +53,17 @@ function mapFooterHref(href: string): string {
 export function NoctoFooter(props: NoctoFooterProps) {
   const copy = useNoctoCopy()
   const page = copy.page
+  const { status } = useStatus()
+  const copyright = statusText(status, 'nocto_brand_copyright') || page.rights
+  const loaded = Boolean(status)
+  const socials = (
+    [
+      ['X', socialHref('x', loaded ? statusText(status, 'nocto_contact_x') : '@noctoapi'), 'M13.6 2.5h2.3l-5 5.7 5.9 7.8h-4.6l-3.6-4.7-4.1 4.7H2.2l5.4-6.1L1.9 2.5h4.7l3.3 4.3 3.7-4.3zm-.8 12.1h1.3L5.9 3.8H4.5l8.3 10.8z'],
+      ['GitHub', socialHref('github', loaded ? statusText(status, 'nocto_contact_github') : 'github.com/noctoapi'), 'M9 1.6a7.4 7.4 0 0 0-2.3 14.4c.4.1.5-.2.5-.4v-1.4c-2.1.5-2.6-1-2.6-1-.3-.9-.8-1.1-.8-1.1-.7-.5 0-.5 0-.5.8.1 1.2.8 1.2.8.7 1.2 1.8.9 2.3.7 0-.5.3-.9.5-1.1-1.7-.2-3.5-.9-3.5-3.8 0-.8.3-1.5.8-2.1-.1-.2-.3-1 .1-2 0 0 .6-.2 2.1.8a7.3 7.3 0 0 1 3.8 0c1.5-1 2.1-.8 2.1-.8.4 1 .2 1.8.1 2 .5.6.8 1.3.8 2.1 0 2.9-1.8 3.6-3.5 3.8.3.2.5.7.5 1.4v2.1c0 .2.1.5.5.4A7.4 7.4 0 0 0 9 1.6z'],
+      ['Discord', socialHref('discord', loaded ? statusText(status, 'nocto_contact_discord') : 'discord.gg/noctoapi'), 'M14.6 3.9A12.3 12.3 0 0 0 11.5 3l-.4.8a11.4 11.4 0 0 0-4.2 0L6.5 3a12.3 12.3 0 0 0-3.1.9C1.4 6.8.9 9.7 1.1 12.5a12.4 12.4 0 0 0 3.8 1.9l.8-1.3a8 8 0 0 1-1.3-.6l.3-.2a8.8 8.8 0 0 0 7.6 0l.3.2a8 8 0 0 1-1.3.6l.8 1.3a12.4 12.4 0 0 0 3.8-1.9c.3-3.3-.5-6.1-2.3-8.6zM6.4 10.8c-.7 0-1.3-.7-1.3-1.5s.6-1.5 1.3-1.5 1.3.7 1.3 1.5-.6 1.5-1.3 1.5zm5.2 0c-.7 0-1.3-.7-1.3-1.5s.6-1.5 1.3-1.5 1.3.7 1.3 1.5-.6 1.5-1.3 1.5z'],
+      ['Telegram', socialHref('telegram', loaded ? statusText(status, 'nocto_contact_telegram') : '@noctoapi'), 'M16.3 2.6 1.9 8.1c-1 .4-1 1 .1 1.3l3.6 1.1 1.4 4.3c.2.5.1.7.6.7.4 0 .6-.2.8-.4l1.8-1.7 3.6 2.7c.7.4 1.1.2 1.3-.6l2.3-11c.3-1-.4-1.4-1.1-1.1zM6.3 10.2l7.7-4.8c.4-.2.7-.1.4.2l-6.3 5.7-.2 2.6-1.6-3.7z'],
+    ] as const
+  ).filter((item) => item[1])
   const [viewportNarrow, setViewportNarrow] = useState(() =>
     typeof window === 'undefined' ? false : window.innerWidth <= 768
   )
@@ -137,32 +168,9 @@ export function NoctoFooter(props: NoctoFooterProps) {
           fontSize: 12.5,
         }}
       >
-        <span>{page.rights}</span>
+        <span>{copyright}</span>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          {(
-            [
-              [
-                'X',
-                'https://x.com/noctoapi',
-                'M13.6 2.5h2.3l-5 5.7 5.9 7.8h-4.6l-3.6-4.7-4.1 4.7H2.2l5.4-6.1L1.9 2.5h4.7l3.3 4.3 3.7-4.3zm-.8 12.1h1.3L5.9 3.8H4.5l8.3 10.8z',
-              ],
-              [
-                'GitHub',
-                'https://github.com/noctoapi',
-                'M9 1.6a7.4 7.4 0 0 0-2.3 14.4c.4.1.5-.2.5-.4v-1.4c-2.1.5-2.6-1-2.6-1-.3-.9-.8-1.1-.8-1.1-.7-.5 0-.5 0-.5.8.1 1.2.8 1.2.8.7 1.2 1.8.9 2.3.7 0-.5.3-.9.5-1.1-1.7-.2-3.5-.9-3.5-3.8 0-.8.3-1.5.8-2.1-.1-.2-.3-1 .1-2 0 0 .6-.2 2.1.8a7.3 7.3 0 0 1 3.8 0c1.5-1 2.1-.8 2.1-.8.4 1 .2 1.8.1 2 .5.6.8 1.3.8 2.1 0 2.9-1.8 3.6-3.5 3.8.3.2.5.7.5 1.4v2.1c0 .2.1.5.5.4A7.4 7.4 0 0 0 9 1.6z',
-              ],
-              [
-                'Discord',
-                'https://discord.gg/noctoapi',
-                'M14.6 3.9A12.3 12.3 0 0 0 11.5 3l-.4.8a11.4 11.4 0 0 0-4.2 0L6.5 3a12.3 12.3 0 0 0-3.1.9C1.4 6.8.9 9.7 1.1 12.5a12.4 12.4 0 0 0 3.8 1.9l.8-1.3a8 8 0 0 1-1.3-.6l.3-.2a8.8 8.8 0 0 0 7.6 0l.3.2a8 8 0 0 1-1.3.6l.8 1.3a12.4 12.4 0 0 0 3.8-1.9c.3-3.3-.5-6.1-2.3-8.6zM6.4 10.8c-.7 0-1.3-.7-1.3-1.5s.6-1.5 1.3-1.5 1.3.7 1.3 1.5-.6 1.5-1.3 1.5zm5.2 0c-.7 0-1.3-.7-1.3-1.5s.6-1.5 1.3-1.5 1.3.7 1.3 1.5-.6 1.5-1.3 1.5z',
-              ],
-              [
-                'Telegram',
-                'https://t.me/noctoapi',
-                'M16.3 2.6 1.9 8.1c-1 .4-1 1 .1 1.3l3.6 1.1 1.4 4.3c.2.5.1.7.6.7.4 0 .6-.2.8-.4l1.8-1.7 3.6 2.7c.7.4 1.1.2 1.3-.6l2.3-11c.3-1-.4-1.4-1.1-1.1zM6.3 10.2l7.7-4.8c.4-.2.7-.1.4.2l-6.3 5.7-.2 2.6-1.6-3.7z',
-              ],
-            ] as const
-          ).map(([name, href, icon]) => (
+          {socials.map(([name, href, icon]) => (
             <a
               key={name}
               className='nocto-social'

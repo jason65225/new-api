@@ -184,7 +184,7 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
           },
           {
             title: t('System Settings'),
-            url: '/system-settings/site',
+            url: '/system-settings/nocto',
             activeUrls: ['/system-settings'],
             icon: Settings,
             requiredRole: ROLE.SUPER_ADMIN,

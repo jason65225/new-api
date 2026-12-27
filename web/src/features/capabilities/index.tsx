@@ -17,37 +17,55 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { EmptyState } from '@/components/empty-state'
 import { SectionPageLayout } from '@/components/layout'
-import { Button } from '@/components/ui/button'
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { handleServerError } from '@/lib/handle-server-error'
 import { createServerError } from '@/lib/server-error-message'
 
 import { deleteCapability, getAdminCapabilities, updateCapability } from './api'
 import { CapabilityMutateDrawer } from './components/capability-mutate-drawer'
 import { capabilityDisplayName } from './lib/i18n-fields'
+import { parseSkuPrices } from './lib/sku-prices'
 import type { Capability } from './types'
+import './nocto-admin.css'
+
+function isVideoCover(item: Capability): boolean {
+  if (item.cover_type === 'video') return true
+  if (item.cover_type === 'image') return false
+  return /\.(mp4|webm|mov)(\?|#|$)/i.test(item.cover_url || '')
+}
+
+function isLlmCapability(item: Capability): boolean {
+  return (
+    item.category === 'llm' ||
+    item.protocol_type.includes('openai') ||
+    item.billing_mode === 'per_token'
+  )
+}
 
 export function Capabilities() {
   const { t, i18n } = useTranslation()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [currentRow, setCurrentRow] = useState<Capability | undefined>()
   const [deleteRow, setDeleteRow] = useState<Capability | undefined>()
+  const [preview, setPreview] = useState<Capability | undefined>()
   const [togglingId, setTogglingId] = useState<number | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [keyword, setKeyword] = useState('')
+  const [category, setCategory] = useState('')
+  const [status, setStatus] = useState('')
 
   const query = useQuery({
     queryKey: ['admin-capabilities'],
@@ -63,6 +81,21 @@ export function Capabilities() {
   const refresh = () => {
     void query.refetch()
   }
+
+  const rows = useMemo(() => {
+    const q = keyword.trim().toLowerCase()
+    return (query.data || []).filter((item) => {
+      const name = capabilityDisplayName(item.name_i18n, i18n.language)
+      const matchesQuery =
+        !q ||
+        name.toLowerCase().includes(q) ||
+        item.public_id.toLowerCase().includes(q)
+      const matchesCategory = !category || item.category === category
+      const matchesStatus =
+        !status || (status === 'on' ? item.enabled : !item.enabled)
+      return matchesQuery && matchesCategory && matchesStatus
+    })
+  }, [category, i18n.language, keyword, query.data, status])
 
   const toggleEnabled = async (item: Capability) => {
     setTogglingId(item.id)
@@ -86,89 +119,258 @@ export function Capabilities() {
     }
   }
 
+  const enabledCount = (query.data || []).filter((item) => item.enabled).length
+
   return (
     <>
       <SectionPageLayout>
         <SectionPageLayout.Title>
           {t('Capability Management')}
         </SectionPageLayout.Title>
-        <SectionPageLayout.Actions>
-          <Button
-            size='sm'
-            onClick={() => {
-              setCurrentRow(undefined)
-              setDrawerOpen(true)
-            }}
-          >
-            {t('Create capability')}
-          </Button>
-        </SectionPageLayout.Actions>
         <SectionPageLayout.Content>
-          {query.data && query.data.length === 0 ? (
-            <EmptyState title={t('No capabilities yet')} />
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('Name')}</TableHead>
-                  <TableHead>{t('Public ID')}</TableHead>
-                  <TableHead>{t('Category')}</TableHead>
-                  <TableHead>{t('Protocol template')}</TableHead>
-                  <TableHead>{t('Enabled')}</TableHead>
-                  <TableHead>{t('Actions')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {(query.data || []).map((item) => {
-                  let toggleLabel = t('Enable')
-                  if (item.enabled) toggleLabel = t('Disable')
-                  if (togglingId === item.id) toggleLabel = t('Saving...')
-                  return (
-                    <TableRow key={item.id}>
-                      <TableCell>
-                        {capabilityDisplayName(item.name_i18n, i18n.language)}
-                      </TableCell>
-                      <TableCell>{item.public_id}</TableCell>
-                      <TableCell>{item.category}</TableCell>
-                      <TableCell>{item.protocol_type}</TableCell>
-                      <TableCell>
-                        {item.enabled ? t('Enabled') : t('Disabled')}
-                      </TableCell>
-                      <TableCell className='flex gap-2'>
-                        <Button
-                          size='sm'
-                          variant='outline'
-                          onClick={() => {
-                            setCurrentRow(item)
-                            setDrawerOpen(true)
-                          }}
-                        >
-                          {t('Edit')}
-                        </Button>
-                        <Button
-                          size='sm'
-                          variant='outline'
-                          disabled={togglingId === item.id}
-                          onClick={() => {
-                            void toggleEnabled(item)
-                          }}
-                        >
-                          {toggleLabel}
-                        </Button>
-                        <Button
-                          size='sm'
-                          variant='destructive'
-                          onClick={() => setDeleteRow(item)}
-                        >
-                          {t('Delete')}
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          )}
+          <div className='nocto-admin-page'>
+            <div className='page-head'>
+              <div>
+                <h1 className='page-title'>{t('Capability Management')}</h1>
+                <p className='page-sub'>
+                  {t(
+                    'Configure public capabilities, visual assets, upstream mapping, and billing without code changes'
+                  )}
+                </p>
+              </div>
+            </div>
+            <div className='card toolbar-card'>
+              <div className='toolbar'>
+                <div className='search-wrap'>
+                  <svg
+                    viewBox='0 0 24 24'
+                    fill='none'
+                    stroke='currentColor'
+                    strokeWidth='1.9'
+                    strokeLinecap='round'
+                  >
+                    <circle cx='11' cy='11' r='7' />
+                    <path d='M20 20l-3.5-3.5' />
+                  </svg>
+                  <input
+                    className='input'
+                    value={keyword}
+                    placeholder={t('Search capability name or public ID')}
+                    onChange={(event) => setKeyword(event.target.value)}
+                  />
+                </div>
+                <select
+                  className='select'
+                  value={category}
+                  onChange={(event) => setCategory(event.target.value)}
+                >
+                  <option value=''>{t('All categories')}</option>
+                  <option value='video'>{t('Video')}</option>
+                  <option value='image'>{t('Image')}</option>
+                  <option value='audio'>{t('Audio')}</option>
+                  <option value='llm'>{t('LLM')}</option>
+                  <option value='moderation'>{t('Moderation')}</option>
+                </select>
+                <select
+                  className='select'
+                  value={status}
+                  onChange={(event) => setStatus(event.target.value)}
+                >
+                  <option value=''>{t('All statuses')}</option>
+                  <option value='on'>{t('Enabled')}</option>
+                  <option value='off'>{t('Disabled')}</option>
+                </select>
+                <span className='result-count'>
+                  {t('{{count}} items', { count: rows.length })}
+                </span>
+                <div className='toolbar-spacer' />
+                <button
+                  className='btn btn-primary'
+                  type='button'
+                  onClick={() => {
+                    setCurrentRow(undefined)
+                    setDrawerOpen(true)
+                  }}
+                >
+                  {t('Create capability')}
+                </button>
+              </div>
+            </div>
+            {query.data && query.data.length === 0 ? (
+              <EmptyState title={t('No capabilities yet')} />
+            ) : (
+              <>
+                <div className='table-wrap'>
+                  <table className='cap-table'>
+                    <thead>
+                      <tr>
+                        <th>{t('Capability')}</th>
+                        <th>{t('Cover preview')}</th>
+                        <th>{t('Category / protocol')}</th>
+                        <th>{t('Billing mode and pricing')}</th>
+                        <th>{t('Status')}</th>
+                        <th className='ta-r'>{t('Actions')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map((item) => {
+                        const name = capabilityDisplayName(
+                          item.name_i18n,
+                          i18n.language
+                        )
+                        const skus = parseSkuPrices(
+                          item.sku_prices,
+                          item.pricing_tiers
+                        )
+                        let toggleLabel = t('Enable')
+                        if (item.enabled) toggleLabel = t('Disable')
+                        if (togglingId === item.id) toggleLabel = t('Saving...')
+                        return (
+                          <tr
+                            key={item.id}
+                            className={item.enabled ? '' : 'row-disabled'}
+                          >
+                            <td>
+                              <div className='cap-info'>
+                                <div className='cap-icon'>
+                                  {item.icon_url ? (
+                                    <img src={item.icon_url} alt='' />
+                                  ) : (
+                                    <span>{name.slice(0, 1) || 'N'}</span>
+                                  )}
+                                </div>
+                                <div>
+                                  <div className='cap-name'>{name}</div>
+                                  <div className='cap-pid'>{item.public_id}</div>
+                                </div>
+                              </div>
+                            </td>
+                            <td>
+                              {item.cover_url ? (
+                                <button
+                                  className='cover-thumb'
+                                  type='button'
+                                  title={t('View cover preview')}
+                                  onClick={() => setPreview(item)}
+                                >
+                                  {isVideoCover(item) ? (
+                                    <video src={item.cover_url} muted />
+                                  ) : (
+                                    <img src={item.cover_url} alt='' />
+                                  )}
+                                  <span className='media-badge'>
+                                    {isVideoCover(item) ? '▶' : '▣'}
+                                  </span>
+                                </button>
+                              ) : (
+                                <span className='cap-pid'>—</span>
+                              )}
+                            </td>
+                            <td>
+                              <div className='cat-cell'>
+                                <span>{item.category}</span>
+                                <span
+                                  className={`proto-pill ${isLlmCapability(item) ? 'llm' : 'tool'}`}
+                                >
+                                  {isLlmCapability(item)
+                                    ? t('LLM Chat')
+                                    : t('AI tool')}
+                                </span>
+                              </div>
+                            </td>
+                            <td>
+                              {item.is_free ? (
+                                <span className='bill-free'>
+                                  {t('Free capability')}
+                                </span>
+                              ) : skus.length > 0 ? (
+                                <div className='bill-cell'>
+                                  <span className='bill-mode'>
+                                    {t('SKU tiers')}
+                                  </span>
+                                  {skus.map((sku) => (
+                                    <span className='bill-line' key={sku.value}>
+                                      {sku.value} · ${sku.price_per_unit}
+                                    </span>
+                                  ))}
+                                </div>
+                              ) : (
+                                <div className='bill-cell'>
+                                  <span className='bill-mode'>
+                                    {t('Uniform unit price')}
+                                  </span>
+                                  <span className='bill-line'>
+                                    $
+                                    {item.billing_mode === 'per_token'
+                                      ? `${item.input_price} / ${item.output_price}`
+                                      : item.price_per_unit}{' '}
+                                    / {item.billing_mode}
+                                  </span>
+                                </div>
+                              )}
+                            </td>
+                            <td>
+                              {item.enabled ? (
+                                <span className='badge b-green'>
+                                  <span className='badge-dot' />
+                                  {t('Enabled')}
+                                </span>
+                              ) : (
+                                <span className='badge b-red'>
+                                  <span className='badge-dot' />
+                                  {t('Disabled')}
+                                </span>
+                              )}
+                            </td>
+                            <td className='ta-r'>
+                              <div className='row-actions'>
+                                <button
+                                  className='btn btn-sm'
+                                  type='button'
+                                  onClick={() => {
+                                    setCurrentRow(item)
+                                    setDrawerOpen(true)
+                                  }}
+                                >
+                                  {t('Edit')}
+                                </button>
+                                <button
+                                  className='btn btn-sm'
+                                  type='button'
+                                  disabled={togglingId === item.id}
+                                  onClick={() => {
+                                    void toggleEnabled(item)
+                                  }}
+                                >
+                                  {toggleLabel}
+                                </button>
+                                <button
+                                  className='btn btn-sm'
+                                  type='button'
+                                  onClick={() => setDeleteRow(item)}
+                                >
+                                  {t('Delete')}
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                <div className='table-foot'>
+                  <span>{t('Click a cover thumbnail to preview the image or demo video')}</span>
+                  <span>
+                    {t('Enabled {{on}} · Disabled {{off}}', {
+                      on: enabledCount,
+                      off: (query.data || []).length - enabledCount,
+                    })}
+                  </span>
+                </div>
+              </>
+            )}
+          </div>
         </SectionPageLayout.Content>
       </SectionPageLayout>
       <CapabilityMutateDrawer
@@ -178,6 +380,43 @@ export function Capabilities() {
         currentRow={currentRow}
         onSaved={refresh}
       />
+      <Dialog open={!!preview} onOpenChange={(open) => !open && setPreview(undefined)}>
+        <DialogContent className='nocto-admin-modal sm:max-w-[860px]'>
+          <DialogHeader className='m-head'>
+            <DialogTitle className='m-title'>
+              {preview
+                ? `${capabilityDisplayName(preview.name_i18n, i18n.language)} · ${t('Cover preview')}`
+                : t('Cover preview')}
+            </DialogTitle>
+            <DialogDescription className='m-sub'>
+              {preview && isVideoCover(preview)
+                ? t('Demo video')
+                : t('Demo image')}
+            </DialogDescription>
+          </DialogHeader>
+          {preview?.cover_url ? (
+            <div className='m-body'>
+              <div className='nocto-lb-frame'>
+                {isVideoCover(preview) ? (
+                  <video src={preview.cover_url} controls autoPlay />
+                ) : (
+                  <img src={preview.cover_url} alt='' />
+                )}
+              </div>
+              <div className='grid-2' style={{ marginTop: 14 }}>
+                <div>
+                  <div className='help'>{t('Public ID')}</div>
+                  <div>{preview.public_id}</div>
+                </div>
+                <div>
+                  <div className='help'>{t('Cover URL')}</div>
+                  <div>{preview.cover_url}</div>
+                </div>
+              </div>
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
       <ConfirmDialog
         destructive
         open={!!deleteRow}

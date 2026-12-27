@@ -23,7 +23,6 @@ import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
 import {
-  sideDrawerContentClassName,
   sideDrawerFooterClassName,
   sideDrawerFormClassName,
   sideDrawerHeaderClassName,
@@ -45,13 +44,13 @@ import {
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
 
 import { getChannel, getCoreChannelTypes } from '../../api'
@@ -65,6 +64,7 @@ import {
   type ChannelFormValues,
 } from '../../lib'
 import type { Channel } from '../../types'
+import '@/features/capabilities/nocto-admin.css'
 
 type CoreChannelMutateDrawerProps = {
   open: boolean
@@ -135,14 +135,14 @@ export function CoreChannelMutateDrawer(props: CoreChannelMutateDrawerProps) {
   )
 
   return (
-    <Sheet open={props.open} onOpenChange={props.onOpenChange}>
-      <SheetContent className={sideDrawerContentClassName()}>
-        <SheetHeader className={sideDrawerHeaderClassName()}>
-          <SheetTitle>
+    <Dialog open={props.open} onOpenChange={props.onOpenChange}>
+      <DialogContent className="nocto-admin-modal sm:max-w-[680px] max-h-[88vh] overflow-hidden p-0">
+        <DialogHeader className={sideDrawerHeaderClassName()}>
+          <DialogTitle>
             {isEditing ? t('Edit Channel') : t('Create Channel')}
-          </SheetTitle>
-          <SheetDescription>{t('Core / Custom Upstream')}</SheetDescription>
-        </SheetHeader>
+          </DialogTitle>
+          <DialogDescription>{t('Core / Custom Upstream')}</DialogDescription>
+        </DialogHeader>
         <Form {...form}>
           <form
             className={sideDrawerFormClassName()}
@@ -345,7 +345,7 @@ export function CoreChannelMutateDrawer(props: CoreChannelMutateDrawerProps) {
                 </CollapsibleContent>
               </Collapsible>
             </div>
-            <SheetFooter className={sideDrawerFooterClassName()}>
+            <DialogFooter className={sideDrawerFooterClassName()}>
               <Button
                 type='button'
                 variant='outline'
@@ -356,10 +356,10 @@ export function CoreChannelMutateDrawer(props: CoreChannelMutateDrawerProps) {
               <Button type='submit' disabled={mutation.isPending}>
                 {isEditing ? t('Save') : t('Create Channel')}
               </Button>
-            </SheetFooter>
+            </DialogFooter>
           </form>
         </Form>
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   )
 }

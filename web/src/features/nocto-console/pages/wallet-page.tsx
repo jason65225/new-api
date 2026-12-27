@@ -34,12 +34,46 @@ import { dispatchSelectedPayment, getDefaultPaymentType } from '@/features/walle
 import { getPaymentMethodName } from '@/features/wallet/lib/billing'
 import type { PaymentMethod, TopupRecord, UserWalletData } from '@/features/wallet/types'
 import { toIntlLocale } from '@/i18n/languages'
+import { useStatus } from '@/hooks/use-status'
 import { getSelf } from '@/lib/api'
-import { formatCurrencyFromUSD } from '@/lib/currency'
-import { formatLogQuota, formatNumber, formatQuota } from '@/lib/format'
+import { getCurrencyDisplay } from '@/lib/currency'
+import { formatNumber, formatQuota } from '@/lib/format'
 import { handleServerError } from '@/lib/handle-server-error'
 
-const PRESETS = [100, 500, 2000, 5000, 10000]
+function statusText(status: unknown, key: string, fallback: string): string {
+  const root = status as { data?: Record<string, unknown> } | Record<string, unknown> | null
+  const data =
+    root && typeof root === 'object' && 'data' in root && root.data
+      ? root.data
+      : (root as Record<string, unknown> | null)
+  const value = data?.[key]
+  return typeof value === 'string' && value.trim() ? value.trim() : fallback
+}
+
+function parsePresets(raw: string): number[] {
+  const values = raw
+    .split(',')
+    .map((item) => Number(item.trim()))
+    .filter((item) => Number.isFinite(item) && item > 0)
+  return values.length ? values : [10, 50, 100, 500]
+}
+
+function formatLedgerUsd(usd: number, positive: boolean): string {
+  const abs = Math.abs(usd)
+  let digits = 2
+  if (abs > 0 && abs < 0.01) {
+    const trimmed = abs.toFixed(6).replace(/0+$/, '').replace(/\.$/, '')
+    const frac = trimmed.split('.')[1] || ''
+    digits = Math.min(6, Math.max(4, frac.length))
+  }
+  return `${positive ? '+' : '-'}$${abs.toFixed(digits)}`
+}
+
+function quotaToUsd(quota: number): number {
+  const { config } = getCurrencyDisplay()
+  const unit = config.quotaPerUnit > 0 ? config.quotaPerUnit : 500000
+  return quota / unit
+}
 
 type LedgerRow = {
   id: string
@@ -61,8 +95,7 @@ function formatGmt(timestamp: number): string {
 }
 
 function formatUsdAmount(value: number, positive: boolean): string {
-  const rounded = Math.round(Math.abs(value) * 100) / 100
-  return `${positive ? '+' : '-'}$${rounded.toFixed(2)}`
+  return formatLedgerUsd(value, positive)
 }
 
 function parseUsdFromContent(content: string): number | null {
@@ -105,12 +138,19 @@ function isPlaceholderPayMethod(method: PaymentMethod): boolean {
 export function NoctoWalletPage() {
   const { t, i18n } = useTranslation()
   const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
+  const { status } = useStatus()
+  const presets = parsePresets(
+    statusText(status, 'nocto_wallet_topup_presets', '10,50,100,500')
+  )
+  const minTopup = Number(
+    statusText(status, 'nocto_wallet_min_topup', '5')
+  ) || 5
   const { topupInfo } = useTopupInfo()
   const { processPayment } = usePayment()
   const { redeemCode, redeeming } = useRedemption()
   const [user, setUser] = useState<UserWalletData | null>(null)
-  const [amount, setAmount] = useState(2000)
-  const [custom, setCustom] = useState('2000')
+  const [amount, setAmount] = useState(100)
+  const [custom, setCustom] = useState('100')
   const [method, setMethod] = useState<PaymentMethod | null>(null)
   const [redeem, setRedeem] = useState('')
   const [topups, setTopups] = useState<TopupRecord[]>([])
@@ -168,11 +208,12 @@ export function NoctoWalletPage() {
         detail: redeemLike
           ? t('Redemption code top-up')
           : `${getPaymentMethodName(item.payment_method, t)} · ${item.trade_no}`,
-        amount: `+${
+        amount: formatLedgerUsd(
           item.credit_quota != null
-            ? formatQuota(item.credit_quota)
-            : formatCurrencyFromUSD(item.amount)
-        }`,
+            ? quotaToUsd(item.credit_quota)
+            : item.amount,
+          true
+        ),
         positive: true,
       })
     }
@@ -195,7 +236,10 @@ export function NoctoWalletPage() {
       const refund = log.type === LOG_TYPE_ENUM.REFUND
       const topup =
         log.type === LOG_TYPE_ENUM.TOPUP && !redeem && !isManualAdjust
-      let amount = `${refund || isManualAdjust || topup || redeem ? '+' : '-'}${formatLogQuota(Math.abs(log.quota))}`
+      let amount = formatLedgerUsd(
+        quotaToUsd(Math.abs(log.quota)),
+        Boolean(refund || isManualAdjust || topup || redeem)
+      )
       let positive = refund || isManualAdjust || topup || redeem
       if (!log.quota || log.quota === 0) {
         const usd = parseUsdFromContent(log.content)
@@ -204,13 +248,13 @@ export function NoctoWalletPage() {
           amount = formatUsdAmount(usd, positive)
         } else if (quotaDelta) {
           positive = quotaDelta.increase
-          amount = `${quotaDelta.increase ? '+' : '-'}${formatQuota(quotaDelta.quota)}`
+          amount = formatLedgerUsd(quotaToUsd(quotaDelta.quota), quotaDelta.increase)
         }
       } else if (isManualAdjust) {
         positive = quotaDelta
           ? quotaDelta.increase
           : log.quota > 0 || /increas|增加/i.test(log.content)
-        amount = `${positive ? '+' : '-'}${formatLogQuota(Math.abs(log.quota))}`
+        amount = formatLedgerUsd(quotaToUsd(Math.abs(log.quota)), positive)
       }
       let type: LedgerRow['type'] = 'usage'
       let label = t('Usage charge')
@@ -264,8 +308,8 @@ export function NoctoWalletPage() {
   }
 
   async function pay() {
-    if (amount < 100) {
-      toast.error(t('Minimum top-up is $100.00'))
+    if (amount < minTopup) {
+      toast.error(t('Minimum top-up is ${{amount}}', { amount: minTopup.toFixed(2) }))
       return
     }
     const paymentType = method?.type || getDefaultPaymentType(topupInfo, amount)
@@ -315,7 +359,7 @@ export function NoctoWalletPage() {
             </div>
           </div>
           <div className='amount-grid'>
-            {PRESETS.map((value) => (
+            {presets.map((value) => (
               <button
                 key={value}
                 className={`amt-btn${amount === value ? ' active' : ''}`}

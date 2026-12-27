@@ -1,0 +1,205 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+import type { SiteSettings } from '../types'
+import { createSectionRegistry } from '../utils/section-registry'
+import { NoctoSettingsSection } from './nocto-settings-section'
+
+export type NoctoSettings = SiteSettings & {
+  NoctoContactEmail: string
+  NoctoContactTelegram: string
+  NoctoContactGithub: string
+  NoctoContactDiscord: string
+  NoctoContactX: string
+  NoctoEnterpriseEmail: string
+  NoctoEnterpriseTelegram: string
+  NoctoWalletTopupPresets: string
+  NoctoWalletMinTopup: string
+  NoctoBrandCopyright: string
+  NoctoLegalEmail: string
+  NoctoAnnouncementEnabled: string
+  NoctoAnnouncementText: string
+  NoctoAnnouncementLink: string
+}
+
+const NOCTO_SECTIONS = [
+  {
+    id: 'api-base-url',
+    titleKey: 'API Base URL',
+    build: (settings: NoctoSettings) => (
+      <NoctoSettingsSection
+        title='API Base URL'
+        intro='This public base URL drives /docs and Console example base URLs. Leave it empty to fall back to the current site origin.'
+        fields={[
+          {
+            key: 'ServerAddress',
+            label: 'API Base URL',
+            placeholder: 'https://yourdomain.com',
+            description:
+              'Used by /docs and Console examples. If empty, the browser origin is used.',
+          },
+        ]}
+        values={{ ServerAddress: settings.ServerAddress }}
+      />
+    ),
+  },
+  {
+    id: 'contact',
+    titleKey: 'Contact',
+    build: (settings: NoctoSettings) => (
+      <NoctoSettingsSection
+        title='Contact'
+        intro='These channels appear on /contact and in the public footer. Leave a regular channel empty to hide it.'
+        fields={[
+          {
+            key: 'NoctoContactEmail',
+            label: 'Business and support email',
+            placeholder: 'support@noctoapi.com',
+          },
+          {
+            key: 'NoctoContactTelegram',
+            label: 'Telegram',
+            placeholder: '@noctoapi',
+          },
+          {
+            key: 'NoctoContactGithub',
+            label: 'GitHub Developer Hub',
+            placeholder: 'github.com/noctoapi',
+          },
+          {
+            key: 'NoctoContactDiscord',
+            label: 'Discord community',
+            placeholder: 'discord.gg/noctoapi',
+          },
+          {
+            key: 'NoctoContactX',
+            label: 'X / Twitter',
+            placeholder: '@noctoapi',
+          },
+          {
+            key: 'NoctoEnterpriseEmail',
+            label: 'Enterprise email',
+            description:
+              'Falls back to the main support email when left blank.',
+          },
+          {
+            key: 'NoctoEnterpriseTelegram',
+            label: 'Enterprise Telegram',
+            description:
+              'Falls back to the main Telegram channel when left blank.',
+          },
+        ]}
+        values={{
+          NoctoContactEmail: settings.NoctoContactEmail,
+          NoctoContactTelegram: settings.NoctoContactTelegram,
+          NoctoContactGithub: settings.NoctoContactGithub,
+          NoctoContactDiscord: settings.NoctoContactDiscord,
+          NoctoContactX: settings.NoctoContactX,
+          NoctoEnterpriseEmail: settings.NoctoEnterpriseEmail,
+          NoctoEnterpriseTelegram: settings.NoctoEnterpriseTelegram,
+        }}
+      />
+    ),
+  },
+  {
+    id: 'wallet',
+    titleKey: 'Wallet top-up',
+    build: (settings: NoctoSettings) => (
+      <NoctoSettingsSection
+        title='Wallet top-up'
+        intro='Preset amounts and the minimum top-up used by the wallet page. Online payment gateway integration is reserved for Step 4.'
+        fields={[
+          {
+            key: 'NoctoWalletTopupPresets',
+            label: 'Preset top-up amounts',
+            placeholder: '10,50,100,500',
+            description: 'Comma-separated USD amounts shown on the wallet page.',
+          },
+          {
+            key: 'NoctoWalletMinTopup',
+            label: 'Minimum top-up amount',
+            placeholder: '5',
+          },
+        ]}
+        values={{
+          NoctoWalletTopupPresets: settings.NoctoWalletTopupPresets,
+          NoctoWalletMinTopup: settings.NoctoWalletMinTopup,
+        }}
+      />
+    ),
+  },
+  {
+    id: 'brand',
+    titleKey: 'Brand and announcement',
+    build: (settings: NoctoSettings) => (
+      <NoctoSettingsSection
+        title='Brand and announcement'
+        intro='Footer copyright, legal email, and an optional site-wide announcement bar.'
+        fields={[
+          {
+            key: 'NoctoBrandCopyright',
+            label: 'Footer copyright entity',
+            placeholder: '© 2026 Nocto',
+          },
+          {
+            key: 'NoctoLegalEmail',
+            label: 'Legal email',
+            placeholder: 'legal@noctoapi.com',
+          },
+          {
+            key: 'NoctoAnnouncementEnabled',
+            label: 'Show announcement bar',
+            type: 'switch',
+          },
+          {
+            key: 'NoctoAnnouncementText',
+            label: 'Announcement text',
+            type: 'textarea',
+          },
+          {
+            key: 'NoctoAnnouncementLink',
+            label: 'Announcement link',
+            placeholder: 'https://',
+          },
+        ]}
+        values={{
+          NoctoBrandCopyright: settings.NoctoBrandCopyright,
+          NoctoLegalEmail: settings.NoctoLegalEmail,
+          NoctoAnnouncementEnabled: settings.NoctoAnnouncementEnabled,
+          NoctoAnnouncementText: settings.NoctoAnnouncementText,
+          NoctoAnnouncementLink: settings.NoctoAnnouncementLink,
+        }}
+      />
+    ),
+  },
+] as const
+
+export type NoctoSectionId = (typeof NOCTO_SECTIONS)[number]['id']
+
+const noctoRegistry = createSectionRegistry<NoctoSectionId, NoctoSettings>({
+  sections: NOCTO_SECTIONS,
+  defaultSection: 'api-base-url',
+  basePath: '/system-settings/nocto',
+  urlStyle: 'path',
+})
+
+export const NOCTO_SECTION_IDS = noctoRegistry.sectionIds
+export const NOCTO_DEFAULT_SECTION = noctoRegistry.defaultSection
+export const getNoctoSectionNavItems = noctoRegistry.getSectionNavItems
+export const getNoctoSectionContent = noctoRegistry.getSectionContent
+export const getNoctoSectionMeta = noctoRegistry.getSectionMeta

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
@@ -43,6 +44,13 @@ func (asset *MediaAsset) PublicURL() string {
 type MediaAssetQuery struct {
 	Kind    string
 	Keyword string
+}
+
+type MediaAssetView struct {
+	MediaAsset
+	URL    string           `json:"url"`
+	InUse  bool             `json:"in_use"`
+	UsedBy []MediaReference `json:"used_by"`
 }
 
 func ListMediaAssets(query MediaAssetQuery, startIdx int, pageSize int) ([]*MediaAsset, int64, error) {
@@ -85,34 +93,93 @@ type MediaReference struct {
 }
 
 func FindCapabilitiesReferencingMedia(id int) ([]MediaReference, error) {
-	needle := fmt.Sprintf("/api/media/%d", id)
-	var items []Capability
-	if err := DB.Where("icon_url LIKE ? OR cover_url LIKE ?", "%"+needle+"%", "%"+needle+"%").Find(&items).Error; err != nil {
+	usage, err := capabilityMediaUsage()
+	if err != nil {
 		return nil, err
 	}
-	refs := make([]MediaReference, 0, len(items))
-	for _, item := range items {
-		if !mediaURLReferences(item.IconURL, needle) && !mediaURLReferences(item.CoverURL, needle) {
-			continue
-		}
-		refs = append(refs, MediaReference{
-			ID:       item.ID,
-			PublicID: item.PublicID,
-			Name:     CapabilityLocaleText(item.NameI18n, "en"),
-		})
+	refs := usage[id]
+	if refs == nil {
+		return []MediaReference{}, nil
 	}
 	return refs, nil
 }
 
-func mediaURLReferences(raw string, needle string) bool {
-	value := strings.TrimSpace(raw)
-	if value == "" {
-		return false
+func capabilityMediaUsage() (map[int][]MediaReference, error) {
+	var items []Capability
+	if err := DB.Select("id", "public_id", "name_i18n", "icon_url", "cover_url").Find(&items).Error; err != nil {
+		return nil, err
 	}
-	if value == needle {
-		return true
+	usage := make(map[int][]MediaReference)
+	for _, item := range items {
+		ref := MediaReference{
+			ID:       item.ID,
+			PublicID: item.PublicID,
+			Name:     CapabilityLocaleText(item.NameI18n, "en"),
+		}
+		seen := map[int]struct{}{}
+		for _, mediaID := range mediaIDsFromURLs(item.IconURL, item.CoverURL) {
+			if _, ok := seen[mediaID]; ok {
+				continue
+			}
+			seen[mediaID] = struct{}{}
+			usage[mediaID] = append(usage[mediaID], ref)
+		}
 	}
-	return strings.Contains(value, needle)
+	return usage, nil
+}
+
+func mediaIDsFromURLs(urls ...string) []int {
+	ids := make([]int, 0, len(urls))
+	for _, raw := range urls {
+		value := strings.TrimSpace(raw)
+		if value == "" {
+			continue
+		}
+		const prefix = "/api/media/"
+		idx := strings.Index(value, prefix)
+		if idx < 0 {
+			continue
+		}
+		rest := value[idx+len(prefix):]
+		end := 0
+		for end < len(rest) && rest[end] >= '0' && rest[end] <= '9' {
+			end++
+		}
+		if end == 0 {
+			continue
+		}
+		id, err := strconv.Atoi(rest[:end])
+		if err != nil || id <= 0 {
+			continue
+		}
+		ids = append(ids, id)
+	}
+	return ids
+}
+
+func ListMediaAssetViews(query MediaAssetQuery, startIdx int, pageSize int) ([]*MediaAssetView, int64, error) {
+	items, total, err := ListMediaAssets(query, startIdx, pageSize)
+	if err != nil {
+		return nil, 0, err
+	}
+	usage, err := capabilityMediaUsage()
+	if err != nil {
+		return nil, 0, err
+	}
+	views := make([]*MediaAssetView, 0, len(items))
+	for _, item := range items {
+		refs := usage[item.ID]
+		if refs == nil {
+			refs = []MediaReference{}
+		}
+		views = append(views, &MediaAssetView{
+			MediaAsset: *item,
+			URL:        item.PublicURL(),
+			InUse:      len(refs) > 0,
+			UsedBy:     refs,
+		})
+	}
+	return views, total, nil
 }
 
 func DeleteMediaAsset(id int, force bool) ([]MediaReference, error) {

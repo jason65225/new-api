@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -28,6 +28,11 @@ import { SectionPageLayout } from '@/components/layout'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 import { handleServerError } from '@/lib/handle-server-error'
 
 import {
@@ -38,12 +43,16 @@ import {
 } from './api'
 import { MediaUploadProgress } from './components/media-upload-progress'
 import type { MediaAsset, MediaKind, MediaReference } from './types'
+import '@/features/capabilities/nocto-admin.css'
+
+type UsageFilter = 'all' | 'in_use' | 'unused'
 
 export function MediaLibrary() {
   const { t } = useTranslation()
   const fileRef = useRef<HTMLInputElement>(null)
   const [kind, setKind] = useState('')
   const [keyword, setKeyword] = useState('')
+  const [usage, setUsage] = useState<UsageFilter>('all')
   const [uploadKind, setUploadKind] = useState<MediaKind>('image')
   const [deleteRow, setDeleteRow] = useState<MediaAsset | undefined>()
   const [references, setReferences] = useState<MediaReference[]>([])
@@ -66,6 +75,14 @@ export function MediaLibrary() {
       return result.data?.items || []
     },
   })
+
+  const items = useMemo(() => {
+    return (query.data || []).filter((item) => {
+      if (usage === 'in_use') return Boolean(item.in_use)
+      if (usage === 'unused') return !item.in_use
+      return true
+    })
+  }, [query.data, usage])
 
   const handleUpload = async (file: File | undefined) => {
     if (!file) return
@@ -114,6 +131,11 @@ export function MediaLibrary() {
     }
   }
 
+  const usedNames = (deleteRow?.used_by || references)
+    .map((item) => item.name || item.public_id)
+    .filter(Boolean)
+    .join(', ')
+
   return (
     <>
       <SectionPageLayout>
@@ -158,7 +180,25 @@ export function MediaLibrary() {
               {uploadError}
             </p>
           ) : null}
-          <div className='mb-4 flex flex-wrap gap-2'>
+          <div className='mb-4 flex flex-wrap items-center gap-2'>
+            <div className='nocto-filter-pills'>
+              {(
+                [
+                  ['all', t('All')],
+                  ['in_use', t('In use')],
+                  ['unused', t('Unused')],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type='button'
+                  className={`nocto-fpill${usage === value ? ' active' : ''}`}
+                  onClick={() => setUsage(value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <NativeSelect
               value={kind}
               onChange={(event) => setKind(event.target.value)}
@@ -174,14 +214,36 @@ export function MediaLibrary() {
               onChange={(event) => setKeyword(event.target.value)}
             />
           </div>
-          {query.data && query.data.length === 0 ? (
+          {items.length === 0 ? (
             <EmptyState title={t('No media files yet')} />
           ) : (
             <div className='grid grid-cols-2 gap-4 md:grid-cols-4'>
-              {(query.data || []).map((item) => {
+              {items.map((item) => {
                 const url = item.url || mediaPublicUrl(item.id)
+                const names = (item.used_by || [])
+                  .map((ref) => ref.name || ref.public_id)
+                  .join(', ')
                 return (
-                  <div key={item.id} className='rounded-md border p-3'>
+                  <div
+                    key={item.id}
+                    className='nocto-media-card rounded-md border p-3'
+                  >
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <span
+                            className={`nocto-media-badge ${item.in_use ? 'in-use' : 'unused'}`}
+                          />
+                        }
+                      >
+                        {item.in_use ? t('In use') : t('Unused')}
+                      </TooltipTrigger>
+                      {item.in_use ? (
+                        <TooltipContent>
+                          {names || t('Used by capabilities')}
+                        </TooltipContent>
+                      ) : null}
+                    </Tooltip>
                     {item.media_kind === 'video' ? (
                       <video src={url} controls className='h-28 w-full' />
                     ) : (
@@ -200,7 +262,7 @@ export function MediaLibrary() {
                         size='sm'
                         variant='destructive'
                         onClick={() => {
-                          setReferences([])
+                          setReferences(item.used_by || [])
                           setDeleteRow(item)
                         }}
                       >
@@ -225,16 +287,20 @@ export function MediaLibrary() {
         }}
         title={t('Delete media')}
         desc={
-          references.length > 0
+          deleteRow?.in_use || references.length > 0
             ? t('This file is used by {{names}}. Delete it anyway?', {
-                names: references.map((item) => item.public_id).join(', '),
+                names: usedNames,
               })
             : t('This file will be removed from the media library.')
         }
-        confirmText={references.length > 0 ? t('Force delete') : t('Delete')}
+        confirmText={
+          deleteRow?.in_use || references.length > 0
+            ? t('Force delete')
+            : t('Delete')
+        }
         isLoading={deleting}
         handleConfirm={() => {
-          void confirmDelete(references.length > 0)
+          void confirmDelete(Boolean(deleteRow?.in_use) || references.length > 0)
         }}
       />
     </>

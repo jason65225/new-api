@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import type { ReactNode } from 'react'
 
+import { NoctoAnnouncementBar } from './nocto-announcement'
 import { NoctoFooter } from './nocto-footer'
 import { NoctoHeader } from './nocto-header'
 import { WingSolid } from './nocto-visuals'
@@ -44,6 +45,7 @@ export function NoctoPublicLayout(props: NoctoPublicLayoutProps) {
       <div className='nocto-subpage-wing' aria-hidden='true'>
         <WingSolid fill='#ffffff' />
       </div>
+      <NoctoAnnouncementBar />
       <NoctoHeader forceSolid />
       <main className='nocto-subpage-main'>{props.children}</main>
       <NoctoFooter />
