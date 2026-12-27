@@ -57,6 +57,37 @@ const TOOL_SECTIONS = [
 
 const ALL_COMMON_SECTIONS = [...GUIDE_SECTIONS, ...TOOL_SECTIONS]
 
+const NOCTO_CLI_REPO = 'https://github.com/NoCtoApi/nocto-cli'
+const NOCTO_SKILL_REPO = 'https://github.com/NoCtoApi/nocto-skill'
+
+function DocsRepoLinks(props: { cli?: boolean; skill?: boolean }) {
+  const { t } = useTranslation()
+  const showCli = props.cli !== false
+  const showSkill = props.skill !== false
+  return (
+    <p className='nocto-docs-repo-links'>
+      {showCli ? (
+        <a
+          href={NOCTO_CLI_REPO}
+          target='_blank'
+          rel='noopener noreferrer'
+        >
+          {t('Official CLI repository')}
+        </a>
+      ) : null}
+      {showSkill ? (
+        <a
+          href={NOCTO_SKILL_REPO}
+          target='_blank'
+          rel='noopener noreferrer'
+        >
+          {t('Official Agent Skill repository')}
+        </a>
+      ) : null}
+    </p>
+  )
+}
+
 const EMPTY_CAPABILITIES: PublicCapability[] = []
 
 const DEFAULT_DOC_CAPABILITY: PublicCapability = {
@@ -536,6 +567,7 @@ nocto mcp-config`}</code>
             baseUrl: props.apiBaseUrl,
           })}
         </p>
+        <DocsRepoLinks skill={false} />
       </article>
     )
   }
@@ -562,6 +594,7 @@ GET ${props.apiBaseUrl}/v1/models
 POST ${props.apiBaseUrl}/mcp
 Authorization: Bearer YOUR_API_KEY`}</code>
         </pre>
+        <DocsRepoLinks cli={false} />
       </article>
     )
   }
@@ -596,6 +629,7 @@ Authorization: Bearer YOUR_API_KEY`}</code>
             'Supported tools list capabilities, run a capability by public ID, and poll async tasks.'
           )}
         </p>
+        <DocsRepoLinks />
       </article>
     )
   }
@@ -678,6 +712,10 @@ Authorization: Bearer YOUR_API_KEY`}</code>
             </p>
           </div>
         </article>
+      </div>
+      <div className='nocto-docs-callout'>
+        {t('Official developer kits are published on GitHub.')}
+        <DocsRepoLinks />
       </div>
       <div className='nocto-docs-callout'>
         {t('The example below can be imported directly into Postman.')}
