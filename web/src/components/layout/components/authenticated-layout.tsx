@@ -19,7 +19,11 @@ For commercial licensing, please contact support@quantumnous.com
 import { CommandMenu } from '@/components/command-menu'
 import { AnimatedOutlet } from '@/components/page-transition'
 import { SkipToMain } from '@/components/skip-to-main'
+import { SidebarProvider } from '@/components/ui/sidebar'
+import { LayoutProvider } from '@/context/layout-provider'
+import { SearchProvider } from '@/context/search-provider'
 import { NoctoConsoleLayout } from '@/features/nocto-console/nocto-console-layout'
+import { getCookie } from '@/lib/cookies'
 import { useAuthStore } from '@/stores/auth-store'
 
 type AuthenticatedLayoutProps = {
@@ -27,15 +31,22 @@ type AuthenticatedLayoutProps = {
 }
 
 export function AuthenticatedLayout(props: AuthenticatedLayoutProps) {
+  const defaultOpen = getCookie('sidebar_state') !== 'false'
   const signedIn = useAuthStore((s) => !!s.auth.user)
   // Unmount pages on sign-out, otherwise their queries refetch and toast "Session expired!" / "invalid access token"
   if (!signedIn) return null
 
   return (
-    <NoctoConsoleLayout>
-      <SkipToMain />
-      {props.children ?? <AnimatedOutlet />}
-      <CommandMenu />
-    </NoctoConsoleLayout>
+    <LayoutProvider>
+      <SearchProvider>
+        <SidebarProvider defaultOpen={defaultOpen} className='contents'>
+          <NoctoConsoleLayout>
+            <SkipToMain />
+            {props.children ?? <AnimatedOutlet />}
+            <CommandMenu />
+          </NoctoConsoleLayout>
+        </SidebarProvider>
+      </SearchProvider>
+    </LayoutProvider>
   )
 }

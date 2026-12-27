@@ -4,12 +4,27 @@
   --bg-elev: #11141b;
   --bg-card: #131720;
   --bg-card-2: #171c27;
-  --border: rgba(255, 255, 255, 0.08);
+  --border: rgba(255, 255, 255, 0.10);
   --border-strong: rgba(255, 255, 255, 0.14);
   --text: #f3f4f6;
   --text-2: #9ca3af;
   --text-3: #6b7280;
   --orange: #ff6b1a;
+  --background: #0B0D0F;
+  --foreground: #F4F5F7;
+  --card: #12151B;
+  --card-foreground: #F4F5F7;
+  --popover: #141820;
+  --popover-foreground: #F4F5F7;
+  --muted: rgba(255, 255, 255, 0.10);
+  --muted-foreground: #9CA3AF;
+  --accent: rgba(255, 255, 255, 0.06);
+  --accent-foreground: #F4F5F7;
+  --input: rgba(255, 255, 255, 0.12);
+  --primary: #FF6B1A;
+  --primary-foreground: #FFFFFF;
+  --ring: #FF6B1A;
+  color-scheme: dark;
   --orange-2: #ff8a4c;
   --orange-soft: rgba(255, 107, 26, 0.14);
   --cyan: #22d3ee;
@@ -856,4 +871,49 @@
   .nocto-console .content { padding: 18px 16px 32px; }
   .nocto-console .ghost-link { display: none; }
   .nocto-console .ghost-link.home-link { display: inline-flex; }
+}
+
+.nocto-console .bg-background,
+.nocto-console .bg-card,
+.nocto-console .bg-popover {
+  background-color: #12151B;
+  color: #F4F5F7;
+}
+
+.nocto-console .bg-muted {
+  background-color: rgba(255, 255, 255, 0.10);
+}
+
+.nocto-console .text-foreground,
+.nocto-console .text-card-foreground {
+  color: #F4F5F7;
+}
+
+.nocto-console .text-muted-foreground {
+  color: #9CA3AF;
+}
+
+.nocto-console input,
+.nocto-console select,
+.nocto-console textarea {
+  color-scheme: dark;
+}
+
+html:has(.nocto-console) {
+  color-scheme: dark;
+  --background: #0B0D0F;
+  --foreground: #F4F5F7;
+  --card: #12151B;
+  --card-foreground: #F4F5F7;
+  --popover: #141820;
+  --popover-foreground: #F4F5F7;
+  --muted: rgba(255, 255, 255, 0.10);
+  --muted-foreground: #9CA3AF;
+  --accent: rgba(255, 255, 255, 0.06);
+  --accent-foreground: #F4F5F7;
+  --border: rgba(255, 255, 255, 0.10);
+  --input: rgba(255, 255, 255, 0.12);
+  --primary: #FF6B1A;
+  --primary-foreground: #FFFFFF;
+  --ring: #FF6B1A;
 }

@@ -3,12 +3,27 @@
   --bg: #07080a;
   --card-top: #171c24;
   --card-bot: #0e1218;
-  --border: rgba(255, 255, 255, 0.09);
+  --border: rgba(255, 255, 255, 0.10);
   --border-strong: rgba(255, 255, 255, 0.16);
   --text: #f5f7fa;
   --text-2: #9aa4b2;
   --text-3: #647082;
   --orange: #ff6b1a;
+  --background: #0B0D0F;
+  --foreground: #F4F5F7;
+  --card: #12151B;
+  --card-foreground: #F4F5F7;
+  --popover: #141820;
+  --popover-foreground: #F4F5F7;
+  --muted: rgba(255, 255, 255, 0.10);
+  --muted-foreground: #9CA3AF;
+  --accent: rgba(255, 255, 255, 0.06);
+  --accent-foreground: #F4F5F7;
+  --input: rgba(255, 255, 255, 0.12);
+  --primary: #FF6B1A;
+  --primary-foreground: #FFFFFF;
+  --ring: #FF6B1A;
+  color-scheme: dark;
   background: var(--bg);
   color: var(--text);
   font-family: Inter, 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -778,6 +793,61 @@
   }
   .nocto-auth .top-bar { padding: 16px 20px; }
   .nocto-auth .oauth-grid { grid-template-columns: 1fr; }
+}
+
+.nocto-auth #sign-up-password-strength .bg-muted {
+  background: rgba(255, 255, 255, 0.10);
+}
+
+.nocto-auth #sign-up-password-strength .text-foreground,
+.nocto-auth #sign-up-password-strength .text-muted-foreground {
+  color: #9CA3AF;
+}
+
+.nocto-auth #sign-up-password-strength .border-border {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.nocto-auth #sign-up-password-strength li {
+  color: #8B93A1;
+}
+
+.nocto-auth #sign-up-password-strength .text-emerald-700,
+.nocto-auth #sign-up-password-strength .dark\:text-emerald-400,
+.nocto-auth #sign-up-password-confirmation-status.text-emerald-700 {
+  color: #34D399;
+}
+
+.nocto-auth .bg-muted {
+  background-color: rgba(255, 255, 255, 0.10);
+}
+
+.nocto-auth .text-foreground {
+  color: #F4F5F7;
+}
+
+.nocto-auth .text-muted-foreground {
+  color: #9CA3AF;
+}
+
+html:has(.nocto-auth),
+html:has(.nocto-console) {
+  color-scheme: dark;
+  --background: #0B0D0F;
+  --foreground: #F4F5F7;
+  --card: #12151B;
+  --card-foreground: #F4F5F7;
+  --popover: #141820;
+  --popover-foreground: #F4F5F7;
+  --muted: rgba(255, 255, 255, 0.10);
+  --muted-foreground: #9CA3AF;
+  --accent: rgba(255, 255, 255, 0.06);
+  --accent-foreground: #F4F5F7;
+  --border: rgba(255, 255, 255, 0.10);
+  --input: rgba(255, 255, 255, 0.12);
+  --primary: #FF6B1A;
+  --primary-foreground: #FFFFFF;
+  --ring: #FF6B1A;
 }
 
 @media (max-width: 430px) {
