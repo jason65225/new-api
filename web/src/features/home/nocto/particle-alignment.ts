@@ -34,12 +34,12 @@ export type ParticleAlignment = {
 // orbit tilt, and perspective. Alignment clamps scale * this extent to the rail.
 export const SCULPTURE_PROJECTED_EXTENT = 1.42
 
-const DESKTOP_CENTER_MIN = 0.72
-const DESKTOP_CENTER_MAX = 0.76
-const DESKTOP_CENTER_TARGET = 0.74
-const DESKTOP_COPY_CLEAR = 0.46
-const DESKTOP_RIGHT_INSET = 8
-const DESKTOP_SCALE_BOOST = 1.18
+const DESKTOP_RAIL_OUTER = 1256
+const DESKTOP_RAIL_PAD = 28
+const DESKTOP_RAIL_CONTENT = 1200
+const DESKTOP_CENTER_FRAC = 0.685
+const DESKTOP_FIT_MUL = [0.96, 0.94, 1.06, 0.95] as const
+const DESKTOP_FIT_DX = [0, 0, 0, 0] as const
 
 export function computeParticleAlignment(input: {
   width: number
@@ -49,6 +49,7 @@ export function computeParticleAlignment(input: {
   viewportHeight: number
   railLeft?: number
   railRight?: number
+  slide?: number
 }): ParticleAlignment {
   const width = Math.max(320, input.width)
   const height = Math.max(480, input.height)
@@ -57,7 +58,7 @@ export function computeParticleAlignment(input: {
       ? Math.min(input.heroHeight, height)
       : Math.max(320, height - 260)
   const viewportWidth = input.viewportWidth || width
-  const stacked = viewportWidth < 1024 || width < 860
+  const stacked = width < 860
   const fallback = fallbackNoctoRailBounds(width, viewportWidth)
   const railLeft =
     typeof input.railLeft === 'number' ? input.railLeft : fallback.railLeft
@@ -87,35 +88,32 @@ export function computeParticleAlignment(input: {
     }
   }
 
-  const minCenter = railLeft + railWidth * DESKTOP_CENTER_MIN
-  const maxCenter = railLeft + railWidth * DESKTOP_CENTER_MAX
-  const targetCenter = railLeft + railWidth * DESKTOP_CENTER_TARGET
-  const copyClear = railLeft + railWidth * DESKTOP_COPY_CLEAR
-  const maxRight = railRight - DESKTOP_RIGHT_INSET
-  let scale =
-    Math.min(width * 0.262, (input.viewportHeight || height) * 0.292) *
-    DESKTOP_SCALE_BOOST
-  let centerX = Math.min(maxCenter, Math.max(minCenter, targetCenter))
-  const maxOuter = Math.max(
-    24,
-    Math.min(centerX - copyClear, maxRight - centerX)
+  const slide = Math.max(0, Math.min(3, input.slide ?? 0))
+  const railSide = Math.max(0, (width - DESKTOP_RAIL_OUTER) / 2)
+  const desktopRailLeft = railSide + DESKTOP_RAIL_PAD
+  const railW = Math.min(DESKTOP_RAIL_CONTENT, width - 56)
+  const cxFrac = (desktopRailLeft + railW * DESKTOP_CENTER_FRAC) / width
+  const scaleDesk = Math.min(
+    railW * 0.305,
+    heroH * 0.54,
+    (input.viewportHeight || height) * 0.34
   )
-  scale = Math.min(scale, maxOuter / SCULPTURE_PROJECTED_EXTENT)
-  const outer = scale * SCULPTURE_PROJECTED_EXTENT
-  if (centerX + outer > maxRight) centerX = maxRight - outer
-  if (centerX - outer < copyClear) centerX = copyClear + outer
-  centerX = Math.min(maxCenter, Math.max(minCenter, centerX))
-  const centerY = heroH * 0.575
+  const fitMul = DESKTOP_FIT_MUL[slide] ?? 1
+  const fitDx = DESKTOP_FIT_DX[slide] ?? 0
+  const scale = scaleDesk * fitMul
+  const centerX = cxFrac * width + fitDx * scale
+  const owlLift = slide === 0 ? 0.01 : 0
+  const centerY = heroH * 0.575 - owlLift * scale
 
   return {
     scale,
-    offsetX: 0,
-    offsetY: 0,
+    offsetX: fitDx * scale,
+    offsetY: owlLift * scale,
     centerX,
     centerY,
     centerNdcX: (centerX / width) * 2 - 1,
     centerNdcY: -((centerY / height) * 2 - 1),
-    railLeft,
-    railRight,
+    railLeft: desktopRailLeft,
+    railRight: desktopRailLeft + railW,
   }
 }

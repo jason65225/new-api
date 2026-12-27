@@ -1182,6 +1182,7 @@ export function ParticleStage({
         viewportHeight: window.innerHeight,
         railLeft: rail0.railLeft,
         railRight: rail0.railRight,
+        slide: 0,
       })
       const centerNdcX0 = aligned0.centerNdcX
       const centerNdcY0 = aligned0.centerNdcY
@@ -1559,6 +1560,7 @@ export function ParticleStage({
             viewportHeight: window.innerHeight,
             railLeft: rail.railLeft,
             railRight: rail.railRight,
+            slide: slideRef.current,
           })
           const centerNdcX = aligned.centerNdcX
           const centerNdcY = aligned.centerNdcY
@@ -1659,6 +1661,7 @@ export function ParticleStage({
         viewportHeight: window.innerHeight,
         railLeft: rail2.railLeft,
         railRight: rail2.railRight,
+        slide: slideRef.current,
       })
       const cx = aligned2.centerX
       const cy = aligned2.centerY

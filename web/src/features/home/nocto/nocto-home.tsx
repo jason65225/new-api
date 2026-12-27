@@ -39,6 +39,9 @@ import { NoctoHeader } from './nocto-header'
 import { CapIcon, Hairline, V19CardArt, WingSolid } from './nocto-visuals'
 import { ParticleStage } from './particle-engine'
 
+const SLIDE_COUNT = 4
+const AUTOPLAY_MS = 6000
+
 const V19_FAMILIES = [
   { id: 'moderation' as const, cover: 'moderation' as const },
   { id: 'watermark' as const, cover: 'videoWm' as const },
@@ -71,8 +74,9 @@ export function NoctoHome() {
       ? 'done'
       : 'wait'
   )
-  const [autoPlay, setAutoPlay] = useState(true)
-  const [heroHover, setHeroHover] = useState(false)
+  const [paused, setPaused] = useState(false)
+  const [hovering, setHovering] = useState(false)
+  const [progressEpoch, setProgressEpoch] = useState(0)
   const [hoveredCard, setHoveredCard] = useState<string | null>(null)
   const [codeLang, setCodeLang] = useState<CodeLang>('curl')
   const [endpoint, setEndpoint] = useState<EndpointId>('video')
@@ -84,10 +88,8 @@ export function NoctoHome() {
   const copySlideRef = useRef(0)
   const startHref = user ? '/dashboard' : '/sign-up'
   const narrow = viewport <= 768
-  const stackedHero = viewport < 1024
-  let arrowInset = 16
-  if (stackedHero) arrowInset = 8
-  else if (viewport >= 1440) arrowInset = 24
+  const stackedHero = viewport < 860
+  const isPaused = paused || hovering
   const slides = copy.slides
   const active = slides[copySlide] ?? slides[0]
   const page = copy.page
@@ -157,24 +159,28 @@ export function NoctoHome() {
     return () => window.removeEventListener('resize', measure)
   }, [])
 
-  useEffect(() => {
-    if (!autoPlay || heroHover) return
-    const id = window.setInterval(() => {
-      setSlide((prev) => (prev + 1) % 4)
-    }, 6000)
-    return () => window.clearInterval(id)
-  }, [autoPlay, heroHover, slide])
+  const restartProgress = () => setProgressEpoch((epoch) => epoch + 1)
 
-  const go = (dir: number) => setSlide((prev) => (prev + dir + 4) % 4)
+  const go = (dir: number) => {
+    setSlide((prev) => (prev + dir + SLIDE_COUNT) % SLIDE_COUNT)
+    restartProgress()
+  }
+
+  const selectSlide = (index: number) => {
+    setSlide(index)
+    restartProgress()
+  }
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'ArrowLeft') {
         event.preventDefault()
-        setSlide((prev) => (prev + 3) % 4)
+        setSlide((prev) => (prev + SLIDE_COUNT - 1) % SLIDE_COUNT)
+        setProgressEpoch((epoch) => epoch + 1)
       } else if (event.key === 'ArrowRight') {
         event.preventDefault()
-        setSlide((prev) => (prev + 1) % 4)
+        setSlide((prev) => (prev + 1) % SLIDE_COUNT)
+        setProgressEpoch((epoch) => epoch + 1)
       }
     }
     window.addEventListener('keydown', onKey)
@@ -254,8 +260,8 @@ export function NoctoHome() {
       <section
         className={heroClass}
         ref={heroSectionRef}
-        onMouseEnter={() => setHeroHover(true)}
-        onMouseLeave={() => setHeroHover(false)}
+        onMouseEnter={() => setHovering(true)}
+        onMouseLeave={() => setHovering(false)}
         onPointerDown={(event) => {
           swipeStartX.current = event.clientX
         }}
@@ -270,7 +276,7 @@ export function NoctoHome() {
           position: 'relative',
           marginTop: -68,
           paddingTop: 68,
-          minHeight: stackedHero ? 860 : 'clamp(608px, 68vh, 668px)',
+          minHeight: stackedHero ? 860 : 'clamp(664px, 72vh, 700px)',
           boxSizing: 'border-box',
           width: '100%',
           display: 'flex',
@@ -305,19 +311,18 @@ export function NoctoHome() {
         />
         <NoctoContainer
           ref={heroRailRef}
-          className='nocto-hero-rail'
           style={{
             position: 'relative',
             zIndex: 10,
-            paddingTop: stackedHero ? 360 : 72,
-            paddingBottom: stackedHero ? 96 : 48,
+            padding: stackedHero ? '72px 28px 56px' : '76px 28px 48px',
             pointerEvents: 'none',
           }}
         >
           <div
             style={{
-              width: stackedHero ? '100%' : '58%',
-              maxWidth: stackedHero ? '100%' : 720,
+              width: stackedHero ? '100%' : '54%',
+              maxWidth: stackedHero ? '100%' : 660,
+              minWidth: stackedHero ? undefined : 460,
               pointerEvents: 'none',
             }}
           >
@@ -354,7 +359,7 @@ export function NoctoHome() {
                   margin: 0,
                   fontSize: stackedHero
                     ? 'clamp(2rem, 7vw, 2.5rem)'
-                    : 'clamp(46px, 4.1vw, 66px)',
+                    : 'clamp(46px, 4.2vw, 64px)',
                   maxWidth: '100%',
                   lineHeight: 1.12,
                   letterSpacing: '-0.03em',
@@ -381,9 +386,9 @@ export function NoctoHome() {
                 style={{
                   margin: '20px 0 28px',
                   color: '#B4BECB',
-                  fontSize: narrow ? 15.5 : 17.5,
+                  fontSize: stackedHero ? 15.5 : 17,
                   lineHeight: 1.78,
-                  maxWidth: 580,
+                  maxWidth: 600,
                   whiteSpace: 'pre-line',
                 }}
               >
@@ -402,12 +407,12 @@ export function NoctoHome() {
                   style={{
                     textDecoration: 'none',
                     borderRadius: 999,
-                    padding: '14px 26px',
+                    padding: '13px 26px',
                     background:
                       'linear-gradient(135deg, #FF8E4D 0%, #FF5E12 100%)',
                     color: '#1A0C04',
                     fontWeight: 700,
-                    fontSize: 15.5,
+                    fontSize: 15,
                     boxShadow: '0 10px 30px rgba(255,107,26,0.34)',
                     display: 'inline-block',
                   }}
@@ -419,12 +424,12 @@ export function NoctoHome() {
                   style={{
                     textDecoration: 'none',
                     borderRadius: 999,
-                    padding: '13px 24px',
+                    padding: '13px 26px',
                     background: 'rgba(18,22,28,0.55)',
                     backdropFilter: 'blur(10px)',
                     color: '#F2F5F8',
                     border: '1px solid rgba(255,255,255,0.16)',
-                    fontSize: 15.5,
+                    fontSize: 15,
                     display: 'inline-block',
                   }}
                 >
@@ -434,86 +439,82 @@ export function NoctoHome() {
             </div>
           </div>
         </NoctoContainer>
-        <button
-          type='button'
-          className='nocto-float'
-          aria-label={copy.controls.prev}
-          onClick={() => go(-1)}
-          style={{
-            position: 'absolute',
-            left: arrowInset,
-            top: stackedHero ? '30%' : '53%',
-            transform: 'translateY(-50%)',
-            zIndex: 12,
-            width: 40,
-            height: 40,
-            borderRadius: '50%',
-            border: '1px solid rgba(255,255,255,0.14)',
-            background: 'rgba(14,17,22,0.55)',
-            backdropFilter: 'blur(10px)',
-            color: '#F2F5F8',
-            cursor: 'pointer',
-            display: 'grid',
-            placeItems: 'center',
-            padding: 0,
-          }}
-        >
-          <svg
-            width='16'
-            height='16'
-            viewBox='0 0 16 16'
-            fill='none'
-            aria-hidden='true'
+        <div className='nocto-hero-arrow-rail'>
+          <button
+            type='button'
+            className='nocto-float nocto-hero-arrow nocto-hero-arrow-prev'
+            aria-label={copy.controls.prev}
+            onClick={() => go(-1)}
+            style={{
+              top: stackedHero ? '30%' : '53%',
+              transform: 'translateY(-50%)',
+              width: 40,
+              height: 40,
+              borderRadius: '50%',
+              border: '1px solid rgba(255,255,255,0.14)',
+              background: 'rgba(14,17,22,0.55)',
+              backdropFilter: 'blur(10px)',
+              color: '#F2F5F8',
+              cursor: 'pointer',
+              display: 'grid',
+              placeItems: 'center',
+              padding: 0,
+            }}
           >
-            <path
-              d='M10 3.5 5.5 8l4.5 4.5'
-              stroke='currentColor'
-              strokeWidth='1.6'
-              strokeLinecap='round'
-              strokeLinejoin='round'
-            />
-          </svg>
-        </button>
-        <button
-          type='button'
-          className='nocto-float'
-          aria-label={copy.controls.next}
-          onClick={() => go(1)}
-          style={{
-            position: 'absolute',
-            right: arrowInset,
-            top: stackedHero ? '30%' : '53%',
-            transform: 'translateY(-50%)',
-            zIndex: 12,
-            width: 40,
-            height: 40,
-            borderRadius: '50%',
-            border: '1px solid rgba(255,255,255,0.14)',
-            background: 'rgba(14,17,22,0.55)',
-            backdropFilter: 'blur(10px)',
-            color: '#F2F5F8',
-            cursor: 'pointer',
-            display: 'grid',
-            placeItems: 'center',
-            padding: 0,
-          }}
-        >
-          <svg
-            width='16'
-            height='16'
-            viewBox='0 0 16 16'
-            fill='none'
-            aria-hidden='true'
+            <svg
+              width='16'
+              height='16'
+              viewBox='0 0 16 16'
+              fill='none'
+              aria-hidden='true'
+            >
+              <path
+                d='M10 3.5 5.5 8l4.5 4.5'
+                stroke='currentColor'
+                strokeWidth='1.6'
+                strokeLinecap='round'
+                strokeLinejoin='round'
+              />
+            </svg>
+          </button>
+          <button
+            type='button'
+            className='nocto-float nocto-hero-arrow nocto-hero-arrow-next'
+            aria-label={copy.controls.next}
+            onClick={() => go(1)}
+            style={{
+              top: stackedHero ? '30%' : '53%',
+              transform: 'translateY(-50%)',
+              width: 40,
+              height: 40,
+              borderRadius: '50%',
+              border: '1px solid rgba(255,255,255,0.14)',
+              background: 'rgba(14,17,22,0.55)',
+              backdropFilter: 'blur(10px)',
+              color: '#F2F5F8',
+              cursor: 'pointer',
+              display: 'grid',
+              placeItems: 'center',
+              padding: 0,
+            }}
           >
-            <path
-              d='M6 3.5 10.5 8 6 12.5'
-              stroke='currentColor'
-              strokeWidth='1.6'
-              strokeLinecap='round'
-              strokeLinejoin='round'
-            />
-          </svg>
-        </button>
+            <svg
+              width='16'
+              height='16'
+              viewBox='0 0 16 16'
+              fill='none'
+              aria-hidden='true'
+            >
+              <path
+                d='M6 3.5 10.5 8 6 12.5'
+                stroke='currentColor'
+                strokeWidth='1.6'
+                strokeLinecap='round'
+                strokeLinejoin='round'
+              />
+            </svg>
+          </button>
+        </div>
         <div
           className='nocto-hero-dots'
           style={{
@@ -538,113 +539,118 @@ export function NoctoHome() {
               type='button'
               aria-label={item.eyebrow}
               aria-current={i === slide ? 'true' : undefined}
-              onClick={() => setSlide(i)}
+              onClick={() => selectSlide(i)}
               style={{
-                width: i === slide ? 28 : 7,
+                width: i === slide ? 36 : 7,
                 height: 7,
-                borderRadius: 99,
+                borderRadius: 999,
                 border: 'none',
                 cursor: 'pointer',
                 padding: 0,
-                background: i === slide ? '#FF6B1A' : 'rgba(255,255,255,0.24)',
-                boxShadow:
-                  i === slide ? '0 0 10px rgba(255,107,26,0.65)' : 'none',
+                position: 'relative',
+                overflow: 'hidden',
+                background:
+                  i === slide
+                    ? 'rgba(255, 255, 255, 0.16)'
+                    : 'rgba(255,255,255,0.24)',
+                boxShadow: 'none',
                 transition: 'width 0.3s ease, background 0.3s ease',
               }}
-            />
+            >
+              {i === slide ? (
+                <span
+                  key={`progress-${slide}-${progressEpoch}`}
+                  className='nocto-hero-progress'
+                  style={{
+                    animationPlayState: isPaused ? 'paused' : 'running',
+                    animationDuration: `${AUTOPLAY_MS}ms`,
+                  }}
+                  onAnimationEnd={() => {
+                    if (!isPaused) setSlide((s) => (s + 1) % SLIDE_COUNT)
+                  }}
+                />
+              ) : null}
+            </button>
           ))}
         </div>
-        <NoctoContainer
-          className='nocto-hero-readout nocto-hero-rail'
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            bottom: 20,
-            zIndex: 12,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'flex-end',
-            gap: 12,
-            overflow: 'visible',
-            pointerEvents: 'none',
-          }}
-        >
-          {stackedHero ? null : (
-            <span
+        <div className='nocto-hero-readout-rail'>
+          <div className='nocto-hero-readout'>
+            {stackedHero ? null : (
+              <span
+                style={{
+                  fontSize: 11,
+                  letterSpacing: '0.2em',
+                  color: 'rgba(255,204,166,0.48)',
+                  pointerEvents: 'none',
+                  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                0{slide + 1} / 04 ·{' '}
+                {['OWL-GAZE', 'OWL-WINGS', 'SOUND-WAVE', 'ORBIT-GATEWAY'][slide]}
+              </span>
+            )}
+            <button
+              type='button'
+              className='nocto-float'
+              aria-label={paused ? copy.controls.play : copy.controls.pause}
+              aria-pressed={paused}
+              onClick={() => setPaused((v) => !v)}
               style={{
-                fontSize: 11,
-                letterSpacing: '0.2em',
-                color: 'rgba(255,204,166,0.48)',
-                pointerEvents: 'none',
-                fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-                whiteSpace: 'nowrap',
+                width: 34,
+                height: 34,
+                borderRadius: '50%',
+                border: '1px solid rgba(255,255,255,0.14)',
+                background: 'rgba(14,17,22,0.55)',
+                backdropFilter: 'blur(10px)',
+                color: '#E6EBF1',
+                cursor: 'pointer',
+                display: 'grid',
+                placeItems: 'center',
+                padding: 0,
+                pointerEvents: 'auto',
               }}
             >
-              0{slide + 1} / 04 ·{' '}
-              {['OWL-GAZE', 'OWL-WINGS', 'SOUND-WAVE', 'ORBIT-GATEWAY'][slide]}
-            </span>
-          )}
-          <button
-            type='button'
-            className='nocto-float'
-            aria-label={autoPlay ? copy.controls.pause : copy.controls.play}
-            aria-pressed={!autoPlay}
-            onClick={() => setAutoPlay((v) => !v)}
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: '50%',
-              border: '1px solid rgba(255,255,255,0.14)',
-              background: 'rgba(14,17,22,0.55)',
-              backdropFilter: 'blur(10px)',
-              color: '#E6EBF1',
-              cursor: 'pointer',
-              display: 'grid',
-              placeItems: 'center',
-              padding: 0,
-              pointerEvents: 'auto',
-            }}
-          >
-            {autoPlay ? (
-              <svg
-                width='12'
-                height='12'
-                viewBox='0 0 12 12'
-                aria-hidden='true'
-              >
-                <rect
-                  x='2'
-                  y='1.5'
-                  width='2.6'
-                  height='9'
-                  rx='0.8'
-                  fill='currentColor'
-                />
-                <rect
-                  x='7.4'
-                  y='1.5'
-                  width='2.6'
-                  height='9'
-                  rx='0.8'
-                  fill='currentColor'
-                />
-              </svg>
-            ) : (
-              <svg
-                width='12'
-                height='12'
-                viewBox='0 0 12 12'
-                aria-hidden='true'
-              >
-                <path
-                  d='M3 1.8v8.4a.6.6 0 0 0 .92.5l6.5-4.2a.6.6 0 0 0 0-1L3.92 1.3A.6.6 0 0 0 3 1.8z'
-                  fill='currentColor'
-                />
-              </svg>
-            )}
-          </button>
-        </NoctoContainer>
+              {paused ? (
+                <svg
+                  width='12'
+                  height='12'
+                  viewBox='0 0 12 12'
+                  aria-hidden='true'
+                >
+                  <path
+                    d='M3 1.8v8.4a.6.6 0 0 0 .92.5l6.5-4.2a.6.6 0 0 0 0-1L3.92 1.3A.6.6 0 0 0 3 1.8z'
+                    fill='currentColor'
+                  />
+                </svg>
+              ) : (
+                <svg
+                  width='12'
+                  height='12'
+                  viewBox='0 0 12 12'
+                  aria-hidden='true'
+                >
+                  <rect
+                    x='2'
+                    y='1.5'
+                    width='2.6'
+                    height='9'
+                    rx='0.8'
+                    fill='currentColor'
+                  />
+                  <rect
+                    x='7.4'
+                    y='1.5'
+                    width='2.6'
+                    height='9'
+                    rx='0.8'
+                    fill='currentColor'
+                  />
+                </svg>
+              )}
+            </button>
+          </div>
+        </div>
       </section>
 
       <section
