@@ -298,6 +298,7 @@ func TestGetModelListContainsAllXingjianModels(t *testing.T) {
 		ModelAudioSubtitlesAuto,
 		ModelAudioSubtitlesTranslate,
 		ModelVideoRemoveWatermark,
+		ModelVideoRemoveWatermarkAudit,
 		ModelVideoRemoveWatermarkVSR,
 		ModelVideoUpscale,
 		ModelSubtitleRender,

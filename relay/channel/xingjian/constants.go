@@ -3,15 +3,16 @@ package xingjian
 const ChannelName = "xingjian"
 
 const (
-	ModelModeration              = "xj/moderation"
-	ModelImageRemoveWatermark    = "xj/image_remove_watermark"
-	ModelAudioSubtitlesASR       = "xj/audio_subtitles_asr"
-	ModelAudioSubtitlesAuto      = "xj/audio_subtitles_auto"
-	ModelAudioSubtitlesTranslate = "xj/audio_subtitles_translate"
-	ModelVideoRemoveWatermark    = "xj/video_remove_watermark"
-	ModelVideoRemoveWatermarkVSR = "xj/video_remove_watermark_vsr"
-	ModelVideoUpscale            = "xj/video_upscale"
-	ModelSubtitleRender          = "xj/xingjian_subtitle_render"
+	ModelModeration                = "xj/moderation"
+	ModelImageRemoveWatermark      = "xj/image_remove_watermark"
+	ModelAudioSubtitlesASR         = "xj/audio_subtitles_asr"
+	ModelAudioSubtitlesAuto        = "xj/audio_subtitles_auto"
+	ModelAudioSubtitlesTranslate   = "xj/audio_subtitles_translate"
+	ModelVideoRemoveWatermark      = "xj/video_remove_watermark"
+	ModelVideoRemoveWatermarkAudit = "xj/video_remove_watermark_audit"
+	ModelVideoRemoveWatermarkVSR   = "xj/video_remove_watermark_vsr"
+	ModelVideoUpscale              = "xj/video_upscale"
+	ModelSubtitleRender            = "xj/xingjian_subtitle_render"
 )
 
 var ModelList = []string{
@@ -21,6 +22,7 @@ var ModelList = []string{
 	ModelAudioSubtitlesAuto,
 	ModelAudioSubtitlesTranslate,
 	ModelVideoRemoveWatermark,
+	ModelVideoRemoveWatermarkAudit,
 	ModelVideoRemoveWatermarkVSR,
 	ModelVideoUpscale,
 	ModelSubtitleRender,

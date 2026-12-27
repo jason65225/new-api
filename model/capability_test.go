@@ -38,7 +38,7 @@ func TestCapabilitySeedLocaleAndConsumeStats(t *testing.T) {
 
 	var count int64
 	require.NoError(t, db.Model(&Capability{}).Count(&count).Error)
-	assert.EqualValues(t, 9, count)
+	assert.EqualValues(t, 10, count)
 
 	item, err := GetEnabledCapabilityByPublicID("audio-asr")
 	require.NoError(t, err)
@@ -86,7 +86,7 @@ func TestCapabilitySchemaOnSupportedDatabases(t *testing.T) {
 			require.NoError(t, SeedCapabilitiesIfEmpty())
 			var count int64
 			require.NoError(t, db.Model(&Capability{}).Count(&count).Error)
-			assert.EqualValues(t, 9, count)
+			assert.EqualValues(t, 10, count)
 			var item Capability
 			require.NoError(t, db.Where("public_id = ?", "moderation-multimodal").First(&item).Error)
 			assert.Equal(t, "xj/moderation", item.UpstreamModel)

@@ -27,46 +27,85 @@ func TestXingjianVideoPluginMapsModelsAndSanitizes(t *testing.T) {
 	}
 
 	t.Run("watermark tiers", func(t *testing.T) {
-		for _, resolution := range []string{"480p", "720p", "1080p"} {
-			intent := decode(t, map[string]any{
-				"model":      "xj/video_remove_watermark",
-				"resolution": resolution,
-				"prompt":     `{"video_url":"https://download.samplelib.com/mp4/sample-5s.mp4"}`,
-			})
-			req := intent["requestBody"].(map[string]any)
-			assert.Equal(t, resolution, req["resolution"])
-			usage, err := plugin.Engine.Call(t.Context(), "extractUsage", map[string]any{
-				"model":         "xj/video_remove_watermark",
-				"upstreamModel": "xj/video_remove_watermark",
-				"requestBody":   req,
-			})
-			require.NoError(t, err)
-			facts := decodePluginValue(t, usage)
-			assert.Equal(t, resolution, facts["resolution"])
-			assert.Equal(t, float64(5), facts["seconds"])
+		for _, modelName := range []string{"xj/video_remove_watermark", "xj/video_remove_watermark_audit"} {
+			for _, resolution := range []string{"480p", "720p", "1080p"} {
+				intent := decode(t, map[string]any{
+					"model":      modelName,
+					"resolution": resolution,
+					"prompt":     `{"video_url":"https://download.samplelib.com/mp4/sample-5s.mp4"}`,
+				})
+				req := intent["requestBody"].(map[string]any)
+				assert.Equal(t, resolution, req["resolution"])
+				usage, err := plugin.Engine.Call(t.Context(), "extractUsage", map[string]any{
+					"model":         modelName,
+					"upstreamModel": modelName,
+					"requestBody":   req,
+				})
+				require.NoError(t, err)
+				facts := decodePluginValue(t, usage)
+				assert.Equal(t, resolution, facts["resolution"])
+				assert.Equal(t, float64(5), facts["seconds"])
+			}
 		}
 	})
 
-	t.Run("other video models", func(t *testing.T) {
-		for _, modelName := range []string{"xj/video_remove_watermark_vsr", "xj/video_upscale", "xj/xingjian_subtitle_render"} {
-			intent := decode(t, map[string]any{
-				"model":  modelName,
+	t.Run("tiered video models forward resolution", func(t *testing.T) {
+		cases := []struct {
+			model      string
+			resolution string
+			want       string
+		}{
+			{model: "xj/video_remove_watermark_vsr", resolution: "1440p", want: "1440p"},
+			{model: "xj/video_remove_watermark_vsr", resolution: "", want: "480p"},
+			{model: "xj/video_upscale", resolution: "2160p", want: "2160p"},
+			{model: "xj/video_upscale", resolution: "720p", want: "1080p"},
+			{model: "xj/video_upscale", resolution: "", want: "1080p"},
+		}
+		for _, tc := range cases {
+			body := map[string]any{
+				"model":  tc.model,
 				"prompt": `{"video_url":"https://download.samplelib.com/mp4/sample-5s.mp4"}`,
-			})
+			}
+			if tc.resolution != "" {
+				body["resolution"] = tc.resolution
+			}
+			intent := decode(t, body)
 			submit, err := plugin.Engine.Call(t.Context(), "buildSubmitRequest", map[string]any{
 				"baseUrl":       "https://nova.miaojiang.ai",
 				"apiKey":        "k",
-				"model":         modelName,
-				"upstreamModel": modelName,
+				"model":         tc.model,
+				"upstreamModel": tc.model,
 				"requestBody":   intent["requestBody"],
 			})
 			require.NoError(t, err)
 			descriptor := decodePluginValue(t, submit)
 			assert.Equal(t, "https://nova.miaojiang.ai/v1/videos", descriptor["url"])
-			body := descriptor["body"].(map[string]any)
-			assert.Equal(t, modelName, body["model"])
-			assert.Contains(t, body["prompt"], "video_url")
+			payload := descriptor["body"].(map[string]any)
+			assert.Equal(t, tc.model, payload["model"])
+			assert.Equal(t, tc.want, payload["resolution"])
+			assert.Contains(t, payload["prompt"], "video_url")
 		}
+	})
+
+	t.Run("subtitle render omits resolution", func(t *testing.T) {
+		intent := decode(t, map[string]any{
+			"model":      "xj/xingjian_subtitle_render",
+			"resolution": "1080p",
+			"prompt":     `{"video_url":"https://download.samplelib.com/mp4/sample-5s.mp4"}`,
+		})
+		submit, err := plugin.Engine.Call(t.Context(), "buildSubmitRequest", map[string]any{
+			"baseUrl":       "https://nova.miaojiang.ai",
+			"apiKey":        "k",
+			"model":         "xj/xingjian_subtitle_render",
+			"upstreamModel": "xj/xingjian_subtitle_render",
+			"requestBody":   intent["requestBody"],
+		})
+		require.NoError(t, err)
+		descriptor := decodePluginValue(t, submit)
+		payload := descriptor["body"].(map[string]any)
+		assert.Equal(t, "xj/xingjian_subtitle_render", payload["model"])
+		_, hasResolution := payload["resolution"]
+		assert.False(t, hasResolution)
 	})
 
 	t.Run("submit parse strips internal ids", func(t *testing.T) {
