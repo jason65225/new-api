@@ -18,14 +18,16 @@ For commercial licensing, please contact support@quantumnous.com
 */
 type IconProps = {
   name: string
+  size?: number
 }
 
 export function DocsNavIcon(props: IconProps) {
+  const size = props.size ?? 15
   return (
     <svg
       viewBox='0 0 24 24'
-      width='15'
-      height='15'
+      width={size}
+      height={size}
       fill='none'
       aria-hidden='true'
     >

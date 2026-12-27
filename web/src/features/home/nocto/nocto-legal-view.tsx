@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { NoctoContainer } from './nocto-container'
@@ -26,28 +27,55 @@ type NoctoLegalViewProps = {
 }
 
 export function NoctoLegalView(props: NoctoLegalViewProps) {
-  const { i18n } = useTranslation()
+  const { t, i18n } = useTranslation()
   const copy = legalDocCopy(props.kind, i18n.resolvedLanguage || i18n.language)
+  const siblingTo = props.kind === 'terms' ? '/privacy' : '/terms'
+  const siblingLabel =
+    props.kind === 'terms'
+      ? t('View Privacy Policy')
+      : t('View Terms of Service')
 
   return (
-    <NoctoContainer className='nocto-legal-layout'>
-      <nav className='nocto-legal-toc' aria-label={copy.title}>
-        {copy.sections.map((section) => (
-          <a key={section.id} href={`#${section.id}`}>
-            {section.title}
-          </a>
-        ))}
-      </nav>
-      <article className='nocto-legal-article'>
+    <>
+      <NoctoContainer className='nocto-legal-hero'>
+        <p className='nocto-legal-eyebrow'>
+          {props.kind === 'terms'
+            ? t('LEGAL · TERMS OF SERVICE')
+            : t('LEGAL · PRIVACY POLICY')}
+        </p>
         <h1>{copy.title}</h1>
-        <p className='nocto-legal-callout'>{copy.summary}</p>
-        {copy.sections.map((section) => (
-          <section key={section.id} id={section.id}>
-            <h2>{section.title}</h2>
-            <p>{section.body}</p>
-          </section>
-        ))}
-      </article>
-    </NoctoContainer>
+        <p className='nocto-legal-subtitle'>{copy.summary}</p>
+        <div className='nocto-legal-meta'>
+          <span>{t('Last updated: 2026-12-27 · Effective immediately')}</span>
+          <Link to={siblingTo} className='nocto-legal-switch'>
+            {siblingLabel} →
+          </Link>
+        </div>
+      </NoctoContainer>
+      <NoctoContainer className='nocto-legal-layout'>
+        <nav className='nocto-legal-toc' aria-label={t('Contents')}>
+          <p className='nocto-legal-toc-title'>{t('Contents')}</p>
+          {copy.sections.map((section) => (
+            <a key={section.id} href={`#${section.id}`}>
+              {section.title}
+            </a>
+          ))}
+        </nav>
+        <article className='nocto-legal-article'>
+          <p className='nocto-legal-callout'>{copy.summary}</p>
+          {copy.sections.map((section, index) => (
+            <section key={section.id} id={section.id}>
+              <h2>
+                <span className='nocto-legal-num'>
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                {section.title}
+              </h2>
+              <p>{section.body}</p>
+            </section>
+          ))}
+        </article>
+      </NoctoContainer>
+    </>
   )
 }

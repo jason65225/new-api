@@ -151,7 +151,31 @@ export function ApiDocsView(props: ApiDocsViewProps) {
         )}
         aside={
           <div className='nocto-docs-hero-meta'>
-            <span className='nocto-docs-version'>Nocto API · v1 · REST</span>
+            <div className='nocto-docs-version-card'>
+              <span className='nocto-docs-version-icon' aria-hidden='true'>
+                <svg width='18' height='18' viewBox='0 0 24 24' fill='none'>
+                  <path
+                    d='M7 4.5h7.2L18 8.3V19.5H7V4.5Z'
+                    stroke='currentColor'
+                    strokeWidth='1.6'
+                  />
+                  <path
+                    d='M14 4.5V8.5H18'
+                    stroke='currentColor'
+                    strokeWidth='1.6'
+                  />
+                </svg>
+              </span>
+              <span className='nocto-docs-version-copy'>
+                <span className='nocto-docs-version-title'>
+                  Nocto API
+                  <span className='nocto-docs-version-stable'>v1 · Stable</span>
+                </span>
+                <span className='nocto-docs-version-meta'>
+                  REST · OpenAI Compatible · MCP
+                </span>
+              </span>
+            </div>
           </div>
         }
       >
@@ -252,26 +276,59 @@ export function ApiDocsView(props: ApiDocsViewProps) {
                     }))
                   }
                 >
-                  <span>{t(categoryLabelKey(group.category))}</span>
-                  <span className='nocto-docs-cat-count'>
-                    {group.items.length}
+                  <span className='nocto-docs-cat-left'>
+                    <span
+                      className={`nocto-docs-cat-icon is-${group.category}`}
+                      aria-hidden='true'
+                    >
+                      <DocsNavIcon name={group.category || 'llm'} size={14} />
+                    </span>
+                    <span className='nocto-docs-cat-label'>
+                      {t(categoryLabelKey(group.category))}
+                    </span>
+                    <span className='nocto-docs-cat-count'>
+                      {group.items.length}
+                    </span>
                   </span>
+                  <svg
+                    className={
+                      expanded
+                        ? 'nocto-docs-cat-chevron'
+                        : 'nocto-docs-cat-chevron is-collapsed'
+                    }
+                    width='14'
+                    height='14'
+                    viewBox='0 0 24 24'
+                    fill='none'
+                    aria-hidden='true'
+                  >
+                    <path
+                      d='m6 9 6 6 6-6'
+                      stroke='currentColor'
+                      strokeWidth='1.6'
+                      strokeLinecap='round'
+                      strokeLinejoin='round'
+                    />
+                  </svg>
                 </button>
-                {expanded
-                  ? group.items.map((capability) => (
+                {expanded ? (
+                  <div className='nocto-docs-cat-children'>
+                    {group.items.map((capability) => (
                       <button
                         key={capability.public_id}
                         type='button'
                         className={
-                          activeId === capability.public_id ? 'is-active' : ''
+                          activeId === capability.public_id
+                            ? 'nocto-docs-cat-child is-active'
+                            : 'nocto-docs-cat-child'
                         }
                         onClick={() => selectDoc(capability.public_id)}
                       >
-                        <DocsNavIcon name={capability.category || 'llm'} />
                         {capabilityDisplayName(capability, language)}
                       </button>
-                    ))
-                  : null}
+                    ))}
+                  </div>
+                ) : null}
               </div>
             )
           })}
@@ -518,25 +575,50 @@ NOCTO_API_KEY=YOUR_API_KEY`}</code>
   return (
     <article className='nocto-docs-article'>
       <h2>{t('Quick Start')}</h2>
-      <div className='nocto-docs-entry-grid'>
-        {TOOL_SECTIONS.map((section) => (
-          <button
-            key={section.id}
-            type='button'
-            className={`nocto-docs-entry-card ${entryCardTone(section.id)}`}
-            onClick={() => props.onSelect(section.id)}
-          >
-            <span className='nocto-docs-entry-icon' aria-hidden='true'>
-              <DocsNavIcon name={section.id} />
-            </span>
-            <strong>{t(section.label)}</strong>
-            <span>{toolEntryCopy(section.id, t)}</span>
-            <span className='nocto-docs-entry-action'>
-              {t('View integration guide')} →
-            </span>
-          </button>
-        ))}
-      </div>
+      <section className='nocto-docs-eco'>
+        <div className='nocto-docs-eco-label-row'>
+          <span className='nocto-docs-eco-kicker'>
+            {t('RECOMMENDED · CLI, AGENT SKILL & MCP')}
+          </span>
+          <span className='nocto-docs-eco-hint'>
+            {t('Click a card to jump to its integration guide')}
+          </span>
+        </div>
+        <div className='nocto-docs-entry-grid'>
+          {TOOL_SECTIONS.map((section) => (
+            <button
+              key={section.id}
+              type='button'
+              className={`nocto-docs-entry-card ${entryCardTone(section.id)}`}
+              onClick={() => props.onSelect(section.id)}
+            >
+              <span className='nocto-docs-entry-top'>
+                <span className='nocto-docs-entry-icon' aria-hidden='true'>
+                  <DocsNavIcon name={section.id} size={22} />
+                </span>
+                <span className='nocto-docs-entry-badge'>
+                  {entryBadge(section.id)}
+                </span>
+              </span>
+              <span className='nocto-docs-entry-body'>
+                <strong>{t(section.label)}</strong>
+                <span>{toolEntryCopy(section.id, t)}</span>
+              </span>
+              <span className='nocto-docs-entry-foot'>
+                <span className='nocto-docs-entry-cmd'>
+                  {entryCommand(section.id, props.apiBaseUrl)}
+                </span>
+                <span className='nocto-docs-entry-arrow' aria-hidden='true'>
+                  →
+                </span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+      <h3 className='nocto-docs-rest-heading'>
+        {t('Or integrate via standard REST API in 3 steps')}
+      </h3>
       <p>
         {t(
           'Create a Nocto API key, pick a capability public ID, and send requests to {{url}}.',
@@ -608,6 +690,18 @@ function entryCardTone(id: string): string {
   if (id === 'cli-tool') return 'is-cli'
   if (id === 'agent-skill') return 'is-skill'
   return 'is-mcp'
+}
+
+function entryBadge(id: string): string {
+  if (id === 'cli-tool') return 'CLI · Terminal'
+  if (id === 'agent-skill') return 'SKILL.md'
+  return 'Remote MCP'
+}
+
+function entryCommand(id: string, apiBaseUrl: string): string {
+  if (id === 'cli-tool') return 'npx @nocto/cli run'
+  if (id === 'agent-skill') return 'nocto-skill / SKILL.md'
+  return `${apiBaseUrl}/mcp`
 }
 
 function normalizeDocsId(id: string): string {

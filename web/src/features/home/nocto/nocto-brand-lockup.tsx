@@ -18,9 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useTranslation } from 'react-i18next'
 
-import { NoctoIcon } from '@/components/nocto-icon'
-
-import { brandLocaleSuffix } from './nocto-copy'
+import { NoctoIcon, noctoLockupName } from '@/components/nocto-icon'
 
 type NoctoBrandLockupProps = {
   height?: number
@@ -29,9 +27,8 @@ type NoctoBrandLockupProps = {
 export function NoctoBrandLockup(props: NoctoBrandLockupProps) {
   const { i18n } = useTranslation()
   const height = props.height ?? 34
-  const suffix = brandLocaleSuffix(i18n.resolvedLanguage || i18n.language)
-  const markSize = Math.round(height * 0.92)
-  const wordHeight = Math.round(height * 0.52)
+  const language = i18n.resolvedLanguage || i18n.language
+  const lockup = noctoLockupName(language, 'horizontal')
 
   return (
     <span
@@ -39,40 +36,10 @@ export function NoctoBrandLockup(props: NoctoBrandLockupProps) {
       style={{
         display: 'inline-flex',
         alignItems: 'center',
-        gap: 6,
         color: '#FFFFFF',
       }}
     >
-      <NoctoIcon name='mark' title='Nocto' size={markSize} />
-      <NoctoIcon name='wordmark' title='Nocto' height={wordHeight} />
-      {suffix ? (
-        <>
-          <span
-            aria-hidden='true'
-            style={{
-              display: 'inline-block',
-              width: 1,
-              height: 10,
-              background: 'currentColor',
-              opacity: 0.55,
-              borderRadius: 1,
-            }}
-          />
-          <span
-            lang={suffix === '灵枭' ? 'zh-Hans' : 'zh-Hant'}
-            style={{
-              fontSize: 14,
-              fontWeight: 500,
-              letterSpacing: '0.06em',
-              lineHeight: 1,
-              whiteSpace: 'nowrap',
-              color: '#FFFFFF',
-            }}
-          >
-            {suffix}
-          </span>
-        </>
-      ) : null}
+      <NoctoIcon name={lockup} title='Nocto' height={height} />
     </span>
   )
 }

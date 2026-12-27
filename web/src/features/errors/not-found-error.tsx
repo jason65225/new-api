@@ -27,7 +27,12 @@ export function NotFoundError() {
     <NoctoPublicLayout>
       <div className='nocto-404'>
         <div>
+          <p className='nocto-404-status'>
+            <span className='nocto-404-status-dot' aria-hidden='true' />
+            {t('HTTP 404 · NOT FOUND')}
+          </p>
           <strong>404</strong>
+          <h1>{t('Page not found')}</h1>
           <p>{t('This page does not exist or may have been moved.')}</p>
           <div className='nocto-404-actions'>
             <Link to='/' className='nocto-cap-primary'>
@@ -35,6 +40,20 @@ export function NotFoundError() {
             </Link>
             <Link to='/docs' className='nocto-cap-secondary'>
               {t('Browse API docs')}
+            </Link>
+          </div>
+          <div className='nocto-404-links'>
+            <Link to='/capabilities' className='nocto-404-link-card'>
+              <strong>{t('Capabilities')}</strong>
+              <span>{t('Browse published capabilities')}</span>
+            </Link>
+            <Link to='/docs' className='nocto-404-link-card'>
+              <strong>{t('API Docs')}</strong>
+              <span>{t('Open the integration guides')}</span>
+            </Link>
+            <Link to='/pricing' className='nocto-404-link-card'>
+              <strong>{t('Pricing')}</strong>
+              <span>{t('Review public unit prices')}</span>
             </Link>
           </div>
         </div>

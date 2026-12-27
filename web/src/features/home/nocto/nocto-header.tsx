@@ -361,59 +361,68 @@ export function NoctoHeader(props: NoctoHeaderProps) {
             color: '#D5DCE6',
           }}
         >
-          <Link
-            to='/capabilities'
-            onClick={() => setMenuOpen(false)}
-            style={navLinkStyle(pathname.startsWith('/capabilities'))}
-          >
-            {copy.ui.navCaps}
-          </Link>
-          <Link
-            to='/docs'
-            onClick={() => setMenuOpen(false)}
-            style={navLinkStyle(pathname.startsWith('/docs'))}
-          >
-            {copy.ui.navDocs}
-          </Link>
-          <Link
-            to='/pricing'
-            onClick={() => setMenuOpen(false)}
-            style={navLinkStyle(pathname.startsWith('/pricing'))}
-          >
-            {copy.ui.navPricing}
-          </Link>
-          {languages.map((item) => (
-            <button
-              key={item.code}
-              type='button'
-              onClick={() => {
-                void i18n.changeLanguage(item.code)
-              }}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: current === item.code ? '#FFB27A' : '#D5DCE6',
-                textAlign: 'left',
-                padding: 0,
-              }}
-            >
-              {item.label}
-            </button>
-          ))}
-          {user ? null : (
+          <div className='nocto-mobile-nav'>
             <Link
-              to={loginHref}
-              style={{ color: 'inherit', textDecoration: 'none' }}
+              to='/capabilities'
+              className='nocto-mobile-nav-row'
+              onClick={() => setMenuOpen(false)}
+              style={navLinkStyle(pathname.startsWith('/capabilities'))}
             >
-              {copy.ui.login}
+              {copy.ui.navCaps}
             </Link>
-          )}
-          <Link
-            to={startHref}
-            style={{ color: '#FFE6D4', textDecoration: 'none' }}
-          >
-            {user ? consoleLabel : copy.ui.start}
-          </Link>
+            <Link
+              to='/docs'
+              className='nocto-mobile-nav-row'
+              onClick={() => setMenuOpen(false)}
+              style={navLinkStyle(pathname.startsWith('/docs'))}
+            >
+              {copy.ui.navDocs}
+            </Link>
+            <Link
+              to='/pricing'
+              className='nocto-mobile-nav-row'
+              onClick={() => setMenuOpen(false)}
+              style={navLinkStyle(pathname.startsWith('/pricing'))}
+            >
+              {copy.ui.navPricing}
+            </Link>
+          </div>
+          <div className='nocto-mobile-langs'>
+            {languages.map((item) => (
+              <button
+                key={item.code}
+                type='button'
+                className={
+                  current === item.code
+                    ? 'nocto-mobile-lang is-active'
+                    : 'nocto-mobile-lang'
+                }
+                onClick={() => {
+                  void i18n.changeLanguage(item.code)
+                }}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <div className='nocto-mobile-actions'>
+            {user ? null : (
+              <Link
+                to={loginHref}
+                onClick={() => setMenuOpen(false)}
+                style={{ color: 'inherit', textDecoration: 'none' }}
+              >
+                {copy.ui.login}
+              </Link>
+            )}
+            <Link
+              to={startHref}
+              className='nocto-mobile-start'
+              onClick={() => setMenuOpen(false)}
+            >
+              {user ? consoleLabel : copy.ui.start}
+            </Link>
+          </div>
         </div>
       ) : null}
     </header>
