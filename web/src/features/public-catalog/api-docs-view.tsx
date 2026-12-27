@@ -281,106 +281,117 @@ export function ApiDocsView(props: ApiDocsViewProps) {
               </button>
             ) : null}
           </div>
-          {visibleGuides.length > 0 ? <p>{t('Integration guide')}</p> : null}
-          {visibleGuides.map((section) => (
-            <button
-              key={section.id}
-              type='button'
-              className={activeId === section.id ? 'is-active' : ''}
-              onClick={() => selectDoc(section.id)}
-            >
-              <DocsNavIcon name={section.id} />
-              {t(section.label)}
-            </button>
-          ))}
-          {visibleTools.length > 0 ? (
-            <p>{t('Tools & Agent integration')}</p>
-          ) : null}
-          {visibleTools.map((section) => (
-            <button
-              key={section.id}
-              type='button'
-              className={activeId === section.id ? 'is-active' : ''}
-              onClick={() => selectDoc(section.id)}
-            >
-              <DocsNavIcon name={section.id} />
-              {t(section.label)}
-            </button>
-          ))}
-          {capabilityGroups.length > 0 ? (
-            <p>{t('Capability Endpoints')}</p>
-          ) : null}
-          {capabilityGroups.map((group) => {
-            const expanded = query ? true : !collapsedCats[group.category]
-            return (
-              <div key={group.category} className='nocto-docs-cat'>
+          {visibleGuides.length > 0 ? (
+            <div className='nav-group'>
+              <p>{t('Integration guide')}</p>
+              {visibleGuides.map((section) => (
                 <button
+                  key={section.id}
                   type='button'
-                  className='nocto-docs-cat-toggle'
-                  aria-expanded={expanded}
-                  onClick={() =>
-                    setCollapsedCats((current) => ({
-                      ...current,
-                      [group.category]: !current[group.category],
-                    }))
-                  }
+                  className={activeId === section.id ? 'is-active' : ''}
+                  onClick={() => selectDoc(section.id)}
                 >
-                  <span className='nocto-docs-cat-left'>
-                    <span
-                      className={`nocto-docs-cat-icon is-${group.category}`}
-                      aria-hidden='true'
-                    >
-                      <DocsNavIcon name={group.category || 'llm'} size={14} />
-                    </span>
-                    <span className='nocto-docs-cat-label'>
-                      {t(categoryLabelKey(group.category))}
-                    </span>
-                    <span className='nocto-docs-cat-count'>
-                      {group.items.length}
-                    </span>
-                  </span>
-                  <svg
-                    className={
-                      expanded
-                        ? 'nocto-docs-cat-chevron'
-                        : 'nocto-docs-cat-chevron is-collapsed'
-                    }
-                    width='14'
-                    height='14'
-                    viewBox='0 0 24 24'
-                    fill='none'
-                    aria-hidden='true'
-                  >
-                    <path
-                      d='m6 9 6 6 6-6'
-                      stroke='currentColor'
-                      strokeWidth='1.6'
-                      strokeLinecap='round'
-                      strokeLinejoin='round'
-                    />
-                  </svg>
+                  <DocsNavIcon name={section.id} />
+                  {t(section.label)}
                 </button>
-                {expanded ? (
-                  <div className='nocto-docs-cat-children'>
-                    {group.items.map((capability) => (
-                      <button
-                        key={capability.public_id}
-                        type='button'
+              ))}
+            </div>
+          ) : null}
+          {visibleTools.length > 0 ? (
+            <div className='nav-group'>
+              <p>{t('Tools & Agent integration')}</p>
+              {visibleTools.map((section) => (
+                <button
+                  key={section.id}
+                  type='button'
+                  className={activeId === section.id ? 'is-active' : ''}
+                  onClick={() => selectDoc(section.id)}
+                >
+                  <DocsNavIcon name={section.id} />
+                  {t(section.label)}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {capabilityGroups.length > 0 ? (
+            <div className='nav-group'>
+              <p>{t('Capability Endpoints')}</p>
+              {capabilityGroups.map((group) => {
+                const expanded = query ? true : !collapsedCats[group.category]
+                return (
+                  <div key={group.category} className='nocto-docs-cat'>
+                    <button
+                      type='button'
+                      className='nocto-docs-cat-toggle'
+                      aria-expanded={expanded}
+                      onClick={() =>
+                        setCollapsedCats((current) => ({
+                          ...current,
+                          [group.category]: !current[group.category],
+                        }))
+                      }
+                    >
+                      <span className='nocto-docs-cat-left'>
+                        <span
+                          className={`nocto-docs-cat-icon is-${group.category}`}
+                          aria-hidden='true'
+                        >
+                          <DocsNavIcon
+                            name={group.category || 'llm'}
+                            size={14}
+                          />
+                        </span>
+                        <span className='nocto-docs-cat-label'>
+                          {t(categoryLabelKey(group.category))}
+                        </span>
+                        <span className='nocto-docs-cat-count'>
+                          {group.items.length}
+                        </span>
+                      </span>
+                      <svg
                         className={
-                          activeId === capability.public_id
-                            ? 'nocto-docs-cat-child is-active'
-                            : 'nocto-docs-cat-child'
+                          expanded
+                            ? 'nocto-docs-cat-chevron'
+                            : 'nocto-docs-cat-chevron is-collapsed'
                         }
-                        onClick={() => selectDoc(capability.public_id)}
+                        width='14'
+                        height='14'
+                        viewBox='0 0 24 24'
+                        fill='none'
+                        aria-hidden='true'
                       >
-                        {capabilityDisplayName(capability, language)}
-                      </button>
-                    ))}
+                        <path
+                          d='m6 9 6 6 6-6'
+                          stroke='currentColor'
+                          strokeWidth='1.6'
+                          strokeLinecap='round'
+                          strokeLinejoin='round'
+                        />
+                      </svg>
+                    </button>
+                    {expanded ? (
+                      <div className='nocto-docs-cat-children'>
+                        {group.items.map((capability) => (
+                          <button
+                            key={capability.public_id}
+                            type='button'
+                            className={
+                              activeId === capability.public_id
+                                ? 'nocto-docs-cat-child is-active'
+                                : 'nocto-docs-cat-child'
+                            }
+                            onClick={() => selectDoc(capability.public_id)}
+                          >
+                            {capabilityDisplayName(capability, language)}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
                   </div>
-                ) : null}
-              </div>
-            )
-          })}
+                )
+              })}
+            </div>
+          ) : null}
         </nav>
         <div className='nocto-docs-main'>
           {queryResult.isLoading ? (
@@ -479,11 +490,6 @@ function CapabilityPricingBlock(props: { capability: PublicCapability }) {
               key: price.skuMatchKey || 'sku',
             })}
           </p>
-          {price.skuMatchKey ? (
-            <p>
-              <code>{price.skuMatchKey}</code>
-            </p>
-          ) : null}
           <div className='nocto-docs-sku-list'>
             {price.skuLines.map((sku) => (
               <div key={sku.value} className='nocto-docs-sku-row'>

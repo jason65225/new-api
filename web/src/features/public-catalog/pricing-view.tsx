@@ -171,11 +171,13 @@ export function PricingView() {
                 <table className='nocto-pricing-table'>
                   <thead>
                     <tr>
-                      <th>{t('Capability')}</th>
-                      <th>{t('Billing unit')}</th>
-                      <th>{t('Unit price')}</th>
-                      <th>{t('Pricing note')}</th>
-                      <th className='nocto-pricing-docs-col'>{t('Docs')}</th>
+                      <th className='whitespace-nowrap'>{t('Capability')}</th>
+                      <th className='whitespace-nowrap'>{t('Billing unit')}</th>
+                      <th className='whitespace-nowrap'>{t('Unit price')}</th>
+                      <th className='whitespace-nowrap'>{t('Pricing note')}</th>
+                      <th className='nocto-pricing-docs-col whitespace-nowrap'>
+                        {t('Docs')}
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -228,7 +230,7 @@ export function PricingView() {
                           <td className='nocto-pricing-desc'>
                             {capabilityDisplayDescription(capability, language)}
                           </td>
-                          <td className='nocto-pricing-docs-col'>
+                          <td className='nocto-pricing-docs-col whitespace-nowrap'>
                             <Link
                               to='/docs'
                               search={{ capability: capability.public_id }}
