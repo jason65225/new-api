@@ -53,10 +53,6 @@ For commercial licensing, please contact support@quantumnous.com
   box-sizing: border-box;
 }
 
-.nocto-page-rail.nocto-hero-rail {
-  max-width: 1360px;
-}
-
 @media (max-width: 768px) {
   .nocto-public {
     --nocto-rail-pad: 20px;

@@ -34,31 +34,23 @@ function desktopRail(viewportWidth: number) {
 
 describe('computeParticleAlignment', () => {
   test.each([1280, 1440, 1920, 2560])(
-    'keeps desktop sculptures inside the measured content rail at %ipx',
+    'places desktop sculptures on the locked v28 rail focus at %ipx',
     (viewportWidth) => {
-      const rail = desktopRail(viewportWidth)
       const aligned = computeParticleAlignment({
         width: viewportWidth,
         height: 900,
         heroHeight: 640,
         viewportWidth,
         viewportHeight: 900,
-        railLeft: rail.railLeft,
-        railRight: rail.railRight,
+        slide: 0,
       })
-      const railWidth = rail.railRight - rail.railLeft
-      const outer = aligned.scale * SCULPTURE_PROJECTED_EXTENT
-      expect(aligned.centerX).toBeGreaterThanOrEqual(
-        rail.railLeft + railWidth * 0.72
-      )
-      expect(aligned.centerX).toBeLessThanOrEqual(
-        rail.railLeft + railWidth * 0.76
-      )
-      expect(aligned.centerX + outer).toBeLessThanOrEqual(rail.railRight - 8)
-      expect(aligned.centerX - outer).toBeGreaterThanOrEqual(
-        rail.railLeft + railWidth * 0.46
-      )
-      expect(aligned.centerY).toBeCloseTo(640 * 0.575, 5)
+      const railSide = Math.max(0, (viewportWidth - 1256) / 2)
+      const railLeft = railSide + 28
+      const railW = Math.min(1200, viewportWidth - 56)
+      const scaleDesk = Math.min(railW * 0.305, 640 * 0.54, 900 * 0.34)
+      expect(aligned.centerX).toBeCloseTo(railLeft + railW * 0.685, 5)
+      expect(aligned.scale).toBeCloseTo(scaleDesk * 0.96, 5)
+      expect(aligned.centerY).toBeCloseTo(640 * 0.575 - 0.01 * aligned.scale, 5)
     }
   )
 
@@ -72,13 +64,13 @@ describe('computeParticleAlignment', () => {
       viewportHeight: 1080,
       railLeft: rail.railLeft,
       railRight: rail.railRight,
+      slide: 1,
     })
     expect(rail.railRight).toBe(
       (1920 - NOCTO_RAIL_MAX_WIDTH) / 2 + NOCTO_RAIL_MAX_WIDTH - NOCTO_RAIL_PAD
     )
-    expect(
-      aligned.centerX + aligned.scale * SCULPTURE_PROJECTED_EXTENT
-    ).toBeLessThanOrEqual(rail.railRight)
+    expect(aligned.railRight).toBe(360 + 1200)
+    expect(aligned.centerX).toBeCloseTo(360 + 1200 * 0.685, 5)
     expect(aligned.centerX + aligned.scale).toBeLessThan(1920 - 76)
   })
 
