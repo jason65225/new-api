@@ -198,6 +198,10 @@ describe('capability management actions', () => {
     expect(screen.getByRole('tab', { name: 'Français' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.getByText('SKU Pricing')).toBeInTheDocument()
+    expect(
+      screen.getByRole('tab', { name: 'Visual Editor' })
+    ).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Raw JSON' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Add SKU' }))
     expect(
       screen.getAllByRole('button', { name: 'Delete' }).length

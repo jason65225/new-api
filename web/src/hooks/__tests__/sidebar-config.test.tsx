@@ -322,6 +322,18 @@ describe('model pricing badge', () => {
   })
 })
 
+describe('console sidebar public catalog boundary', () => {
+  it('keeps capability browsing and developer docs out of the operational sidebar', () => {
+    const { result } = sidebarFor()
+    const titles = result.current
+      .flatMap((group) => group.items)
+      .map((item) => item.title)
+    expect(titles).not.toContain('Capability Center')
+    expect(titles).not.toContain('Developer Docs')
+    expect(titles).toContain('Capability Management')
+  })
+})
+
 describe('media library sidebar entry', () => {
   it('points Media Library at /media so the click does not follow the legacy console redirect', () => {
     const { result } = sidebarFor()

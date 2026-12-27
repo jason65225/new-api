@@ -49,6 +49,7 @@ export interface UiCopy {
   navPricing: string
   login: string
   start: string
+  consoleCta: string
   heroPrimary: string
   heroSecondary: string
   auto: string
@@ -118,10 +119,11 @@ export const NOCTO_LOCALES: { id: LocaleId; label: string }[] = [
 export const UI: Record<LocaleId, UiCopy> = {
   'zh-Hans': {
     navCaps: '产品能力',
-    navDocs: '开发者文档',
+    navDocs: 'API 文档',
     navPricing: '定价',
     login: '登录',
     start: '立即接入',
+    consoleCta: '进入控制台',
     heroPrimary: '获取 API Key',
     heroSecondary: '查看接口文档',
     auto: '自动轮播',
@@ -151,10 +153,11 @@ export const UI: Record<LocaleId, UiCopy> = {
   },
   'zh-Hant': {
     navCaps: '產品能力',
-    navDocs: '開發者文件',
+    navDocs: 'API 文件',
     navPricing: '定價',
     login: '登入',
     start: '立即接入',
+    consoleCta: '進入控制台',
     heroPrimary: '取得 API Key',
     heroSecondary: '查看接口文件',
     auto: '自動輪播',
@@ -184,10 +187,11 @@ export const UI: Record<LocaleId, UiCopy> = {
   },
   en: {
     navCaps: 'Capabilities',
-    navDocs: 'Docs',
+    navDocs: 'API Docs',
     navPricing: 'Pricing',
     login: 'Log in',
     start: 'Get Started',
+    consoleCta: 'Enter console',
     heroPrimary: 'Get API Key',
     heroSecondary: 'View API docs',
     auto: 'Auto',
@@ -218,10 +222,11 @@ export const UI: Record<LocaleId, UiCopy> = {
   },
   fr: {
     navCaps: 'Capacités',
-    navDocs: 'Documentation',
+    navDocs: 'Docs API',
     navPricing: 'Tarifs',
     login: 'Connexion',
     start: 'Commencer',
+    consoleCta: 'Ouvrir la console',
     heroPrimary: 'Obtenir une clé API',
     heroSecondary: 'Voir la documentation',
     auto: 'Auto',
@@ -256,6 +261,7 @@ export const UI: Record<LocaleId, UiCopy> = {
     navPricing: 'Тарифы',
     login: 'Войти',
     start: 'Начать',
+    consoleCta: 'Открыть консоль',
     heroPrimary: 'Получить API Key',
     heroSecondary: 'Документация API',
     auto: 'Авто',
@@ -286,10 +292,11 @@ export const UI: Record<LocaleId, UiCopy> = {
   },
   ja: {
     navCaps: '製品機能',
-    navDocs: '開発者ドキュメント',
+    navDocs: 'APIドキュメント',
     navPricing: '料金',
     login: 'ログイン',
     start: '今すぐ導入',
+    consoleCta: 'コンソールへ',
     heroPrimary: 'APIキーを取得',
     heroSecondary: 'APIドキュメント',
     auto: '自動再生',
@@ -321,10 +328,11 @@ export const UI: Record<LocaleId, UiCopy> = {
   },
   vi: {
     navCaps: 'Tính năng',
-    navDocs: 'Tài liệu',
+    navDocs: 'Tài liệu API',
     navPricing: 'Bảng giá',
     login: 'Đăng nhập',
     start: 'Bắt đầu ngay',
+    consoleCta: 'Vào bảng điều khiển',
     heroPrimary: 'Lấy API Key',
     heroSecondary: 'Xem tài liệu API',
     auto: 'Tự động',
@@ -622,7 +630,7 @@ export const V11: Record<LocaleId, V11Copy> = {
   'zh-Hans': undefined as unknown as V11Copy,
   'zh-Hant': {
     b2Eyebrow: '為什麼選 NOCTO',
-    b2Title: '為生產環境打造的\n工程底座',
+    b2Title: '為生產環境打造的工程底座',
     b2Intro:
       'Nocto 把接入、調度與計費收斂到同一個閘道，\n讓團隊把精力放在產品本身，而不是重複的對接與維運。',
     metrics: [
@@ -704,36 +712,26 @@ export const V11: Record<LocaleId, V11Copy> = {
       {
         title: '產品能力',
         links: [
-          {
-            label: '多模態內容審核',
-            href: '/capabilities?category=moderation',
-          },
-          {
-            label: '視頻 / 圖片去浮水印',
-            href: '/capabilities?category=watermark',
-          },
-          {
-            label: '視頻 / 圖片超清放大',
-            href: '/capabilities?category=upscale',
-          },
-          { label: '智能字幕與翻譯', href: '/capabilities?category=subtitle' },
-          { label: '即時語音', href: '/capabilities?category=voice' },
-          { label: 'LLM 大模型', href: '/capabilities?category=llm' },
+          { label: '全部能力', href: '/capabilities' },
+          { label: '影片處理', href: '/capabilities?category=video' },
+          { label: '圖像生成', href: '/capabilities?category=image' },
+          { label: '音訊處理', href: '/capabilities?category=audio' },
+          { label: '大語言模型', href: '/capabilities?category=llm' },
         ],
       },
       {
-        title: '開發者文件',
+        title: 'API 文件',
         links: [
-          { label: '快速開始', href: '/docs' },
-          { label: 'API 參考', href: '/docs' },
-          { label: 'CLI 與 Agent Skill', href: '/docs' },
-          { label: '錯誤碼', href: '/docs' },
+          { label: 'API 文件', href: '/docs' },
+          { label: '快速開始', href: '/docs#quickstart' },
+          { label: 'CLI 工具', href: '/docs#cli' },
+          { label: 'MCP 服務', href: '/docs#mcp' },
+          { label: '定價', href: '/pricing' },
         ],
       },
       {
         title: '關於與條款',
         links: [
-          { label: '定價', href: '/pricing' },
           { label: '服務條款', href: '/terms' },
           { label: '隱私政策', href: '/privacy' },
           { label: '聯絡我們', href: 'mailto:support@noctoapi.com' },
@@ -832,39 +830,26 @@ export const V11: Record<LocaleId, V11Copy> = {
       {
         title: 'Capabilities',
         links: [
-          {
-            label: 'Multimodal Content Moderation',
-            href: '/capabilities?category=moderation',
-          },
-          {
-            label: 'Video & Image Watermark Removal',
-            href: '/capabilities?category=watermark',
-          },
-          {
-            label: 'Video & Image Super-Resolution',
-            href: '/capabilities?category=upscale',
-          },
-          {
-            label: 'Smart Subtitles & Translation',
-            href: '/capabilities?category=subtitle',
-          },
-          { label: 'Real-time Voice', href: '/capabilities?category=voice' },
-          { label: 'LLM Unified Routing', href: '/capabilities?category=llm' },
+          { label: 'All capabilities', href: '/capabilities' },
+          { label: 'Video', href: '/capabilities?category=video' },
+          { label: 'Image', href: '/capabilities?category=image' },
+          { label: 'Audio', href: '/capabilities?category=audio' },
+          { label: 'LLM', href: '/capabilities?category=llm' },
         ],
       },
       {
-        title: 'Docs',
+        title: 'API Docs',
         links: [
-          { label: 'Quick start', href: '/docs' },
-          { label: 'API reference', href: '/docs' },
-          { label: 'CLI & Agent Skill', href: '/docs' },
-          { label: 'Error codes', href: '/docs' },
+          { label: 'API Docs', href: '/docs' },
+          { label: 'Quick start', href: '/docs#quickstart' },
+          { label: 'CLI tool', href: '/docs#cli' },
+          { label: 'MCP service', href: '/docs#mcp' },
+          { label: 'Pricing', href: '/pricing' },
         ],
       },
       {
         title: 'Company & legal',
         links: [
-          { label: 'Pricing', href: '/pricing' },
           { label: 'Terms of service', href: '/terms' },
           { label: 'Privacy policy', href: '/privacy' },
           { label: 'Contact us', href: 'mailto:support@noctoapi.com' },
@@ -964,39 +949,26 @@ export const V11: Record<LocaleId, V11Copy> = {
       {
         title: 'Capacités',
         links: [
-          {
-            label: 'Modération de contenu multimodale',
-            href: '/capabilities?category=moderation',
-          },
-          {
-            label: 'Suppression de filigrane vidéo / image',
-            href: '/capabilities?category=watermark',
-          },
-          {
-            label: 'Super-résolution vidéo / image',
-            href: '/capabilities?category=upscale',
-          },
-          {
-            label: 'Sous-titres intelligents et traduction',
-            href: '/capabilities?category=subtitle',
-          },
-          { label: 'Voix en temps réel', href: '/capabilities?category=voice' },
-          { label: 'Routage LLM unifié', href: '/capabilities?category=llm' },
+          { label: 'Toutes les capacités', href: '/capabilities' },
+          { label: 'Vidéo', href: '/capabilities?category=video' },
+          { label: 'Image', href: '/capabilities?category=image' },
+          { label: 'Audio', href: '/capabilities?category=audio' },
+          { label: 'LLM', href: '/capabilities?category=llm' },
         ],
       },
       {
-        title: 'Documentation',
+        title: 'Docs API',
         links: [
-          { label: 'Démarrage rapide', href: '/docs' },
-          { label: 'Référence API', href: '/docs' },
-          { label: 'CLI et Agent Skill', href: '/docs' },
-          { label: 'Codes d’erreur', href: '/docs' },
+          { label: 'Docs API', href: '/docs' },
+          { label: 'Démarrage rapide', href: '/docs#quickstart' },
+          { label: 'Outil CLI', href: '/docs#cli' },
+          { label: 'Service MCP', href: '/docs#mcp' },
+          { label: 'Tarifs', href: '/pricing' },
         ],
       },
       {
         title: 'À propos et conditions',
         links: [
-          { label: 'Tarifs', href: '/pricing' },
           { label: 'Conditions d’utilisation', href: '/terms' },
           { label: 'Politique de confidentialité', href: '/privacy' },
           { label: 'Nous contacter', href: 'mailto:support@noctoapi.com' },
@@ -1096,45 +1068,26 @@ export const V11: Record<LocaleId, V11Copy> = {
       {
         title: 'Возможности',
         links: [
-          {
-            label: 'Мультимодальная модерация контента',
-            href: '/capabilities?category=moderation',
-          },
-          {
-            label: 'Удаление водяных знаков с видео / фото',
-            href: '/capabilities?category=watermark',
-          },
-          {
-            label: 'Суперразрешение видео / фото',
-            href: '/capabilities?category=upscale',
-          },
-          {
-            label: 'Умные субтитры и перевод',
-            href: '/capabilities?category=subtitle',
-          },
-          {
-            label: 'Голос в реальном времени',
-            href: '/capabilities?category=voice',
-          },
-          {
-            label: 'Единая маршрутизация LLM',
-            href: '/capabilities?category=llm',
-          },
+          { label: 'Все возможности', href: '/capabilities' },
+          { label: 'Видео', href: '/capabilities?category=video' },
+          { label: 'Изображения', href: '/capabilities?category=image' },
+          { label: 'Аудио', href: '/capabilities?category=audio' },
+          { label: 'LLM', href: '/capabilities?category=llm' },
         ],
       },
       {
         title: 'Документация',
         links: [
-          { label: 'Быстрый старт', href: '/docs' },
-          { label: 'Справочник API', href: '/docs' },
-          { label: 'CLI и Agent Skill', href: '/docs' },
-          { label: 'Коды ошибок', href: '/docs' },
+          { label: 'Документация', href: '/docs' },
+          { label: 'Быстрый старт', href: '/docs#quickstart' },
+          { label: 'CLI', href: '/docs#cli' },
+          { label: 'MCP', href: '/docs#mcp' },
+          { label: 'Тарифы', href: '/pricing' },
         ],
       },
       {
         title: 'О компании и условия',
         links: [
-          { label: 'Тарифы', href: '/pricing' },
           { label: 'Условия использования', href: '/terms' },
           { label: 'Политика конфиденциальности', href: '/privacy' },
           { label: 'Связаться с нами', href: 'mailto:support@noctoapi.com' },
@@ -1232,39 +1185,26 @@ export const V11: Record<LocaleId, V11Copy> = {
       {
         title: '製品機能',
         links: [
-          {
-            label: 'マルチモーダルコンテンツ審査',
-            href: '/capabilities?category=moderation',
-          },
-          {
-            label: '動画 / 画像ウォーターマーク除去',
-            href: '/capabilities?category=watermark',
-          },
-          {
-            label: '動画 / 画像の超解像',
-            href: '/capabilities?category=upscale',
-          },
-          {
-            label: 'スマート字幕と翻訳',
-            href: '/capabilities?category=subtitle',
-          },
-          { label: 'リアルタイム音声', href: '/capabilities?category=voice' },
-          { label: 'LLM 統合ルーティング', href: '/capabilities?category=llm' },
+          { label: 'すべての機能', href: '/capabilities' },
+          { label: '動画', href: '/capabilities?category=video' },
+          { label: '画像', href: '/capabilities?category=image' },
+          { label: '音声', href: '/capabilities?category=audio' },
+          { label: 'LLM', href: '/capabilities?category=llm' },
         ],
       },
       {
-        title: '開発者ドキュメント',
+        title: 'APIドキュメント',
         links: [
-          { label: 'クイックスタート', href: '/docs' },
-          { label: 'API リファレンス', href: '/docs' },
-          { label: 'CLI と Agent Skill', href: '/docs' },
-          { label: 'エラーコード', href: '/docs' },
+          { label: 'APIドキュメント', href: '/docs' },
+          { label: 'クイックスタート', href: '/docs#quickstart' },
+          { label: 'CLI ツール', href: '/docs#cli' },
+          { label: 'MCP サービス', href: '/docs#mcp' },
+          { label: '料金', href: '/pricing' },
         ],
       },
       {
         title: '会社情報と規約',
         links: [
-          { label: '料金', href: '/pricing' },
           { label: '利用規約', href: '/terms' },
           { label: 'プライバシーポリシー', href: '/privacy' },
           { label: 'お問い合わせ', href: 'mailto:support@noctoapi.com' },
@@ -1364,45 +1304,26 @@ export const V11: Record<LocaleId, V11Copy> = {
       {
         title: 'Tính năng',
         links: [
-          {
-            label: 'Kiểm duyệt nội dung đa phương thức',
-            href: '/capabilities?category=moderation',
-          },
-          {
-            label: 'Xóa watermark video / ảnh',
-            href: '/capabilities?category=watermark',
-          },
-          {
-            label: 'Siêu phân giải video / ảnh',
-            href: '/capabilities?category=upscale',
-          },
-          {
-            label: 'Phụ đề thông minh và dịch thuật',
-            href: '/capabilities?category=subtitle',
-          },
-          {
-            label: 'Giọng nói thời gian thực',
-            href: '/capabilities?category=voice',
-          },
-          {
-            label: 'Định tuyến LLM thống nhất',
-            href: '/capabilities?category=llm',
-          },
+          { label: 'Tất cả tính năng', href: '/capabilities' },
+          { label: 'Video', href: '/capabilities?category=video' },
+          { label: 'Hình ảnh', href: '/capabilities?category=image' },
+          { label: 'Âm thanh', href: '/capabilities?category=audio' },
+          { label: 'LLM', href: '/capabilities?category=llm' },
         ],
       },
       {
-        title: 'Tài liệu',
+        title: 'Tài liệu API',
         links: [
-          { label: 'Bắt đầu nhanh', href: '/docs' },
-          { label: 'Tham chiếu API', href: '/docs' },
-          { label: 'CLI và Agent Skill', href: '/docs' },
-          { label: 'Mã lỗi', href: '/docs' },
+          { label: 'Tài liệu API', href: '/docs' },
+          { label: 'Bắt đầu nhanh', href: '/docs#quickstart' },
+          { label: 'Công cụ CLI', href: '/docs#cli' },
+          { label: 'Dịch vụ MCP', href: '/docs#mcp' },
+          { label: 'Bảng giá', href: '/pricing' },
         ],
       },
       {
         title: 'Giới thiệu và điều khoản',
         links: [
-          { label: 'Bảng giá', href: '/pricing' },
           { label: 'Điều khoản dịch vụ', href: '/terms' },
           { label: 'Chính sách bảo mật', href: '/privacy' },
           { label: 'Liên hệ', href: 'mailto:support@noctoapi.com' },

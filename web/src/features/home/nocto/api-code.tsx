@@ -28,12 +28,17 @@ export const CODE_LANGS: { id: CodeLang; label: string }[] = [
   { id: 'cli', label: 'CLI & Skill' },
 ]
 
-export function codeSample(lang: CodeLang, endpoint: EndpointId): string {
+export function codeSample(
+  lang: CodeLang,
+  endpoint: EndpointId,
+  baseUrl: string
+): string {
+  const apiRoot = `${baseUrl.replace(/\/+$/, '')}/v1`
   if (lang === 'cli') {
     if (endpoint === 'moderation') {
       return [
         'nocto moderations create \\',
-        '  --base-url https://run.noctoapi.com/v1 \\',
+        `  --base-url ${apiRoot} \\`,
         '  --api-key YOUR_NOCTO_API_KEY \\',
         '  --model moderation-multimodal \\',
         '  --image-url https://cdn.example.com/frame.jpg',
@@ -42,7 +47,7 @@ export function codeSample(lang: CodeLang, endpoint: EndpointId): string {
     if (endpoint === 'llm') {
       return [
         'nocto chat create \\',
-        '  --base-url https://run.noctoapi.com/v1 \\',
+        `  --base-url ${apiRoot} \\`,
         '  --api-key YOUR_NOCTO_API_KEY \\',
         '  --model YOUR_MODEL_ID \\',
         '  --message "Hello from Nocto"',
@@ -50,7 +55,7 @@ export function codeSample(lang: CodeLang, endpoint: EndpointId): string {
     }
     return [
       'nocto tasks create \\',
-      '  --base-url https://run.noctoapi.com/v1 \\',
+      `  --base-url ${apiRoot} \\`,
       '  --api-key YOUR_NOCTO_API_KEY \\',
       '  --model video-watermark-remove \\',
       '  --video-url https://cdn.example.com/sample.mp4',
@@ -59,7 +64,7 @@ export function codeSample(lang: CodeLang, endpoint: EndpointId): string {
   if (endpoint === 'video') {
     if (lang === 'curl') {
       return [
-        "curl --location 'https://run.noctoapi.com/v1/tasks' \\",
+        `curl --location '${apiRoot}/tasks' \\`,
         "  --header 'Authorization: Bearer YOUR_NOCTO_API_KEY' \\",
         "  --header 'Content-Type: application/json' \\",
         "  --data '{",
@@ -76,7 +81,7 @@ export function codeSample(lang: CodeLang, endpoint: EndpointId): string {
         'import requests',
         '',
         'response = requests.post(',
-        '    "https://run.noctoapi.com/v1/tasks",',
+        `    "${apiRoot}/tasks",`,
         '    headers={"Authorization": "Bearer YOUR_NOCTO_API_KEY"},',
         '    json={',
         '        "model": "video-watermark-remove",',
@@ -88,7 +93,7 @@ export function codeSample(lang: CodeLang, endpoint: EndpointId): string {
       ].join('\n')
     }
     return [
-      'const res = await fetch("https://run.noctoapi.com/v1/tasks", {',
+      `const res = await fetch("${apiRoot}/tasks", {`,
       '  method: "POST",',
       '  headers: {',
       '    Authorization: "Bearer YOUR_NOCTO_API_KEY",',
@@ -106,7 +111,7 @@ export function codeSample(lang: CodeLang, endpoint: EndpointId): string {
   if (endpoint === 'moderation') {
     if (lang === 'curl') {
       return [
-        "curl --location 'https://run.noctoapi.com/v1/moderations' \\",
+        `curl --location '${apiRoot}/moderations' \\`,
         "  --header 'Authorization: Bearer YOUR_NOCTO_API_KEY' \\",
         "  --header 'Content-Type: application/json' \\",
         "  --data '{",
@@ -123,7 +128,7 @@ export function codeSample(lang: CodeLang, endpoint: EndpointId): string {
         'import requests',
         '',
         'response = requests.post(',
-        '    "https://run.noctoapi.com/v1/moderations",',
+        `    "${apiRoot}/moderations",`,
         '    headers={"Authorization": "Bearer YOUR_NOCTO_API_KEY"},',
         '    json={',
         '        "model": "moderation-multimodal",',
@@ -137,7 +142,7 @@ export function codeSample(lang: CodeLang, endpoint: EndpointId): string {
       ].join('\n')
     }
     return [
-      'const res = await fetch("https://run.noctoapi.com/v1/moderations", {',
+      `const res = await fetch("${apiRoot}/moderations", {`,
       '  method: "POST",',
       '  headers: {',
       '    Authorization: "Bearer YOUR_NOCTO_API_KEY",',
@@ -156,7 +161,7 @@ export function codeSample(lang: CodeLang, endpoint: EndpointId): string {
   }
   if (lang === 'curl') {
     return [
-      "curl --location 'https://run.noctoapi.com/v1/chat/completions' \\",
+      `curl --location '${apiRoot}/chat/completions' \\`,
       "  --header 'Authorization: Bearer YOUR_NOCTO_API_KEY' \\",
       "  --header 'Content-Type: application/json' \\",
       "  --data '{",
@@ -173,7 +178,7 @@ export function codeSample(lang: CodeLang, endpoint: EndpointId): string {
       '',
       'client = OpenAI(',
       '    api_key="YOUR_NOCTO_API_KEY",',
-      '    base_url="https://run.noctoapi.com/v1",',
+      `    base_url="${apiRoot}",`,
       ')',
       'completion = client.chat.completions.create(',
       '    model="YOUR_MODEL_ID",',
@@ -187,7 +192,7 @@ export function codeSample(lang: CodeLang, endpoint: EndpointId): string {
     '',
     'const client = new OpenAI({',
     '  apiKey: "YOUR_NOCTO_API_KEY",',
-    '  baseURL: "https://run.noctoapi.com/v1",',
+    `  baseURL: "${apiRoot}",`,
     '});',
     'const completion = await client.chat.completions.create({',
     '  model: "YOUR_MODEL_ID",',
