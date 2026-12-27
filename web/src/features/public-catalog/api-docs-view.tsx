@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { PublicCapability } from '@/features/capabilities/types'
@@ -97,10 +97,28 @@ export function ApiDocsView(props: ApiDocsViewProps) {
   const [collapsedCats, setCollapsedCats] = useState<Record<string, boolean>>(
     {}
   )
-  const hashId =
+  const [hashId, setHashId] = useState(() =>
     typeof window === 'undefined'
       ? ''
       : normalizeDocsId(window.location.hash.replace(/^#/, ''))
+  )
+  useEffect(() => {
+    function applyHash() {
+      const next = normalizeDocsId(window.location.hash.replace(/^#/, ''))
+      setHashId(next)
+      if (!next) return
+      setClickedId(next)
+      window.requestAnimationFrame(() => {
+        const target =
+          document.getElementById(next) ||
+          document.querySelector('.nocto-docs-main')
+        target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      })
+    }
+    applyHash()
+    window.addEventListener('hashchange', applyHash)
+    return () => window.removeEventListener('hashchange', applyHash)
+  }, [])
   const requestedId =
     clickedId || props.capabilityId || hashId || GUIDE_SECTIONS[0].id
   const activeCapability = capabilities.find(

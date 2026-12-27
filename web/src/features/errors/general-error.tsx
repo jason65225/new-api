@@ -20,10 +20,7 @@ import { useNavigate, useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-
-const FEEDBACK_URL = 'https://github.com/QuantumNous/new-api/issues'
 
 type GeneralErrorProps = React.HTMLAttributes<HTMLDivElement> & {
   minimal?: boolean
@@ -78,40 +75,61 @@ export function GeneralError({
     : t('Please try again later.')
 
   return (
-    <div className={cn('h-svh w-full', className)}>
-      <div className='m-auto flex h-full w-full flex-col items-center justify-center gap-2'>
+    <div
+      className={cn('h-svh w-full', className)}
+      style={{
+        background: '#0B0D0F',
+        color: '#F4F5F7',
+        colorScheme: 'dark',
+      }}
+    >
+      <div className='m-auto flex h-full w-full flex-col items-center justify-center gap-2 px-6 text-center'>
         {!minimal && status !== undefined && (
-          <h1 className='text-[7rem] leading-tight font-bold'>{status}</h1>
+          <h1
+            className='text-[7rem] leading-tight font-bold'
+            style={{ color: '#F8FAFC' }}
+          >
+            {status}
+          </h1>
         )}
-        <span className='font-medium'>{title}</span>
-        <p className='text-muted-foreground text-center'>
+        <span className='font-medium' style={{ color: '#F4F5F7' }}>
+          {title}
+        </span>
+        <p className='text-center' style={{ color: '#9CA3AF' }}>
           {t('We apologize for the inconvenience.')} <br /> {description}
         </p>
         {!minimal && (
-          <p className='text-muted-foreground text-center text-sm'>
-            {t('If this keeps happening, please report it on GitHub Issues.')}
-          </p>
-        )}
-        {!minimal && (
           <div className='mt-6 flex flex-wrap justify-center gap-4'>
-            <Button variant='outline' onClick={() => history.go(-1)}>
-              {t('Go Back')}
-            </Button>
-            <Button
-              variant='outline'
-              render={
-                <a
-                  href={FEEDBACK_URL}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                />
-              }
+            <button
+              type='button'
+              onClick={() => history.go(-1)}
+              style={{
+                height: 40,
+                padding: '0 16px',
+                borderRadius: 10,
+                border: '1px solid rgba(255,255,255,0.14)',
+                background: 'rgba(255,255,255,0.04)',
+                color: '#F4F5F7',
+                cursor: 'pointer',
+              }}
             >
-              {t('Report an issue')}
-            </Button>
-            <Button onClick={() => navigate({ to: '/' })}>
+              {t('Go Back')}
+            </button>
+            <button
+              type='button'
+              onClick={() => navigate({ to: '/' })}
+              style={{
+                height: 40,
+                padding: '0 16px',
+                borderRadius: 10,
+                border: '1px solid rgba(255,138,76,0.5)',
+                background: 'linear-gradient(135deg, #FF7A2F 0%, #FF6B1A 100%)',
+                color: '#FFFFFF',
+                cursor: 'pointer',
+              }}
+            >
               {t('Back to Home')}
-            </Button>
+            </button>
           </div>
         )}
       </div>

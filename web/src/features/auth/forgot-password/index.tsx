@@ -31,37 +31,56 @@ export function ForgotPassword() {
     status?.password_login_enabled ??
     status?.data?.password_login_enabled ??
     true
-  const showSignUp =
-    passwordLoginEnabled &&
-    !status?.self_use_mode_enabled &&
-    (status?.register_enabled ?? status?.data?.register_enabled ?? true)
+  const emailVerification =
+    status?.email_verification ?? status?.data?.email_verification ?? false
+
   return (
     <AuthLayout>
-      <div className='w-full space-y-8'>
-        <div className='space-y-3'>
-          <h2 className='text-center text-2xl font-semibold tracking-tight sm:text-left'>
-            {t('Forgot password')}
-          </h2>
-          <p className='text-muted-foreground text-left text-sm sm:text-base'>
-            {passwordLoginEnabled
-              ? t(
-                  'Enter your registered email and we will send you a link to reset your password.'
-                )
-              : t('Password login has been disabled by administrator')}
-          </p>
-          <p className='text-muted-foreground text-left text-sm sm:text-base'>
-            {showSignUp && t("Don't have an account?")}{' '}
-            <Link
-              to={showSignUp ? '/sign-up' : '/sign-in'}
-              className='hover:text-primary font-medium underline underline-offset-4'
-            >
-              {showSignUp ? t('Sign up') : t('Sign in')}
+      <div className='card-header'>
+        <h2 className='card-title'>{t('Forgot password?')}</h2>
+        <p className='card-subtitle'>
+          {emailVerification
+            ? t(
+                'Enter your registered email and we will send you a link to reset your password.'
+              )
+            : t('Self-service email reset is not enabled on this site yet.')}
+        </p>
+      </div>
+      {passwordLoginEnabled && emailVerification ? (
+        <ForgotPasswordForm />
+      ) : (
+        <>
+          <div className='support-box'>
+            <div className='support-box-title'>
+              <svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='#FF8A47' strokeWidth='2'>
+                <circle cx='12' cy='12' r='10' />
+                <path d='M12 16v-4' />
+                <path d='M12 8h.01' />
+              </svg>
+              {t('Restore account access quickly')}
+            </div>
+            <p>
+              {t(
+                'If you previously bound GitHub, Google, or a Passkey, sign in with that method and reset your password in the console. If you only use a username and password, contact the platform administrator for a reset.'
+              )}
+            </p>
+          </div>
+          <div className='support-actions'>
+            <Link to='/sign-in' className='btn-primary'>
+              {t('Return and use quick sign-in')}
             </Link>
-            .
-          </p>
-        </div>
-
-        {passwordLoginEnabled && <ForgotPasswordForm className='space-y-0' />}
+            <a className='btn-ghost' href='mailto:support@noctoapi.com'>
+              <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+                <path d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z' />
+              </svg>
+              {t('Contact technical support / administrator')}
+            </a>
+          </div>
+        </>
+      )}
+      <div className='card-footer'>
+        {t('Remembered your password?')}
+        <Link to='/sign-in'>{t('Back to sign in')}</Link>
       </div>
     </AuthLayout>
   )

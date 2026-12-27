@@ -39,6 +39,8 @@ type OAuthProvidersProps = {
   onWeChatLogin?: () => void
   isWeChatLoading?: boolean
   redirectTo?: string
+  variant?: 'default' | 'nocto'
+  extraButtons?: ProviderButton[]
 }
 
 type ProviderButton = {
@@ -56,6 +58,8 @@ export function OAuthProviders({
   onWeChatLogin,
   isWeChatLoading = false,
   redirectTo,
+  variant = 'default',
+  extraButtons = [],
 }: OAuthProvidersProps) {
   const { t } = useTranslation()
   const {
@@ -142,7 +146,42 @@ export function OAuthProviders({
     }
   }
 
+  providerButtons.push(...extraButtons)
+
   if (providerButtons.length === 0) return null
+
+  if (variant === 'nocto') {
+    const shortLabels: Record<string, string> = {
+      wechat: t('WeChat'),
+      github: 'GitHub',
+      discord: 'Discord',
+      oidc: status?.oidc_display_name?.trim() || 'OIDC',
+      linuxdo: 'LinuxDO',
+      telegram: 'Telegram',
+      passkey: 'Passkey',
+    }
+    return (
+      <>
+        <div className='divider'>{t('Or use quick sign-in')}</div>
+        <div className={cn('oauth-grid', className)}>
+          {providerButtons.map(
+            ({ key, label, onClick, icon, disabled: extraDisabled }) => (
+              <button
+                key={key}
+                className='oauth-btn'
+                type='button'
+                disabled={disabled || isLoading || extraDisabled}
+                onClick={onClick}
+              >
+                {icon}
+                {shortLabels[key] || label}
+              </button>
+            )
+          )}
+        </div>
+      </>
+    )
+  }
 
   return (
     <div className={cn('space-y-3', className)}>

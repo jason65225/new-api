@@ -19,50 +19,43 @@ For commercial licensing, please contact support@quantumnous.com
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
-import { SystemLogo } from '@/components/nocto-icon'
-import { Skeleton } from '@/components/ui/skeleton'
-import { useSystemConfig } from '@/hooks/use-system-config'
-import { isDefaultBrandLogo } from '@/lib/constants'
+import { NoctoBrandLockup } from '@/features/home/nocto/nocto-brand-lockup'
+
+import './nocto/nocto-auth.css'
+import { NoctoAuthScene } from './nocto/nocto-auth-scene'
+import { NoctoLangPill } from './nocto/nocto-lang-pill'
 
 type AuthLayoutProps = {
   children: React.ReactNode
 }
 
-export function AuthLayout({ children }: AuthLayoutProps) {
+export function AuthLayout(props: AuthLayoutProps) {
   const { t } = useTranslation()
-  const { systemName, logo, loading } = useSystemConfig()
 
   return (
-    <div className='relative grid h-svh max-w-none'>
-      <Link
-        to='/'
-        className='absolute top-4 left-4 z-10 flex items-center gap-2 transition-opacity hover:opacity-80 sm:top-8 sm:left-8'
-      >
-        {loading ? (
-          <Skeleton className='h-8 w-40' />
-        ) : (
-          <>
-            <SystemLogo
-              logo={logo}
-              alt={t('Logo')}
-              variant={isDefaultBrandLogo(logo) ? 'lockup' : 'mark'}
-              size={32}
-              className='h-8 w-auto max-w-[min(100%,18rem)]'
-              imgClassName='h-8 w-8 rounded-full object-cover'
-            />
-            {isDefaultBrandLogo(logo) ? (
-              <h1 className='sr-only'>{systemName}</h1>
-            ) : (
-              <h1 className='text-xl font-medium'>{systemName}</h1>
-            )}
-          </>
-        )}
-      </Link>
-      <div className='container flex items-center pt-16 sm:pt-0'>
-        <div className='mx-auto flex w-full flex-col justify-center space-y-2 px-4 py-8 sm:w-[480px] sm:p-8'>
-          {children}
+    <div className='nocto-auth'>
+      <div className='bg-glow' />
+      <header className='top-bar'>
+        <Link to='/' className='brand-link'>
+          <NoctoBrandLockup height={34} />
+        </Link>
+        <div className='top-right'>
+          <NoctoLangPill />
         </div>
-      </div>
+      </header>
+      <main className='auth-shell'>
+        <section className='visual-pane'>
+          <NoctoAuthScene />
+          <div className='art-caption'>
+            <h1>
+              {t('Built for developers')}{' '}
+              <span>{t('Unified AI Capability Gateway')}</span>
+            </h1>
+            <p>REST · CLI · AGENT SKILL · REMOTE MCP</p>
+          </div>
+        </section>
+        <section className='auth-card'>{props.children}</section>
+      </main>
     </div>
   )
 }
