@@ -110,7 +110,11 @@ export function NoctoSettingsSection(props: NoctoSettingsSectionProps) {
           </div>
         ))}
       </div>
-      <Button onClick={() => void save()} disabled={updateOption.isPending}>
+      <Button
+        className='w-fit px-6'
+        onClick={() => void save()}
+        disabled={updateOption.isPending}
+      >
         {t('Save')}
       </Button>
     </SettingsSection>

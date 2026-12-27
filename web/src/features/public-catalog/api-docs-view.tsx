@@ -57,6 +57,37 @@ const TOOL_SECTIONS = [
 
 const ALL_COMMON_SECTIONS = [...GUIDE_SECTIONS, ...TOOL_SECTIONS]
 
+const NOCTO_CLI_REPO = 'https://github.com/NoCtoApi/nocto-cli'
+const NOCTO_SKILL_REPO = 'https://github.com/NoCtoApi/nocto-skill'
+
+function DocsRepoLinks(props: { cli?: boolean; skill?: boolean }) {
+  const { t } = useTranslation()
+  const showCli = props.cli !== false
+  const showSkill = props.skill !== false
+  return (
+    <p className='nocto-docs-repo-links'>
+      {showCli ? (
+        <a
+          href={NOCTO_CLI_REPO}
+          target='_blank'
+          rel='noopener noreferrer'
+        >
+          {t('Official CLI repository')}
+        </a>
+      ) : null}
+      {showSkill ? (
+        <a
+          href={NOCTO_SKILL_REPO}
+          target='_blank'
+          rel='noopener noreferrer'
+        >
+          {t('Official Agent Skill repository')}
+        </a>
+      ) : null}
+    </p>
+  )
+}
+
 const EMPTY_CAPABILITIES: PublicCapability[] = []
 
 const DEFAULT_DOC_CAPABILITY: PublicCapability = {
@@ -525,16 +556,18 @@ function CommonDocSection(props: {
           )}
         </p>
         <pre className='nocto-docs-example'>
-          <code>{`npm i -g @nocto/cli
+          <code>{`npm i -g @noctoapi/cli
 nocto login
-nocto list
-nocto run <public_id>`}</code>
+nocto capabilities
+nocto run <capability-id> --data '<json>'
+nocto mcp-config`}</code>
         </pre>
         <p>
           {t('Use {{baseUrl}} as the CLI base URL during login.', {
             baseUrl: props.apiBaseUrl,
           })}
         </p>
+        <DocsRepoLinks skill={false} />
       </article>
     )
   }
@@ -551,8 +584,17 @@ nocto run <public_id>`}</code>
         <pre className='nocto-docs-example'>
           <code>{`# nocto-skill / SKILL.md
 NOCTO_BASE_URL=${props.apiBaseUrl}
-NOCTO_API_KEY=YOUR_API_KEY`}</code>
+NOCTO_API_KEY=YOUR_API_KEY
+
+# Discover capabilities
+GET ${props.apiBaseUrl}/api/capabilities
+GET ${props.apiBaseUrl}/v1/models
+
+# Remote MCP
+POST ${props.apiBaseUrl}/mcp
+Authorization: Bearer YOUR_API_KEY`}</code>
         </pre>
+        <DocsRepoLinks cli={false} />
       </article>
     )
   }
@@ -587,6 +629,7 @@ NOCTO_API_KEY=YOUR_API_KEY`}</code>
             'Supported tools list capabilities, run a capability by public ID, and poll async tasks.'
           )}
         </p>
+        <DocsRepoLinks />
       </article>
     )
   }
@@ -671,6 +714,10 @@ NOCTO_API_KEY=YOUR_API_KEY`}</code>
         </article>
       </div>
       <div className='nocto-docs-callout'>
+        {t('Official developer kits are published on GitHub.')}
+        <DocsRepoLinks />
+      </div>
+      <div className='nocto-docs-callout'>
         {t('The example below can be imported directly into Postman.')}
       </div>
     </article>
@@ -717,7 +764,7 @@ function entryBadge(id: string): string {
 }
 
 function entryCommand(id: string, apiBaseUrl: string): string {
-  if (id === 'cli-tool') return 'npx @nocto/cli run'
+  if (id === 'cli-tool') return 'npx @noctoapi/cli run'
   if (id === 'agent-skill') return 'nocto-skill / SKILL.md'
   return `${apiBaseUrl}/mcp`
 }

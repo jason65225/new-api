@@ -95,6 +95,7 @@ func GetStatus(c *gin.Context) {
 		"nocto_enterprise_telegram":   noctoOption("NoctoEnterpriseTelegram", ""),
 		"nocto_wallet_topup_presets":  noctoOptionOrDefault("NoctoWalletTopupPresets", "10,50,100,500"),
 		"nocto_wallet_min_topup":      noctoOptionOrDefault("NoctoWalletMinTopup", "5"),
+		"online_topup_enabled":        isOnlineTopUpEnabled(),
 		"nocto_brand_copyright":       noctoOption("NoctoBrandCopyright", ""),
 		"nocto_legal_email":           noctoOption("NoctoLegalEmail", ""),
 		"nocto_announcement_enabled":  noctoOption("NoctoAnnouncementEnabled", "false") == "true",
