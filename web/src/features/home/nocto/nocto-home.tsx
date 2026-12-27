@@ -270,7 +270,7 @@ export function NoctoHome() {
           position: 'relative',
           marginTop: -68,
           paddingTop: 68,
-          minHeight: stackedHero ? 860 : 'clamp(624px, 70vh, 646px)',
+          minHeight: stackedHero ? 860 : 'clamp(608px, 68vh, 668px)',
           boxSizing: 'border-box',
           width: '100%',
           display: 'flex',
@@ -305,18 +305,19 @@ export function NoctoHome() {
         />
         <NoctoContainer
           ref={heroRailRef}
+          className='nocto-hero-rail'
           style={{
             position: 'relative',
             zIndex: 10,
-            paddingTop: stackedHero ? 360 : 96,
-            paddingBottom: stackedHero ? 96 : 64,
+            paddingTop: stackedHero ? 360 : 72,
+            paddingBottom: stackedHero ? 96 : 48,
             pointerEvents: 'none',
           }}
         >
           <div
             style={{
-              width: stackedHero ? '100%' : '60%',
-              maxWidth: stackedHero ? '100%' : 680,
+              width: stackedHero ? '100%' : '58%',
+              maxWidth: stackedHero ? '100%' : 720,
               pointerEvents: 'none',
             }}
           >
@@ -353,7 +354,7 @@ export function NoctoHome() {
                   margin: 0,
                   fontSize: stackedHero
                     ? 'clamp(2rem, 7vw, 2.5rem)'
-                    : 'clamp(2.15rem, 2.85vw, 2.65rem)',
+                    : 'clamp(46px, 4.1vw, 66px)',
                   maxWidth: '100%',
                   lineHeight: 1.12,
                   letterSpacing: '-0.03em',
@@ -378,11 +379,11 @@ export function NoctoHome() {
               </h1>
               <p
                 style={{
-                  margin: '22px 0 32px',
+                  margin: '20px 0 28px',
                   color: '#B4BECB',
-                  fontSize: narrow ? 15.5 : 16.5,
+                  fontSize: narrow ? 15.5 : 17.5,
                   lineHeight: 1.78,
-                  maxWidth: 540,
+                  maxWidth: 580,
                   whiteSpace: 'pre-line',
                 }}
               >
@@ -401,12 +402,12 @@ export function NoctoHome() {
                   style={{
                     textDecoration: 'none',
                     borderRadius: 999,
-                    padding: '13px 24px',
+                    padding: '14px 26px',
                     background:
                       'linear-gradient(135deg, #FF8E4D 0%, #FF5E12 100%)',
                     color: '#1A0C04',
                     fontWeight: 700,
-                    fontSize: 14.5,
+                    fontSize: 15.5,
                     boxShadow: '0 10px 30px rgba(255,107,26,0.34)',
                     display: 'inline-block',
                   }}
@@ -418,12 +419,12 @@ export function NoctoHome() {
                   style={{
                     textDecoration: 'none',
                     borderRadius: 999,
-                    padding: '12px 22px',
+                    padding: '13px 24px',
                     background: 'rgba(18,22,28,0.55)',
                     backdropFilter: 'blur(10px)',
                     color: '#F2F5F8',
                     border: '1px solid rgba(255,255,255,0.16)',
-                    fontSize: 14.5,
+                    fontSize: 15.5,
                     display: 'inline-block',
                   }}
                 >
@@ -554,7 +555,7 @@ export function NoctoHome() {
           ))}
         </div>
         <NoctoContainer
-          className='nocto-hero-readout'
+          className='nocto-hero-readout nocto-hero-rail'
           style={{
             position: 'absolute',
             left: 0,

@@ -18,6 +18,9 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useTranslation } from 'react-i18next'
 
+import { publicInterfaceLanguage } from '@/i18n/languages'
+import { useAuthStore } from '@/stores/auth-store'
+
 import {
   CTRL_T,
   EP_T,
@@ -34,17 +37,25 @@ export function noctoLocaleFromLanguage(
   language?: string | null
 ): NoctoLocaleId {
   const value = (language || 'en').trim()
-  if (value === 'zhTW' || value === 'zh-TW' || value === 'zh-Hant') {
+  const lower = value.replaceAll('_', '-').toLowerCase()
+  if (
+    value === 'zhTW' ||
+    lower === 'zh-tw' ||
+    lower === 'zh-hant' ||
+    lower.startsWith('zh-hant')
+  ) {
     return 'zh-Hant'
   }
   if (
     value === 'zhCN' ||
-    value === 'zh-CN' ||
-    value === 'zh-Hans' ||
-    value === 'zh'
+    lower === 'zh-cn' ||
+    lower === 'zh-hans' ||
+    lower.startsWith('zh-hans')
   ) {
     return 'zh-Hans'
   }
+  // Bare `zh` follows the public Traditional Chinese default.
+  if (lower === 'zh') return 'zh-Hant'
   if (value === 'fr' || value.startsWith('fr')) return 'fr'
   if (value === 'ru' || value.startsWith('ru')) return 'ru'
   if (value === 'ja' || value.startsWith('ja')) return 'ja'
@@ -61,7 +72,12 @@ export function brandLocaleSuffix(language?: string | null): string | null {
 
 export function useNoctoCopy() {
   const { t, i18n } = useTranslation()
-  const locale = noctoLocaleFromLanguage(i18n.resolvedLanguage || i18n.language)
+  const role = useAuthStore((s) => s.auth.user?.role)
+  const language = publicInterfaceLanguage(
+    i18n.resolvedLanguage || i18n.language,
+    role
+  )
+  const locale = noctoLocaleFromLanguage(language)
   const ui = UI[locale] || UI.en
   const slides = SLIDES[locale] || SLIDES.en
   const page = V11[locale] || V11['zh-Hant']

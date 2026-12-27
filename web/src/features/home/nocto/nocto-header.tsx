@@ -45,9 +45,7 @@ export function NoctoHeader(props: NoctoHeaderProps) {
   const headerSolid = Boolean(props.forceSolid) || scrolled
   const [langOpen, setLangOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const languages = interfaceLanguageOptionsForRole(user?.role).filter(
-    (item) => item.code !== 'zhCN'
-  )
+  const languages = interfaceLanguageOptionsForRole(user?.role)
   const current = publicInterfaceLanguage(i18n.language, user?.role)
   const startHref = user ? '/dashboard' : '/sign-up'
   const loginHref = '/sign-in'

@@ -51,6 +51,7 @@ describe('publicInterfaceLanguage', () => {
   test('hides Simplified Chinese unless the signed-in user is an admin', () => {
     expect(publicInterfaceLanguage('zhCN', 1)).toBe('zhTW')
     expect(publicInterfaceLanguage('zh-CN', undefined)).toBe('zhTW')
+    expect(publicInterfaceLanguage('zh', undefined)).toBe('zhTW')
     expect(publicInterfaceLanguage('zhCN', 10)).toBe('zhCN')
     expect(
       interfaceLanguageOptionsForRole(1).some((item) => item.code === 'zhCN')

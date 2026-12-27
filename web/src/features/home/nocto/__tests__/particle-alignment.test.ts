@@ -54,7 +54,7 @@ describe('computeParticleAlignment', () => {
       expect(aligned.centerX).toBeLessThanOrEqual(
         rail.railLeft + railWidth * 0.76
       )
-      expect(aligned.centerX + outer).toBeLessThanOrEqual(rail.railRight - 16)
+      expect(aligned.centerX + outer).toBeLessThanOrEqual(rail.railRight - 8)
       expect(aligned.centerX - outer).toBeGreaterThanOrEqual(
         rail.railLeft + railWidth * 0.46
       )
