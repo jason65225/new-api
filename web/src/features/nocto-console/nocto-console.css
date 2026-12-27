@@ -290,6 +290,23 @@
   position: relative;
 }
 
+.nocto-console .user-chip {
+  padding: 0;
+  cursor: pointer;
+}
+
+.nocto-console .user-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
 .nocto-console .avatar {
   width: 22px;
   height: 22px;
@@ -889,6 +906,20 @@
   padding: 8px 10px;
   border-radius: 8px;
   cursor: pointer;
+}
+
+.nocto-console .lang-menu button:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+}
+
+.nocto-console .user-menu button.danger {
+  color: #ff8b7a;
+}
+
+.nocto-console .user-menu button.danger:hover {
+  background: rgba(255, 107, 90, 0.12);
+  color: #ffb0a4;
 }
 
 .nocto-console .empty {

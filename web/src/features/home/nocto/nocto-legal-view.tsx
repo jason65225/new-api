@@ -19,6 +19,9 @@ For commercial licensing, please contact support@quantumnous.com
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
+import { publicInterfaceLanguage } from '@/i18n/languages'
+import { useAuthStore } from '@/stores/auth-store'
+
 import { NoctoContainer } from './nocto-container'
 import { legalDocCopy } from './nocto-legal-copy'
 
@@ -28,7 +31,11 @@ type NoctoLegalViewProps = {
 
 export function NoctoLegalView(props: NoctoLegalViewProps) {
   const { t, i18n } = useTranslation()
-  const copy = legalDocCopy(props.kind, i18n.resolvedLanguage || i18n.language)
+  const role = useAuthStore((s) => s.auth.user?.role)
+  const copy = legalDocCopy(
+    props.kind,
+    publicInterfaceLanguage(i18n.resolvedLanguage || i18n.language, role)
+  )
   const siblingTo = props.kind === 'terms' ? '/privacy' : '/terms'
   const siblingLabel =
     props.kind === 'terms'

@@ -32,7 +32,10 @@ describe('Nocto brand locale suffix', () => {
 
   test('maps interface language codes onto locked homepage locales', () => {
     expect(noctoLocaleFromLanguage('zhTW')).toBe('zh-Hant')
+    expect(noctoLocaleFromLanguage('zh-TW')).toBe('zh-Hant')
+    expect(noctoLocaleFromLanguage('zh')).toBe('zh-Hant')
     expect(noctoLocaleFromLanguage('zhCN')).toBe('zh-Hans')
+    expect(noctoLocaleFromLanguage('zh-CN')).toBe('zh-Hans')
     expect(noctoLocaleFromLanguage('en')).toBe('en')
   })
 })

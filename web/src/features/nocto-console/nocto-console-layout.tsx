@@ -16,10 +16,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Link, useLocation } from '@tanstack/react-router'
-import { useEffect, useMemo, useState } from 'react'
+import { Link, useLocation, useNavigate } from '@tanstack/react-router'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { SignOutDialog } from '@/components/sign-out-dialog'
 import { NoctoAnnouncementBar } from '@/features/home/nocto/nocto-announcement'
 import { NoctoBrandLockup } from '@/features/home/nocto/nocto-brand-lockup'
 import { getApiKeys } from '@/features/keys/api'
@@ -125,13 +126,21 @@ type NoctoConsoleLayoutProps = {
 
 export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
   const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
   const pathname = useLocation({ select: (location) => location.pathname })
   const user = useAuthStore((s) => s.auth.user)
   const signedIn = Boolean(user)
-  const [drawerOpen, setDrawerOpen] = useState(false)
-  const [langOpen, setLangOpen] = useState(false)
+  const [drawerPath, setDrawerPath] = useState<string | null>(null)
+  const [langMenuPath, setLangMenuPath] = useState<string | null>(null)
+  const [userMenuPath, setUserMenuPath] = useState<string | null>(null)
+  const [signOutOpen, setSignOutOpen] = useState(false)
+  const drawerOpen = drawerPath === pathname
+  const langOpen = langMenuPath === pathname
+  const userMenuOpen = userMenuPath === pathname
   const [balance, setBalance] = useState(user?.quota ?? 0)
   const [keyCount, setKeyCount] = useState(0)
+  const langChipRef = useRef<HTMLDivElement>(null)
+  const userChipRef = useRef<HTMLDivElement>(null)
   const isAdmin = (user?.role ?? 0) >= ROLE.ADMIN
   const isUserPage = USER_PATHS.has(pathname)
   const languageOptions = interfaceLanguageOptionsForRole(user?.role)
@@ -141,8 +150,29 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
     'English'
 
   useEffect(() => {
-    setDrawerOpen(false)
-  }, [pathname])
+    if (!langOpen && !userMenuOpen) return
+    function onPointerDown(event: MouseEvent) {
+      const target = event.target as Node
+      if (langOpen && !langChipRef.current?.contains(target)) {
+        setLangMenuPath(null)
+      }
+      if (userMenuOpen && !userChipRef.current?.contains(target)) {
+        setUserMenuPath(null)
+      }
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setLangMenuPath(null)
+        setUserMenuPath(null)
+      }
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [langOpen, userMenuOpen])
 
   useEffect(() => {
     if (!signedIn) return
@@ -177,7 +207,7 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
 
   async function changeLanguage(code: string) {
     await i18n.changeLanguage(code)
-    setLangOpen(false)
+    setLangMenuPath(null)
     try {
       await api.put('/api/user/self', { language: code })
     } catch {
@@ -266,7 +296,7 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
         {sidebar}
         <div
           className={`drawer-backdrop${drawerOpen ? ' open' : ''}`}
-          onClick={() => setDrawerOpen(false)}
+          onClick={() => setDrawerPath(null)}
         />
         <div className='main'>
           <header className='topbar'>
@@ -275,7 +305,7 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
                 className='menu-btn'
                 type='button'
                 aria-label={t('Open menu')}
-                onClick={() => setDrawerOpen(true)}
+                onClick={() => setDrawerPath(pathname)}
               >
                 <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
                   <path d='M4 7h16M4 12h16M4 17h16' />
@@ -295,10 +325,21 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
               <a className='ghost-link' href='/docs'>
                 {t('API Docs')} ↗
               </a>
-              <div className='lang-chip' style={{ cursor: 'pointer' }}>
+              <div
+                className='lang-chip'
+                ref={langChipRef}
+                style={{ cursor: 'pointer' }}
+              >
                 <button
                   type='button'
-                  onClick={() => setLangOpen((value) => !value)}
+                  aria-haspopup='menu'
+                  aria-expanded={langOpen}
+                  onClick={() => {
+                    setUserMenuPath(null)
+                    setLangMenuPath((value) =>
+                      value === pathname ? null : pathname
+                    )
+                  }}
                   style={{
                     background: 'transparent',
                     border: 'none',
@@ -312,11 +353,12 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
                   <span>{currentLabel}</span>
                 </button>
                 {langOpen ? (
-                  <div className='lang-menu'>
+                  <div className='lang-menu' role='menu'>
                     {languageOptions.map((item) => (
                       <button
                         key={item.code}
                         type='button'
+                        role='menuitem'
                         onClick={() => void changeLanguage(item.code)}
                       >
                         {item.label}
@@ -325,11 +367,50 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
                   </div>
                 ) : null}
               </div>
-              <div className='user-chip'>
-                <span className='avatar'>
-                  {(user?.username || 'U').slice(0, 1).toUpperCase()}
-                </span>
-                <span>{user?.username}</span>
+              <div className='user-chip' ref={userChipRef}>
+                <button
+                  type='button'
+                  className='user-chip-btn'
+                  aria-haspopup='menu'
+                  aria-expanded={userMenuOpen}
+                  aria-label={user?.username || t('Profile')}
+                  onClick={() => {
+                    setLangMenuPath(null)
+                    setUserMenuPath((value) =>
+                      value === pathname ? null : pathname
+                    )
+                  }}
+                >
+                  <span className='avatar'>
+                    {(user?.username || 'U').slice(0, 1).toUpperCase()}
+                  </span>
+                  <span>{user?.username}</span>
+                </button>
+                {userMenuOpen ? (
+                  <div className='lang-menu user-menu' role='menu'>
+                    <button
+                      type='button'
+                      role='menuitem'
+                      onClick={() => {
+                        setUserMenuPath(null)
+                        void navigate({ to: '/profile' })
+                      }}
+                    >
+                      {t('Profile')} / {t('Settings')}
+                    </button>
+                    <button
+                      type='button'
+                      role='menuitem'
+                      className='danger'
+                      onClick={() => {
+                        setUserMenuPath(null)
+                        setSignOutOpen(true)
+                      }}
+                    >
+                      {t('Sign out')}
+                    </button>
+                  </div>
+                ) : null}
               </div>
             </div>
           </header>
@@ -340,6 +421,7 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
           )}
         </div>
       </div>
+      <SignOutDialog open={signOutOpen} onOpenChange={setSignOutOpen} />
     </div>
   )
 }

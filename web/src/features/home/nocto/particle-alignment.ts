@@ -38,7 +38,8 @@ const DESKTOP_CENTER_MIN = 0.72
 const DESKTOP_CENTER_MAX = 0.76
 const DESKTOP_CENTER_TARGET = 0.74
 const DESKTOP_COPY_CLEAR = 0.46
-const DESKTOP_RIGHT_INSET = 16
+const DESKTOP_RIGHT_INSET = 8
+const DESKTOP_SCALE_BOOST = 1.18
 
 export function computeParticleAlignment(input: {
   width: number
@@ -91,7 +92,9 @@ export function computeParticleAlignment(input: {
   const targetCenter = railLeft + railWidth * DESKTOP_CENTER_TARGET
   const copyClear = railLeft + railWidth * DESKTOP_COPY_CLEAR
   const maxRight = railRight - DESKTOP_RIGHT_INSET
-  let scale = Math.min(width * 0.262, (input.viewportHeight || height) * 0.292)
+  let scale =
+    Math.min(width * 0.262, (input.viewportHeight || height) * 0.292) *
+    DESKTOP_SCALE_BOOST
   let centerX = Math.min(maxCenter, Math.max(minCenter, targetCenter))
   const maxOuter = Math.max(
     24,
