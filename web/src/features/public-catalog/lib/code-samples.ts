@@ -46,6 +46,23 @@ export function capabilityRequestExample(
   return body
 }
 
+export function capabilityRequiresMultipart(
+  schema: CapabilityDocSchema
+): boolean {
+  const endpoint = schema.endpoint.startsWith('/')
+    ? schema.endpoint
+    : `/${schema.endpoint}`
+  if (
+    endpoint === '/v1/audio/transcriptions' ||
+    endpoint === '/v1/audio/subtitles'
+  ) {
+    return true
+  }
+  return schema.parameters.some((parameter) =>
+    parameter.type.toLowerCase().includes('file')
+  )
+}
+
 export function capabilityCodeSample(
   lang: DocsCodeLang,
   schema: CapabilityDocSchema,
@@ -57,6 +74,9 @@ export function capabilityCodeSample(
     : `/${schema.endpoint}`
   const url = `${baseUrl}${path}`
   const method = (schema.method || 'POST').toUpperCase()
+  if (capabilityRequiresMultipart(schema)) {
+    return multipartCodeSample(lang, schema, publicId, url, method)
+  }
   const body = capabilityRequestExample(schema, publicId)
   const json = JSON.stringify(body, null, 2)
 
@@ -152,6 +172,222 @@ export function capabilityCodeSample(
     `  --header 'Authorization: Bearer YOUR_API_KEY' \\`,
     `  --header 'Content-Type: application/json' \\`,
     `  --data '${json.replaceAll("'", "'\\''")}'`,
+  ].join('\n')
+}
+
+function multipartFileParams(schema: CapabilityDocSchema): string[] {
+  const names = schema.parameters
+    .filter((parameter) => parameter.type.toLowerCase().includes('file'))
+    .map((parameter) => parameter.name)
+    .filter((name) => name && name !== 'model')
+  if (names.length > 0) return names
+  return ['file']
+}
+
+function multipartFormFields(
+  schema: CapabilityDocSchema,
+  publicId: string
+): Array<[string, string]> {
+  const fileNames = new Set(multipartFileParams(schema))
+  const body = capabilityRequestExample(schema, publicId)
+  const fields: Array<[string, string]> = []
+  for (const [name, value] of Object.entries(body)) {
+    if (fileNames.has(name)) continue
+    fields.push([name, formFieldValue(value)])
+  }
+  if (!fields.some(([name]) => name === 'model')) {
+    fields.unshift(['model', publicId])
+  }
+  return fields
+}
+
+function formFieldValue(value: unknown): string {
+  if (typeof value === 'string') return value
+  if (typeof value === 'number' || typeof value === 'boolean') {
+    return String(value)
+  }
+  if (value == null) return ''
+  return JSON.stringify(value)
+}
+
+function curlQuote(value: string): string {
+  return value.replaceAll("'", "'\\''")
+}
+
+function multipartCodeSample(
+  lang: DocsCodeLang,
+  schema: CapabilityDocSchema,
+  publicId: string,
+  url: string,
+  method: string
+): string {
+  const fields = multipartFormFields(schema, publicId)
+  const fileParams = multipartFileParams(schema)
+  const fileName = 'sample.mp3'
+  const filePath = '/path/to/sample.mp3'
+
+  if (lang === 'python') {
+    const dataLines = fields
+      .map(([name, value]) => `        ${JSON.stringify(name)}: ${JSON.stringify(value)},`)
+      .join('\n')
+    const fileLines = fileParams
+      .map(
+        (name) =>
+          `        ${JSON.stringify(name)}: open(${JSON.stringify(fileName)}, "rb"),`
+      )
+      .join('\n')
+    return [
+      'import requests',
+      '',
+      `response = requests.${method.toLowerCase()}(`,
+      `    "${url}",`,
+      '    headers={"Authorization": "Bearer YOUR_API_KEY"},',
+      '    data={',
+      dataLines,
+      '    },',
+      '    files={',
+      fileLines,
+      '    },',
+      ')',
+      'print(response.json())',
+    ].join('\n')
+  }
+
+  if (lang === 'node') {
+    const appendFields = fields
+      .map(
+        ([name, value]) =>
+          `form.append(${JSON.stringify(name)}, ${JSON.stringify(value)})`
+      )
+      .join('\n')
+    const appendFiles = fileParams
+      .map(
+        (name) =>
+          `form.append(${JSON.stringify(name)}, new Blob(["AUDIO_BYTES"]), ${JSON.stringify(fileName)})`
+      )
+      .join('\n')
+    return [
+      'const form = new FormData()',
+      appendFields,
+      appendFiles,
+      `const response = await fetch("${url}", {`,
+      `  method: "${method}",`,
+      '  headers: { Authorization: "Bearer YOUR_API_KEY" },',
+      '  body: form,',
+      '})',
+      'const data = await response.json()',
+      'console.log(data)',
+    ].join('\n')
+  }
+
+  if (lang === 'go') {
+    const writeFields = fields
+      .map(
+        ([name, value]) =>
+          `  if err := writer.WriteField(${JSON.stringify(name)}, ${JSON.stringify(value)}); err != nil {\n    panic(err)\n  }`
+      )
+      .join('\n')
+    const writeFiles = fileParams
+      .map(
+        (name) =>
+          `  part, err := writer.CreateFormFile(${JSON.stringify(name)}, ${JSON.stringify(fileName)})\n  if err != nil {\n    panic(err)\n  }\n  file, err := os.Open(${JSON.stringify(fileName)})\n  if err != nil {\n    panic(err)\n  }\n  if _, err := io.Copy(part, file); err != nil {\n    panic(err)\n  }\n  file.Close()`
+      )
+      .join('\n')
+    return [
+      'package main',
+      '',
+      'import (',
+      '  "bytes"',
+      '  "fmt"',
+      '  "io"',
+      '  "mime/multipart"',
+      '  "net/http"',
+      '  "os"',
+      ')',
+      '',
+      'func main() {',
+      '  var body bytes.Buffer',
+      '  writer := multipart.NewWriter(&body)',
+      writeFields,
+      writeFiles,
+      '  if err := writer.Close(); err != nil {',
+      '    panic(err)',
+      '  }',
+      `  req, err := http.NewRequest("${method}", "${url}", &body)`,
+      '  if err != nil {',
+      '    panic(err)',
+      '  }',
+      '  req.Header.Set("Authorization", "Bearer YOUR_API_KEY")',
+      '  req.Header.Set("Content-Type", writer.FormDataContentType())',
+      '  resp, err := http.DefaultClient.Do(req)',
+      '  if err != nil {',
+      '    panic(err)',
+      '  }',
+      '  defer resp.Body.Close()',
+      '  data, _ := io.ReadAll(resp.Body)',
+      '  fmt.Println(string(data))',
+      '}',
+    ].join('\n')
+  }
+
+  if (lang === 'java') {
+    const fieldParts = fields
+      .map(
+        ([name, value]) =>
+          `        + "--" + boundary + "\\r\\n"\n        + "Content-Disposition: form-data; name=\\"${name}\\"\\r\\n\\r\\n"\n        + ${JSON.stringify(value)} + "\\r\\n"`
+      )
+      .join('\n')
+    const fileParts = fileParams
+      .map(
+        (name) =>
+          `        + "--" + boundary + "\\r\\n"\n        + "Content-Disposition: form-data; name=\\"${name}\\"; filename=\\"${fileName}\\"\\r\\n"\n        + "Content-Type: application/octet-stream\\r\\n\\r\\n"\n        + "AUDIO_BYTES\\r\\n"`
+      )
+      .join('\n')
+    return [
+      'import java.net.URI;',
+      'import java.net.http.HttpClient;',
+      'import java.net.http.HttpRequest;',
+      'import java.net.http.HttpResponse;',
+      '',
+      'public class Request {',
+      '  public static void main(String[] args) throws Exception {',
+      '    String boundary = "----NoctoFormBoundary";',
+      '    String body = ""',
+      fieldParts,
+      fileParts,
+      '        + "--" + boundary + "--\\r\\n";',
+      '    HttpRequest request = HttpRequest.newBuilder()',
+      `        .uri(URI.create("${url}"))`,
+      '        .header("Authorization", "Bearer YOUR_API_KEY")',
+      '        .header("Content-Type", "multipart/form-data; boundary=" + boundary)',
+      `        .method("${method}", HttpRequest.BodyPublishers.ofString(body))`,
+      '        .build();',
+      '    HttpResponse<String> response = HttpClient.newHttpClient()',
+      '        .send(request, HttpResponse.BodyHandlers.ofString());',
+      '    System.out.println(response.body());',
+      '  }',
+      '}',
+    ].join('\n')
+  }
+
+  const formLines = [
+    ...fields.map(
+      ([name, value]) => `  --form '${curlQuote(`${name}="${value}"`)}' \\`
+    ),
+    ...fileParams.map(
+      (name) => `  --form '${curlQuote(`${name}=@"${filePath}"`)}' \\`
+    ),
+  ]
+  if (formLines.length > 0) {
+    formLines[formLines.length - 1] = formLines[formLines.length - 1].replace(
+      / \\$/,
+      ''
+    )
+  }
+  return [
+    `curl --location '${url}' \\`,
+    `  --header 'Authorization: Bearer YOUR_API_KEY' \\`,
+    ...formLines,
   ].join('\n')
 }
 

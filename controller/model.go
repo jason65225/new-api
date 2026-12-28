@@ -175,6 +175,40 @@ func getPreferredModelOwners(modelNames []string, groups []string) map[string]st
 	return owners
 }
 
+func listPublicCapabilityOpenAIModels(c *gin.Context) ([]dto.OpenAIModels, bool) {
+	items, err := model.ListEnabledCapabilities()
+	if err != nil {
+		return nil, false
+	}
+	policy := requestModelListPolicy(c)
+	seen := map[string]struct{}{}
+	models := make([]dto.OpenAIModels, 0, len(items))
+	for _, item := range items {
+		publicID := strings.TrimSpace(item.PublicID)
+		if publicID == "" || strings.Contains(strings.ToLower(publicID), "xj/") {
+			continue
+		}
+		if _, exists := seen[publicID]; exists {
+			continue
+		}
+		if policy.limited && !policy.models[publicID] {
+			continue
+		}
+		seen[publicID] = struct{}{}
+		created := int(item.CreatedTime)
+		if created <= 0 {
+			created = 1626777600
+		}
+		models = append(models, dto.OpenAIModels{
+			Id:      publicID,
+			Object:  "model",
+			Created: created,
+			OwnedBy: "nocto",
+		})
+	}
+	return models, true
+}
+
 func buildOpenAIModel(modelName string, ownerByModel map[string]string) dto.OpenAIModels {
 	var oaiModel dto.OpenAIModels
 	if staticModel, ok := openAIModelsMap[modelName]; ok {
@@ -266,32 +300,35 @@ func (p modelListPolicy) allows(name string) bool {
 }
 
 func ListModels(c *gin.Context, modelType int) {
-	policy := requestModelListPolicy(c)
-	userModelNames := make([]string, 0)
-	groups, err := getModelListGroups(c)
-	if err != nil {
-		c.JSON(http.StatusOK, gin.H{
-			"success": false,
-			"message": "get user group failed",
-		})
-		return
-	}
-	ownerGroups := groups.ownerGroups
-	models := service.GetGroupsEnabledModels(ownerGroups)
-	for _, modelName := range models {
-		if !policy.allows(modelName) {
-			continue
+	userOpenAiModels, ok := listPublicCapabilityOpenAIModels(c)
+	if !ok {
+		policy := requestModelListPolicy(c)
+		userModelNames := make([]string, 0)
+		groups, err := getModelListGroups(c)
+		if err != nil {
+			c.JSON(http.StatusOK, gin.H{
+				"success": false,
+				"message": "get user group failed",
+			})
+			return
 		}
-		userModelNames = append(userModelNames, modelName)
-	}
+		ownerGroups := groups.ownerGroups
+		models := service.GetGroupsEnabledModels(ownerGroups)
+		for _, modelName := range models {
+			if !policy.allows(modelName) {
+				continue
+			}
+			userModelNames = append(userModelNames, modelName)
+		}
 
-	ownerByModel := map[string]string{}
-	if len(ownerGroups) > 0 {
-		ownerByModel = getPreferredModelOwners(userModelNames, ownerGroups)
-	}
-	userOpenAiModels := make([]dto.OpenAIModels, 0, len(userModelNames))
-	for _, modelName := range userModelNames {
-		userOpenAiModels = append(userOpenAiModels, buildOpenAIModel(modelName, ownerByModel))
+		ownerByModel := map[string]string{}
+		if len(ownerGroups) > 0 {
+			ownerByModel = getPreferredModelOwners(userModelNames, ownerGroups)
+		}
+		userOpenAiModels = make([]dto.OpenAIModels, 0, len(userModelNames))
+		for _, modelName := range userModelNames {
+			userOpenAiModels = append(userOpenAiModels, buildOpenAIModel(modelName, ownerByModel))
+		}
 	}
 
 	switch modelType {

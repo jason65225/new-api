@@ -1482,7 +1482,7 @@ export const native = {
 			outer.ServeHTTP(rec, req)
 			require.Equal(t, tc.status, rec.Code, rec.Body.String())
 			if tc.wantHost {
-				assert.Contains(t, rec.Body.String(), `"type":"new_api_error"`)
+				assert.Contains(t, rec.Body.String(), `"type":"nocto_api_error"`)
 				assert.NotContains(t, rec.Body.String(), `"vendor"`)
 				assert.NotContains(t, rec.Body.String(), `"bypassed"`)
 			} else {

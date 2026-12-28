@@ -114,6 +114,61 @@ describe('public catalog helpers', () => {
     expect(curl).not.toMatch(/[\u4e00-\u9fff]/)
   })
 
+  test('emits multipart samples when a capability has a file parameter', () => {
+    const schema = resolveCapabilityDocSchema({
+      ...llm,
+      public_id: 'audio-asr',
+      name: 'Audio transcription',
+      category: 'audio',
+      endpoint_path: '/v1/audio/transcriptions',
+      protocol_type: 'xingjian_sync_tool',
+      doc_schema: {
+        endpoint: '/v1/audio/transcriptions',
+        parameters: [
+          { name: 'model', type: 'string', required: true },
+          { name: 'file', type: 'file', required: true },
+        ],
+      },
+    })
+    const curl = capabilityCodeSample(
+      'curl',
+      schema,
+      'audio-asr',
+      'https://gateway.example.com'
+    )
+    expect(
+      curl.startsWith(
+        "curl --location 'https://gateway.example.com/v1/audio/transcriptions'"
+      )
+    ).toBe(true)
+    expect(curl).toContain("--header 'Authorization: Bearer YOUR_API_KEY'")
+    expect(curl).toContain('--form \'model="audio-asr"\'')
+    expect(curl).toContain('--form \'file=@"/path/to/sample.mp3"\'')
+    expect(curl).not.toContain('-sS')
+    expect(curl).not.toContain('Content-Type: application/json')
+    expect(curl).not.toMatch(/[\u4e00-\u9fff]/)
+
+    const python = capabilityCodeSample(
+      'python',
+      schema,
+      'audio-asr',
+      'https://gateway.example.com'
+    )
+    expect(python).toContain('files={')
+    expect(python).toContain('open("sample.mp3", "rb")')
+    expect(python).not.toContain('Content-Type')
+
+    const node = capabilityCodeSample(
+      'node',
+      schema,
+      'audio-asr',
+      'https://gateway.example.com'
+    )
+    expect(node).toContain('new FormData()')
+    expect(node).toContain('new Blob(')
+    expect(node).not.toContain('Content-Type')
+  })
+
   test('shows TBD instead of a zero price for unconfigured capabilities', () => {
     const unconfigured = { ...watermark, price_per_unit: 0, sku_prices: [] }
     expect(capabilityPriceSummary(unconfigured).status).toBe('tbd')

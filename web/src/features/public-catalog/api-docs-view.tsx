@@ -456,6 +456,7 @@ function CapabilityDoc(props: {
           ? t('This capability runs as an async task.')
           : t('This capability returns a synchronous response.')}
       </p>
+      <CapabilityNotes schema={schema} language={props.language} />
       <CapabilityPricingBlock capability={props.capability} />
       <h3>{t('Request parameters')}</h3>
       <DocsParameterTable parameters={schema.parameters} />
@@ -475,6 +476,19 @@ function CapabilityDoc(props: {
       ) : null}
     </article>
   )
+}
+
+function CapabilityNotes(props: {
+  schema: ReturnType<typeof resolveCapabilityDocSchema>
+  language: string
+}) {
+  const notes = localizedCapabilityText(
+    props.schema.notes_i18n,
+    props.language,
+    props.schema.notes
+  ).trim()
+  if (!notes) return null
+  return <div className='nocto-docs-callout'>{notes}</div>
 }
 
 function CapabilityPricingBlock(props: { capability: PublicCapability }) {
@@ -539,14 +553,50 @@ function CommonDocSection(props: {
     )
   }
   if (props.id === 'async-task-polling') {
+    const submitCurl = `curl --location '${props.apiBaseUrl}/v1/videos' \\
+  --header 'Authorization: Bearer YOUR_API_KEY' \\
+  --header 'Content-Type: application/json' \\
+  --data '{"model":"YOUR_CAPABILITY_ID","prompt":"YOUR_PROMPT"}'`
+    const pollCurl = `curl --location '${props.apiBaseUrl}/v1/videos/task_YOUR_TASK_ID' \\
+  --header 'Authorization: Bearer YOUR_API_KEY'`
+    const downloadCurl = `curl --location '${props.apiBaseUrl}/v1/videos/task_YOUR_TASK_ID/content' \\
+  --header 'Authorization: Bearer YOUR_API_KEY' \\
+  --output result.mp4`
     return (
       <article className='nocto-docs-article'>
         <h2>{t('Async Task Polling')}</h2>
         <p>
           {t(
-            'Async capabilities return a task ID. Poll the task endpoint until the status is completed, then download the result.'
+            'Async video capabilities use a 3-step flow: submit the task, poll until it finishes, then download the result.'
           )}
         </p>
+        <h3>{t('1. Submit the task')}</h3>
+        <p>
+          {t(
+            'POST /v1/videos returns a task object such as { id: "task_...", status: "queued", ... }.'
+          )}
+        </p>
+        <pre className='nocto-docs-example'>
+          <code>{submitCurl}</code>
+        </pre>
+        <h3>{t('2. Poll task status')}</h3>
+        <p>
+          {t(
+            'GET /v1/videos/{id} with Authorization: Bearer YOUR_API_KEY every 3-5 seconds until status is completed or failed. progress is 0-100. seconds is returned as a string. url is a relative path /v1/videos/{id}/content.'
+          )}
+        </p>
+        <pre className='nocto-docs-example'>
+          <code>{pollCurl}</code>
+        </pre>
+        <h3>{t('3. Download the result')}</h3>
+        <p>
+          {t(
+            'GET /v1/videos/{id}/content with Authorization: Bearer YOUR_API_KEY streams the result file. Download links expire after 24 hours.'
+          )}
+        </p>
+        <pre className='nocto-docs-example'>
+          <code>{downloadCurl}</code>
+        </pre>
       </article>
     )
   }
@@ -554,9 +604,24 @@ function CommonDocSection(props: {
     return (
       <article className='nocto-docs-article'>
         <h2>{t('Error Codes & Rate Limits')}</h2>
+        <p>{t('Failed requests return a standard JSON error payload.')}</p>
+        <pre className='nocto-docs-example'>
+          <code>{`{
+  "error": {
+    "message": "...",
+    "type": "nocto_api_error",
+    "code": "..."
+  }
+}`}</code>
+        </pre>
         <p>
           {t(
-            'Invalid keys return 401. Missing capabilities return 404. Rate-limited requests return 429. Retry with backoff.'
+            '400 means invalid parameters. 401 means the API key is invalid or missing. 402 or 403 means insufficient balance or permission. 404 means the capability or task was not found. 413 means the file is too large. 429 means the rate limit was exceeded; retry with exponential backoff. 500, 502, or 504 means a gateway or upstream error.'
+          )}
+        </p>
+        <p>
+          {t(
+            'Use a client timeout of at least 90 seconds for synchronous image, audio, and subtitle translation calls.'
           )}
         </p>
       </article>
@@ -572,7 +637,7 @@ function CommonDocSection(props: {
           )}
         </p>
         <pre className='nocto-docs-example'>
-          <code>{`npm i -g @noctoapi/cli
+          <code>{`npm install -g github:NoCtoApi/nocto-cli
 nocto login
 nocto capabilities
 nocto run <capability-id> --data '<json>'
@@ -595,6 +660,11 @@ nocto mcp-config`}</code>
           {t(
             'Add the nocto-skill SKILL.md to Cursor, Claude Code, Codex, or OpenClaw. Point the skill at {{baseUrl}} and a Nocto API key.',
             { baseUrl: props.apiBaseUrl }
+          )}
+        </p>
+        <p>
+          {t(
+            'GET /api/capabilities is the primary discovery endpoint. GET /v1/models returns OpenAI-compatible capability IDs.'
           )}
         </p>
         <pre className='nocto-docs-example'>
@@ -780,7 +850,7 @@ function entryBadge(id: string): string {
 }
 
 function entryCommand(id: string, apiBaseUrl: string): string {
-  if (id === 'cli-tool') return 'npx @noctoapi/cli run'
+  if (id === 'cli-tool') return 'nocto run'
   if (id === 'agent-skill') return 'nocto-skill / SKILL.md'
   return `${apiBaseUrl}/mcp`
 }
