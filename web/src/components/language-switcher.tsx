@@ -43,7 +43,10 @@ export function LanguageSwitcher() {
   const languageOptions = interfaceLanguageOptionsForRole(user?.role)
   useEffect(() => {
     const next = publicInterfaceLanguage(i18n.language, user?.role)
-    if (normalizeInterfaceLanguage(i18n.language) !== next) {
+    if (
+      normalizeInterfaceLanguage(i18n.language) !== next ||
+      (next === 'zhTW' && i18n.language !== 'zhTW')
+    ) {
       void i18n.changeLanguage(next)
     }
   }, [i18n, user?.role])

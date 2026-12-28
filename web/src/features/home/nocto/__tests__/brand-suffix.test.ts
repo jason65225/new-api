@@ -22,7 +22,7 @@ import { brandLocaleSuffix, noctoLocaleFromLanguage } from '../nocto-copy'
 
 describe('Nocto brand locale suffix', () => {
   test('shows Chinese and Japanese suffixes and hides the others', () => {
-    expect(brandLocaleSuffix('zhCN')).toBe('灵枭')
+    expect(brandLocaleSuffix('zhCN')).toBe('靈梟')
     expect(brandLocaleSuffix('zhTW')).toBe('靈梟')
     expect(brandLocaleSuffix('ja')).toBe('霊梟')
     expect(brandLocaleSuffix('en')).toBeNull()
@@ -36,8 +36,9 @@ describe('Nocto brand locale suffix', () => {
     expect(noctoLocaleFromLanguage('zhTW')).toBe('zh-Hant')
     expect(noctoLocaleFromLanguage('zh-TW')).toBe('zh-Hant')
     expect(noctoLocaleFromLanguage('zh')).toBe('zh-Hant')
-    expect(noctoLocaleFromLanguage('zhCN')).toBe('zh-Hans')
-    expect(noctoLocaleFromLanguage('zh-CN')).toBe('zh-Hans')
+    expect(noctoLocaleFromLanguage('zhCN')).toBe('zh-Hant')
+    expect(noctoLocaleFromLanguage('zh-CN')).toBe('zh-Hant')
+    expect(noctoLocaleFromLanguage('zh-Hans')).toBe('zh-Hant')
     expect(noctoLocaleFromLanguage('en')).toBe('en')
     expect(noctoLocaleFromLanguage('es')).toBe('es')
     expect(noctoLocaleFromLanguage('es-MX')).toBe('es')

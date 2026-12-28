@@ -38,24 +38,9 @@ export function noctoLocaleFromLanguage(
 ): NoctoLocaleId {
   const value = (language || 'en').trim()
   const lower = value.replaceAll('_', '-').toLowerCase()
-  if (
-    value === 'zhTW' ||
-    lower === 'zh-tw' ||
-    lower === 'zh-hant' ||
-    lower.startsWith('zh-hant')
-  ) {
+  if (lower.startsWith('zh')) {
     return 'zh-Hant'
   }
-  if (
-    value === 'zhCN' ||
-    lower === 'zh-cn' ||
-    lower === 'zh-hans' ||
-    lower.startsWith('zh-hans')
-  ) {
-    return 'zh-Hans'
-  }
-  // Bare `zh` follows the public Traditional Chinese default.
-  if (lower === 'zh') return 'zh-Hant'
   if (value === 'es' || lower === 'es' || lower.startsWith('es-')) return 'es'
   if (value === 'fr' || value.startsWith('fr')) return 'fr'
   if (value === 'ru' || value.startsWith('ru')) return 'ru'

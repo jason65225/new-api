@@ -57,7 +57,10 @@ function RootComponent() {
 
   useEffect(() => {
     const next = publicInterfaceLanguage(i18n.language, role)
-    if (normalizeInterfaceLanguage(i18n.language) !== next) {
+    if (
+      normalizeInterfaceLanguage(i18n.language) !== next ||
+      (next === 'zhTW' && i18n.language !== 'zhTW')
+    ) {
       void i18n.changeLanguage(next)
     }
   }, [i18n, role])

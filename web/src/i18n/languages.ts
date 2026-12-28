@@ -17,35 +17,33 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 export const INTERFACE_LANGUAGE_OPTIONS = [
-  { code: 'zhCN', label: '简体中文' },
+  { code: 'zhTW', label: '繁體中文' },
   { code: 'en', label: 'English' },
   { code: 'es', label: 'Español' },
   { code: 'fr', label: 'Français' },
   { code: 'ru', label: 'Русский' },
   { code: 'ja', label: '日本語' },
   { code: 'vi', label: 'Tiếng Việt' },
-  { code: 'zhTW', label: '繁體中文' },
 ] as const
 
 export type InterfaceLanguageCode =
   (typeof INTERFACE_LANGUAGE_OPTIONS)[number]['code']
 
+function isChineseLanguageTag(value: string): boolean {
+  const normalized = value.trim().replaceAll('_', '-').toLowerCase()
+  return (
+    normalized === 'zh' ||
+    normalized === 'zhcn' ||
+    normalized === 'zhtw' ||
+    normalized.startsWith('zh-')
+  )
+}
+
 export function normalizeInterfaceLanguage(value?: string | null): string {
   if (!value) return 'en'
 
   let normalized = value.trim().replaceAll('_', '-').toLowerCase()
-  if (
-    value === 'zh-TW' ||
-    value === 'zh-HK' ||
-    value === 'zh-MO' ||
-    value === 'zhTW'
-  ) {
-    normalized = 'zhTW'
-  }
-  if (value === 'zh-CN' || value === 'zh-Hans' || value === 'zhCN') {
-    normalized = 'zhCN'
-  }
-  if (normalized === 'zh') {
+  if (isChineseLanguageTag(value)) {
     normalized = 'zhTW'
   }
   if (normalized === 'es' || normalized.startsWith('es-')) {
@@ -59,48 +57,38 @@ export function normalizeInterfaceLanguage(value?: string | null): string {
 
 /**
  * Map a browser-detected locale onto the interface language codes this project
- * uses with i18next (`zhCN` / `zhTW`).
+ * uses with i18next (`zhTW`).
  *
  * Browsers report standard BCP-47 tags (`zh-CN`, `zh-TW`, `zh-Hant`, `zh`, ...),
  * but `supportedLngs`/resources use the non-standard camelCase codes, so without
  * this mapping a Chinese browser would never match and fall back to English.
+ * Any Chinese tag, including a saved `zhCN` preference, maps to `zhTW`.
  * Non-Chinese codes are returned unchanged so i18next's own `supportedLngs`
  * matching still applies (e.g. `fr-FR` -> `fr`, `ja` -> `ja`).
  */
 export function convertDetectedLanguage(value: string): string {
   const lower = value.trim().replaceAll('_', '-').toLowerCase()
   if (lower === 'es' || lower.startsWith('es-')) return 'es'
-  if (!lower.startsWith('zh')) return value
-  // Saved interface codes stay intact so admins can keep Simplified Chinese.
-  if (value === 'zhCN' || value === 'zhTW') return value
-  // Browser Chinese tags default to Traditional Chinese for public visitors.
-  return 'zhTW'
+  if (isChineseLanguageTag(value)) return 'zhTW'
+  return value
 }
 
 export function interfaceLanguageOptionsForRole(role?: number | null) {
-  if ((role ?? 0) >= 10) return INTERFACE_LANGUAGE_OPTIONS
-  const publicOrder = ['zhTW', 'en', 'es', 'fr', 'ru', 'ja', 'vi'] as const
-  return publicOrder
-    .map((code) =>
-      INTERFACE_LANGUAGE_OPTIONS.find((lang) => lang.code === code)
-    )
-    .filter((lang): lang is (typeof INTERFACE_LANGUAGE_OPTIONS)[number] =>
-      Boolean(lang)
-    )
+  void role
+  return INTERFACE_LANGUAGE_OPTIONS
 }
 
 export function publicInterfaceLanguage(
   language: string,
   role?: number | null
 ): string {
-  const normalized = normalizeInterfaceLanguage(language)
-  if (normalized === 'zhCN' && (role ?? 0) < 10) return 'zhTW'
-  return normalized
+  void role
+  return normalizeInterfaceLanguage(language)
 }
 
 /**
- * Convert an interface language code (the values i18next uses, such as `zhCN` /
- * `zhTW`) into a valid BCP-47 locale tag that the `Intl.*` APIs accept.
+ * Convert an interface language code (the values i18next uses, such as `zhTW`)
+ * into a valid BCP-47 locale tag that the `Intl.*` APIs accept.
  *
  * `new Intl.NumberFormat('zhCN')` throws `RangeError: Invalid language tag`, so
  * any locale derived from `i18n.language` / `i18n.resolvedLanguage` MUST be run

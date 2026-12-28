@@ -42,7 +42,7 @@ describe('language switcher', () => {
     expect(screen.getByText('繁體中文')).toBeInTheDocument()
   })
 
-  it('keeps Simplified Chinese for signed-in admins', async () => {
+  it('hides Simplified Chinese for signed-in admins', async () => {
     useAuthStore.getState().auth.setUser({
       id: 1,
       username: 'admin',
@@ -51,6 +51,7 @@ describe('language switcher', () => {
     render(<LanguageSwitcher />)
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'Change language' }))
-    expect(screen.getByText('简体中文')).toBeInTheDocument()
+    expect(screen.queryByText('简体中文')).not.toBeInTheDocument()
+    expect(screen.getByText('繁體中文')).toBeInTheDocument()
   })
 })

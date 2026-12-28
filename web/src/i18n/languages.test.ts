@@ -38,7 +38,7 @@ describe('convertDetectedLanguage', () => {
 
   test('keeps already-normalized interface codes stable (localStorage round-trip)', () => {
     expect(convertDetectedLanguage('zhTW')).toBe('zhTW')
-    expect(convertDetectedLanguage('zhCN')).toBe('zhCN')
+    expect(convertDetectedLanguage('zhCN')).toBe('zhTW')
   })
 
   test('passes non-Chinese values through unchanged', () => {
@@ -62,20 +62,35 @@ describe('normalizeInterfaceLanguage', () => {
     expect(interfaceLanguageOptionsForRole(1).map((item) => item.code)).toEqual(
       ['zhTW', 'en', 'es', 'fr', 'ru', 'ja', 'vi']
     )
+    expect(
+      interfaceLanguageOptionsForRole(10).map((item) => item.code)
+    ).toEqual(['zhTW', 'en', 'es', 'fr', 'ru', 'ja', 'vi'])
+  })
+
+  test('maps every Chinese tag onto zhTW', () => {
+    expect(normalizeInterfaceLanguage('zh')).toBe('zhTW')
+    expect(normalizeInterfaceLanguage('zhCN')).toBe('zhTW')
+    expect(normalizeInterfaceLanguage('zh-CN')).toBe('zhTW')
+    expect(normalizeInterfaceLanguage('zh-Hans')).toBe('zhTW')
+    expect(normalizeInterfaceLanguage('zhTW')).toBe('zhTW')
+    expect(normalizeInterfaceLanguage('zh-TW')).toBe('zhTW')
+    expect(normalizeInterfaceLanguage('zh-HK')).toBe('zhTW')
+    expect(normalizeInterfaceLanguage('zh-MO')).toBe('zhTW')
+    expect(normalizeInterfaceLanguage('zh-Hant')).toBe('zhTW')
   })
 })
 
 describe('publicInterfaceLanguage', () => {
-  test('hides Simplified Chinese unless the signed-in user is an admin', () => {
+  test('maps Simplified Chinese to Traditional Chinese for every role', () => {
     expect(publicInterfaceLanguage('zhCN', 1)).toBe('zhTW')
     expect(publicInterfaceLanguage('zh-CN', undefined)).toBe('zhTW')
     expect(publicInterfaceLanguage('zh', undefined)).toBe('zhTW')
-    expect(publicInterfaceLanguage('zhCN', 10)).toBe('zhCN')
+    expect(publicInterfaceLanguage('zhCN', 10)).toBe('zhTW')
     expect(
-      interfaceLanguageOptionsForRole(1).some((item) => item.code === 'zhCN')
-    ).toBe(false)
+      interfaceLanguageOptionsForRole(1).map((item) => item.code as string)
+    ).not.toContain('zhCN')
     expect(
-      interfaceLanguageOptionsForRole(10).some((item) => item.code === 'zhCN')
-    ).toBe(true)
+      interfaceLanguageOptionsForRole(10).map((item) => item.code as string)
+    ).not.toContain('zhCN')
   })
 })
