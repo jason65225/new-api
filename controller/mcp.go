@@ -2,6 +2,7 @@ package controller
 
 import (
 	"bytes"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -205,6 +206,20 @@ func mcpListTools() ([]gin.H, error) {
 				"properties": gin.H{},
 			},
 		},
+		{
+			"name":        "nocto_get_task",
+			"description": "Return the status of an async video task.",
+			"inputSchema": gin.H{
+				"type": "object",
+				"properties": gin.H{
+					"task_id": gin.H{
+						"type":        "string",
+						"description": "Async video task ID returned by a video capability (e.g. task_...)",
+					},
+				},
+				"required": []string{"task_id"},
+			},
+		},
 	}
 	for _, item := range items {
 		tools = append(tools, gin.H{
@@ -241,6 +256,9 @@ func mcpCallTool(c *gin.Context, params any) (gin.H, *mcpError) {
 			return mcpToolError("Failed to load balance"), nil
 		}
 		return mcpToolText(payload), nil
+	case "nocto_get_task":
+		taskID, _ := args["task_id"].(string)
+		return mcpGetVideoTask(c, taskID), nil
 	}
 
 	capability, err := mcpFindCapabilityByTool(name)
@@ -366,10 +384,34 @@ func mcpCapabilityDescription(item *model.Capability) string {
 		name = item.PublicID
 	}
 	desc := model.CapabilityLocaleText(item.DescriptionI18n, "en")
-	if desc == "" {
-		return sanitizeMCPPublicText("Run the " + name + " capability.")
+	text := "Run the " + name + " capability."
+	if desc != "" {
+		text = name + ": " + desc
 	}
-	return sanitizeMCPPublicText(name + ": " + desc)
+	if mcpCapabilityHasFileParam(item) {
+		text += " Binary audio upload requires HTTP multipart/form-data (curl -F) rather than JSON MCP tool calls."
+	}
+	return sanitizeMCPPublicText(text)
+}
+
+func mcpCapabilityHasFileParam(item *model.Capability) bool {
+	schema := map[string]any{}
+	if strings.TrimSpace(item.DocSchema) != "" {
+		_ = common.UnmarshalJsonStr(item.DocSchema, &schema)
+	}
+	params, _ := schema["parameters"].([]any)
+	for _, raw := range params {
+		param, ok := raw.(map[string]any)
+		if !ok {
+			continue
+		}
+		typeName, _ := param["type"].(string)
+		if strings.Contains(strings.ToLower(typeName), "file") {
+			return true
+		}
+	}
+	endpoint := strings.ToLower(strings.TrimSpace(item.EndpointPath))
+	return endpoint == "/v1/audio/transcriptions" || endpoint == "/v1/audio/subtitles"
 }
 
 func mcpCapabilitySchema(item *model.Capability) gin.H {
@@ -395,12 +437,13 @@ func mcpCapabilitySchema(item *model.Capability) gin.H {
 			if name == "" {
 				continue
 			}
-			jsonType := mcpJSONType(param["type"])
 			description, _ := param["description"].(string)
-			properties[name] = gin.H{
-				"type":        jsonType,
-				"description": sanitizeMCPPublicText(description),
+			if description == "" {
+				if descI18n, ok := param["description_i18n"].(map[string]any); ok {
+					description, _ = descI18n["en"].(string)
+				}
 			}
+			properties[name] = mcpParameterSchema(param["type"], sanitizeMCPPublicText(description))
 			if requiredFlag, _ := param["required"].(bool); requiredFlag && name != "model" {
 				required = append(required, name)
 			}
@@ -416,6 +459,27 @@ func mcpCapabilitySchema(item *model.Capability) gin.H {
 	return result
 }
 
+func mcpParameterSchema(rawType any, description string) gin.H {
+	if mcpTypeAcceptsStringAndArray(rawType) {
+		return gin.H{
+			"oneOf": []gin.H{
+				{"type": "string"},
+				{"type": "array", "items": gin.H{}},
+			},
+			"description": description,
+		}
+	}
+	return gin.H{
+		"type":        mcpJSONType(rawType),
+		"description": description,
+	}
+}
+
+func mcpTypeAcceptsStringAndArray(raw any) bool {
+	value := strings.ToLower(strings.TrimSpace(fmt.Sprint(raw)))
+	return strings.Contains(value, "string") && strings.Contains(value, "array")
+}
+
 func mcpJSONType(raw any) string {
 	value, _ := raw.(string)
 	switch strings.ToLower(strings.TrimSpace(value)) {
@@ -423,6 +487,50 @@ func mcpJSONType(raw any) string {
 		return strings.ToLower(strings.TrimSpace(value))
 	default:
 		return "string"
+	}
+}
+
+func mcpGetVideoTask(c *gin.Context, taskID string) gin.H {
+	taskID = strings.TrimSpace(taskID)
+	if taskID == "" || strings.Contains(taskID, "/") || strings.Contains(taskID, "..") {
+		return mcpToolError("task_id is required")
+	}
+	if mcpEngine == nil {
+		return mcpToolError("MCP relay engine is not ready")
+	}
+	req := httptest.NewRequest(http.MethodGet, "/v1/videos/"+taskID, nil)
+	req = req.WithContext(c.Request.Context())
+	req.Header.Set("Authorization", c.GetHeader("Authorization"))
+	req.Header.Set("Accept", "application/json")
+	if lang := c.GetHeader("Accept-Language"); lang != "" {
+		req.Header.Set("Accept-Language", lang)
+	}
+	if c.Request.RemoteAddr != "" {
+		req.RemoteAddr = c.Request.RemoteAddr
+	}
+	recorder := httptest.NewRecorder()
+	mcpEngine.ServeHTTP(recorder, req)
+	text := sanitizeMCPPublicText(recorder.Body.String())
+	if recorder.Code >= 400 {
+		return gin.H{
+			"content": []gin.H{{"type": "text", "text": text}},
+			"isError": true,
+		}
+	}
+	payload := map[string]any{}
+	if err := common.Unmarshal([]byte(text), &payload); err == nil {
+		status, _ := payload["status"].(string)
+		if strings.EqualFold(status, "completed") {
+			if _, ok := payload["download_url"]; !ok {
+				payload["download_url"] = "/v1/videos/" + taskID + "/content"
+			}
+			if encoded, err := common.Marshal(payload); err == nil {
+				text = string(encoded)
+			}
+		}
+	}
+	return gin.H{
+		"content": []gin.H{{"type": "text", "text": text}},
 	}
 }
 
@@ -439,7 +547,7 @@ func mcpToolName(publicID string) string {
 	if name == "" {
 		name = "capability"
 	}
-	if name == "nocto_list_capabilities" || name == "nocto_get_balance" {
+	if name == "nocto_list_capabilities" || name == "nocto_get_balance" || name == "nocto_get_task" {
 		return "cap_" + name
 	}
 	return name

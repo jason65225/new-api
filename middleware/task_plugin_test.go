@@ -1755,7 +1755,7 @@ export function spin() { while (true) {} }
 				}
 				assert.True(t, c.IsAborted())
 				assert.Equal(t, tc.status, recorder.Code)
-				assert.JSONEq(t, `{"error":{"message":"Host error (request id: early-req)","type":"new_api_error","code":""}}`, recorder.Body.String())
+				assert.JSONEq(t, `{"error":{"message":"Host error (request id: early-req)","type":"nocto_api_error","code":""}}`, recorder.Body.String())
 			})
 		}
 	})
@@ -1790,7 +1790,7 @@ export function spin() { while (true) {} }
 				assert.Equal(t, http.StatusUnauthorized, recorder.Code)
 				assert.Empty(t, recorder.Header().Get("Location"))
 				assert.Empty(t, recorder.Header().Get("Retry-After"))
-				assert.JSONEq(t, `{"error":{"message":"Invalid token (request id: early-req)","type":"new_api_error","code":""}}`, recorder.Body.String())
+				assert.JSONEq(t, `{"error":{"message":"Invalid token (request id: early-req)","type":"nocto_api_error","code":""}}`, recorder.Body.String())
 				assert.NotContains(t, recorder.Body.String(), "secret hook exception")
 			})
 		}
@@ -1823,7 +1823,7 @@ export function spin() { while (true) {} }
 		assert.True(t, c.IsAborted())
 		assert.Equal(t, http.StatusUnauthorized, recorder.Code)
 		assert.Less(t, time.Since(started), 2*time.Second)
-		assert.JSONEq(t, `{"error":{"message":"Invalid token (request id: early-req)","type":"new_api_error","code":""}}`, recorder.Body.String())
+		assert.JSONEq(t, `{"error":{"message":"Invalid token (request id: early-req)","type":"nocto_api_error","code":""}}`, recorder.Body.String())
 	})
 }
 
