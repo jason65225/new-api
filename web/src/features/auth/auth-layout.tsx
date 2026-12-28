@@ -54,7 +54,29 @@ export function AuthLayout(props: AuthLayoutProps) {
             <p>REST · CLI · AGENT SKILL · REMOTE MCP</p>
           </div>
         </section>
-        <section className='auth-card'>{props.children}</section>
+        <section className='auth-card'>
+          <Link
+            to='/'
+            className='auth-close'
+            aria-label={t('Back to homepage')}
+          >
+            <svg
+              width='14'
+              height='14'
+              viewBox='0 0 14 14'
+              fill='none'
+              aria-hidden='true'
+            >
+              <path
+                d='M3.2 3.2 10.8 10.8M10.8 3.2 3.2 10.8'
+                stroke='currentColor'
+                strokeWidth='1.6'
+                strokeLinecap='round'
+              />
+            </svg>
+          </Link>
+          {props.children}
+        </section>
       </main>
     </div>
   )

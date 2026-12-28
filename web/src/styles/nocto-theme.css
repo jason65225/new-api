@@ -400,11 +400,13 @@ For commercial licensing, please contact support@quantumnous.com
 
 .nocto-cap-cover {
   position: relative;
+  z-index: 1;
   overflow: hidden;
   transform: translateZ(0);
   backface-visibility: hidden;
   will-change: transform;
   border-bottom: 0;
+  margin-bottom: -1px;
   background: #0e1116;
 }
 
@@ -427,7 +429,7 @@ For commercial licensing, please contact support@quantumnous.com
 
 .nocto-cap-card:hover .nocto-cap-cover img,
 .nocto-cap-card:hover .nocto-cap-cover video {
-  transform: scale(1.03);
+  transform: scale(1.04);
 }
 
 .nocto-cap-cover-video {

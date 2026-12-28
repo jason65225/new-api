@@ -30,8 +30,9 @@
 }
 .nocto-contact .pills { margin-top: 26px; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
 .nocto-contact .pill {
-  display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px;
-  border-radius: 999px; font-size: 12.5px; color: #d5dce6;
+  display: inline-flex; align-items: center; gap: 8px; min-height: 32px; height: auto;
+  padding: 6px 14px; max-width: 100%;
+  border-radius: 999px; font-size: 12.5px; color: #d5dce6; line-height: 1.35;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.015));
   border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
@@ -62,6 +63,7 @@
   color: #ffb084; background: linear-gradient(180deg, rgba(255, 107, 26, 0.16), rgba(255, 107, 26, 0.05));
   border: 1px solid rgba(255, 107, 26, 0.26); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
+.nocto-contact .badge svg { width: 18px; height: 18px; display: block; }
 .nocto-contact .badge.cool {
   color: #c9d2dd;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
@@ -86,6 +88,7 @@
   display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px;
   padding: 0 14px; border-radius: 10px; font: inherit; font-size: 13px; font-weight: 600;
   cursor: pointer; text-decoration: none; white-space: nowrap; color: #e6ebf1;
+  max-width: 100%;
   background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
@@ -136,4 +139,5 @@
   .nocto-contact .hero { padding: 52px 0 34px; }
   .nocto-contact .hero h1 { font-size: 34px; }
   .nocto-contact .channels, .nocto-contact .guides { grid-template-columns: 1fr; }
+  .nocto-contact .abtn { white-space: normal; height: auto; min-height: 36px; padding-top: 8px; padding-bottom: 8px; }
 }

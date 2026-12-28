@@ -169,9 +169,19 @@ export function ApiDocsView(props: ApiDocsViewProps) {
   const selectDoc = (id: string) => {
     setClickedId(id)
     setTocOpen(false)
-    if (typeof window !== 'undefined') {
-      window.history.replaceState(null, '', `#${publicDocsHash(id)}`)
-    }
+    if (typeof window === 'undefined') return
+    window.history.replaceState(null, '', `#${publicDocsHash(id)}`)
+    window.requestAnimationFrame(() => {
+      const docsMain = document.querySelector('.nocto-docs-main')
+      if (docsMain instanceof HTMLElement) {
+        docsMain.scrollTo({ top: 0, behavior: 'smooth' })
+      }
+      const docsPage = document.querySelector('.nocto-docs-page')
+      if (docsPage instanceof HTMLElement) {
+        docsPage.scrollTo({ top: 0, behavior: 'smooth' })
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    })
   }
   const query = navQuery.trim().toLowerCase()
   const visibleGuides = GUIDE_SECTIONS.filter((section) =>
