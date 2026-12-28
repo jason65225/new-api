@@ -305,21 +305,31 @@ func SendEmailVerification(c *gin.Context) {
 		writeSecurityOperationError(c, err)
 		return
 	}
-	dispatchAccountEmail(c, email, deliverRegistrationEmail)
+	if !accountEmailSlots.TryAcquire(1) {
+		common.ApiErrorStatus(c, http.StatusServiceUnavailable, common.NewMessage("Please try again later."))
+		return
+	}
+	defer accountEmailSlots.Release(1)
+	lang, requestID := i18n.StatedLang(c), c.GetString(common.RequestIdKey)
+	if err := deliverRegistrationEmail(email, lang, requestID); err != nil {
+		common.ApiErrorStatus(c, http.StatusServiceUnavailable, common.NewMessage("Failed to send verification email. Please try again later."))
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "message": ""})
 }
 
-func deliverRegistrationEmail(email, lang, requestID string) {
+func deliverRegistrationEmail(email, lang, requestID string) error {
 	count, err := model.CountUsersByEmail(email)
 	if err != nil {
 		common.SysError(common.LogText("Registration email lookup failed (request %s)", requestID))
-		return
+		return err
 	}
 	if count > 0 {
-		return
+		return nil
 	}
 	// Registration may have closed while the lookup was in flight.
 	if requireEmail, err := passwordRegistrationPolicy(); err != nil || !requireEmail {
-		return
+		return nil
 	}
 	common.OptionMapRWMutex.RLock()
 	systemName := map[string]any{"SystemName": common.SystemName}
@@ -335,7 +345,9 @@ func deliverRegistrationEmail(email, lang, requestID string) {
 		// A later delivery may already have replaced this code.
 		common.ConsumeCodeWithKey(email, code, common.EmailVerificationPurpose)
 		common.SysError(common.LogText("Registration email delivery failed (request %s, error %T)", requestID, err))
+		return err
 	}
+	return nil
 }
 
 func SendPasswordResetEmail(c *gin.Context) {
