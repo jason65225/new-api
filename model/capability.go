@@ -87,6 +87,8 @@ func capabilityLocaleFallbacks(locale string) []string {
 		return []string{"zh-TW", "zh-CN", "zh", "en"}
 	case lower == "en" || strings.HasPrefix(lower, "en-"):
 		return []string{"en", "zh-TW"}
+	case lower == "es" || strings.HasPrefix(lower, "es-"):
+		return []string{"es", "en", "zh-TW"}
 	case lower == "fr" || strings.HasPrefix(lower, "fr-"):
 		return []string{"fr", "en", "zh-TW"}
 	case lower == "ru" || strings.HasPrefix(lower, "ru-"):

@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 export const INTERFACE_LANGUAGE_OPTIONS = [
   { code: 'zhCN', label: '简体中文' },
   { code: 'en', label: 'English' },
+  { code: 'es', label: 'Español' },
   { code: 'fr', label: 'Français' },
   { code: 'ru', label: 'Русский' },
   { code: 'ja', label: '日本語' },
@@ -47,6 +48,9 @@ export function normalizeInterfaceLanguage(value?: string | null): string {
   if (normalized === 'zh') {
     normalized = 'zhTW'
   }
+  if (normalized === 'es' || normalized.startsWith('es-')) {
+    normalized = 'es'
+  }
 
   return INTERFACE_LANGUAGE_OPTIONS.some((lang) => lang.code === normalized)
     ? normalized
@@ -65,6 +69,7 @@ export function normalizeInterfaceLanguage(value?: string | null): string {
  */
 export function convertDetectedLanguage(value: string): string {
   const lower = value.trim().replaceAll('_', '-').toLowerCase()
+  if (lower === 'es' || lower.startsWith('es-')) return 'es'
   if (!lower.startsWith('zh')) return value
   // Saved interface codes stay intact so admins can keep Simplified Chinese.
   if (value === 'zhCN' || value === 'zhTW') return value
@@ -74,7 +79,7 @@ export function convertDetectedLanguage(value: string): string {
 
 export function interfaceLanguageOptionsForRole(role?: number | null) {
   if ((role ?? 0) >= 10) return INTERFACE_LANGUAGE_OPTIONS
-  const publicOrder = ['zhTW', 'en', 'fr', 'ru', 'ja', 'vi'] as const
+  const publicOrder = ['zhTW', 'en', 'es', 'fr', 'ru', 'ja', 'vi'] as const
   return publicOrder
     .map((code) =>
       INTERFACE_LANGUAGE_OPTIONS.find((lang) => lang.code === code)

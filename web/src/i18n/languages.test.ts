@@ -21,6 +21,7 @@ import { describe, expect, test } from 'vitest'
 import {
   convertDetectedLanguage,
   interfaceLanguageOptionsForRole,
+  normalizeInterfaceLanguage,
   publicInterfaceLanguage,
 } from './languages'
 
@@ -44,6 +45,23 @@ describe('convertDetectedLanguage', () => {
     expect(convertDetectedLanguage('en')).toBe('en')
     expect(convertDetectedLanguage('fr-FR')).toBe('fr-FR')
     expect(convertDetectedLanguage('ja')).toBe('ja')
+  })
+
+  test('normalizes Spanish browser tags onto the es interface code', () => {
+    expect(convertDetectedLanguage('es')).toBe('es')
+    expect(convertDetectedLanguage('es-ES')).toBe('es')
+    expect(convertDetectedLanguage('es-MX')).toBe('es')
+  })
+})
+
+describe('normalizeInterfaceLanguage', () => {
+  test('maps Spanish tags onto es and keeps public language order', () => {
+    expect(normalizeInterfaceLanguage('es')).toBe('es')
+    expect(normalizeInterfaceLanguage('es-ES')).toBe('es')
+    expect(normalizeInterfaceLanguage('es_419')).toBe('es')
+    expect(interfaceLanguageOptionsForRole(1).map((item) => item.code)).toEqual(
+      ['zhTW', 'en', 'es', 'fr', 'ru', 'ja', 'vi']
+    )
   })
 })
 

@@ -35,6 +35,7 @@ const LOCALE_LABELS: Record<
 > = {
   'zh-TW': '繁體中文',
   en: 'English',
+  es: 'Español',
   fr: 'Français',
   ru: 'Русский',
   ja: '日本語',

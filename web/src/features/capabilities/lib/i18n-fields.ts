@@ -34,6 +34,7 @@ export function parseI18nField(
 export const CAPABILITY_PUBLIC_LOCALES = [
   'zh-TW',
   'en',
+  'es',
   'fr',
   'ru',
   'ja',
@@ -45,6 +46,7 @@ export function stringifyI18nField(value: CapabilityI18n): string {
     'zh-CN': value['zh-CN'] || '',
     'zh-TW': value['zh-TW'] || '',
     en: value.en || '',
+    es: value.es || '',
     fr: value.fr || '',
     ru: value.ru || '',
     ja: value.ja || '',
@@ -64,6 +66,8 @@ export function capabilityDisplayName(
     locale.startsWith('zh')
   ) {
     requested = 'zh-TW'
+  } else if (locale === 'es' || locale.startsWith('es')) {
+    requested = 'es'
   }
   const order = [requested, 'en', 'zh-TW', 'zh-CN']
   for (const key of order) {

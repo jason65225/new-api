@@ -20,6 +20,7 @@ export type NoctoLocaleId =
   | 'zh-Hans'
   | 'zh-Hant'
   | 'en'
+  | 'es'
   | 'fr'
   | 'ru'
   | 'ja'
@@ -110,6 +111,7 @@ export interface V11Copy {
 export const NOCTO_LOCALES: { id: LocaleId; label: string }[] = [
   { id: 'zh-Hant', label: '繁體中文' },
   { id: 'en', label: 'English' },
+  { id: 'es', label: 'Español' },
   { id: 'fr', label: 'Français' },
   { id: 'ru', label: 'Русский' },
   { id: 'ja', label: '日本語' },
@@ -149,7 +151,7 @@ export const UI: Record<LocaleId, UiCopy> = {
       '创建 API Key，把音视频处理、多模态审核与大模型调用接到同一个网关。',
     ctaBtn: '立即接入',
     langNote:
-      '支持繁體中文 · English · Français · Русский · 日本語 · Tiếng Việt',
+      '支持繁體中文 · English · Español · Français · Русский · 日本語 · Tiếng Việt',
   },
   'zh-Hant': {
     navCaps: '產品能力',
@@ -183,7 +185,7 @@ export const UI: Record<LocaleId, UiCopy> = {
       '建立 API Key，把音視頻處理、多模態審核與大模型呼叫接到同一個閘道。',
     ctaBtn: '立即接入',
     langNote:
-      '支援繁體中文 · English · Français · Русский · 日本語 · Tiếng Việt',
+      '支援繁體中文 · English · Español · Français · Русский · 日本語 · Tiếng Việt',
   },
   en: {
     navCaps: 'Capabilities',
@@ -218,7 +220,7 @@ export const UI: Record<LocaleId, UiCopy> = {
       'Create an API key and connect media processing, multimodal moderation and LLMs through one gateway.',
     ctaBtn: 'Get Started',
     langNote:
-      'Available in 繁體中文 · English · Français · Русский · 日本語 · Tiếng Việt',
+      'Available in 繁體中文 · English · Español · Français · Русский · 日本語 · Tiếng Việt',
   },
   fr: {
     navCaps: 'Capacités',
@@ -253,7 +255,7 @@ export const UI: Record<LocaleId, UiCopy> = {
       'Créez une clé API et reliez traitement média, modération multimodale et LLM à une seule passerelle.',
     ctaBtn: 'Commencer',
     langNote:
-      'Disponible en 繁體中文 · English · Français · Русский · 日本語 · Tiếng Việt',
+      'Disponible en 繁體中文 · English · Español · Français · Русский · 日本語 · Tiếng Việt',
   },
   ru: {
     navCaps: 'Возможности',
@@ -288,7 +290,7 @@ export const UI: Record<LocaleId, UiCopy> = {
       'Создайте API-ключ и подключите обработку медиа, модерацию и LLM через один шлюз.',
     ctaBtn: 'Начать',
     langNote:
-      'Языки: 繁體中文 · English · Français · Русский · 日本語 · Tiếng Việt',
+      'Языки: 繁體中文 · English · Español · Français · Русский · 日本語 · Tiếng Việt',
   },
   ja: {
     navCaps: '製品機能',
@@ -324,7 +326,7 @@ export const UI: Record<LocaleId, UiCopy> = {
       'APIキーを作成し、メディア処理、マルチモーダル審査、LLM をひとつのゲートウェイへ。',
     ctaBtn: '今すぐ導入',
     langNote:
-      '対応言語: 繁體中文 · English · Français · Русский · 日本語 · Tiếng Việt',
+      '対応言語: 繁體中文 · English · Español · Français · Русский · 日本語 · Tiếng Việt',
   },
   vi: {
     navCaps: 'Tính năng',
@@ -359,7 +361,42 @@ export const UI: Record<LocaleId, UiCopy> = {
       'Tạo API Key và đưa xử lý media, kiểm duyệt đa phương thức cùng LLM vào một cổng.',
     ctaBtn: 'Bắt đầu ngay',
     langNote:
-      'Hỗ trợ 繁體中文 · English · Français · Русский · 日本語 · Tiếng Việt',
+      'Hỗ trợ 繁體中文 · English · Español · Français · Русский · 日本語 · Tiếng Việt',
+  },
+  es: {
+    navCaps: 'Capacidades',
+    navDocs: 'Docs API',
+    navPricing: 'Precios',
+    login: 'Entrar',
+    start: 'Empezar',
+    consoleCta: 'Abrir consola',
+    heroPrimary: 'Obtener API Key',
+    heroSecondary: 'Ver docs API',
+    auto: 'Auto',
+    paused: 'Pausa',
+    advEyebrow: 'ENGINEERED FOR PRODUCTION',
+    advTitle: 'Una pasarela para flujos de IA de audio, video y multimodal',
+    advIntro:
+      'Desde el acceso y el borrado de marcas de agua hasta la moderación multimodal y el enrutado unificado, Nocto reúne lo que producción necesita.',
+    capsTitle: 'Capacidades',
+    capsAccent: 'destacadas',
+    capsIntro: 'Mira el resultado y elige qué integrar.',
+    docsBtn: 'Docs API',
+    browseAll: 'Ver todas las capacidades →',
+    apiEyebrow: 'UNIFIED API',
+    apiTitle: 'Una integración unificada',
+    apiIntro:
+      'Una Base URL y una clave para llamadas síncronas y tareas asíncronas.',
+    copy: 'Copiar',
+    copied: 'Copiado',
+    stepsEyebrow: 'QUICK START',
+    stepsTitle: 'Listo en tres pasos',
+    ctaTitle: 'Empieza a construir con Nocto',
+    ctaDesc:
+      'Crea una API Key y conecta medios, moderación multimodal y modelos conversacionales en una pasarela.',
+    ctaBtn: 'Empezar',
+    langNote:
+      'Disponible en 繁體中文 · English · Español · Français · Русский · 日本語 · Tiếng Việt',
   },
 }
 
@@ -387,7 +424,7 @@ export const SLIDES: Record<LocaleId, SlideCopy[]> = {
       eyebrow: '星环网关 · 全栈工具与 LLM 统一接口',
       title: '一座星环，',
       accent: '工具与大模型同网接入',
-      desc: '一个 Key 聚合垂类 AI 工具与主流大模型。\n100% 兼容 OpenAI 规范，按量透明计费。',
+      desc: '一个 Key 聚合垂类 AI 工具与特色对话模型。\n100% 兼容 OpenAI 规范，按量透明计费。',
     },
   ],
   'zh-Hant': [
@@ -413,7 +450,7 @@ export const SLIDES: Record<LocaleId, SlideCopy[]> = {
       eyebrow: '星環閘道 · 全棧工具與 LLM 統一接口',
       title: '一座星環，',
       accent: '工具與大模型同網接入',
-      desc: '一個 Key 聚合垂類 AI 工具與主流大模型。\n100% 相容 OpenAI 規範。',
+      desc: '一個 Key 聚合垂類 AI 工具與特色對話模型。\n100% 相容 OpenAI 規範。',
     },
   ],
   en: [
@@ -439,7 +476,7 @@ export const SLIDES: Record<LocaleId, SlideCopy[]> = {
       eyebrow: 'Orbital gateway · Tools and LLMs, one API',
       title: 'One orbit,',
       accent: 'tools and models together',
-      desc: 'One key reaches vertical AI tools and mainstream LLMs.\nOpenAI-compatible, billed transparently by usage.',
+      desc: 'One key reaches vertical AI tools and specialized LLMs.\nOpenAI-compatible, billed transparently by usage.',
     },
   ],
   fr: [
@@ -465,7 +502,7 @@ export const SLIDES: Record<LocaleId, SlideCopy[]> = {
       eyebrow: 'Passerelle orbitale · Outils et LLM',
       title: 'Une orbite,',
       accent: 'outils et modèles réunis',
-      desc: 'Une clé pour les outils IA verticaux et les grands modèles.\nCompatible OpenAI, facturation à l’usage.',
+      desc: 'Une clé pour les outils IA verticaux et les modèles conversationnels spécialisés.\nCompatible OpenAI, facturation à l’usage.',
     },
   ],
   ru: [
@@ -491,7 +528,7 @@ export const SLIDES: Record<LocaleId, SlideCopy[]> = {
       eyebrow: 'Орбитальный шлюз · Инструменты и LLM',
       title: 'Одна орбита —',
       accent: 'инструменты и модели вместе',
-      desc: 'Один ключ для отраслевых ИИ-инструментов и популярных LLM.\nСовместимость с OpenAI и прозрачная оплата по факту.',
+      desc: 'Один ключ для отраслевых ИИ-инструментов и специализированных диалоговых моделей.\nСовместимость с OpenAI и прозрачная оплата по факту.',
     },
   ],
   ja: [
@@ -517,7 +554,7 @@ export const SLIDES: Record<LocaleId, SlideCopy[]> = {
       eyebrow: '星環ゲートウェイ · ツールと LLM',
       title: 'ひとつの星環で、',
       accent: 'ツールとモデルをつなぐ',
-      desc: 'ひとつのキーで特化型 AI ツールと主要 LLM を利用。\nOpenAI 互換、従量課金は透明です。',
+      desc: 'ひとつのキーで特化型 AI ツールと特色ある対話モデルを利用。\nOpenAI 互換、従量課金は透明です。',
     },
   ],
   vi: [
@@ -543,7 +580,33 @@ export const SLIDES: Record<LocaleId, SlideCopy[]> = {
       eyebrow: 'Cổng vành sao · Công cụ và LLM',
       title: 'Một vành sao,',
       accent: 'công cụ và mô hình chung cổng',
-      desc: 'Một key cho công cụ AI chuyên ngành và các LLM phổ biến.\nTương thích OpenAI, tính phí theo mức dùng.',
+      desc: 'Một key cho công cụ AI chuyên ngành và mô hình hội thoại chuyên biệt.\nTương thích OpenAI, tính phí theo mức dùng.',
+    },
+  ],
+  es: [
+    {
+      eyebrow: 'Mirada del búho · Moderación multimodal',
+      title: 'Una mirada,',
+      accent: 'cada riesgo a la vista',
+      desc: 'Video, imagen y texto usan una sola API de moderación.\nNiveles de riesgo y dimensiones detectadas vuelven estructurados.',
+    },
+    {
+      eyebrow: 'Alas abiertas · Borrado de marca de agua',
+      title: 'Las alas barren,',
+      accent: 'la marca desaparece',
+      desc: 'Cubre marcas fijas, móviles y translúcidas.\nBorrado rápido, retoque local o redibujo completo.',
+    },
+    {
+      eyebrow: 'Penachos de sonido · Audio y subtítulos',
+      title: 'El sonido toma forma,',
+      accent: 'la voz se vuelve subtítulo',
+      desc: 'El reconocimiento de voz genera subtítulos con tiempos.\nIncluye traducción y trabajos asíncronos de video largo.',
+    },
+    {
+      eyebrow: 'Pasarela orbital · Herramientas y LLM',
+      title: 'Una órbita,',
+      accent: 'herramientas y modelos juntos',
+      desc: 'Una clave llega a herramientas IA verticales y modelos conversacionales especializados.\nCompatible con OpenAI, pago por uso.',
     },
   ],
 }
@@ -553,6 +616,7 @@ export const EP_T: Record<EndpointId, L6> = {
     'zh-Hans': '視頻去水印',
     'zh-Hant': '視頻去水印',
     en: 'Video watermark removal',
+    es: 'Marca de agua en video',
     fr: 'Filigrane vidéo',
     ru: 'Водяные знаки видео',
     ja: '動画ウォーターマーク除去',
@@ -562,6 +626,7 @@ export const EP_T: Record<EndpointId, L6> = {
     'zh-Hans': '多模態審核',
     'zh-Hant': '多模態審核',
     en: 'Multimodal moderation',
+    es: 'Moderación multimodal',
     fr: 'Modération multimodale',
     ru: 'Мультимодальная модерация',
     ja: 'マルチモーダル審査',
@@ -571,6 +636,7 @@ export const EP_T: Record<EndpointId, L6> = {
     'zh-Hans': '對話大模型',
     'zh-Hant': '對話大模型',
     en: 'Chat LLM',
+    es: 'LLM de chat',
     fr: 'LLM conversationnel',
     ru: 'Диалоговая LLM',
     ja: '対話型 LLM',
@@ -623,6 +689,12 @@ export const CTRL_T: Record<
     next: 'Trang sau',
     pause: 'Tạm dừng tự động',
     play: 'Bắt đầu tự động',
+  },
+  es: {
+    prev: 'Anterior',
+    next: 'Siguiente',
+    pause: 'Pausar autoplay',
+    play: 'Iniciar autoplay',
   },
 }
 
@@ -702,11 +774,11 @@ export const V11: Record<LocaleId, V11Copy> = {
     telemetry: '按秒 / 按次即時結算',
     ctaTitle: '即刻接入 Nocto 靈梟',
     ctaDesc:
-      '一枚 Key 同時接入音視頻 AI 工具與主流大模型，按量透明計費，沒有綁定。開發者可自助建立金鑰，立即開始整合。',
+      '一枚 Key 同時接入音視頻 AI 工具與特色對話模型，按量透明計費，沒有綁定。開發者可自助建立金鑰，立即開始整合。',
     ctaPrimary: '立即接入',
     ctaSecondary: '查看接口文件',
     footDesc:
-      'Nocto 是面向音視頻 AI 工具與旗艦大模型的統一閘道。一枚 API Key 即可呼叫去水印、審核、字幕、語音與主流 LLM，接入、調度與計費都在同一處完成。',
+      '為開發者與 AI Agent 打造的垂直多模態 API 閘道——一枚金鑰，按量直連音視頻工具與特色對話模型。',
     footMeta: 'OpenAI 相容 · REST / CLI / Agent Skill · 按量透明計費',
     footCols: [
       {
@@ -819,11 +891,11 @@ export const V11: Record<LocaleId, V11Copy> = {
     telemetry: 'Settled live per second / call',
     ctaTitle: 'Start building on Nocto',
     ctaDesc:
-      'One key connects audio and video AI tools with leading LLMs, with transparent pay-as-you-go billing and no lock-in. Developers can create a key and start integrating right away.',
+      'One key connects audio and video AI tools with specialized LLMs, with transparent pay-as-you-go billing and no lock-in. Developers can create a key and start integrating right away.',
     ctaPrimary: 'Get Started',
     ctaSecondary: 'View API docs',
     footDesc:
-      'Nocto is a unified gateway for audio and video AI tools and flagship LLMs. One API key calls watermark removal, moderation, subtitles, voice and leading LLMs, with access, routing and billing in one place.',
+      'A unified API gateway for specialized multimodal AI tools and custom conversational models—one key, pay as you go.',
     footMeta:
       'OpenAI compatible · REST / CLI / Agent Skill · Transparent pay-as-you-go',
     footCols: [
@@ -938,11 +1010,11 @@ export const V11: Record<LocaleId, V11Copy> = {
     telemetry: 'Facturé en direct à la seconde / à l’appel',
     ctaTitle: 'Connectez-vous à Nocto',
     ctaDesc:
-      'Une seule clé relie les outils IA audio et vidéo aux grands LLM, avec une facturation transparente à l’usage et sans engagement. Les développeurs créent leur clé et intègrent immédiatement.',
+      'Une seule clé relie les outils IA audio et vidéo aux modèles conversationnels spécialisés, avec une facturation transparente à l’usage et sans engagement. Les développeurs créent leur clé et intègrent immédiatement.',
     ctaPrimary: 'Commencer',
     ctaSecondary: 'Voir la documentation',
     footDesc:
-      'Nocto est une passerelle unifiée pour les outils IA audio et vidéo et les LLM phares. Une seule clé API appelle la suppression de filigrane, la modération, les sous-titres, la voix et les principaux LLM.',
+      'Passerelle API unifiée pour outils IA multimodaux spécialisés et modèles conversationnels sur mesure — une clé, paiement à l’usage.',
     footMeta:
       'Compatible OpenAI · REST / CLI / Agent Skill · Paiement à l’usage transparent',
     footCols: [
@@ -1057,11 +1129,11 @@ export const V11: Record<LocaleId, V11Copy> = {
     telemetry: 'Расчёт в реальном времени за секунду / вызов',
     ctaTitle: 'Подключите Nocto',
     ctaDesc:
-      'Один ключ соединяет аудио- и видео-ИИ-инструменты с ведущими LLM: прозрачная оплата по факту и без привязки. Разработчики создают ключ и сразу начинают интеграцию.',
+      'Один ключ соединяет аудио- и видео-ИИ-инструменты со специализированными диалоговыми моделями: прозрачная оплата по факту и без привязки. Разработчики создают ключ и сразу начинают интеграцию.',
     ctaPrimary: 'Начать',
     ctaSecondary: 'Документация API',
     footDesc:
-      'Nocto — единый шлюз для аудио- и видео-ИИ-инструментов и флагманских LLM. Один API-ключ вызывает удаление водяных знаков, модерацию, субтитры, голос и ведущие LLM.',
+      'Единый API-шлюз для специализированных мультимодальных ИИ-инструментов и кастомных диалоговых моделей — один ключ, оплата по факту.',
     footMeta:
       'Совместим с OpenAI · REST / CLI / Agent Skill · Прозрачная оплата по факту',
     footCols: [
@@ -1175,11 +1247,11 @@ export const V11: Record<LocaleId, V11Copy> = {
     telemetry: '秒 / 回単位でリアルタイム精算',
     ctaTitle: 'Nocto を今すぐ導入',
     ctaDesc:
-      'ひとつのキーで音声・動画 AI ツールと主要 LLM を利用でき、透明な従量課金でロックインもありません。開発者は自分でキーを作成し、すぐに統合を始められます。',
+      'ひとつのキーで音声・動画 AI ツールと特色ある対話モデルを利用でき、透明な従量課金でロックインもありません。開発者は自分でキーを作成し、すぐに統合を始められます。',
     ctaPrimary: '今すぐ導入',
     ctaSecondary: 'APIドキュメントを見る',
     footDesc:
-      'Nocto は音声・動画 AI ツールとフラッグシップ LLM のための統合ゲートウェイです。ひとつの API キーでウォーターマーク除去、審査、字幕、音声、主要な LLM を呼び出せます。',
+      '開発者と AI Agent 向けの垂直マルチモーダル API ゲートウェイ。ひとつのキーで、音声・動画ツールと特色ある対話モデルに従量接続。',
     footMeta: 'OpenAI 互換 · REST / CLI / Agent Skill · 透明な従量課金',
     footCols: [
       {
@@ -1293,11 +1365,11 @@ export const V11: Record<LocaleId, V11Copy> = {
     telemetry: 'Quyết toán trực tiếp theo giây / lượt',
     ctaTitle: 'Kết nối Nocto ngay',
     ctaDesc:
-      'Một key kết nối công cụ AI âm thanh, video với các LLM hàng đầu, tính phí minh bạch theo mức dùng và không ràng buộc. Nhà phát triển tự tạo key và tích hợp ngay.',
+      'Một key kết nối công cụ AI âm thanh, video với mô hình hội thoại chuyên biệt, tính phí minh bạch theo mức dùng và không ràng buộc. Nhà phát triển tự tạo key và tích hợp ngay.',
     ctaPrimary: 'Bắt đầu ngay',
     ctaSecondary: 'Xem tài liệu API',
     footDesc:
-      'Nocto là cổng thống nhất cho công cụ AI âm thanh, video và các LLM hàng đầu. Một API key gọi được xóa watermark, kiểm duyệt, phụ đề, giọng nói và các LLM chủ lực.',
+      'Cổng API đa phương thức chuyên biệt cho nhà phát triển và AI Agent — một key, trả theo mức dùng, kết nối công cụ âm thanh/video và mô hình hội thoại đặc thù.',
     footMeta:
       'Tương thích OpenAI · REST / CLI / Agent Skill · Tính phí minh bạch theo mức dùng',
     footCols: [
@@ -1332,8 +1404,132 @@ export const V11: Record<LocaleId, V11Copy> = {
     ],
     rights: '© 2026 Nocto · Bảo lưu mọi quyền',
   },
+  es: {
+    b2Eyebrow: 'POR QUÉ NOCTO',
+    b2Title: 'Una base de ingeniería pensada para producción',
+    b2Intro:
+      'Nocto reúne acceso, enrutado y facturación en una pasarela, para que el equipo se centre en el producto.',
+    metrics: [
+      ['100%', 'Protocolo OpenAI'],
+      ['REST / CLI / Skill', 'Multicanal'],
+      ['Pago por uso', 'Facturación clara'],
+    ],
+    rows: [
+      {
+        title: '100% compatible con OpenAI y tareas largas asíncronas',
+        body: 'Conserva tu SDK de OpenAI. Los trabajos largos de video y audio los aloja la pasarela y los devuelve al terminar.',
+      },
+      {
+        title: 'Acceso nativo multicanal (REST / CLI / Agent Skill / MCP)',
+        body: 'Una clave sirve al código, la terminal, AI Agent Skills y herramientas MCP.',
+      },
+      {
+        title:
+          'Facturación transparente y enrutado multi-origen de alta disponibilidad',
+        body: 'Cobro por segundo, llamada o token, con saldo y uso visibles. Si un nodo falla, el tráfico cambia de origen.',
+      },
+    ],
+    b3Title: 'Capacidades',
+    b3Accent: 'destacadas',
+    b3Intro:
+      'Seis capacidades destacadas. Mira el resultado y elige qué integrar.',
+    browseAll: 'Ver todas las capacidades →',
+    b4Eyebrow: 'UNIFIED API',
+    b4Title: 'Una integración unificada',
+    b4Intro:
+      'Una Base URL y una clave para llamadas síncronas y tareas asíncronas.',
+    devStrip: [
+      'Una clave para cada capacidad',
+      'Máquina de estados unificada para tareas asíncronas',
+      'Acceso dual para personas y agentes de IA',
+    ],
+    devHi: [
+      {
+        title: 'Sondeo asíncrono sin tiempos de espera',
+        body: 'Las tareas largas devuelven un ID al instante; el cliente consulta el estado sin agotar el tiempo de la petición.',
+      },
+      {
+        title: 'Respuestas unificadas para marca blanca',
+        body: 'Todas las capacidades comparten campos y códigos de error, fáciles de envolver con tu marca.',
+      },
+      {
+        title: 'Especificaciones Postman y OpenAPI',
+        body: 'Ejemplos listos para importar y una descripción OpenAPI para integrar en minutos.',
+      },
+    ],
+    b5Eyebrow: 'QUICK START',
+    b5Title: 'Listo en tres pasos',
+    b5Intro:
+      'De crear una clave a la primera llamada correcta suelen bastar unos minutos. Cada paso muestra estado y uso en la consola.',
+    b5Link: 'Leer la guía de integración →',
+    steps: [
+      {
+        title: 'Crear una API Key',
+        detail:
+          'Regístrate y crea una clave en la consola; configura capacidades y cuota.',
+      },
+      {
+        title: 'Cambiar la Base URL',
+        detail:
+          'Apunta la Base URL a Nocto. Las llamadas compatibles con OpenAI solo cambian dirección y clave.',
+      },
+      {
+        title: 'Llamar y observar en vivo',
+        detail:
+          'Las API síncronas responden al momento; los trabajos largos van en asíncrono. Latencia, estado y coste se ven en vivo.',
+      },
+    ],
+    keyStatus: 'Activa',
+    telemetry: 'Liquidado en vivo por segundo / llamada',
+    ctaTitle: 'Empieza a construir con Nocto',
+    ctaDesc:
+      'Una clave conecta herramientas de audio y video con modelos conversacionales especializados, con pago por uso y sin permanencia. Los desarrolladores crean su clave e integran al momento.',
+    ctaPrimary: 'Empezar',
+    ctaSecondary: 'Ver docs API',
+    footDesc:
+      'Puerta de enlace API unificada para herramientas IA multimodales y modelos conversacionales especializados: una clave, pago por uso.',
+    footMeta:
+      'Compatible con OpenAI · REST / CLI / Agent Skill · Pago por uso transparente',
+    footCols: [
+      {
+        title: 'Capacidades',
+        links: [
+          { label: 'Todas las capacidades', href: '/capabilities' },
+          { label: 'Video', href: '/capabilities?category=video' },
+          { label: 'Imagen', href: '/capabilities?category=image' },
+          { label: 'Audio', href: '/capabilities?category=audio' },
+          { label: 'LLM', href: '/capabilities?category=llm' },
+        ],
+      },
+      {
+        title: 'Docs API',
+        links: [
+          { label: 'Docs API', href: '/docs' },
+          { label: 'Inicio rápido', href: '/docs#quickstart' },
+          { label: 'Herramienta CLI', href: '/docs#cli' },
+          { label: 'Servicio MCP', href: '/docs#mcp' },
+          { label: 'Precios', href: '/pricing' },
+        ],
+      },
+      {
+        title: 'Empresa y legales',
+        links: [
+          { label: 'Términos del servicio', href: '/terms' },
+          { label: 'Política de privacidad', href: '/privacy' },
+          { label: 'Contacto', href: '/contact' },
+        ],
+      },
+    ],
+    rights: '© 2026 Nocto · Todos los derechos reservados',
+  },
 }
-V11['zh-Hans'] = V11['zh-Hant']
+V11['zh-Hans'] = {
+  ...V11['zh-Hant'],
+  ctaDesc:
+    '一枚 Key 同时接入音视频 AI 工具与特色对话模型，按量透明计费，没有绑定。开发者可自助建立密钥，立即开始整合。',
+  footDesc:
+    '为开发者与 AI Agent 打造的垂直多模态 API 网关——一枚密钥，按量直连音视频工具与特色对话模型。',
+}
 
 export const V19_T: Record<
   LocaleId,
@@ -1520,6 +1716,37 @@ export const V19_T: Record<
       'Gió đêm thật nhẹ.',
       'Chúng tôi đợi bạn trên cầu.',
       'Tín hiệu đã kết nối.',
+    ],
+  },
+  es: {
+    cta: 'Explorar →',
+    cards: {
+      moderation: {
+        name: 'Moderación de contenido multimodal',
+        sum: 'Video · Imagen · Texto',
+      },
+      watermark: {
+        name: 'Borrado de marca de agua en video e imagen',
+        sum: 'Fotograma · Máscara rápida · Imagen',
+      },
+      upscale: {
+        name: 'Superresolución de video e imagen',
+        sum: '480p → 4K · Restauración · Detalle',
+      },
+      subtitle: {
+        name: 'Subtítulos inteligentes y traducción',
+        sum: 'ASR · Traducción · Incrustado',
+      },
+      voice: { name: 'Voz en tiempo real', sum: 'TTS · ASR · Baja latencia' },
+      llm: {
+        name: 'Enrutado LLM unificado',
+        sum: 'Multimodelo · Compatible con OpenAI · HA',
+      },
+    },
+    sub: [
+      'El viento de la noche es suave.',
+      'Te esperamos en el puente.',
+      'La señal está conectada.',
     ],
   },
 }

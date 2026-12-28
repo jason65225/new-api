@@ -25,6 +25,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
+import { brandLocaleSuffix } from '@/features/home/nocto/nocto-copy'
 import { useStatus } from '@/hooks/use-status'
 import { useSystemConfig } from '@/hooks/use-system-config'
 import { DEFAULT_SYSTEM_NAME } from '@/lib/constants'
@@ -48,12 +49,18 @@ type SystemBrandProps = {
  * - sidebar: stacked card in the sidebar header (display only)
  */
 export function SystemBrand(props: SystemBrandProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { status } = useStatus()
   const { logo } = useSystemConfig()
 
   const variant = props.variant ?? 'sidebar'
-  const name = status?.system_name || props.defaultName || DEFAULT_SYSTEM_NAME
+  const configuredName = status?.system_name || props.defaultName || ''
+  const language = i18n.resolvedLanguage || i18n.language
+  const suffix = brandLocaleSuffix(language)
+  let name = configuredName
+  if (!configuredName || configuredName === DEFAULT_SYSTEM_NAME) {
+    name = suffix ? `Nocto ${suffix}` : 'Nocto'
+  }
   const version =
     status?.version || props.defaultVersion || t('Unknown version')
 
