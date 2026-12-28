@@ -88,15 +88,25 @@ export function computeParticleAlignment(input: {
   const railSide = Math.max(0, (width - DESKTOP_RAIL_OUTER) / 2)
   const desktopRailLeft = railSide + DESKTOP_RAIL_PAD
   const railW = Math.min(DESKTOP_RAIL_CONTENT, width - 56)
-  const cxFrac = (desktopRailLeft + railW * DESKTOP_CENTER_FRAC) / width
-  const scaleDesk = Math.min(
+  const centerX = desktopRailLeft + railW * DESKTOP_CENTER_FRAC
+  const centerY = heroH * 0.575
+  const baseScale = Math.min(
     railW * 0.305,
     heroH * 0.54,
     (input.viewportHeight || height) * 0.34
   )
-  const scale = scaleDesk
-  const centerX = cxFrac * width
-  const centerY = heroH * 0.575
+  let scale = baseScale
+  if (viewportWidth > 1440) {
+    const grow = Math.min(1.3, 1 + ((viewportWidth - 1440) / 1440) * 0.4)
+    scale = baseScale * grow
+    const arrowRailW = Math.min(1368, width)
+    const arrowLeft = (width - arrowRailW) / 2 + arrowRailW - 16 - 40
+    const rightLimit = arrowLeft - 28
+    const maxRightScale = (rightLimit - centerX) / 1.18
+    const maxTopScale = (centerY - 72) / 1.05
+    const maxBotScale = (heroH - 22 - centerY) / 1.05
+    scale = Math.min(scale, maxRightScale, maxTopScale, maxBotScale)
+  }
 
   return {
     scale,

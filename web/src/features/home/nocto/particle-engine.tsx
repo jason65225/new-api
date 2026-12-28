@@ -548,7 +548,7 @@ function buildSoundWaveShape(): ShapeData {
 function buildOrbitShape(world: MaskImage | null): ShapeData {
   const p = pen()
   const rng = makeRng(429137)
-  const R = 0.64
+  const R = 0.76
   const isLand = (lon: number, lat: number): boolean => {
     if (!world) return false
     const u = Math.floor(((lon + Math.PI) / (Math.PI * 2)) * world.w) % world.w
@@ -629,9 +629,9 @@ function buildOrbitShape(world: MaskImage | null): ShapeData {
 
   // orbital rings
   const orbits = [
-    { R: 0.8, rx: 1.12, ry: 0.22, rz: 0.34, count: 0, id: 0 },
-    { R: 0.92, rx: 0.78, ry: -0.45, rz: -0.52, count: 0, id: 1 },
-    { R: 1.04, rx: 1.32, ry: 0.38, rz: -0.18, count: 0, id: 2 },
+    { R: 0.9, rx: 1.12, ry: 0.22, rz: 0.34, count: 0, id: 0 },
+    { R: 1.01, rx: 0.78, ry: -0.45, rz: -0.52, count: 0, id: 1 },
+    { R: 1.11, rx: 1.32, ry: 0.38, rz: -0.18, count: 0, id: 2 },
   ]
   const rot3D = (
     x: number,
@@ -1095,7 +1095,7 @@ export function ParticleStage({
 
     // Bake per-shape desktop fit into vertex positions so slide switches keep
     // global scale / center constant and the morph interpolates size smoothly.
-    const fitMul = [0.96, 0.94, 1.06, 0.95] as const
+    const fitMul = [0.96, 1.04, 0.92, 1.04] as const
     shapes.forEach((sh, idx) => {
       const mul = fitMul[idx] ?? 1
       const yOff = idx === 0 ? 0.01 : 0

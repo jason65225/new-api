@@ -148,7 +148,7 @@ export const UI: Record<LocaleId, UiCopy> = {
     stepsTitle: '三步快速上手',
     ctaTitle: '即刻接入 Nocto 灵枭',
     ctaDesc:
-      '创建 API Key，把音视频处理、多模态审核与大模型调用接到同一个网关。',
+      '创建 API Key，把音视频处理、多模态审核与特色对话模型调用接到同一个网关。',
     ctaBtn: '立即接入',
     langNote:
       '支持繁體中文 · English · Español · Français · Русский · 日本語 · Tiếng Việt',
@@ -182,7 +182,7 @@ export const UI: Record<LocaleId, UiCopy> = {
     stepsTitle: '三步快速上手',
     ctaTitle: '即刻接入 Nocto 靈梟',
     ctaDesc:
-      '建立 API Key，把音視頻處理、多模態審核與大模型呼叫接到同一個閘道。',
+      '建立 API Key，把音視頻處理、多模態審核與特色對話模型呼叫接到同一個閘道。',
     ctaBtn: '立即接入',
     langNote:
       '支援繁體中文 · English · Español · Français · Русский · 日本語 · Tiếng Việt',
@@ -423,7 +423,7 @@ export const SLIDES: Record<LocaleId, SlideCopy[]> = {
     {
       eyebrow: '星环网关 · 全栈工具与 LLM 统一接口',
       title: '一座星环，',
-      accent: '工具与大模型同网接入',
+      accent: '工具与模型同网接入',
       desc: '一个 Key 聚合垂类 AI 工具与特色对话模型。\n100% 兼容 OpenAI 规范，按量透明计费。',
     },
   ],
@@ -449,7 +449,7 @@ export const SLIDES: Record<LocaleId, SlideCopy[]> = {
     {
       eyebrow: '星環閘道 · 全棧工具與 LLM 統一接口',
       title: '一座星環，',
-      accent: '工具與大模型同網接入',
+      accent: '工具與模型同網接入',
       desc: '一個 Key 聚合垂類 AI 工具與特色對話模型。\n100% 相容 OpenAI 規範。',
     },
   ],
@@ -633,8 +633,8 @@ export const EP_T: Record<EndpointId, L6> = {
     vi: 'Kiểm duyệt đa phương thức',
   },
   llm: {
-    'zh-Hans': '對話大模型',
-    'zh-Hant': '對話大模型',
+    'zh-Hans': '特色对话模型',
+    'zh-Hant': '特色對話模型',
     en: 'Chat LLM',
     es: 'LLM de chat',
     fr: 'LLM conversationnel',
@@ -1557,7 +1557,7 @@ export const V19_T: Record<
         sum: 'ASR 提取 · 多語翻譯 · 成片壓制',
       },
       voice: { name: '即時語音', sum: '語音合成 TTS · 語音識別 ASR' },
-      llm: { name: 'LLM 大模型', sum: '多模型路由 · OpenAI 相容 · 高可用' },
+      llm: { name: '特色對話模型', sum: '特色對話路由 · OpenAI 相容 · 高可用' },
     },
     sub: ['今晚的風很輕。', '我們在橋上等你。', '訊號已經接通。'],
   },
