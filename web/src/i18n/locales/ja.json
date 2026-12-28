@@ -8373,6 +8373,22 @@
     "Zhipu": "Zhipu",
     "Zhipu GLM": "Zhipu GLM",
     "Zhipu V4": "Zhipu V 4",
-    "Zoom": "ズーム"
+    "Zoom": "ズーム",
+    "Full example →": "完全な例 →",
+    "Submit the task": "タスクを送信",
+    "Keep the task `id` returned after submission": "送信後に返されるタスク `id` を保存します",
+    "Poll status": "ステータスを確認",
+    "Every 5–10 seconds": "5〜10 秒ごと",
+    "Download the result": "結果をダウンロード",
+    "Send `Authorization: Bearer`, otherwise 401": "`Authorization: Bearer` が必要です。ない場合は 401",
+    "`url` is a relative path (prefix it with `{{baseUrl}}`)": "`url` は相対パスです（先頭に `{{baseUrl}}` を付けてください）",
+    "`seconds` is a string": "`seconds` は文字列",
+    "`progress` is a number": "`progress` は数値",
+    "Validity: after task completion": "有効期限：タスク完了後",
+    "{{hours}} hours": "{{hours}} 時間",
+    "Result files are guaranteed to stay available for this period. After that they may be deleted, so download and save them yourself promptly after the task completes.": "この期間中は結果ファイルの保持が保証されます。期限を過ぎると削除される場合があるため、タスク完了後は速やかにダウンロードしてご自身で保存してください。",
+    "Completion callback": "完了コールバック",
+    "GET /v1/videos/{id} with Authorization: Bearer YOUR_API_KEY every 5-10 seconds until status is completed or failed. progress is 0-100. seconds is returned as a string. url is a relative path /v1/videos/{id}/content.": "Authorization: Bearer YOUR_API_KEY を付けて GET /v1/videos/{id} を 5〜10 秒ごとに呼び出し、status が completed または failed になるまで待ちます。progress は 0〜100 です。seconds は文字列で返されます。url は相対パス /v1/videos/{id}/content です。",
+    "GET /v1/videos/{id}/content with Authorization: Bearer YOUR_API_KEY streams the result file. Result files are guaranteed to stay available for {{hours}} hours from task completion.": "Authorization: Bearer YOUR_API_KEY を付けた GET /v1/videos/{id}/content は結果ファイルをストリームします。結果ファイルはタスク完了から {{hours}} 時間保持されることが保証されます。"
   }
 }
