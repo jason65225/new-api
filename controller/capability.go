@@ -128,7 +128,7 @@ func GetPublicCapabilities(c *gin.Context) {
 			"sku_prices":       decodeCapabilityJSON(item.SkuPrices),
 			"is_free":          item.IsFree,
 			"doc_schema":       decodeCapabilityJSON(item.DocSchema),
-			"protocol_type":    item.ProtocolType,
+			"protocol_type":    sanitizePublicProtocolType(item.ProtocolType),
 		})
 	}
 	common.ApiSuccess(c, result)
@@ -173,4 +173,26 @@ func capabilityRequestLocale(c *gin.Context) string {
 		return locale
 	}
 	return c.GetHeader("Accept-Language")
+}
+
+func sanitizePublicProtocolType(protocolType string) string {
+	trimmed := strings.TrimSpace(protocolType)
+	switch strings.ToLower(trimmed) {
+	case "xingjian_sync_tool":
+		return "sync_tool"
+	case "xingjian_async_task":
+		return "async_task"
+	}
+	lower := strings.ToLower(trimmed)
+	if strings.Contains(lower, "xingjian") {
+		cleaned := strings.ReplaceAll(lower, "xingjian_", "")
+		cleaned = strings.ReplaceAll(cleaned, "xingjian-", "")
+		cleaned = strings.ReplaceAll(cleaned, "xingjian", "")
+		cleaned = strings.Trim(cleaned, "_- ")
+		if cleaned != "" {
+			return cleaned
+		}
+		return "tool"
+	}
+	return trimmed
 }

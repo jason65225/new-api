@@ -308,6 +308,7 @@ func proxyTaskMedia(c *gin.Context, task *model.Task, descriptor *relaychannel.T
 	switch resp.StatusCode {
 	case http.StatusOK, http.StatusPartialContent, http.StatusNotModified, http.StatusRequestedRangeNotSatisfiable:
 		copyTaskMediaResponseHeaders(c.Writer.Header(), resp.Header)
+		setTaskMediaDownloadHeaders(c.Writer.Header(), task.TaskID)
 		setTaskMediaResponseSecurityHeaders(c.Writer.Header())
 		c.Status(resp.StatusCode)
 		c.Writer.WriteHeaderNow()
@@ -645,11 +646,66 @@ func copyTaskMediaResponseHeaders(destination, source http.Header) {
 		"Accept-Ranges",
 		"ETag",
 		"Last-Modified",
-		"Content-Disposition",
 	} {
 		for _, value := range source.Values(name) {
 			destination.Add(name, value)
 		}
+	}
+}
+
+func setTaskMediaDownloadHeaders(header http.Header, taskID string) {
+	filename := sanitizeTaskMediaFilename(taskID)
+	ext := taskMediaFileExtension(header.Get("Content-Type"))
+	header.Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", filename+"."+ext))
+	header.Set("X-Powered-By", "Nocto")
+}
+
+func sanitizeTaskMediaFilename(taskID string) string {
+	trimmed := strings.TrimSpace(taskID)
+	if trimmed == "" {
+		return "artifact"
+	}
+	var b strings.Builder
+	b.Grow(len(trimmed))
+	for i := 0; i < len(trimmed); i++ {
+		ch := trimmed[i]
+		if (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '_' || ch == '-' {
+			b.WriteByte(ch)
+		}
+	}
+	if b.Len() == 0 {
+		return "artifact"
+	}
+	return b.String()
+}
+
+func taskMediaFileExtension(contentType string) string {
+	mimeType := strings.ToLower(strings.TrimSpace(strings.Split(contentType, ";")[0]))
+	switch mimeType {
+	case "video/mp4":
+		return "mp4"
+	case "video/webm":
+		return "webm"
+	case "video/quicktime":
+		return "mov"
+	case "image/png":
+		return "png"
+	case "image/jpeg", "image/jpg":
+		return "jpg"
+	case "image/webp":
+		return "webp"
+	case "audio/mpeg", "audio/mp3":
+		return "mp3"
+	case "audio/wav", "audio/x-wav":
+		return "wav"
+	case "audio/ogg":
+		return "ogg"
+	case "text/vtt":
+		return "vtt"
+	case "application/x-subrip":
+		return "srt"
+	default:
+		return "mp4"
 	}
 }
 

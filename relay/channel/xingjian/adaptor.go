@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"path/filepath"
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
@@ -98,9 +99,9 @@ func convertTranslateRequest(info *relaycommon.RelayInfo, request *dto.GeneralOp
 		content := message.StringContent()
 		var parsed any
 		if strings.HasPrefix(strings.TrimSpace(content), "{") && unmarshalJSON([]byte(content), &parsed) == nil {
-			item["content"] = parsed
+			item["content"] = normalizeTranslateContent(parsed)
 		} else if message.Content != nil {
-			item["content"] = message.Content
+			item["content"] = normalizeTranslateContent(message.Content)
 		} else {
 			item["content"] = content
 		}
@@ -186,10 +187,7 @@ func audioDataURL(c *gin.Context, request dto.AudioRequest) (string, string, err
 	if err != nil {
 		return "", language, err
 	}
-	mimeType := files[0].Header.Get("Content-Type")
-	if mimeType == "" || mimeType == "application/octet-stream" {
-		mimeType = "audio/mpeg"
-	}
+	mimeType := detectAudioMediaMIME(files[0].Filename, files[0].Header.Get("Content-Type"), data)
 	return "data:" + mimeType + ";base64," + base64.StdEncoding.EncodeToString(data), language, nil
 }
 
@@ -206,7 +204,7 @@ func (a *Adaptor) ConvertImageRequest(c *gin.Context, info *relaycommon.RelayInf
 	}
 	dataURL, err := imageDataURL(c, request)
 	if err != nil {
-		return nil, err
+		return nil, types.NewError(err, types.ErrorCodeInvalidRequest, types.ErrOptionWithSkipRetry())
 	}
 	a.responseFormat = request.ResponseFormat
 	return map[string]any{
@@ -249,6 +247,9 @@ func imageDataURL(c *gin.Context, request dto.ImageRequest) (string, error) {
 		if imageValue := c.Request.PostForm.Get("image"); imageValue != "" {
 			return normalizeImageInput(imageValue)
 		}
+		if imageURL := c.Request.PostForm.Get("image_url"); imageURL != "" {
+			return normalizeImageInput(imageURL)
+		}
 	}
 	if len(request.Image) > 0 {
 		var asString string
@@ -260,7 +261,67 @@ func imageDataURL(c *gin.Context, request dto.ImageRequest) (string, error) {
 			return normalizeImageInput(asList[0])
 		}
 	}
+	if storage, err := common.GetBodyStorage(c); err == nil {
+		if raw, readErr := storage.Bytes(); readErr == nil && len(raw) > 0 {
+			var original map[string]any
+			if unmarshalJSON(raw, &original) == nil {
+				if imageURL, ok := original["image_url"].(string); ok && strings.TrimSpace(imageURL) != "" {
+					return normalizeImageInput(imageURL)
+				}
+			}
+		}
+	}
 	return "", errors.New("image is required")
+}
+
+func normalizeTranslateContent(value any) any {
+	obj, ok := value.(map[string]any)
+	if !ok || obj == nil {
+		return value
+	}
+	if _, hasPlural := obj["target_languages"]; !hasPlural {
+		if single, ok := obj["target_language"].(string); ok && strings.TrimSpace(single) != "" {
+			obj["target_languages"] = []string{strings.TrimSpace(single)}
+			delete(obj, "target_language")
+		}
+	}
+	return obj
+}
+
+func detectAudioMediaMIME(filename, headerMIME string, data []byte) string {
+	trimmed := strings.TrimSpace(strings.Split(headerMIME, ";")[0])
+	if trimmed != "" && !strings.EqualFold(trimmed, "application/octet-stream") {
+		return trimmed
+	}
+	switch strings.ToLower(filepath.Ext(strings.TrimSpace(filename))) {
+	case ".wav":
+		return "audio/wav"
+	case ".mp3":
+		return "audio/mpeg"
+	case ".mp4", ".m4v":
+		return "video/mp4"
+	case ".mov":
+		return "video/quicktime"
+	case ".m4a":
+		return "audio/mp4"
+	case ".flac":
+		return "audio/flac"
+	case ".ogg", ".oga":
+		return "audio/ogg"
+	case ".webm":
+		return "video/webm"
+	case ".mkv":
+		return "video/x-matroska"
+	case ".aac":
+		return "audio/aac"
+	}
+	if len(data) > 0 {
+		detected := strings.TrimSpace(strings.Split(http.DetectContentType(data), ";")[0])
+		if detected != "" && detected != "application/octet-stream" {
+			return detected
+		}
+	}
+	return "audio/mpeg"
 }
 
 func normalizeImageInput(value string) (string, error) {
