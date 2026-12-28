@@ -84,7 +84,7 @@ func InitOptionMap() {
 	common.OptionMap["SystemName"] = common.SystemName
 	common.OptionMap["Logo"] = common.Logo
 	common.OptionMap["ServerAddress"] = ""
-	common.OptionMap["NoctoContactEmail"] = "support@noctoapi.com"
+	common.OptionMap["NoctoContactEmail"] = "noctoapi@gmail.com"
 	common.OptionMap["NoctoContactTelegram"] = "@noctoapi"
 	common.OptionMap["NoctoContactGithub"] = "https://github.com/NoCtoApi"
 	common.OptionMap["NoctoContactDiscord"] = "https://discord.gg/er6jfuvgh"

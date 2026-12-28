@@ -69,7 +69,7 @@ const NOCTO_SECTIONS = [
           {
             key: 'NoctoContactEmail',
             label: 'Business and support email',
-            placeholder: 'support@noctoapi.com',
+            placeholder: 'noctoapi@gmail.com',
           },
           {
             key: 'NoctoContactTelegram',

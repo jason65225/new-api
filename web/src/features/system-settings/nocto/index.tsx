@@ -38,7 +38,7 @@ const defaultNoctoSettings: NoctoSettings = {
   'legal.privacy_policy': '',
   HeaderNavModules: '',
   SidebarModulesAdmin: '',
-  NoctoContactEmail: 'support@noctoapi.com',
+  NoctoContactEmail: 'noctoapi@gmail.com',
   NoctoContactTelegram: '@noctoapi',
   NoctoContactGithub: 'https://github.com/NoCtoApi',
   NoctoContactDiscord: 'https://discord.gg/er6jfuvgh',
