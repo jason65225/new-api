@@ -918,7 +918,18 @@ func presentTaskSubmission(c *gin.Context, outcome *taskSubmissionOutcome) {
 	if pinnedValue, exists := c.Get(pluginruntime.ContextKeyPinnedEndpoint); exists {
 		if pinned, ok := pinnedValue.(pluginruntime.PinnedEndpoint); ok && pinned.Protocol == "openai_video" && pinned.Operation.Name == "create" {
 			diagnostics.present(outcome.Task, "openai_video_create")
-			c.JSON(http.StatusOK, outcome.Task.ToOpenAIVideo())
+			video := outcome.Task.ToOpenAIVideo()
+			encoded, marshalErr := common.Marshal(video)
+			if marshalErr != nil {
+				c.JSON(http.StatusOK, video)
+				return
+			}
+			rewritten := common.RewriteResultURLsJSON(encoded)
+			if string(rewritten) == string(encoded) {
+				c.JSON(http.StatusOK, video)
+				return
+			}
+			c.Data(http.StatusOK, "application/json", rewritten)
 			return
 		}
 	}

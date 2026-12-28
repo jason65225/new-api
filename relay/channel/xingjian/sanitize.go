@@ -3,6 +3,8 @@ package xingjian
 import (
 	"strings"
 	"unicode"
+
+	"github.com/QuantumNous/new-api/common"
 )
 
 var leakMarkers = []string{
@@ -98,6 +100,7 @@ func SanitizeChatContent(content string) string {
 	if obj, ok := cleaned.(map[string]any); ok {
 		delete(obj, "out_data")
 	}
+	cleaned = common.RewriteResultURLs(cleaned)
 	encoded, err := marshalJSON(cleaned)
 	if err != nil {
 		return content
