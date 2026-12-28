@@ -32,6 +32,7 @@ const defaultNoctoSettings: NoctoSettings = {
   About: '',
   HomePageContent: '',
   ServerAddress: '',
+  ApiBaseUrl: '',
   TaskPublicAddress: '',
   'general_setting.docs_link': '',
   'legal.user_agreement': '',

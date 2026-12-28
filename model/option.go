@@ -84,6 +84,7 @@ func InitOptionMap() {
 	common.OptionMap["SystemName"] = common.SystemName
 	common.OptionMap["Logo"] = common.Logo
 	common.OptionMap["ServerAddress"] = ""
+	common.OptionMap["ApiBaseUrl"] = system_setting.ApiBaseUrl
 	common.OptionMap["NoctoContactEmail"] = "noctoapi@gmail.com"
 	common.OptionMap["NoctoContactTelegram"] = "@noctoapi"
 	common.OptionMap["NoctoContactGithub"] = "https://github.com/NoCtoApi"
@@ -537,6 +538,8 @@ func updateOptionMap(key string, value string) (err error) {
 		common.SMTPToken = value
 	case "ServerAddress":
 		system_setting.ServerAddress = value
+	case "ApiBaseUrl":
+		system_setting.ApiBaseUrl = value
 	case "TaskPublicAddress":
 		system_setting.TaskPublicAddress = value
 	case "WorkerUrl":

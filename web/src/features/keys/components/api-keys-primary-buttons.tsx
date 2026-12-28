@@ -37,6 +37,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { useApiInfo } from '@/features/dashboard/hooks/use-status-data'
+import { resolvePublicApiBaseUrlFromStatus } from '@/features/public-catalog/lib/api-base-url'
 import { useStatus } from '@/hooks/use-status'
 
 import { useApiKeys } from './api-keys-provider'
@@ -46,7 +47,8 @@ export function ApiKeysPrimaryButtons() {
   const { setOpen } = useApiKeys()
   const { status, loading } = useStatus()
   const { items } = useApiInfo()
-  const serverAddress =
+  const configuredAddress =
+    (typeof status?.api_base_url === 'string' && status.api_base_url.trim()) ||
     (typeof status?.server_address === 'string' &&
       status.server_address.trim()) ||
     ''
@@ -54,8 +56,12 @@ export function ApiKeysPrimaryButtons() {
     ? items
     : [
         {
-          url: serverAddress || window.location.origin,
-          route: serverAddress ? t('Default API address') : t('Current domain'),
+          url: resolvePublicApiBaseUrlFromStatus(
+            status as Record<string, unknown> | null
+          ),
+          route: configuredAddress
+            ? t('Default API address')
+            : t('Current domain'),
           description: '',
         },
       ]

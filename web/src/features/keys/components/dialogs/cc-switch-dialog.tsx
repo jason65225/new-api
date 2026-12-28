@@ -27,6 +27,7 @@ import { Combobox } from '@/components/ui/combobox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { resolvePublicApiBaseUrlFromStatus } from '@/features/public-catalog/lib/api-base-url'
 import { getUserModels } from '@/lib/api'
 import { requireServerSuccess } from '@/lib/server-error-message'
 
@@ -59,8 +60,9 @@ function getServerAddress(): string {
   try {
     const raw = localStorage.getItem('status')
     if (raw) {
-      const status = JSON.parse(raw)
-      if (status.server_address) return status.server_address
+      return resolvePublicApiBaseUrlFromStatus(
+        JSON.parse(raw) as Record<string, unknown>
+      )
     }
   } catch {
     /* empty */
