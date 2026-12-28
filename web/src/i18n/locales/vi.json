@@ -8373,6 +8373,22 @@
     "Zhipu": "Zhipu",
     "Zhipu GLM": "Zhipu GLM",
     "Zhipu V4": "Zhipu V4",
-    "Zoom": "Zoom"
+    "Zoom": "Zoom",
+    "Full example →": "Ví dụ đầy đủ →",
+    "Submit the task": "Gửi tác vụ",
+    "Keep the task `id` returned after submission": "Lưu `id` tác vụ được trả về sau khi gửi",
+    "Poll status": "Kiểm tra trạng thái",
+    "Every 5–10 seconds": "Mỗi 5–10 giây",
+    "Download the result": "Tải kết quả xuống",
+    "Send `Authorization: Bearer`, otherwise 401": "Kèm `Authorization: Bearer`, nếu không sẽ trả về 401",
+    "`url` is a relative path (prefix it with `{{baseUrl}}`)": "`url` là đường dẫn tương đối (thêm tiền tố `{{baseUrl}}`)",
+    "`seconds` is a string": "`seconds` là chuỗi",
+    "`progress` is a number": "`progress` là số",
+    "Validity: after task completion": "Thời hạn: sau khi tác vụ hoàn tất",
+    "{{hours}} hours": "{{hours}} giờ",
+    "Result files are guaranteed to stay available for this period. After that they may be deleted, so download and save them yourself promptly after the task completes.": "Tệp kết quả được đảm bảo còn hiệu lực trong khoảng thời gian này. Sau đó tệp có thể bị xóa, vì vậy hãy tải xuống và tự lưu lại ngay sau khi tác vụ hoàn tất.",
+    "Completion callback": "Callback khi hoàn tất",
+    "GET /v1/videos/{id} with Authorization: Bearer YOUR_API_KEY every 5-10 seconds until status is completed or failed. progress is 0-100. seconds is returned as a string. url is a relative path /v1/videos/{id}/content.": "Gọi GET /v1/videos/{id} với Authorization: Bearer YOUR_API_KEY mỗi 5-10 giây đến khi status là completed hoặc failed. progress từ 0-100. seconds được trả về dạng chuỗi. url là đường dẫn tương đối /v1/videos/{id}/content.",
+    "GET /v1/videos/{id}/content with Authorization: Bearer YOUR_API_KEY streams the result file. Result files are guaranteed to stay available for {{hours}} hours from task completion.": "GET /v1/videos/{id}/content với Authorization: Bearer YOUR_API_KEY sẽ truyền tệp kết quả. Tệp kết quả được đảm bảo còn hiệu lực trong {{hours}} giờ kể từ khi tác vụ hoàn tất."
   }
 }

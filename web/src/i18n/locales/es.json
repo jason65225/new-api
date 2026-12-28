@@ -8373,6 +8373,22 @@
     "Zhipu": "Zhipu",
     "Zhipu GLM": "Zhipu GLM",
     "Zhipu V4": "Zhipu V4",
-    "Zoom": "Zoom"
+    "Zoom": "Zoom",
+    "Full example →": "Ejemplo completo →",
+    "Submit the task": "Envía la tarea",
+    "Keep the task `id` returned after submission": "Guarda el `id` de la tarea devuelto tras el envío",
+    "Poll status": "Consulta el estado",
+    "Every 5–10 seconds": "Cada 5–10 segundos",
+    "Download the result": "Descarga el resultado",
+    "Send `Authorization: Bearer`, otherwise 401": "Con `Authorization: Bearer`; de lo contrario, error 401",
+    "`url` is a relative path (prefix it with `{{baseUrl}}`)": "`url` es una ruta relativa (añade el prefijo `{{baseUrl}}`)",
+    "`seconds` is a string": "`seconds` es una cadena",
+    "`progress` is a number": "`progress` es un número",
+    "Validity: after task completion": "Validez: tras completarse la tarea",
+    "{{hours}} hours": "{{hours}} horas",
+    "Result files are guaranteed to stay available for this period. After that they may be deleted, so download and save them yourself promptly after the task completes.": "Se garantiza que los archivos de resultado estarán disponibles durante este periodo. Después podrían eliminarse, así que descárgalos y guárdalos tú mismo en cuanto se complete la tarea.",
+    "Completion callback": "Callback de finalización",
+    "GET /v1/videos/{id} with Authorization: Bearer YOUR_API_KEY every 5-10 seconds until status is completed or failed. progress is 0-100. seconds is returned as a string. url is a relative path /v1/videos/{id}/content.": "Llama a GET /v1/videos/{id} con Authorization: Bearer YOUR_API_KEY cada 5-10 segundos hasta que status sea completed o failed. progress va de 0 a 100. seconds se devuelve como cadena. url es una ruta relativa /v1/videos/{id}/content.",
+    "GET /v1/videos/{id}/content with Authorization: Bearer YOUR_API_KEY streams the result file. Result files are guaranteed to stay available for {{hours}} hours from task completion.": "GET /v1/videos/{id}/content con Authorization: Bearer YOUR_API_KEY transmite el archivo de resultado. Se garantiza que los archivos de resultado estarán disponibles durante {{hours}} horas desde que se completa la tarea."
   }
 }

@@ -8373,6 +8373,22 @@
     "Zhipu": "智譜",
     "Zhipu GLM": "智譜GLM",
     "Zhipu V4": "智譜 V4",
-    "Zoom": "縮放"
+    "Zoom": "縮放",
+    "Full example →": "完整範例 →",
+    "Submit the task": "提交任務",
+    "Keep the task `id` returned after submission": "提交後取得任務 `id`",
+    "Poll status": "輪詢狀態",
+    "Every 5–10 seconds": "每 5–10 秒一次",
+    "Download the result": "下載結果",
+    "Send `Authorization: Bearer`, otherwise 401": "需帶 `Authorization: Bearer`，否則回傳 401",
+    "`url` is a relative path (prefix it with `{{baseUrl}}`)": "`url` 為相對路徑（需加 `{{baseUrl}}`）",
+    "`seconds` is a string": "`seconds` 為字串",
+    "`progress` is a number": "`progress` 為數字",
+    "Validity: after task completion": "有效期：任務完成後",
+    "{{hours}} hours": "{{hours}} 小時",
+    "Result files are guaranteed to stay available for this period. After that they may be deleted, so download and save them yourself promptly after the task completes.": "結果檔案在此期間內保證有效，逾期可能被清理，請完成後及時下載並自行保存",
+    "Completion callback": "完成回呼",
+    "GET /v1/videos/{id} with Authorization: Bearer YOUR_API_KEY every 5-10 seconds until status is completed or failed. progress is 0-100. seconds is returned as a string. url is a relative path /v1/videos/{id}/content.": "使用 Authorization: Bearer YOUR_API_KEY 每 5-10 秒請求 GET /v1/videos/{id}，直到 status 為 completed 或 failed。progress 為 0-100。seconds 以字串返回。url 為相對路徑 /v1/videos/{id}/content。",
+    "GET /v1/videos/{id}/content with Authorization: Bearer YOUR_API_KEY streams the result file. Result files are guaranteed to stay available for {{hours}} hours from task completion.": "使用 Authorization: Bearer YOUR_API_KEY 請求 GET /v1/videos/{id}/content 會串流返回結果檔案。結果檔案自任務完成起保證 {{hours}} 小時內有效。"
   }
 }

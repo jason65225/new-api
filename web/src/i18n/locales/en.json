@@ -8373,6 +8373,22 @@
     "Zhipu": "Zhipu",
     "Zhipu GLM": "Zhipu GLM",
     "Zhipu V4": "Zhipu V4",
-    "Zoom": "Zoom"
+    "Zoom": "Zoom",
+    "Full example →": "Full example →",
+    "Submit the task": "Submit the task",
+    "Keep the task `id` returned after submission": "Keep the task `id` returned after submission",
+    "Poll status": "Poll status",
+    "Every 5–10 seconds": "Every 5–10 seconds",
+    "Download the result": "Download the result",
+    "Send `Authorization: Bearer`, otherwise 401": "Send `Authorization: Bearer`, otherwise 401",
+    "`url` is a relative path (prefix it with `{{baseUrl}}`)": "`url` is a relative path (prefix it with `{{baseUrl}}`)",
+    "`seconds` is a string": "`seconds` is a string",
+    "`progress` is a number": "`progress` is a number",
+    "Validity: after task completion": "Validity: after task completion",
+    "{{hours}} hours": "{{hours}} hours",
+    "Result files are guaranteed to stay available for this period. After that they may be deleted, so download and save them yourself promptly after the task completes.": "Result files are guaranteed to stay available for this period. After that they may be deleted, so download and save them yourself promptly after the task completes.",
+    "Completion callback": "Completion callback",
+    "GET /v1/videos/{id} with Authorization: Bearer YOUR_API_KEY every 5-10 seconds until status is completed or failed. progress is 0-100. seconds is returned as a string. url is a relative path /v1/videos/{id}/content.": "GET /v1/videos/{id} with Authorization: Bearer YOUR_API_KEY every 5-10 seconds until status is completed or failed. progress is 0-100. seconds is returned as a string. url is a relative path /v1/videos/{id}/content.",
+    "GET /v1/videos/{id}/content with Authorization: Bearer YOUR_API_KEY streams the result file. Result files are guaranteed to stay available for {{hours}} hours from task completion.": "GET /v1/videos/{id}/content with Authorization: Bearer YOUR_API_KEY streams the result file. Result files are guaranteed to stay available for {{hours}} hours from task completion."
   }
 }
