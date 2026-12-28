@@ -20,6 +20,7 @@ export type CapabilityI18n = {
   'zh-CN'?: string
   'zh-TW'?: string
   en?: string
+  es?: string
   fr?: string
   ru?: string
   ja?: string

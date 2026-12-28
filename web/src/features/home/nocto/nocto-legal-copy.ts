@@ -255,6 +255,38 @@ const TERMS: Record<NoctoLocaleId, LegalDocCopy> = {
       },
     ],
   },
+  es: {
+    title: 'Términos del servicio',
+    summary:
+      'Nocto ofrece una pasarela de API de IA para empresas y desarrolladores. Al usar el servicio aceptas llamar a las capacidades según la documentación y responder por las claves, el contenido de las peticiones y la liquidación.',
+    sections: [
+      {
+        id: 'service',
+        title: 'Alcance del servicio',
+        body: 'Nocto ofrece una API unificada, un catálogo de capacidades, documentación y facturación por uso. Podemos cambiar capacidades, precios y cuotas, y publicaremos esos cambios.',
+      },
+      {
+        id: 'account',
+        title: 'Cuentas y claves',
+        body: 'Debes mantener las claves API en secreto. Las peticiones hechas con tu clave se consideran acciones tuyas. Si se filtra una clave, desactívala de inmediato.',
+      },
+      {
+        id: 'usage',
+        title: 'Uso aceptable',
+        body: 'No puedes usar el servicio para actividades ilegales, vulnerar derechos de terceros, eludir controles de seguridad o alterar la estabilidad de la plataforma.',
+      },
+      {
+        id: 'billing',
+        title: 'Facturación y liquidación',
+        body: 'Los cargos siguen los precios unitarios publicados y el uso correcto. Las tareas fallidas no se cobran.',
+      },
+      {
+        id: 'liability',
+        title: 'Limitación de responsabilidad',
+        body: 'En la medida permitida por la ley, Nocto no responde por pérdidas indirectas, pérdida de datos o interrupción del negocio.',
+      },
+    ],
+  },
 }
 
 const PRIVACY: Record<NoctoLocaleId, LegalDocCopy> = {
@@ -479,6 +511,38 @@ const PRIVACY: Record<NoctoLocaleId, LegalDocCopy> = {
         id: 'retain',
         title: 'Lưu trữ và xóa',
         body: 'Nhật ký và hóa đơn được lưu theo nhu cầu vận hành và pháp luật. Bạn có thể yêu cầu xem hoặc xóa, trừ bản ghi phải giữ theo luật.',
+      },
+    ],
+  },
+  es: {
+    title: 'Política de privacidad',
+    summary:
+      'Nocto se compromete a no usar el contenido de las peticiones API para entrenar modelos. Los datos de clientes se aíslan por cuenta y solo se usan para completar tus llamadas, facturar el uso y operar el servicio con seguridad.',
+    sections: [
+      {
+        id: 'collect',
+        title: 'Datos que recopilamos',
+        body: 'Recopilamos datos de cuenta, metadatos de claves API, registros de peticiones, uso y liquidación, e información de soporte que elijas enviar.',
+      },
+      {
+        id: 'use',
+        title: 'Cómo usamos los datos',
+        body: 'Usamos los datos para autenticar peticiones, enrutarlas, medir el uso, prevenir abusos y prestar soporte.',
+      },
+      {
+        id: 'training',
+        title: 'Sin entrenamiento',
+        body: 'Los prompts, medios y salidas enviados por la API de Nocto no se usan para entrenar modelos de Nocto ni de terceros.',
+      },
+      {
+        id: 'isolation',
+        title: 'Aislamiento de datos',
+        body: 'Las peticiones, registros y claves se aíslan entre clientes. No compartimos el contenido de un cliente con otro.',
+      },
+      {
+        id: 'retain',
+        title: 'Conservación y borrado',
+        body: 'Los registros y la facturación se conservan según operación y ley. Puedes pedir acceso o borrado, salvo los registros que debamos retener.',
       },
     ],
   },

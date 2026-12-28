@@ -18,7 +18,15 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import type { CapabilityI18n } from '@/features/capabilities/types'
 
-const PUBLIC_LOCALE_KEYS = ['zh-TW', 'en', 'fr', 'ru', 'ja', 'vi'] as const
+const PUBLIC_LOCALE_KEYS = [
+  'zh-TW',
+  'en',
+  'es',
+  'fr',
+  'ru',
+  'ja',
+  'vi',
+] as const
 
 export function capabilityLocaleKey(language?: string | null): string {
   const value = (language || 'en').trim()
@@ -39,6 +47,7 @@ export function capabilityLocaleKey(language?: string | null): string {
   ) {
     return 'zh-CN'
   }
+  if (value === 'es' || value.startsWith('es')) return 'es'
   if (value === 'fr' || value.startsWith('fr')) return 'fr'
   if (value === 'ru' || value.startsWith('ru')) return 'ru'
   if (value === 'ja' || value.startsWith('ja')) return 'ja'

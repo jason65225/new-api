@@ -18,7 +18,9 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useTranslation } from 'react-i18next'
 
-import { NoctoIcon, noctoLockupName } from '@/components/nocto-icon'
+import { NoctoIcon } from '@/components/nocto-icon'
+
+import { brandLocaleSuffix, noctoLocaleFromLanguage } from './nocto-copy'
 
 type NoctoBrandLockupProps = {
   height?: number
@@ -27,8 +29,68 @@ type NoctoBrandLockupProps = {
 export function NoctoBrandLockup(props: NoctoBrandLockupProps) {
   const { i18n } = useTranslation()
   const height = props.height ?? 34
-  const language = i18n.resolvedLanguage || i18n.language
-  const lockup = noctoLockupName(language, 'horizontal')
+  const locale = noctoLocaleFromLanguage(i18n.resolvedLanguage || i18n.language)
+  const suffix = brandLocaleSuffix(locale)
+
+  if (locale === 'zh-Hans') {
+    return (
+      <span
+        className='nocto-public-header-logo'
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          color: '#FFFFFF',
+        }}
+      >
+        <NoctoIcon name='horizontal-zh' title='Nocto' height={height} />
+      </span>
+    )
+  }
+
+  if ((locale === 'zh-Hant' || locale === 'ja') && suffix) {
+    return (
+      <span
+        className='nocto-public-header-logo'
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: Math.max(4, Math.round(height * 0.18)),
+          color: '#FFFFFF',
+        }}
+      >
+        <NoctoIcon name='mark' title='Nocto' size={Math.round(height * 0.92)} />
+        <NoctoIcon
+          name='wordmark'
+          title='Nocto'
+          height={Math.round(height * 0.52)}
+        />
+        <span
+          aria-hidden='true'
+          style={{
+            display: 'inline-block',
+            width: 1,
+            height: Math.max(8, Math.round(height * 0.32)),
+            background: 'currentColor',
+            opacity: 0.55,
+            borderRadius: 1,
+          }}
+        />
+        <span
+          lang={locale}
+          style={{
+            fontSize: Math.max(11, Math.round(height * 0.41)),
+            fontWeight: 500,
+            letterSpacing: '0.06em',
+            lineHeight: 1,
+            whiteSpace: 'nowrap',
+            color: '#FFFFFF',
+          }}
+        >
+          {suffix}
+        </span>
+      </span>
+    )
+  }
 
   return (
     <span
@@ -39,7 +101,7 @@ export function NoctoBrandLockup(props: NoctoBrandLockupProps) {
         color: '#FFFFFF',
       }}
     >
-      <NoctoIcon name={lockup} title='Nocto' height={height} />
+      <NoctoIcon name='horizontal' title='Nocto' height={height} />
     </span>
   )
 }

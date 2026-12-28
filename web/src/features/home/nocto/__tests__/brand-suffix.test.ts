@@ -21,10 +21,12 @@ import { describe, expect, test } from 'vitest'
 import { brandLocaleSuffix, noctoLocaleFromLanguage } from '../nocto-copy'
 
 describe('Nocto brand locale suffix', () => {
-  test('shows Traditional and Japanese suffixes and hides the others', () => {
+  test('shows Chinese and Japanese suffixes and hides the others', () => {
+    expect(brandLocaleSuffix('zhCN')).toBe('灵枭')
     expect(brandLocaleSuffix('zhTW')).toBe('靈梟')
     expect(brandLocaleSuffix('ja')).toBe('霊梟')
     expect(brandLocaleSuffix('en')).toBeNull()
+    expect(brandLocaleSuffix('es')).toBeNull()
     expect(brandLocaleSuffix('fr')).toBeNull()
     expect(brandLocaleSuffix('ru')).toBeNull()
     expect(brandLocaleSuffix('vi')).toBeNull()
@@ -37,5 +39,11 @@ describe('Nocto brand locale suffix', () => {
     expect(noctoLocaleFromLanguage('zhCN')).toBe('zh-Hans')
     expect(noctoLocaleFromLanguage('zh-CN')).toBe('zh-Hans')
     expect(noctoLocaleFromLanguage('en')).toBe('en')
+    expect(noctoLocaleFromLanguage('es')).toBe('es')
+    expect(noctoLocaleFromLanguage('es-MX')).toBe('es')
+    expect(noctoLocaleFromLanguage('ja')).toBe('ja')
+    expect(noctoLocaleFromLanguage('fr')).toBe('fr')
+    expect(noctoLocaleFromLanguage('ru')).toBe('ru')
+    expect(noctoLocaleFromLanguage('vi')).toBe('vi')
   })
 })

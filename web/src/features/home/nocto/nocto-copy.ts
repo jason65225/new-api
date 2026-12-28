@@ -56,6 +56,7 @@ export function noctoLocaleFromLanguage(
   }
   // Bare `zh` follows the public Traditional Chinese default.
   if (lower === 'zh') return 'zh-Hant'
+  if (value === 'es' || lower === 'es' || lower.startsWith('es-')) return 'es'
   if (value === 'fr' || value.startsWith('fr')) return 'fr'
   if (value === 'ru' || value.startsWith('ru')) return 'ru'
   if (value === 'ja' || value.startsWith('ja')) return 'ja'
@@ -65,8 +66,9 @@ export function noctoLocaleFromLanguage(
 
 export function brandLocaleSuffix(language?: string | null): string | null {
   const locale = noctoLocaleFromLanguage(language)
-  if (locale === 'zh-Hant') return '靈梟'
   if (locale === 'zh-Hans') return '灵枭'
+  if (locale === 'zh-Hant') return '靈梟'
+  if (locale === 'ja') return '霊梟'
   return null
 }
 
