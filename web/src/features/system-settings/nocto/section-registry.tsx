@@ -79,12 +79,12 @@ const NOCTO_SECTIONS = [
           {
             key: 'NoctoContactGithub',
             label: 'GitHub Developer Hub',
-            placeholder: 'github.com/noctoapi',
+            placeholder: 'https://github.com/NoCtoApi',
           },
           {
             key: 'NoctoContactDiscord',
             label: 'Discord community',
-            placeholder: 'discord.gg/noctoapi',
+            placeholder: 'https://discord.gg/er6jfuvgh',
           },
           {
             key: 'NoctoContactX',
