@@ -4,11 +4,13 @@ type ChannelPinSource string
 
 const (
 	PinSourceToken      ChannelPinSource = "token"       // Rank 0, highest
+	PinSourceCapability ChannelPinSource = "capability"  // Rank 5
 	PinSourceOriginTask ChannelPinSource = "origin_task" // Rank 10
 )
 
 const (
 	PinRankToken      = 0
+	PinRankCapability = 5
 	PinRankOriginTask = 10
 )
 

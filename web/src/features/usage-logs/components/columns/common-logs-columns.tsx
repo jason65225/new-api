@@ -680,7 +680,7 @@ export function useCommonLogsColumns(
     columns.push(
       {
         accessorKey: 'model_name',
-        header: t('Model'),
+        header: t('Capability'),
         cell: function ModelCell({ row }) {
           const log = row.original
           if (!isDisplayableLogType(log.type)) return null

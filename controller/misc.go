@@ -40,6 +40,22 @@ func TestStatus(c *gin.Context) {
 	return
 }
 
+func noctoOption(key string, fallback string) string {
+	value, ok := common.OptionMap[key]
+	if !ok {
+		return fallback
+	}
+	return strings.TrimSpace(value)
+}
+
+func noctoOptionOrDefault(key string, fallback string) string {
+	value := noctoOption(key, fallback)
+	if value == "" {
+		return fallback
+	}
+	return value
+}
+
 func GetStatus(c *gin.Context) {
 
 	cs := console_setting.GetConsoleSetting()
@@ -48,6 +64,11 @@ func GetStatus(c *gin.Context) {
 	defer common.OptionMapRWMutex.RUnlock()
 
 	legalSetting := system_setting.GetLegalSettings()
+
+	contactEmail := noctoOption("NoctoContactEmail", "noctoapi@gmail.com")
+	if contactEmail == "support@noctoapi.com" {
+		contactEmail = "noctoapi@gmail.com"
+	}
 
 	data := gin.H{
 		"version":                     common.Version,
@@ -70,6 +91,22 @@ func GetStatus(c *gin.Context) {
 		"wechat_qrcode":               common.WeChatAccountQRCodeImageURL,
 		"wechat_login":                common.WeChatAuthEnabled,
 		"server_address":              system_setting.ServerAddress,
+		"api_base_url":                system_setting.ApiBaseUrl,
+		"nocto_contact_email":         contactEmail,
+		"nocto_contact_telegram":      noctoOption("NoctoContactTelegram", "@noctoapi"),
+		"nocto_contact_github":        noctoOption("NoctoContactGithub", "https://github.com/NoCtoApi"),
+		"nocto_contact_discord":       noctoOption("NoctoContactDiscord", "https://discord.gg/er6jfuvgh"),
+		"nocto_contact_x":             noctoOption("NoctoContactX", "@noctoapi"),
+		"nocto_enterprise_email":      noctoOption("NoctoEnterpriseEmail", ""),
+		"nocto_enterprise_telegram":   noctoOption("NoctoEnterpriseTelegram", ""),
+		"nocto_wallet_topup_presets":  noctoOptionOrDefault("NoctoWalletTopupPresets", "10,50,100,500"),
+		"nocto_wallet_min_topup":      noctoOptionOrDefault("NoctoWalletMinTopup", "5"),
+		"online_topup_enabled":        isOnlineTopUpEnabled(),
+		"nocto_brand_copyright":       noctoOption("NoctoBrandCopyright", ""),
+		"nocto_legal_email":           noctoOption("NoctoLegalEmail", ""),
+		"nocto_announcement_enabled":  noctoOption("NoctoAnnouncementEnabled", "false") == "true",
+		"nocto_announcement_text":     noctoOption("NoctoAnnouncementText", ""),
+		"nocto_announcement_link":     noctoOption("NoctoAnnouncementLink", ""),
 		"turnstile_check":             common.TurnstileCheckEnabled,
 		"turnstile_site_key":          common.TurnstileSiteKey,
 		"docs_link":                   operation_setting.GetGeneralSetting().DocsLink,
@@ -113,6 +150,7 @@ func GetStatus(c *gin.Context) {
 		"oidc_enabled":                system_setting.GetOIDCSettings().Enabled,
 		"oidc_client_id":              system_setting.GetOIDCSettings().ClientId,
 		"oidc_authorization_endpoint": system_setting.GetOIDCSettings().AuthorizationEndpoint,
+		"oidc_well_known":             system_setting.GetOIDCSettings().WellKnown,
 		"oidc_display_name":           system_setting.GetOIDCSettings().GetEffectiveDisplayName(),
 		"passkey_login":               passkeySetting.Enabled,
 		"passkey_display_name":        passkeySetting.RPDisplayName,
@@ -267,21 +305,31 @@ func SendEmailVerification(c *gin.Context) {
 		writeSecurityOperationError(c, err)
 		return
 	}
-	dispatchAccountEmail(c, email, deliverRegistrationEmail)
+	if !accountEmailSlots.TryAcquire(1) {
+		common.ApiErrorStatus(c, http.StatusServiceUnavailable, common.NewMessage("Please try again later."))
+		return
+	}
+	defer accountEmailSlots.Release(1)
+	lang, requestID := i18n.StatedLang(c), c.GetString(common.RequestIdKey)
+	if err := deliverRegistrationEmail(email, lang, requestID); err != nil {
+		common.ApiErrorStatus(c, http.StatusServiceUnavailable, common.NewMessage("Failed to send verification email. Please try again later."))
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "message": ""})
 }
 
-func deliverRegistrationEmail(email, lang, requestID string) {
+func deliverRegistrationEmail(email, lang, requestID string) error {
 	count, err := model.CountUsersByEmail(email)
 	if err != nil {
 		common.SysError(common.LogText("Registration email lookup failed (request %s)", requestID))
-		return
+		return err
 	}
 	if count > 0 {
-		return
+		return nil
 	}
 	// Registration may have closed while the lookup was in flight.
 	if requireEmail, err := passwordRegistrationPolicy(); err != nil || !requireEmail {
-		return
+		return nil
 	}
 	common.OptionMapRWMutex.RLock()
 	systemName := map[string]any{"SystemName": common.SystemName}
@@ -297,7 +345,9 @@ func deliverRegistrationEmail(email, lang, requestID string) {
 		// A later delivery may already have replaced this code.
 		common.ConsumeCodeWithKey(email, code, common.EmailVerificationPurpose)
 		common.SysError(common.LogText("Registration email delivery failed (request %s, error %T)", requestID, err))
+		return err
 	}
+	return nil
 }
 
 func SendPasswordResetEmail(c *gin.Context) {

@@ -32,6 +32,7 @@ const legacyConsoleRoutes: Record<string, string> = {
   '/console/log': '/usage-logs',
   '/console/midjourney': '/usage-logs/drawing',
   '/console/task': '/usage-logs/task',
+  '/console/media': '/media',
 }
 
 const legacySettingsTabs: Record<string, string> = {
@@ -74,6 +75,9 @@ export function resolveLegacyRoute(rawHref: string): string | null {
   const pathname = normalizeLegacyPath(source.pathname)
   if (pathname === '/login') {
     return buildTargetHref('/sign-in', source)
+  }
+  if (pathname === '/register') {
+    return buildTargetHref('/sign-up', source)
   }
   if (pathname === '/forbidden') {
     return buildTargetHref('/403', source)

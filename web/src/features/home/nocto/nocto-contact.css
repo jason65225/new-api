@@ -1,0 +1,143 @@
+.nocto-contact {
+  --bg: #0b0d0f;
+  --orange: #ff6b1a;
+  --text: #f5f7fa;
+  --muted: #8e9aab;
+  --dim: #6e7a8a;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ease: 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  color: var(--text);
+}
+.nocto-contact .rail { max-width: 1200px; margin: 0 auto; padding: 0 28px; }
+.nocto-contact .hero { padding: 76px 0 44px; text-align: center; position: relative; }
+.nocto-contact .eyebrow {
+  display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px;
+  border-radius: 999px; font-size: 12px; letter-spacing: 0.08em; color: #c9d2dd;
+  background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.nocto-contact .eyebrow i {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--orange);
+  box-shadow: 0 0 8px rgba(255, 107, 26, 0.8);
+}
+.nocto-contact .hero h1 {
+  margin: 18px 0 14px; font-size: 46px; line-height: 1.15; font-weight: 650;
+  letter-spacing: -0.02em; color: #f8fafc;
+}
+.nocto-contact .hero h1 em { font-style: normal; color: var(--orange); }
+.nocto-contact .hero p {
+  margin: 0 auto; max-width: 640px; color: var(--muted); font-size: 15.5px; line-height: 1.8;
+}
+.nocto-contact .pills { margin-top: 26px; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.nocto-contact .pill {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 32px; height: auto;
+  padding: 6px 14px; max-width: 100%;
+  border-radius: 999px; font-size: 12.5px; color: #d5dce6; line-height: 1.35;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.015));
+  border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+.nocto-contact .pill svg { color: #ff9a5c; flex-shrink: 0; }
+.nocto-contact .sec-head {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 16px;
+  margin: 8px 0 18px; flex-wrap: wrap;
+}
+.nocto-contact .sec-head h2 {
+  margin: 0; font-size: 20px; font-weight: 650; color: #f8fafc;
+  display: flex; align-items: center; gap: 9px; letter-spacing: -0.01em;
+}
+.nocto-contact .sec-head h2::before {
+  content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--orange);
+  box-shadow: 0 0 8px rgba(255, 107, 26, 0.7);
+}
+.nocto-contact .sec-head .sub { color: var(--dim); font-size: 13px; }
+.nocto-contact .channels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.nocto-contact .card {
+  position: relative; display: flex; flex-direction: column; padding: 22px 22px 20px;
+  border-radius: 16px; background: #0d1015; border: 1px solid rgba(255, 255, 255, 0.075);
+  box-shadow: none; transition: border-color var(--ease), transform var(--ease); overflow: hidden;
+}
+.nocto-contact .card:hover { border-color: rgba(255, 255, 255, 0.15); transform: translateY(-2px); }
+.nocto-contact .card-top { display: flex; align-items: center; gap: 13px; }
+.nocto-contact .badge {
+  width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0;
+  color: #ffb084; background: linear-gradient(180deg, rgba(255, 107, 26, 0.16), rgba(255, 107, 26, 0.05));
+  border: 1px solid rgba(255, 107, 26, 0.26); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.nocto-contact .badge svg { width: 18px; height: 18px; display: block; }
+.nocto-contact .badge.cool {
+  color: #c9d2dd;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+  border-color: rgba(255, 255, 255, 0.1);
+}
+.nocto-contact .card h3 { margin: 0; font-size: 15.5px; font-weight: 650; color: #f8fafc; line-height: 1.35; }
+.nocto-contact .card .use { margin: 2px 0 0; font-size: 12.5px; color: var(--dim); line-height: 1.5; }
+.nocto-contact .tag {
+  display: inline-flex; margin: 0 0 6px; font-size: 11px; letter-spacing: 0.04em; padding: 2px 9px;
+  border-radius: 999px; color: #ffb084; background: rgba(255, 107, 26, 0.1);
+  border: 1px solid rgba(255, 107, 26, 0.28); white-space: nowrap;
+}
+.nocto-contact .value {
+  margin-top: 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 13px; border-radius: 10px; background: #090b0e; border: 1px solid rgba(255, 255, 255, 0.05);
+  font-family: var(--mono); font-size: 13.5px; color: #e6ebf1; min-width: 0;
+}
+.nocto-contact .value span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nocto-contact .value small { font-family: inherit; font-size: 11px; color: var(--dim); white-space: nowrap; }
+.nocto-contact .actions { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+.nocto-contact .abtn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px;
+  padding: 0 14px; border-radius: 10px; font: inherit; font-size: 13px; font-weight: 600;
+  cursor: pointer; text-decoration: none; white-space: nowrap; color: #e6ebf1;
+  max-width: 100%;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.nocto-contact .abtn:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.18); color: #fff; }
+.nocto-contact .abtn.hot {
+  color: #ffb084; background: rgba(255, 107, 26, 0.1); border-color: rgba(255, 107, 26, 0.28);
+}
+.nocto-contact .abtn.hot:hover { background: rgba(255, 107, 26, 0.2); border-color: rgba(255, 138, 76, 0.55); color: #fff; }
+.nocto-contact .abtn.grow { flex: 1; }
+.nocto-contact .card.ent {
+  background: linear-gradient(155deg, rgba(245, 190, 70, 0.055) 0%, rgba(245, 190, 70, 0.02) 45%, #0d1015 100%);
+  border: 1px solid rgba(245, 190, 70, 0.28); box-shadow: none;
+}
+.nocto-contact .card.ent:hover { border-color: rgba(245, 190, 70, 0.42); }
+.nocto-contact .feats { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 7px; }
+.nocto-contact .feats li { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #d5dce6; }
+.nocto-contact .feats li svg { color: #ff9a5c; flex-shrink: 0; }
+.nocto-contact .card.ent .actions { margin-top: auto; padding-top: 16px; }
+.nocto-contact .guide { margin-top: 56px; padding-bottom: 84px; }
+.nocto-contact .guides { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.nocto-contact .g {
+  display: flex; gap: 14px; padding: 20px; border-radius: 14px; background: #0d1015;
+  border: 1px solid rgba(255, 255, 255, 0.075); box-shadow: none;
+}
+.nocto-contact .g .num { font-family: var(--mono); font-size: 12px; color: #ffb084; padding-top: 2px; }
+.nocto-contact .g h3 { margin: 0 0 6px; font-size: 14.5px; font-weight: 650; color: #f2f5f8; }
+.nocto-contact .g p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.7; }
+.nocto-contact .g code {
+  font-family: var(--mono); font-size: 12px; color: #ffd2b8; padding: 0 5px; border-radius: 5px;
+  background: rgba(255, 107, 26, 0.1);
+}
+.nocto-contact .toast {
+  position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 12px); z-index: 90;
+  display: flex; align-items: center; gap: 9px; padding: 10px 16px; border-radius: 12px;
+  font-size: 13px; color: #f2f5f8;
+  background: linear-gradient(180deg, rgba(30, 34, 41, 0.97), rgba(16, 19, 24, 0.98));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 18px 40px -14px rgba(0, 0, 0, 0.8);
+  opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+}
+.nocto-contact .toast.show { opacity: 1; transform: translate(-50%, 0); }
+.nocto-contact .toast svg { color: #4ade80; }
+@media (max-width: 980px) {
+  .nocto-contact .channels, .nocto-contact .guides { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .nocto-contact .rail { padding: 0 18px; }
+  .nocto-contact .hero { padding: 52px 0 34px; }
+  .nocto-contact .hero h1 { font-size: 34px; }
+  .nocto-contact .channels, .nocto-contact .guides { grid-template-columns: 1fr; }
+  .nocto-contact .abtn { white-space: normal; height: auto; min-height: 36px; padding-top: 8px; padding-bottom: 8px; }
+}

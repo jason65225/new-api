@@ -78,7 +78,7 @@ export function CommonLogMobileCard<TData>(props: {
       : other?.group_ratio
   const fields: Record<FieldName, LogField> = {
     model: {
-      label: t('Model'),
+      label: t('Capability'),
       value: model.name,
       visible: displayable && props.cells.has('model_name') && !!model.name,
     },

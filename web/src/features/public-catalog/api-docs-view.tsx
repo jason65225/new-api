@@ -1,0 +1,875 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import type { PublicCapability } from '@/features/capabilities/types'
+import { NoctoContainer } from '@/features/home/nocto/nocto-container'
+
+import { CatalogHero } from './components/catalog-hero'
+import { DocsCodePanel } from './components/docs-code-panel'
+import { DocsNavIcon } from './components/docs-icons'
+import { DocsParameterTable } from './components/docs-parameter-table'
+import { usePublicCapabilities } from './hooks/use-public-capabilities'
+import { usePublicApiBaseUrl } from './lib/api-base-url'
+import { capabilityPriceSummary } from './lib/billing'
+import {
+  capabilityDisplayDescription,
+  capabilityDisplayName,
+  categoryLabelKey,
+  groupCapabilitiesByCategory,
+} from './lib/catalog'
+import { resolveCapabilityDocSchema } from './lib/doc-fallback'
+import { localizedCapabilityText } from './lib/locale'
+
+type ApiDocsViewProps = {
+  capabilityId?: string
+}
+
+const GUIDE_SECTIONS = [
+  { id: 'quick-start', label: 'Quick Start' },
+  { id: 'authentication', label: 'Authentication & permissions' },
+  { id: 'async-task-polling', label: 'Async Task Polling' },
+  { id: 'error-codes', label: 'Error Codes & Rate Limits' },
+] as const
+
+const TOOL_SECTIONS = [
+  { id: 'cli-tool', label: 'CLI tool' },
+  { id: 'agent-skill', label: 'Agent Skill' },
+  { id: 'mcp-service', label: 'MCP service' },
+] as const
+
+const ALL_COMMON_SECTIONS = [...GUIDE_SECTIONS, ...TOOL_SECTIONS]
+
+const NOCTO_CLI_REPO = 'https://github.com/NoCtoApi/nocto-cli'
+const NOCTO_SKILL_REPO = 'https://github.com/NoCtoApi/nocto-skill'
+
+function DocsRepoLinks(props: { cli?: boolean; skill?: boolean }) {
+  const { t } = useTranslation()
+  const showCli = props.cli !== false
+  const showSkill = props.skill !== false
+  return (
+    <p className='nocto-docs-repo-links'>
+      {showCli ? (
+        <a
+          href={NOCTO_CLI_REPO}
+          target='_blank'
+          rel='noopener noreferrer'
+        >
+          {t('Official CLI repository')}
+        </a>
+      ) : null}
+      {showSkill ? (
+        <a
+          href={NOCTO_SKILL_REPO}
+          target='_blank'
+          rel='noopener noreferrer'
+        >
+          {t('Official Agent Skill repository')}
+        </a>
+      ) : null}
+    </p>
+  )
+}
+
+const EMPTY_CAPABILITIES: PublicCapability[] = []
+
+const DEFAULT_DOC_CAPABILITY: PublicCapability = {
+  public_id: 'YOUR_CAPABILITY_ID',
+  name: 'Nocto',
+  description: '',
+  name_i18n: {},
+  description_i18n: {},
+  category: 'llm',
+  icon_url: '',
+  cover_type: '',
+  cover_url: '',
+  endpoint_path: '/v1/chat/completions',
+  http_method: 'POST',
+  is_async: false,
+  billing_mode: 'per_token',
+  price_unit: 'token',
+  price_per_unit: 0,
+  input_price: 0,
+  output_price: 0,
+  pricing_tiers: {},
+  sku_match_key: '',
+  sku_prices: [],
+  is_free: false,
+  doc_schema: {},
+  protocol_type: 'openai_standard',
+}
+
+export function ApiDocsView(props: ApiDocsViewProps) {
+  const { t, i18n } = useTranslation()
+  const queryResult = usePublicCapabilities()
+  const capabilities = queryResult.data ?? EMPTY_CAPABILITIES
+  const language = i18n.resolvedLanguage || i18n.language
+  const apiBaseUrl = usePublicApiBaseUrl()
+  const [clickedId, setClickedId] = useState('')
+  const [navQuery, setNavQuery] = useState('')
+  const [tocOpen, setTocOpen] = useState(false)
+  const [collapsedCats, setCollapsedCats] = useState<Record<string, boolean>>(
+    {}
+  )
+  const [hashId, setHashId] = useState(() =>
+    typeof window === 'undefined'
+      ? ''
+      : normalizeDocsId(window.location.hash.replace(/^#/, ''))
+  )
+  useEffect(() => {
+    function applyHash() {
+      const next = normalizeDocsId(window.location.hash.replace(/^#/, ''))
+      setHashId(next)
+      if (!next) return
+      setClickedId(next)
+      window.requestAnimationFrame(() => {
+        const target =
+          document.getElementById(next) ||
+          document.querySelector('.nocto-docs-main')
+        target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      })
+    }
+    applyHash()
+    window.addEventListener('hashchange', applyHash)
+    return () => window.removeEventListener('hashchange', applyHash)
+  }, [])
+  const requestedId =
+    clickedId || props.capabilityId || hashId || GUIDE_SECTIONS[0].id
+  const activeCapability = capabilities.find(
+    (item) => item.public_id === requestedId
+  )
+  const activeCommon = ALL_COMMON_SECTIONS.find(
+    (item) => item.id === requestedId
+  )
+  const activeId =
+    activeCapability || activeCommon ? requestedId : GUIDE_SECTIONS[0].id
+  const exampleCapability =
+    activeCapability ?? capabilities[0] ?? DEFAULT_DOC_CAPABILITY
+  const exampleSchema = resolveCapabilityDocSchema(exampleCapability)
+  const isCapabilityDoc = Boolean(activeCapability)
+  const isToolDoc = TOOL_SECTIONS.some((item) => item.id === activeId)
+
+  const selectDoc = (id: string) => {
+    setClickedId(id)
+    setTocOpen(false)
+    if (typeof window === 'undefined') return
+    window.history.replaceState(null, '', `#${publicDocsHash(id)}`)
+    window.requestAnimationFrame(() => {
+      const docsMain = document.querySelector('.nocto-docs-main')
+      if (docsMain instanceof HTMLElement) {
+        docsMain.scrollTo({ top: 0, behavior: 'smooth' })
+      }
+      const docsPage = document.querySelector('.nocto-docs-page')
+      if (docsPage instanceof HTMLElement) {
+        docsPage.scrollTo({ top: 0, behavior: 'smooth' })
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    })
+  }
+  const query = navQuery.trim().toLowerCase()
+  const visibleGuides = GUIDE_SECTIONS.filter((section) =>
+    matchesQuery(t(section.label), query)
+  )
+  const visibleTools = TOOL_SECTIONS.filter((section) =>
+    matchesQuery(t(section.label), query)
+  )
+  const visibleCapabilities = capabilities.filter((capability) => {
+    if (!query) return true
+    const name = capabilityDisplayName(capability, language).toLowerCase()
+    return (
+      name.includes(query) || capability.public_id.toLowerCase().includes(query)
+    )
+  })
+  const capabilityGroups = groupCapabilitiesByCategory(visibleCapabilities)
+
+  return (
+    <NoctoContainer className='nocto-docs-page'>
+      <CatalogHero
+        eyebrow={t('API Docs')}
+        title={t('Nocto API')}
+        accent={t('Docs keyword')}
+        description={t(
+          'Unified API conventions and capability integration notes. Examples import directly into Postman.'
+        )}
+        aside={
+          <div className='nocto-docs-hero-meta'>
+            <div className='nocto-docs-version-card'>
+              <span className='nocto-docs-version-icon' aria-hidden='true'>
+                <svg width='18' height='18' viewBox='0 0 24 24' fill='none'>
+                  <path
+                    d='M7 4.5h7.2L18 8.3V19.5H7V4.5Z'
+                    stroke='currentColor'
+                    strokeWidth='1.6'
+                  />
+                  <path
+                    d='M14 4.5V8.5H18'
+                    stroke='currentColor'
+                    strokeWidth='1.6'
+                  />
+                </svg>
+              </span>
+              <span className='nocto-docs-version-copy'>
+                <span className='nocto-docs-version-title'>
+                  Nocto API
+                  <span className='nocto-docs-version-stable'>v1 · Stable</span>
+                </span>
+                <span className='nocto-docs-version-meta'>
+                  REST · OpenAI Compatible · MCP
+                </span>
+              </span>
+            </div>
+          </div>
+        }
+      >
+        <div className='nocto-docs-base-url'>
+          <span>{t('Base URL')}</span>
+          <code>{apiBaseUrl}</code>
+        </div>
+      </CatalogHero>
+      <button
+        type='button'
+        className='nocto-docs-toc-toggle'
+        aria-expanded={tocOpen}
+        onClick={() => setTocOpen((open) => !open)}
+      >
+        {t('Contents and search')}
+      </button>
+      <div className='nocto-docs-layout'>
+        <nav
+          className={tocOpen ? 'nocto-docs-toc is-open' : 'nocto-docs-toc'}
+          aria-label={t('Integration guide')}
+        >
+          <div className='nocto-docs-search'>
+            <span className='nocto-docs-search-icon' aria-hidden='true'>
+              <svg width='14' height='14' viewBox='0 0 16 16' fill='none'>
+                <circle
+                  cx='7'
+                  cy='7'
+                  r='4.4'
+                  stroke='currentColor'
+                  strokeWidth='1.5'
+                />
+                <path
+                  d='m10.4 10.4 3 3'
+                  stroke='currentColor'
+                  strokeWidth='1.5'
+                  strokeLinecap='round'
+                />
+              </svg>
+            </span>
+            <input
+              value={navQuery}
+              onChange={(event) => setNavQuery(event.target.value)}
+              placeholder={t('Search docs or capabilities')}
+              aria-label={t('Search docs or capabilities')}
+            />
+            {navQuery ? (
+              <button
+                type='button'
+                className='nocto-docs-search-clear'
+                aria-label={t('Clear')}
+                onClick={() => setNavQuery('')}
+              >
+                ×
+              </button>
+            ) : null}
+          </div>
+          {visibleGuides.length > 0 ? (
+            <div className='nav-group'>
+              <p>{t('Integration guide')}</p>
+              {visibleGuides.map((section) => (
+                <button
+                  key={section.id}
+                  type='button'
+                  className={activeId === section.id ? 'is-active' : ''}
+                  onClick={() => selectDoc(section.id)}
+                >
+                  <DocsNavIcon name={section.id} />
+                  {t(section.label)}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {visibleTools.length > 0 ? (
+            <div className='nav-group'>
+              <p>{t('Tools & Agent integration')}</p>
+              {visibleTools.map((section) => (
+                <button
+                  key={section.id}
+                  type='button'
+                  className={activeId === section.id ? 'is-active' : ''}
+                  onClick={() => selectDoc(section.id)}
+                >
+                  <DocsNavIcon name={section.id} />
+                  {t(section.label)}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {capabilityGroups.length > 0 ? (
+            <div className='nav-group'>
+              <p>{t('Capability Endpoints')}</p>
+              {capabilityGroups.map((group) => {
+                const expanded = query ? true : !collapsedCats[group.category]
+                return (
+                  <div key={group.category} className='nocto-docs-cat'>
+                    <button
+                      type='button'
+                      className='nocto-docs-cat-toggle'
+                      aria-expanded={expanded}
+                      onClick={() =>
+                        setCollapsedCats((current) => ({
+                          ...current,
+                          [group.category]: !current[group.category],
+                        }))
+                      }
+                    >
+                      <span className='nocto-docs-cat-left'>
+                        <span
+                          className={`nocto-docs-cat-icon is-${group.category}`}
+                          aria-hidden='true'
+                        >
+                          <DocsNavIcon
+                            name={group.category || 'llm'}
+                            size={14}
+                          />
+                        </span>
+                        <span className='nocto-docs-cat-label'>
+                          {t(categoryLabelKey(group.category))}
+                        </span>
+                        <span className='nocto-docs-cat-count'>
+                          {group.items.length}
+                        </span>
+                      </span>
+                      <svg
+                        className={
+                          expanded
+                            ? 'nocto-docs-cat-chevron'
+                            : 'nocto-docs-cat-chevron is-collapsed'
+                        }
+                        width='14'
+                        height='14'
+                        viewBox='0 0 24 24'
+                        fill='none'
+                        aria-hidden='true'
+                      >
+                        <path
+                          d='m6 9 6 6 6-6'
+                          stroke='currentColor'
+                          strokeWidth='1.6'
+                          strokeLinecap='round'
+                          strokeLinejoin='round'
+                        />
+                      </svg>
+                    </button>
+                    {expanded ? (
+                      <div className='nocto-docs-cat-children'>
+                        {group.items.map((capability) => (
+                          <button
+                            key={capability.public_id}
+                            type='button'
+                            className={
+                              activeId === capability.public_id
+                                ? 'nocto-docs-cat-child is-active'
+                                : 'nocto-docs-cat-child'
+                            }
+                            onClick={() => selectDoc(capability.public_id)}
+                          >
+                            {capabilityDisplayName(capability, language)}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                )
+              })}
+            </div>
+          ) : null}
+        </nav>
+        <div className='nocto-docs-main'>
+          {queryResult.isLoading ? (
+            <p className='nocto-catalog-status'>{t('Loading...')}</p>
+          ) : null}
+          <p className='nocto-docs-crumb'>
+            {t('API Docs')} / {docsCrumbLabel(isCapabilityDoc, isToolDoc, t)}
+          </p>
+          {activeCapability ? (
+            <CapabilityDoc capability={activeCapability} language={language} />
+          ) : (
+            <CommonDocSection
+              id={activeId}
+              apiBaseUrl={apiBaseUrl}
+              onSelect={selectDoc}
+            />
+          )}
+          <DocsCodePanel
+            schema={exampleSchema}
+            publicId={exampleCapability.public_id}
+            baseUrl={apiBaseUrl}
+          />
+        </div>
+      </div>
+    </NoctoContainer>
+  )
+}
+
+function CapabilityDoc(props: {
+  capability: PublicCapability
+  language: string
+}) {
+  const { t } = useTranslation()
+  const schema = resolveCapabilityDocSchema(props.capability)
+  return (
+    <article className='nocto-docs-article'>
+      <h2>{capabilityDisplayName(props.capability, props.language)}</h2>
+      <p>{capabilityDisplayDescription(props.capability, props.language)}</p>
+      <div className='nocto-docs-endpoint'>
+        <span className='nocto-docs-method'>{schema.method}</span>
+        <code>{schema.endpoint}</code>
+      </div>
+      <p>
+        {localizedCapabilityText(
+          schema.summary_i18n,
+          props.language,
+          schema.summary
+        )}
+      </p>
+      <p>
+        {schema.execution_mode === 'async'
+          ? t('This capability runs as an async task.')
+          : t('This capability returns a synchronous response.')}
+      </p>
+      <CapabilityNotes schema={schema} language={props.language} />
+      <CapabilityPricingBlock capability={props.capability} />
+      <h3>{t('Request parameters')}</h3>
+      <DocsParameterTable parameters={schema.parameters} />
+      {schema.response_fields.length > 0 ? (
+        <>
+          <h3>{t('Response fields')}</h3>
+          <DocsParameterTable responseFields={schema.response_fields} />
+        </>
+      ) : null}
+      {schema.example_response ? (
+        <>
+          <h3>{t('Example response')}</h3>
+          <pre className='nocto-docs-example'>
+            <code>{schema.example_response}</code>
+          </pre>
+        </>
+      ) : null}
+    </article>
+  )
+}
+
+function CapabilityNotes(props: {
+  schema: ReturnType<typeof resolveCapabilityDocSchema>
+  language: string
+}) {
+  const notes = localizedCapabilityText(
+    props.schema.notes_i18n,
+    props.language,
+    props.schema.notes
+  ).trim()
+  if (!notes) return null
+  return <div className='nocto-docs-callout'>{notes}</div>
+}
+
+function CapabilityPricingBlock(props: { capability: PublicCapability }) {
+  const { t } = useTranslation()
+  const price = capabilityPriceSummary(props.capability)
+  const multiSku = price.skuLines.length > 1
+  return (
+    <section className='nocto-docs-pricing'>
+      <h3>{multiSku ? t('Billing & SKU mapping') : t('Billing notes')}</h3>
+      {price.status === 'free' ? <p>{t('Capability free')}</p> : null}
+      {price.status === 'tbd' ? <p>{t('Price TBD')}</p> : null}
+      {price.status === 'priced' && !multiSku ? (
+        <p>
+          {props.capability.billing_mode === 'per_token'
+            ? `${t(price.billingKey)} · ${price.priceLabel}`
+            : `${t(price.billingKey)} · ${price.priceLabel} / ${t(price.unitKey)}`}
+        </p>
+      ) : null}
+      {multiSku ? (
+        <>
+          <p>
+            {t('Match SKUs with the {{key}} request parameter.', {
+              key: price.skuMatchKey || 'sku',
+            })}
+          </p>
+          <div className='nocto-docs-sku-list'>
+            {price.skuLines.map((sku) => (
+              <div key={sku.value} className='nocto-docs-sku-row'>
+                <code>{sku.value}</code>
+                {sku.label !== sku.value ? <span>{sku.label}</span> : null}
+                <strong>
+                  {skuPriceText(price, sku.price, sku.priceLabel, t)}
+                </strong>
+                {sku.isDefault ? (
+                  <span className='nocto-docs-sku-default'>{t('Default')}</span>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        </>
+      ) : null}
+    </section>
+  )
+}
+
+function CommonDocSection(props: {
+  id: string
+  apiBaseUrl: string
+  onSelect: (id: string) => void
+}) {
+  const { t } = useTranslation()
+  if (props.id === 'authentication') {
+    return (
+      <article className='nocto-docs-article'>
+        <h2>{t('Authentication & permissions')}</h2>
+        <p>
+          {t(
+            'Send Authorization: Bearer YOUR_API_KEY on every request. Keep keys on the server.'
+          )}
+        </p>
+      </article>
+    )
+  }
+  if (props.id === 'async-task-polling') {
+    const submitCurl = `curl --location '${props.apiBaseUrl}/v1/videos' \\
+  --header 'Authorization: Bearer YOUR_API_KEY' \\
+  --header 'Content-Type: application/json' \\
+  --data '{"model":"YOUR_CAPABILITY_ID","prompt":"YOUR_PROMPT"}'`
+    const pollCurl = `curl --location '${props.apiBaseUrl}/v1/videos/task_YOUR_TASK_ID' \\
+  --header 'Authorization: Bearer YOUR_API_KEY'`
+    const downloadCurl = `curl --location '${props.apiBaseUrl}/v1/videos/task_YOUR_TASK_ID/content' \\
+  --header 'Authorization: Bearer YOUR_API_KEY' \\
+  --output result.mp4`
+    return (
+      <article className='nocto-docs-article'>
+        <h2>{t('Async Task Polling')}</h2>
+        <p>
+          {t(
+            'Async video capabilities use a 3-step flow: submit the task, poll until it finishes, then download the result.'
+          )}
+        </p>
+        <h3>{t('1. Submit the task')}</h3>
+        <p>
+          {t(
+            'POST /v1/videos returns a task object such as { id: "task_...", status: "queued", ... }.'
+          )}
+        </p>
+        <pre className='nocto-docs-example'>
+          <code>{submitCurl}</code>
+        </pre>
+        <h3>{t('2. Poll task status')}</h3>
+        <p>
+          {t(
+            'GET /v1/videos/{id} with Authorization: Bearer YOUR_API_KEY every 3-5 seconds until status is completed or failed. progress is 0-100. seconds is returned as a string. url is a relative path /v1/videos/{id}/content.'
+          )}
+        </p>
+        <pre className='nocto-docs-example'>
+          <code>{pollCurl}</code>
+        </pre>
+        <h3>{t('3. Download the result')}</h3>
+        <p>
+          {t(
+            'GET /v1/videos/{id}/content with Authorization: Bearer YOUR_API_KEY streams the result file. Download links expire after 24 hours.'
+          )}
+        </p>
+        <pre className='nocto-docs-example'>
+          <code>{downloadCurl}</code>
+        </pre>
+      </article>
+    )
+  }
+  if (props.id === 'error-codes') {
+    return (
+      <article className='nocto-docs-article'>
+        <h2>{t('Error Codes & Rate Limits')}</h2>
+        <p>{t('Failed requests return a standard JSON error payload.')}</p>
+        <pre className='nocto-docs-example'>
+          <code>{`{
+  "error": {
+    "message": "...",
+    "type": "nocto_api_error",
+    "code": "..."
+  }
+}`}</code>
+        </pre>
+        <p>
+          {t(
+            '400 means invalid parameters. 401 means the API key is invalid or missing. 402 or 403 means insufficient balance or permission. 404 means the capability or task was not found. 413 means the file is too large. 429 means the rate limit was exceeded; retry with exponential backoff. 500, 502, or 504 means a gateway or upstream error.'
+          )}
+        </p>
+        <p>
+          {t(
+            'Use a client timeout of at least 90 seconds for synchronous image, audio, and subtitle translation calls.'
+          )}
+        </p>
+      </article>
+    )
+  }
+  if (props.id === 'cli-tool') {
+    return (
+      <article className='nocto-docs-article'>
+        <h2>{t('CLI tool')}</h2>
+        <p>
+          {t(
+            'Install the Nocto CLI, sign in with an API key and the gateway base URL, then list or run capabilities.'
+          )}
+        </p>
+        <pre className='nocto-docs-example'>
+          <code>{`npm install -g github:NoCtoApi/nocto-cli
+nocto login
+nocto capabilities
+nocto run <capability-id> --data '<json>'
+nocto mcp-config`}</code>
+        </pre>
+        <p>
+          {t('Use {{baseUrl}} as the CLI base URL during login.', {
+            baseUrl: props.apiBaseUrl,
+          })}
+        </p>
+        <DocsRepoLinks skill={false} />
+      </article>
+    )
+  }
+  if (props.id === 'agent-skill') {
+    return (
+      <article className='nocto-docs-article'>
+        <h2>{t('Agent Skill')}</h2>
+        <p>
+          {t(
+            'Add the nocto-skill SKILL.md to Cursor, Claude Code, Codex, or OpenClaw. Point the skill at {{baseUrl}} and a Nocto API key.',
+            { baseUrl: props.apiBaseUrl }
+          )}
+        </p>
+        <p>
+          {t(
+            'GET /api/capabilities is the primary discovery endpoint. GET /v1/models returns OpenAI-compatible capability IDs.'
+          )}
+        </p>
+        <pre className='nocto-docs-example'>
+          <code>{`# nocto-skill / SKILL.md
+NOCTO_BASE_URL=${props.apiBaseUrl}
+NOCTO_API_KEY=YOUR_API_KEY
+
+# Discover capabilities
+GET ${props.apiBaseUrl}/api/capabilities
+GET ${props.apiBaseUrl}/v1/models
+
+# Remote MCP
+POST ${props.apiBaseUrl}/mcp
+Authorization: Bearer YOUR_API_KEY`}</code>
+        </pre>
+        <DocsRepoLinks cli={false} />
+      </article>
+    )
+  }
+  if (props.id === 'mcp-service') {
+    const mcpUrl = `${props.apiBaseUrl}/mcp`
+    const mcpConfig = JSON.stringify(
+      {
+        mcpServers: {
+          nocto: {
+            url: mcpUrl,
+            headers: { Authorization: 'Bearer YOUR_API_KEY' },
+          },
+        },
+      },
+      null,
+      2
+    )
+    return (
+      <article className='nocto-docs-article'>
+        <h2>{t('MCP service')}</h2>
+        <p>
+          {t(
+            'Connect Cursor or Claude Desktop to the remote MCP endpoint {{url}} with Authorization: Bearer YOUR_API_KEY.',
+            { url: mcpUrl }
+          )}
+        </p>
+        <pre className='nocto-docs-example'>
+          <code>{mcpConfig}</code>
+        </pre>
+        <p>
+          {t(
+            'Supported tools list capabilities, run a capability by public ID, and poll async tasks.'
+          )}
+        </p>
+        <DocsRepoLinks />
+      </article>
+    )
+  }
+  return (
+    <article className='nocto-docs-article'>
+      <h2>{t('Quick Start')}</h2>
+      <section className='nocto-docs-eco'>
+        <div className='nocto-docs-eco-label-row'>
+          <span className='nocto-docs-eco-kicker'>
+            {t('RECOMMENDED · CLI, AGENT SKILL & MCP')}
+          </span>
+          <span className='nocto-docs-eco-hint'>
+            {t('Click a card to jump to its integration guide')}
+          </span>
+        </div>
+        <div className='nocto-docs-entry-grid'>
+          {TOOL_SECTIONS.map((section) => (
+            <button
+              key={section.id}
+              type='button'
+              className={`nocto-docs-entry-card ${entryCardTone(section.id)}`}
+              onClick={() => props.onSelect(section.id)}
+            >
+              <span className='nocto-docs-entry-top'>
+                <span className='nocto-docs-entry-icon' aria-hidden='true'>
+                  <DocsNavIcon name={section.id} size={22} />
+                </span>
+                <span className='nocto-docs-entry-badge'>
+                  {entryBadge(section.id)}
+                </span>
+              </span>
+              <span className='nocto-docs-entry-body'>
+                <strong>{t(section.label)}</strong>
+                <span>{toolEntryCopy(section.id, t)}</span>
+              </span>
+              <span className='nocto-docs-entry-foot'>
+                <span className='nocto-docs-entry-cmd'>
+                  {entryCommand(section.id, props.apiBaseUrl)}
+                </span>
+                <span className='nocto-docs-entry-arrow' aria-hidden='true'>
+                  →
+                </span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+      <h3 className='nocto-docs-rest-heading'>
+        {t('Or integrate via standard REST API in 3 steps')}
+      </h3>
+      <p>
+        {t(
+          'Create a Nocto API key, pick a capability public ID, and send requests to {{url}}.',
+          { url: props.apiBaseUrl }
+        )}
+      </p>
+      <div className='nocto-docs-steps'>
+        <article>
+          <span>1</span>
+          <div>
+            <strong>{t('Create an API key')}</strong>
+            <p>{t('Create a Nocto API key.')}</p>
+          </div>
+        </article>
+        <article>
+          <span>2</span>
+          <div>
+            <strong>{t('Choose a public ID')}</strong>
+            <p>{t('Pick a capability public ID from the catalog.')}</p>
+          </div>
+        </article>
+        <article>
+          <span>3</span>
+          <div>
+            <strong>{t('Send a request')}</strong>
+            <p>
+              {t('Send the request to {{url}} and read the example below.', {
+                url: props.apiBaseUrl,
+              })}
+            </p>
+          </div>
+        </article>
+      </div>
+      <div className='nocto-docs-callout'>
+        {t('Official developer kits are published on GitHub.')}
+        <DocsRepoLinks />
+      </div>
+      <div className='nocto-docs-callout'>
+        {t('The example below can be imported directly into Postman.')}
+      </div>
+    </article>
+  )
+}
+
+function docsCrumbLabel(
+  isCapabilityDoc: boolean,
+  isToolDoc: boolean,
+  t: (key: string) => string
+): string {
+  if (isCapabilityDoc) return t('Capability Endpoints')
+  if (isToolDoc) return t('Tools & Agent integration')
+  return t('Integration guide')
+}
+
+function skuPriceText(
+  price: ReturnType<typeof capabilityPriceSummary>,
+  amount: number,
+  priceLabel: string,
+  t: (key: string) => string
+): string {
+  if (price.status === 'free') return t('Capability free')
+  if (amount > 0) return `${priceLabel} / ${t(price.unitKey)}`
+  return t('Price TBD')
+}
+
+function toolEntryCopy(id: string, t: (key: string) => string): string {
+  if (id === 'cli-tool') return t('CLI tool entry')
+  if (id === 'agent-skill') return t('Agent Skill entry')
+  return t('MCP service entry')
+}
+
+function entryCardTone(id: string): string {
+  if (id === 'cli-tool') return 'is-cli'
+  if (id === 'agent-skill') return 'is-skill'
+  return 'is-mcp'
+}
+
+function entryBadge(id: string): string {
+  if (id === 'cli-tool') return 'CLI · Terminal'
+  if (id === 'agent-skill') return 'SKILL.md'
+  return 'Remote MCP'
+}
+
+function entryCommand(id: string, apiBaseUrl: string): string {
+  if (id === 'cli-tool') return 'nocto run'
+  if (id === 'agent-skill') return 'nocto-skill / SKILL.md'
+  return `${apiBaseUrl}/mcp`
+}
+
+function normalizeDocsId(id: string): string {
+  if (id === 'quickstart') return 'quick-start'
+  if (id === 'cli') return 'cli-tool'
+  if (id === 'mcp') return 'mcp-service'
+  return id
+}
+
+function publicDocsHash(id: string): string {
+  if (id === 'quick-start') return 'quickstart'
+  if (id === 'cli-tool') return 'cli'
+  if (id === 'mcp-service') return 'mcp'
+  return id
+}
+
+function matchesQuery(label: string, query: string): boolean {
+  if (!query) return true
+  return label.toLowerCase().includes(query)
+}

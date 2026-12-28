@@ -671,7 +671,7 @@ func CompleteSubscriptionOrder(tradeNo string, providerPayload string, expectedP
 			"plan":   logPlanTitle,
 			"amount": fmt.Sprintf("%.2f", logMoney),
 			"method": logPaymentMethod,
-		}))
+		}), 0)
 	}
 	return nil
 }
@@ -873,7 +873,7 @@ func PurchaseSubscriptionWithBalance(userId int, planId int) error {
 		"plan":   logPlanTitle,
 		"amount": fmt.Sprintf("%.2f", logMoney),
 		"quota":  chargedQuota,
-	}))
+	}), -chargedQuota)
 	return nil
 }
 

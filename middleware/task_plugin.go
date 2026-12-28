@@ -1579,12 +1579,12 @@ var nativeReplyHeaders = []string{"Location", "Retry-After"}
 func WriteNativeReply(c *gin.Context, status int, value any) error {
 	wrapper, ok := value.(map[string]any)
 	if !ok {
-		c.JSON(status, value)
+		c.JSON(status, common.RewriteResultURLs(value))
 		return nil
 	}
 	rawStatus, isWrapper := wrapper["__status"]
 	if !isWrapper {
-		c.JSON(status, value)
+		c.JSON(status, common.RewriteResultURLs(wrapper))
 		return nil
 	}
 	status = 0
@@ -1626,7 +1626,7 @@ func WriteNativeReply(c *gin.Context, status int, value any) error {
 		c.Header(name, headerValue)
 	}
 	if body, hasBody := wrapper["__body"]; hasBody {
-		c.JSON(status, body)
+		c.JSON(status, common.RewriteResultURLs(body))
 		return nil
 	}
 	c.Status(status)

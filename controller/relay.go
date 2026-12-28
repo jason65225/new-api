@@ -447,7 +447,7 @@ func midjourneyRequestPlugins(c *gin.Context, relayInfo *relaycommon.RelayInfo) 
 func RelayNotImplemented(c *gin.Context) {
 	err := types.OpenAIError{
 		Message: "API not implemented",
-		Type:    "new_api_error",
+		Type:    types.PublicOpenAIErrorType("new_api_error"),
 		Param:   "",
 		Code:    "api_not_implemented",
 	}
@@ -487,7 +487,7 @@ func RelayTaskPluginEndpoint(c *gin.Context, fallback gin.HandlerFunc) {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"error": gin.H{
 				"message": "Task protocol request failed",
-				"type":    "new_api_error",
+				"type":    types.PublicOpenAIErrorType("new_api_error"),
 				"code":    "task_protocol_error",
 			},
 		})
@@ -786,13 +786,14 @@ func executeTaskSubmissionWith(
 	task.PrivateData.TokenId = relayInfo.TokenId
 	task.PrivateData.NodeName = common.NodeName
 	task.PrivateData.BillingContext = &model.TaskBillingContext{
-		ModelPrice:      relayInfo.PriceData.ModelPrice,
-		GroupRatio:      relayInfo.PriceData.GroupRatioInfo.GroupRatio,
-		ModelRatio:      relayInfo.PriceData.ModelRatio,
-		OtherRatios:     relayInfo.PriceData.OtherRatios(),
-		OriginModelName: relayInfo.OriginModelName,
-		PerCallBilling:  common.StringsContains(constant.TaskPricePatches, relayInfo.OriginModelName) || relayInfo.PriceData.UsePrice,
-		TieredSnapshot:  relayInfo.TieredBillingSnapshot,
+		ModelPrice:        relayInfo.PriceData.ModelPrice,
+		GroupRatio:        relayInfo.PriceData.GroupRatioInfo.GroupRatio,
+		ModelRatio:        relayInfo.PriceData.ModelRatio,
+		OtherRatios:       relayInfo.PriceData.OtherRatios(),
+		OriginModelName:   relayInfo.OriginModelName,
+		PerCallBilling:    common.StringsContains(constant.TaskPricePatches, relayInfo.OriginModelName) || relayInfo.PriceData.UsePrice,
+		TieredSnapshot:    relayInfo.TieredBillingSnapshot,
+		CapabilityBilling: relayInfo.CapabilityBilling,
 	}
 	task.Quota = result.Quota
 	task.Data = result.TaskData
@@ -917,7 +918,18 @@ func presentTaskSubmission(c *gin.Context, outcome *taskSubmissionOutcome) {
 	if pinnedValue, exists := c.Get(pluginruntime.ContextKeyPinnedEndpoint); exists {
 		if pinned, ok := pinnedValue.(pluginruntime.PinnedEndpoint); ok && pinned.Protocol == "openai_video" && pinned.Operation.Name == "create" {
 			diagnostics.present(outcome.Task, "openai_video_create")
-			c.JSON(http.StatusOK, outcome.Task.ToOpenAIVideo())
+			video := outcome.Task.ToOpenAIVideo()
+			encoded, marshalErr := common.Marshal(video)
+			if marshalErr != nil {
+				c.JSON(http.StatusOK, video)
+				return
+			}
+			rewritten := common.RewriteResultURLsJSON(encoded)
+			if string(rewritten) == string(encoded) {
+				c.JSON(http.StatusOK, video)
+				return
+			}
+			c.Data(http.StatusOK, "application/json", rewritten)
 			return
 		}
 	}

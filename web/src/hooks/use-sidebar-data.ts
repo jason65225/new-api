@@ -18,8 +18,9 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import {
   Activity,
-  Box,
+  Boxes,
   ClipboardList,
+  Images,
   CreditCard,
   FileText,
   FlaskConical,
@@ -139,9 +140,14 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
             icon: Radio,
           },
           {
-            title: t('Models'),
-            url: '/models/metadata',
-            icon: Box,
+            title: t('Capability Management'),
+            url: '/capability-management',
+            icon: Boxes,
+          },
+          {
+            title: t('Media Library'),
+            url: '/media',
+            icon: Images,
           },
           {
             title: t('Users'),
@@ -178,7 +184,7 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
           },
           {
             title: t('System Settings'),
-            url: '/system-settings/site',
+            url: '/system-settings/nocto',
             activeUrls: ['/system-settings'],
             icon: Settings,
             requiredRole: ROLE.SUPER_ADMIN,

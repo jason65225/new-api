@@ -31,6 +31,7 @@ import { SystemUpdateAction } from '@/features/system-update/system-update-actio
 import { useNotifications } from '@/hooks/use-notifications'
 import { useSystemConfig } from '@/hooks/use-system-config'
 import { useTopNavLinks } from '@/hooks/use-top-nav-links'
+import { isDefaultBrandLogo } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -99,16 +100,31 @@ export function PublicHeader(props: PublicHeaderProps) {
   const displaySiteName = customSiteName || systemName
   const links = dynamicLinks.length > 0 ? dynamicLinks : navLinks
 
+  const useDefaultLockup = !customLogo && isDefaultBrandLogo(systemLogo)
   let logoContent: ReactNode = (
     <HeaderLogo
       src={systemLogo}
       loading={loading}
       logoLoaded={logoLoaded}
-      className='size-full rounded-lg object-contain'
+      variant={useDefaultLockup ? 'lockup' : 'mark'}
+      size={useDefaultLockup ? 28 : 24}
+      className={
+        useDefaultLockup
+          ? 'h-7 w-auto max-w-[min(100%,16rem)]'
+          : 'size-full rounded-lg object-contain'
+      }
     />
   )
   if (customLogo) logoContent = customLogo
-  if (loading) logoContent = <Skeleton className='size-full rounded-lg' />
+  if (loading) {
+    logoContent = (
+      <Skeleton
+        className={
+          useDefaultLockup ? 'h-7 w-36 rounded-lg' : 'size-full rounded-lg'
+        }
+      />
+    )
+  }
 
   let authContent = (
     <Button
@@ -220,11 +236,19 @@ export function PublicHeader(props: PublicHeaderProps) {
                 to={homeUrl}
                 className='group flex min-w-0 items-center gap-2.5'
               >
-                <div className='flex size-7 shrink-0 items-center justify-center transition-all duration-300 group-hover:scale-105'>
+                <div
+                  className={cn(
+                    'flex shrink-0 items-center justify-center transition-all duration-300 group-hover:scale-105',
+                    useDefaultLockup ? 'h-7' : 'size-7'
+                  )}
+                >
                   {logoContent}
                 </div>
                 <span
-                  className='max-w-48 truncate text-sm font-semibold tracking-tight'
+                  className={cn(
+                    'max-w-48 truncate text-sm font-semibold tracking-tight',
+                    useDefaultLockup && !loading && 'sr-only'
+                  )}
                   title={displaySiteName}
                 >
                   {loading ? (

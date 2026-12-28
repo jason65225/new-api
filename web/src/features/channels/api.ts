@@ -236,6 +236,21 @@ export async function getChannelOps(
   return res.data
 }
 
+export type CoreChannelType = {
+  type: number
+  name: string
+  default_base_url: string
+  default_models?: string
+}
+
+export async function getCoreChannelTypes(): Promise<CoreChannelType[]> {
+  const response = await api.get<{
+    success: boolean
+    data: CoreChannelType[]
+  }>('/api/channel/core_types')
+  return requireServerSuccess(response.data).data || []
+}
+
 export async function getChannelDefaultBaseURLs(): Promise<
   Partial<Record<number, string>>
 > {

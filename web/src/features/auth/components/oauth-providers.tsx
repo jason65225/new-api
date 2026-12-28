@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next'
 import {
   IconDiscord,
   IconGithub,
+  IconGoogle,
   IconLinuxDo,
   IconTelegram,
   IconWeChat,
@@ -39,6 +40,8 @@ type OAuthProvidersProps = {
   onWeChatLogin?: () => void
   isWeChatLoading?: boolean
   redirectTo?: string
+  variant?: 'default' | 'nocto'
+  extraButtons?: ProviderButton[]
 }
 
 type ProviderButton = {
@@ -49,6 +52,26 @@ type ProviderButton = {
   disabled?: boolean
 }
 
+function isGoogleOidcProvider(status: SystemStatus | null): boolean {
+  const displayName = status?.oidc_display_name?.trim().toLowerCase() ?? ''
+  if (displayName.includes('google')) return true
+  const endpoints = [
+    status?.oidc_authorization_endpoint,
+    status?.oidc_well_known,
+    typeof status?.data?.oidc_authorization_endpoint === 'string'
+      ? status.data.oidc_authorization_endpoint
+      : '',
+    typeof status?.data?.oidc_well_known === 'string'
+      ? status.data.oidc_well_known
+      : '',
+  ]
+  return endpoints.some(
+    (value) =>
+      typeof value === 'string' &&
+      value.toLowerCase().includes('accounts.google.com')
+  )
+}
+
 export function OAuthProviders({
   status,
   disabled = false,
@@ -56,6 +79,8 @@ export function OAuthProviders({
   onWeChatLogin,
   isWeChatLoading = false,
   redirectTo,
+  variant = 'default',
+  extraButtons = [],
 }: OAuthProvidersProps) {
   const { t } = useTranslation()
   const {
@@ -109,6 +134,9 @@ export function OAuthProviders({
         name: oidcDisplayName,
       }),
       onClick: handleOIDCLogin,
+      icon: isGoogleOidcProvider(status) ? (
+        <IconGoogle className='h-4 w-4' />
+      ) : undefined,
     })
   }
 
@@ -142,7 +170,45 @@ export function OAuthProviders({
     }
   }
 
+  providerButtons.push(...extraButtons)
+
   if (providerButtons.length === 0) return null
+
+  if (variant === 'nocto') {
+    const shortLabels: Record<string, string> = {
+      wechat: t('WeChat'),
+      github: 'GitHub',
+      discord: 'Discord',
+      oidc: status?.oidc_display_name?.trim() || 'OIDC',
+      linuxdo: 'LinuxDO',
+      telegram: 'Telegram',
+      passkey: 'Passkey',
+    }
+    return (
+      <>
+        <div className='divider'>{t('Or use quick sign-in')}</div>
+        <div
+          className={cn('oauth-grid', className)}
+          data-count={providerButtons.length}
+        >
+          {providerButtons.map(
+            ({ key, label, onClick, icon, disabled: extraDisabled }) => (
+              <button
+                key={key}
+                className='oauth-btn'
+                type='button'
+                disabled={disabled || isLoading || extraDisabled}
+                onClick={onClick}
+              >
+                {icon}
+                {shortLabels[key] || label}
+              </button>
+            )
+          )}
+        </div>
+      </>
+    )
+  }
 
   return (
     <div className={cn('space-y-3', className)}>

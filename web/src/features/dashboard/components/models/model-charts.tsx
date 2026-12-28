@@ -126,7 +126,7 @@ export function ModelCharts(props: ModelChartsProps) {
             <PieChartIcon />
           </IconBadge>
           <div className='text-sm font-semibold'>
-            {t('Model Call Analytics')}
+            {t('Capability Call Analytics')}
           </div>
           <span className='text-muted-foreground text-xs'>
             {t('Total:')} {chartData.totalCountDisplay}

@@ -59,7 +59,7 @@ export const ENDPOINT_OPTIONS = [
 // here without updating the i18n catalog; otherwise we end up with two keys per
 // ratio type that only differ in capitalization.
 export const RATIO_TYPE_OPTIONS = [
-  { label: 'Model ratio', value: 'model_ratio' },
+  { label: 'Capability ratio', value: 'model_ratio' },
   { label: 'Completion ratio', value: 'completion_ratio' },
   { label: 'Cache ratio', value: 'cache_ratio' },
   { label: 'Create cache ratio', value: 'create_cache_ratio' },

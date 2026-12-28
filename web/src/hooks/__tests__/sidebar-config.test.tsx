@@ -45,6 +45,7 @@ import {
   type ModelPricingIssue,
 } from '@/features/system-settings/models/pricing-issues'
 import { api } from '@/lib/api'
+import { resolveLegacyRoute } from '@/lib/legacy-route'
 import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -274,14 +275,14 @@ describe('model pricing badge', () => {
     expect(badgedEntries()).toHaveLength(1)
   })
 
-  it('inside System Settings shows the count on Billing & Payment and Model Pricing', async () => {
+  it('inside System Settings shows the count on Billing & Payment without legacy Capability Pricing', async () => {
     await renderSidebar('/system-settings/site', ROLE.SUPER_ADMIN, () => [
       issue('kling-v3', 'kling'),
     ])
 
-    expect(await screen.findByText('Model Pricing: 1')).toBeInTheDocument()
-    expect(screen.getByText('Billing & Payment: 1')).toBeInTheDocument()
-    expect(badgedEntries()).toHaveLength(2)
+    expect(await screen.findByText('Billing & Payment: 1')).toBeInTheDocument()
+    expect(screen.queryByText('Capability Pricing: 1')).not.toBeInTheDocument()
+    expect(badgedEntries()).toHaveLength(1)
   })
 
   it('follows plugin changes and saved prices without a page reload', async () => {
@@ -318,5 +319,30 @@ describe('model pricing badge', () => {
     ).toBeInTheDocument()
     expect(get).not.toHaveBeenCalledWith('/api/option/model_pricing/issues')
     expect(badgedEntries()).toHaveLength(0)
+  })
+})
+
+describe('console sidebar public catalog boundary', () => {
+  it('keeps capability browsing and developer docs out of the operational sidebar', () => {
+    const { result } = sidebarFor()
+    const titles = result.current
+      .flatMap((group) => group.items)
+      .map((item) => item.title)
+    expect(titles).not.toContain('Capability Center')
+    expect(titles).not.toContain('Developer Docs')
+    expect(titles).toContain('Capability Management')
+  })
+})
+
+describe('media library sidebar entry', () => {
+  it('points Media Library at /media so the click does not follow the legacy console redirect', () => {
+    const { result } = sidebarFor()
+    const item = result.current
+      .flatMap((group) => group.items)
+      .find((entry) => entry.title === 'Media Library')
+    expect(item).toMatchObject({ url: '/media' })
+    expect(resolveLegacyRoute('/media')).toBe(null)
+    expect(resolveLegacyRoute('/console/media')).toBe('/media')
+    expect(resolveLegacyRoute('/console/media')).not.toBe('/dashboard')
   })
 })

@@ -35,6 +35,7 @@ import { getModelsSectionNavItems } from '@/features/system-settings/models/sect
 import { getOperationsSectionNavItems } from '@/features/system-settings/operations/section-registry.tsx'
 import { getPolicySectionNavItems } from '@/features/system-settings/request-policies/section-registry'
 import { getSecuritySectionNavItems } from '@/features/system-settings/security/section-registry.tsx'
+import { getNoctoSectionNavItems } from '@/features/system-settings/nocto/section-registry.tsx'
 import { getSiteSectionNavItems } from '@/features/system-settings/site/section-registry.tsx'
 
 import type { NavGroup, SidebarBadges, SidebarView } from '../types'
@@ -56,6 +57,11 @@ function getSystemSettingsNavGroups(
       title: t('System Administration'),
       items: [
         {
+          title: t('System & security'),
+          icon: Shield,
+          items: getNoctoSectionNavItems(t),
+        },
+        {
           title: t('Site & Branding'),
           icon: Settings,
           items: getSiteSectionNavItems(t),
@@ -71,7 +77,7 @@ function getSystemSettingsNavGroups(
           badge: badges.modelPricing,
           items: getBillingSectionNavItems(t, {
             'model-pricing': badges.modelPricing,
-          }),
+          }).filter((item) => !item.url.endsWith('/model-pricing')),
         },
         {
           title: t('Models'),

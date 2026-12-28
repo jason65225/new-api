@@ -100,6 +100,7 @@ export interface SystemStatus {
     discord_client_id?: string
     oidc_enabled?: boolean
     oidc_authorization_endpoint?: string
+    oidc_well_known?: string
     oidc_client_id?: string
     oidc_display_name?: string
     linuxdo_oauth?: boolean
@@ -147,6 +148,7 @@ export interface SystemStatus {
   discord_client_id?: string
   oidc_enabled?: boolean
   oidc_authorization_endpoint?: string
+  oidc_well_known?: string
   oidc_client_id?: string
   oidc_display_name?: string
   linuxdo_oauth?: boolean

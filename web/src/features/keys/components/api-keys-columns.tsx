@@ -169,7 +169,7 @@ export function useApiKeysColumns(now: number): ColumnDef<ApiKey>[] {
       {
         id: 'model_limits',
         accessorKey: 'model_limits',
-        header: t('Models'),
+        header: t('Capabilities'),
         cell: ({ row }) => <ModelLimitsCell apiKey={row.original} />,
         enableSorting: false,
         size: 160,

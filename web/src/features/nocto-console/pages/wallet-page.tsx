@@ -1,0 +1,577 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+import { Link } from '@tanstack/react-router'
+import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
+
+import { LOG_TYPE_ENUM } from '@/features/usage-logs/constants'
+import { getUserLogs } from '@/features/usage-logs/api'
+import type { UsageLog } from '@/features/usage-logs/data/schema'
+import { getUserBillingHistory } from '@/features/wallet/api'
+import {
+  usePayment,
+  useRedemption,
+  useTopupInfo,
+} from '@/features/wallet/hooks'
+import { dispatchSelectedPayment, getDefaultPaymentType } from '@/features/wallet/lib'
+import { getPaymentMethodName } from '@/features/wallet/lib/billing'
+import type { PaymentMethod, TopupRecord, UserWalletData } from '@/features/wallet/types'
+import { toIntlLocale } from '@/i18n/languages'
+import { useStatus } from '@/hooks/use-status'
+import { getSelf } from '@/lib/api'
+import { getCurrencyDisplay } from '@/lib/currency'
+import { formatNumber, formatQuota } from '@/lib/format'
+import { handleServerError } from '@/lib/handle-server-error'
+
+function statusFlag(status: unknown, key: string): boolean {
+  const root = status as { data?: Record<string, unknown> } | Record<string, unknown> | null
+  const data =
+    root && typeof root === 'object' && 'data' in root && root.data
+      ? root.data
+      : (root as Record<string, unknown> | null)
+  return data?.[key] === true
+}
+
+function statusText(status: unknown, key: string, fallback: string): string {
+  const root = status as { data?: Record<string, unknown> } | Record<string, unknown> | null
+  const data =
+    root && typeof root === 'object' && 'data' in root && root.data
+      ? root.data
+      : (root as Record<string, unknown> | null)
+  const value = data?.[key]
+  return typeof value === 'string' && value.trim() ? value.trim() : fallback
+}
+
+function parsePresets(raw: string): number[] {
+  const values = raw
+    .split(',')
+    .map((item) => Number(item.trim()))
+    .filter((item) => Number.isFinite(item) && item > 0)
+  return values.length ? values : [10, 50, 100, 500]
+}
+
+function formatLedgerUsd(usd: number, positive: boolean): string {
+  const abs = Math.abs(usd)
+  let digits = 2
+  if (abs > 0 && abs < 0.01) {
+    const trimmed = abs.toFixed(6).replace(/0+$/, '').replace(/\.$/, '')
+    const frac = trimmed.split('.')[1] || ''
+    digits = Math.min(6, Math.max(4, frac.length))
+  }
+  return `${positive ? '+' : '-'}$${abs.toFixed(digits)}`
+}
+
+function quotaToUsd(quota: number): number {
+  const { config } = getCurrencyDisplay()
+  const unit = config.quotaPerUnit > 0 ? config.quotaPerUnit : 500000
+  return quota / unit
+}
+
+type LedgerRow = {
+  id: string
+  time: number
+  date: string
+  type: 'topup' | 'redeem' | 'usage' | 'refund'
+  label: string
+  detail: string
+  amount: string
+  positive: boolean
+}
+
+function toDateInput(date: Date): string {
+  return date.toISOString().slice(0, 10)
+}
+
+function formatGmt(timestamp: number): string {
+  return new Date(timestamp * 1000).toISOString().slice(0, 16).replace('T', ' ')
+}
+
+function formatUsdAmount(value: number, positive: boolean): string {
+  return formatLedgerUsd(value, positive)
+}
+
+function parseUsdFromContent(content: string): number | null {
+  const match = content.match(/[\$＄]\s*([0-9]+(?:\.[0-9]+)?)/)
+  if (!match) return null
+  const value = Number(match[1])
+  return Number.isFinite(value) ? value : null
+}
+
+function parseQuotaDelta(
+  content: string
+): { quota: number; increase: boolean } | null {
+  const increase = content.match(
+    /(?:Increased user quota by|增加用户额度|增加使用者額度|增加用户配额)\s*([0-9]+)/i
+  )
+  if (increase) return { quota: Number(increase[1]), increase: true }
+  const decrease = content.match(
+    /(?:Decreased user quota by|减少用户额度|減少使用者額度|减少用户配额)\s*([0-9]+)/i
+  )
+  if (decrease) return { quota: Number(decrease[1]), increase: false }
+  return null
+}
+
+function isRedemptionLog(content: string): boolean {
+  return /redemption code|兑换码|兌換碼|code ID/i.test(content)
+}
+
+function redemptionCodeId(content: string): string {
+  const match =
+    content.match(/code ID[:\s#]*([0-9A-Za-z-]+)/i) ||
+    content.match(/#([0-9A-Za-z-]+)/)
+  return match?.[1] || ''
+}
+
+function isPlaceholderPayMethod(method: PaymentMethod): boolean {
+  const name = `${method.name} ${method.type}`.toLowerCase()
+  return /自定义|自定義|custom\s*\d*/i.test(name)
+}
+
+export function NoctoWalletPage() {
+  const { t, i18n } = useTranslation()
+  const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
+  const { status } = useStatus()
+  const presets = parsePresets(
+    statusText(status, 'nocto_wallet_topup_presets', '10,50,100,500')
+  )
+  const minTopup = Number(
+    statusText(status, 'nocto_wallet_min_topup', '5')
+  ) || 5
+  const { topupInfo } = useTopupInfo()
+  const { processPayment } = usePayment()
+  const { redeemCode, redeeming } = useRedemption()
+  const [user, setUser] = useState<UserWalletData | null>(null)
+  const [amount, setAmount] = useState(presets[0] || minTopup)
+  const [custom, setCustom] = useState(String(presets[0] || minTopup))
+  const [method, setMethod] = useState<PaymentMethod | null>(null)
+  const [redeem, setRedeem] = useState('')
+  const [topups, setTopups] = useState<TopupRecord[]>([])
+  const [logs, setLogs] = useState<UsageLog[]>([])
+  const [ledgerType, setLedgerType] = useState<'all' | LedgerRow['type']>('all')
+  const [start, setStart] = useState(() => {
+    const date = new Date()
+    date.setDate(date.getDate() - 7)
+    return toDateInput(date)
+  })
+  const [end, setEnd] = useState(() => toDateInput(new Date()))
+  const [preset, setPreset] = useState<'7' | '30' | 'month'>('7')
+
+  async function refresh() {
+    const self = await getSelf()
+    if (self?.success && self.data) setUser(self.data as UserWalletData)
+    const history = await getUserBillingHistory(1, 100)
+    if (history.success && history.data) setTopups(history.data.items || [])
+    const usage = await getUserLogs({ p: 1, page_size: 100 })
+    if (usage.success && usage.data) setLogs((usage.data.items || []) as UsageLog[])
+  }
+
+  useEffect(() => {
+    void refresh()
+  }, [])
+
+  const onlineTopupEnabled = Boolean(
+    statusFlag(status, 'online_topup_enabled') ||
+      topupInfo?.online_topup_enabled ||
+      topupInfo?.enable_online_topup ||
+      topupInfo?.enable_stripe_topup ||
+      topupInfo?.enable_creem_topup ||
+      topupInfo?.enable_waffo_topup ||
+      topupInfo?.enable_waffo_pancake_topup
+  )
+  const methods = onlineTopupEnabled
+    ? (topupInfo?.pay_methods ?? []).filter((item) => !isPlaceholderPayMethod(item))
+    : []
+
+  useEffect(() => {
+    if (!method && methods[0]) {
+      setMethod(methods[0])
+    }
+  }, [method, methods])
+
+  const rows = useMemo(() => {
+    const ledger: LedgerRow[] = []
+    for (const item of topups) {
+      const time = item.complete_time || item.create_time
+      const redeemLike = (item.payment_method || '').toLowerCase().includes('redeem')
+      ledger.push({
+        id: `topup-${item.id}`,
+        time,
+        date: new Date(time * 1000).toISOString().slice(0, 10),
+        type: redeemLike ? 'redeem' : 'topup',
+        label: redeemLike ? t('Redemption code') : t('Online top-up'),
+        detail: redeemLike
+          ? t('Redemption code top-up')
+          : `${getPaymentMethodName(item.payment_method, t)} · ${item.trade_no}`,
+        amount: formatLedgerUsd(
+          item.credit_quota != null
+            ? quotaToUsd(item.credit_quota)
+            : item.amount,
+          true
+        ),
+        positive: true,
+      })
+    }
+    for (const log of logs) {
+      if (
+        log.type !== LOG_TYPE_ENUM.CONSUME &&
+        log.type !== LOG_TYPE_ENUM.REFUND &&
+        log.type !== LOG_TYPE_ENUM.MANAGE &&
+        log.type !== LOG_TYPE_ENUM.TOPUP
+      ) {
+        continue
+      }
+      const quotaDelta = parseQuotaDelta(log.content)
+      const isManualAdjust =
+        log.type === LOG_TYPE_ENUM.MANAGE || quotaDelta !== null
+      const redeem =
+        log.type === LOG_TYPE_ENUM.TOPUP &&
+        isRedemptionLog(log.content) &&
+        !isManualAdjust
+      const refund = log.type === LOG_TYPE_ENUM.REFUND
+      const topup =
+        log.type === LOG_TYPE_ENUM.TOPUP && !redeem && !isManualAdjust
+      let amount = formatLedgerUsd(
+        quotaToUsd(Math.abs(log.quota)),
+        Boolean(refund || isManualAdjust || topup || redeem)
+      )
+      let positive = refund || isManualAdjust || topup || redeem
+      if (!log.quota || log.quota === 0) {
+        const usd = parseUsdFromContent(log.content)
+        if (usd != null) {
+          positive = !/decreas|减少|減少/i.test(log.content)
+          amount = formatUsdAmount(usd, positive)
+        } else if (quotaDelta) {
+          positive = quotaDelta.increase
+          amount = formatLedgerUsd(quotaToUsd(quotaDelta.quota), quotaDelta.increase)
+        }
+      } else if (isManualAdjust) {
+        positive = quotaDelta
+          ? quotaDelta.increase
+          : log.quota > 0 || /increas|增加/i.test(log.content)
+        amount = formatLedgerUsd(quotaToUsd(Math.abs(log.quota)), positive)
+      }
+      let type: LedgerRow['type'] = 'usage'
+      let label = t('Usage charge')
+      let detail = log.model_name || t('Capability')
+      if (redeem) {
+        type = 'redeem'
+        label = t('Redemption code')
+        const codeId = redemptionCodeId(log.content)
+        detail = `${t('Redemption code top-up')}${codeId ? ` #${codeId}` : ''}`
+      } else if (isManualAdjust) {
+        type = 'refund'
+        label = t('Adjustment / refund')
+        detail = t('Admin manual adjustment')
+      } else if (topup) {
+        type = 'topup'
+        label = t('Online top-up')
+        detail = t('Online top-up')
+      } else if (refund) {
+        type = 'refund'
+        label = t('Refund')
+        detail = `${t('Refund')}${log.model_name ? ` · ${log.model_name}` : ''}`
+      } else if (log.prompt_tokens + log.completion_tokens > 0) {
+        detail = `${log.model_name || t('Capability')} · ${log.prompt_tokens} / ${log.completion_tokens}`
+      }
+      ledger.push({
+        id: `log-${log.id}`,
+        time: log.created_at,
+        date: new Date(log.created_at * 1000).toISOString().slice(0, 10),
+        type,
+        label,
+        detail,
+        amount,
+        positive,
+      })
+    }
+    return ledger
+      .filter((row) => (ledgerType === 'all' ? true : row.type === ledgerType))
+      .filter((row) => (!start || row.date >= start) && (!end || row.date <= end))
+      .sort((a, b) => b.time - a.time)
+  }, [end, ledgerType, logs, start, t, topups])
+
+  function applyPreset(next: '7' | '30' | 'month') {
+    const now = new Date()
+    const from = new Date()
+    if (next === '7') from.setDate(now.getDate() - 7)
+    if (next === '30') from.setDate(now.getDate() - 30)
+    if (next === 'month') from.setDate(1)
+    setPreset(next)
+    setStart(toDateInput(from))
+    setEnd(toDateInput(now))
+  }
+
+  async function pay() {
+    if (amount < minTopup) {
+      toast.error(t('Minimum top-up is ${{amount}}', { amount: minTopup.toFixed(2) }))
+      return
+    }
+    const paymentType = method?.type || getDefaultPaymentType(topupInfo, amount)
+    if (!onlineTopupEnabled || methods.length === 0 || !paymentType) {
+      toast.error(t('Online top-up is not enabled. Use a redemption code first.'))
+      return
+    }
+    const selected = method ?? { name: paymentType, type: paymentType }
+    await dispatchSelectedPayment(selected, amount, null, {
+      regular: processPayment,
+      waffo: async () => false,
+      waffoPancake: async () => false,
+    })
+    await refresh()
+  }
+
+  async function redeemNow() {
+    const ok = await redeemCode(redeem)
+    if (ok) {
+      setRedeem('')
+      await refresh()
+    }
+  }
+
+  return (
+    <>
+      <div className='page-head'>
+        <div>
+          <h1 className='page-title'>{t('Wallet & Recharge')}</h1>
+          <p className='page-sub'>
+            {t('Top up online, redeem codes, and track every balance change in one ledger.')}
+          </p>
+        </div>
+      </div>
+      <div className='wallet-grid'>
+        <div className='card'>
+          <div className='card-head'>
+            <div>
+              <div className='card-title'>{t('Online top-up')}</div>
+              <div className='card-sub'>{t(' credited instantly · billed in USD by actual usage')}</div>
+            </div>
+            <div style={{ textAlign: 'right' }}>
+              <div className='card-sub'>{t('Current balance')}</div>
+              <div className='mono' style={{ fontSize: 22, fontWeight: 700, color: '#fff' }}>
+                {formatQuota(user?.quota ?? 0)}
+              </div>
+            </div>
+          </div>
+          {onlineTopupEnabled ? (
+            <>
+              <div className='amount-grid'>
+                {presets.map((value) => (
+                  <button
+                    key={value}
+                    className={`amt-btn${amount === value ? ' active' : ''}`}
+                    type='button'
+                    onClick={() => {
+                      setAmount(value)
+                      setCustom(String(value))
+                    }}
+                  >
+                    ${formatNumber(value, locale)}
+                  </button>
+                ))}
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10, flexWrap: 'wrap' }}>
+                <span className='muted' style={{ fontSize: 12.5, whiteSpace: 'nowrap' }}>
+                  {t('Custom amount (USD)')}
+                </span>
+                <input
+                  className='input mono'
+                  style={{ width: 150 }}
+                  value={custom}
+                  onChange={(event) => {
+                    setCustom(event.target.value)
+                    const next = Math.max(
+                      minTopup,
+                      Number.parseInt(event.target.value || String(minTopup), 10) ||
+                        minTopup
+                    )
+                    setAmount(next)
+                  }}
+                />
+                <span className='muted' style={{ fontSize: 12 }}>
+                  {t('Minimum top-up ${{amount}}', { amount: minTopup.toFixed(2) })}
+                </span>
+              </div>
+              <div className='pay-methods'>
+                {methods.length === 0 ? (
+                  <span className='muted'>
+                    {t('Online top-up is not enabled. Use a redemption code first.')}
+                  </span>
+                ) : (
+                  methods.map((item) => (
+                    <button
+                      key={item.type}
+                      className={`pay-chip${method?.type === item.type ? ' active' : ''}`}
+                      type='button'
+                      onClick={() => setMethod(item)}
+                    >
+                      {getPaymentMethodName(item.type, t) || item.name}
+                    </button>
+                  ))
+                )}
+              </div>
+              <button
+                className='btn btn-primary'
+                style={{ width: '100%', padding: 11 }}
+                type='button'
+                disabled={methods.length === 0}
+                onClick={() => void pay()}
+              >
+                {t('Top up now')} ${formatNumber(amount, locale)}.00 →
+              </button>
+            </>
+          ) : (
+            <div
+              style={{
+                marginTop: 8,
+                padding: '14px 16px',
+                borderRadius: 12,
+                background: 'rgba(255,107,26,0.08)',
+                border: '1px solid rgba(255,107,26,0.22)',
+              }}
+            >
+              <p style={{ margin: '0 0 10px', color: '#FFD0B5', fontSize: 13.5 }}>
+                {t(
+                  'Online recharge is unavailable until a payment gateway is configured. Redeem a code or contact us for an enterprise top-up.'
+                )}
+              </p>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <a className='btn btn-sm' href='#redeem-code'>
+                  {t('Redeem a code')}
+                </a>
+                <Link to='/contact/' className='btn btn-sm'>
+                  {t('Enterprise top-up')}
+                </Link>
+              </div>
+            </div>
+          )}
+        </div>
+        <div id='redeem-code' className='card' style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+          <div>
+            <div className='card-title'>{t('Redeem a code')}</div>
+            <p className='card-sub' style={{ margin: '4px 0 16px' }}>
+              {t('Enter a promotional or business redemption code. Credit is written to the balance immediately.')}
+            </p>
+            <div className='field'>
+              <label>{t('Redemption code')}</label>
+              <input
+                className='input mono'
+                value={redeem}
+                onChange={(event) => setRedeem(event.target.value)}
+                placeholder='NOCTO-2026-XXXX-XXXX'
+              />
+            </div>
+            <button className='btn btn-primary' style={{ width: '100%' }} type='button' disabled={redeeming} onClick={() => void redeemNow()}>
+              {t('Redeem now')}
+            </button>
+          </div>
+          <div style={{ marginTop: 18, padding: '12px 14px', borderRadius: 10, background: 'rgba(255,107,26,0.08)', border: '1px solid rgba(255,107,26,0.22)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+            <span style={{ fontSize: 12.5, color: '#FFD0B5' }}>
+              {t('After topping up, remember to create an API key')}
+            </span>
+            <Link to='/keys' className='btn btn-sm'>
+              {t('Go to keys')} →
+            </Link>
+          </div>
+        </div>
+      </div>
+      <div className='card'>
+        <div className='card-head' style={{ flexWrap: 'wrap', gap: 12 }}>
+          <div>
+            <div className='card-title'>{t('Balance history')}</div>
+            <div className='card-sub'>
+              {t('Online top-ups, redemption codes, admin adjustments, usage charges, and refunds')}
+            </div>
+          </div>
+          <div className='filter-pills'>
+            {(
+              [
+                ['all', t('All')],
+                ['topup', t('Online top-up')],
+                ['redeem', t('Redemption code')],
+                ['usage', t('Usage charge')],
+                ['refund', t('Adjustment / refund')],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                className={`fpill${ledgerType === value ? ' active' : ''}`}
+                type='button'
+                onClick={() => setLedgerType(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className='toolbar' style={{ marginBottom: 14, justifyContent: 'flex-end' }}>
+          <div className='date-range-wrap'>
+            <span style={{ fontSize: 12, color: 'var(--text-3)' }}>{t('Date range')}</span>
+            <input type='date' className='date-input' value={start} onChange={(event) => setStart(event.target.value)} />
+            <span className='date-sep'>→</span>
+            <input type='date' className='date-input' value={end} onChange={(event) => setEnd(event.target.value)} />
+          </div>
+          <button className={`date-preset${preset === '7' ? ' active' : ''}`} type='button' onClick={() => applyPreset('7')}>
+            {t('Last 7 days')}
+          </button>
+          <button className={`date-preset${preset === '30' ? ' active' : ''}`} type='button' onClick={() => applyPreset('30')}>
+            {t('Last 30 days')}
+          </button>
+          <button className={`date-preset${preset === 'month' ? ' active' : ''}`} type='button' onClick={() => applyPreset('month')}>
+            {t('This month')}
+          </button>
+        </div>
+        <div className='table-wrap'>
+          <table>
+            <thead>
+              <tr>
+                <th>{t('Time (GMT)')}</th>
+                <th>{t('Change type')}</th>
+                <th>{t('Description / reference')}</th>
+                <th style={{ textAlign: 'right' }}>{t('Amount')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className='empty'>
+                    {t('No balance changes in this range')}
+                  </td>
+                </tr>
+              ) : (
+                rows.map((row) => (
+                  <tr key={row.id}>
+                    <td className='mono muted'>{formatGmt(row.time)}</td>
+                    <td>
+                      <span className='badge b-slate'>{row.label}</span>
+                    </td>
+                    <td>{row.detail}</td>
+                    <td className='mono' style={{ textAlign: 'right', color: row.positive ? '#34D399' : '#CBD5E1', fontWeight: row.positive ? 600 : 400 }}>
+                      {row.amount}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
+  )
+}

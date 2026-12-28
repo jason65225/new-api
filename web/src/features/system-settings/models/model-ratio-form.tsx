@@ -115,7 +115,7 @@ const modelJsonFields: Array<{
   },
   {
     name: 'ModelRatio',
-    labelKey: 'Model ratio',
+    labelKey: 'Capability ratio',
     descriptionKey: 'JSON map of model → multiplier applied to quota billing.',
   },
   {

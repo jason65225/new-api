@@ -2,9 +2,11 @@ package controller
 
 import (
 	"errors"
+	"maps"
 	"net/http"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -77,7 +79,14 @@ func manageUserQuota(c *gin.Context, req ManageRequest) {
 	}
 	success = true
 	operation := model.AuditOperation{Action: action, Params: params}
-	model.RecordLogWithAdminInfo(adjustment.UserID, model.LogTypeTopup,
-		auditContentEN(action, params), auditOperatorInfo(c), &operation, c)
+	contentParams := model.AuditFields{}
+	maps.Copy(contentParams, params)
+	contentParams["from"] = logger.FormatQuota(adjustment.Before)
+	contentParams["to"] = logger.FormatQuota(adjustment.After)
+	if req.Mode != "override" {
+		contentParams["quota"] = logger.FormatQuota(req.Value)
+	}
+	model.RecordLogWithAdminInfoQuota(adjustment.UserID, model.LogTypeTopup,
+		auditContentEN(action, contentParams), auditOperatorInfo(c), &operation, adjustment.After-adjustment.Before, c)
 	c.JSON(http.StatusOK, gin.H{"success": true, "message": ""})
 }

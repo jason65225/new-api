@@ -104,10 +104,10 @@ const BILLING_SECTIONS = [
   },
   {
     id: 'model-pricing',
-    titleKey: 'Model Pricing',
+    titleKey: 'Capability Pricing',
     build: (settings: BillingSettings) => (
       <RatioSettingsCard
-        titleKey='Model Pricing'
+        titleKey='Capability Pricing'
         modelDefaults={getModelDefaults(settings)}
         groupDefaults={getGroupDefaults(settings)}
         toolPricesDefault={settings['tool_price_setting.prices']}

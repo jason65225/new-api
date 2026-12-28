@@ -26,12 +26,13 @@ import {
 
 const defaultSiteSettings: SiteSettings = {
   Notice: '',
-  SystemName: 'New API',
+  SystemName: 'Nocto 灵枭',
   Logo: '',
   Footer: '',
   About: '',
   HomePageContent: '',
   ServerAddress: '',
+  ApiBaseUrl: '',
   TaskPublicAddress: '',
   'general_setting.docs_link': '',
   'legal.user_agreement': '',

@@ -16,33 +16,48 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useNavigate, useRouter } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '@/components/ui/button'
+import { NoctoPublicLayout } from '@/features/home/nocto/nocto-public-layout'
 
 export function NotFoundError() {
   const { t } = useTranslation()
-  const navigate = useNavigate()
-  const { history } = useRouter()
   return (
-    <div className='h-svh'>
-      <div className='m-auto flex h-full w-full flex-col items-center justify-center gap-2'>
-        <h1 className='text-[7rem] leading-tight font-bold'>404</h1>
-        <span className='font-medium'>{t('Oops! Page Not Found!')}</span>
-        <p className='text-muted-foreground text-center'>
-          {t("It seems like the page you're looking for")} <br />
-          {t('does not exist or might have been removed.')}
-        </p>
-        <div className='mt-6 flex gap-4'>
-          <Button variant='outline' onClick={() => history.go(-1)}>
-            {t('Go Back')}
-          </Button>
-          <Button onClick={() => navigate({ to: '/' })}>
-            {t('Back to Home')}
-          </Button>
+    <NoctoPublicLayout>
+      <div className='nocto-404'>
+        <div>
+          <p className='nocto-404-status'>
+            <span className='nocto-404-status-dot' aria-hidden='true' />
+            {t('HTTP 404 · NOT FOUND')}
+          </p>
+          <strong>404</strong>
+          <h1>{t('Page not found')}</h1>
+          <p>{t('This page does not exist or may have been moved.')}</p>
+          <div className='nocto-404-actions'>
+            <Link to='/' className='nocto-cap-primary'>
+              {t('Back to Home')}
+            </Link>
+            <Link to='/docs' className='nocto-cap-secondary'>
+              {t('Browse API docs')}
+            </Link>
+          </div>
+          <div className='nocto-404-links'>
+            <Link to='/capabilities' className='nocto-404-link-card'>
+              <strong>{t('Capabilities')}</strong>
+              <span>{t('Browse published capabilities')}</span>
+            </Link>
+            <Link to='/docs' className='nocto-404-link-card'>
+              <strong>{t('API Docs')}</strong>
+              <span>{t('Open the integration guides')}</span>
+            </Link>
+            <Link to='/pricing' className='nocto-404-link-card'>
+              <strong>{t('Pricing')}</strong>
+              <span>{t('Review public unit prices')}</span>
+            </Link>
+          </div>
         </div>
       </div>
-    </div>
+    </NoctoPublicLayout>
   )
 }

@@ -386,8 +386,13 @@ func migrateDB() error {
 		&CasbinRule{},
 		&AuthzRole{},
 		&UserAccessToken{},
+		&Capability{},
+		&MediaAsset{},
 	)
 	if err != nil {
+		return err
+	}
+	if err := SeedCapabilitiesIfEmpty(); err != nil {
 		return err
 	}
 	if err := InitializeUserAuthVersions(); err != nil {

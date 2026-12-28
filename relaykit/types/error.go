@@ -27,6 +27,7 @@ type ErrorType string
 
 const (
 	ErrorTypeNewAPIError     ErrorType = "new_api_error"
+	ErrorTypeNoctoAPIError   ErrorType = "nocto_api_error"
 	ErrorTypeOpenAIError     ErrorType = "openai_error"
 	ErrorTypeClaudeError     ErrorType = "claude_error"
 	ErrorTypeMidjourneyError ErrorType = "midjourney_error"
@@ -263,7 +264,18 @@ func (e *NewAPIError) ToOpenAIError(upstreamURLs ...string) OpenAIError {
 	if result.Message == "" {
 		result.Message = string(e.errorType)
 	}
+	result.Type = PublicOpenAIErrorType(result.Type)
 	return result
+}
+
+// PublicOpenAIErrorType rewrites the internal new_api_error type for outgoing
+// OpenAI-format JSON. Internal policy and metrics still compare against
+// ErrorTypeNewAPIError.
+func PublicOpenAIErrorType(errorType string) string {
+	if errorType == string(ErrorTypeNewAPIError) {
+		return string(ErrorTypeNoctoAPIError)
+	}
+	return errorType
 }
 
 // ToClaudeError masks the upstream addresses like ToOpenAIError.

@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useTranslation } from 'react-i18next'
 
+import { SystemLogo } from '@/components/nocto-icon'
 import { Separator } from '@/components/ui/separator'
 
 import { getGatewayFeatures } from '../constants'
@@ -45,10 +46,13 @@ export function GatewayCard({ logo, systemName }: GatewayCardProps) {
       <div className='relative'>
         {/* Gateway Header */}
         <div className='mb-8 flex items-center justify-center gap-3'>
-          <img
-            src={logo}
+          <SystemLogo
+            logo={logo}
             alt={systemName}
-            className='h-12 w-12 rounded-lg object-cover'
+            variant='mark'
+            size={48}
+            className='h-12 w-12'
+            imgClassName='h-12 w-12 rounded-lg object-cover'
           />
           <h3 className='from-foreground to-foreground/70 bg-gradient-to-r bg-clip-text text-2xl font-bold text-transparent'>
             {systemName}

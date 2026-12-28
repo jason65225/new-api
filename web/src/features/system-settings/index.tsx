@@ -18,6 +18,13 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { Outlet } from '@tanstack/react-router'
 
+import { SettingsTabBar } from './components/settings-tab-bar'
+
 export function SystemSettings() {
-  return <Outlet />
+  return (
+    <div className='flex min-h-0 flex-1 flex-col'>
+      <SettingsTabBar />
+      <Outlet />
+    </div>
+  )
 }

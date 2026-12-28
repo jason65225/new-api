@@ -26,7 +26,12 @@ import type { PluginIconInput } from '@/features/task-plugins/lib/plugin-icon'
 import { getLobeIcon } from '@/lib/lobe-icon'
 import { cn } from '@/lib/utils'
 
-import { CHANNEL_TYPE_OPTIONS, CHANNEL_TYPE_TASK_PLUGIN } from '../constants'
+import {
+  CHANNEL_TYPE_OPTIONS,
+  CHANNEL_TYPE_TASK_PLUGIN,
+  CHANNEL_TYPE_XINGJIAN,
+} from '../constants'
+import { XingjianChannelIcon } from './xingjian-channel-icon'
 import { useTaskPluginOption } from '../hooks/use-task-plugin-option'
 import { getChannelTypeIcon } from '../lib/channel-utils'
 
@@ -39,6 +44,13 @@ export function ChannelTypeLogo(props: {
   const size = props.size ?? 16
   if (props.type === CHANNEL_TYPE_TASK_PLUGIN && props.plugin) {
     return <PluginIcon plugin={props.plugin} size={size} />
+  }
+  if (props.type === CHANNEL_TYPE_XINGJIAN) {
+    return (
+      <span className={cn('inline-flex shrink-0', props.className)}>
+        <XingjianChannelIcon size={size} />
+      </span>
+    )
   }
   const isKnownType = CHANNEL_TYPE_OPTIONS.some(
     (option) => option.value === props.type
