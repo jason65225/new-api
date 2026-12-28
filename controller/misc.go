@@ -65,6 +65,11 @@ func GetStatus(c *gin.Context) {
 
 	legalSetting := system_setting.GetLegalSettings()
 
+	contactEmail := noctoOption("NoctoContactEmail", "noctoapi@gmail.com")
+	if contactEmail == "support@noctoapi.com" {
+		contactEmail = "noctoapi@gmail.com"
+	}
+
 	data := gin.H{
 		"version":                     common.Version,
 		"start_time":                  common.StartTime,
@@ -86,7 +91,7 @@ func GetStatus(c *gin.Context) {
 		"wechat_qrcode":               common.WeChatAccountQRCodeImageURL,
 		"wechat_login":                common.WeChatAuthEnabled,
 		"server_address":              system_setting.ServerAddress,
-		"nocto_contact_email":         noctoOption("NoctoContactEmail", "support@noctoapi.com"),
+		"nocto_contact_email":         contactEmail,
 		"nocto_contact_telegram":      noctoOption("NoctoContactTelegram", "@noctoapi"),
 		"nocto_contact_github":        noctoOption("NoctoContactGithub", "https://github.com/NoCtoApi"),
 		"nocto_contact_discord":       noctoOption("NoctoContactDiscord", "https://discord.gg/er6jfuvgh"),

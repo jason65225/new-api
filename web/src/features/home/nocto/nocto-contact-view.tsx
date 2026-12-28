@@ -104,9 +104,13 @@ export function NoctoContactView() {
   const [toast, setToast] = useState('')
 
   const loaded = Boolean(status)
-  const email = loaded
+  const configuredEmail = loaded
     ? statusText(status, 'nocto_contact_email')
-    : 'support@noctoapi.com'
+    : 'noctoapi@gmail.com'
+  const email =
+    configuredEmail === 'support@noctoapi.com'
+      ? 'noctoapi@gmail.com'
+      : configuredEmail
   const telegram = loaded
     ? resolveNoctoSocial('telegram', statusText(status, 'nocto_contact_telegram'))
     : NOCTO_OFFICIAL_SOCIAL.telegram

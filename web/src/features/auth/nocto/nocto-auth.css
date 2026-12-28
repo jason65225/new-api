@@ -588,8 +588,6 @@
   height: 100%;
   object-fit: contain;
   display: block;
-  -webkit-mask-image: radial-gradient(ellipse 160% 160% at 46% 54%, #000 88%, rgba(0, 0, 0, 0.72) 96%, transparent 100%);
-  mask-image: radial-gradient(ellipse 160% 160% at 46% 54%, #000 88%, rgba(0, 0, 0, 0.72) 96%, transparent 100%);
   pointer-events: none;
 }
 
