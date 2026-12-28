@@ -44,17 +44,17 @@ const NOCTO_SECTIONS = [
     build: (settings: NoctoSettings) => (
       <NoctoSettingsSection
         title='API Base URL'
-        intro='This public base URL drives /docs and Console example base URLs. Leave it empty to fall back to the current site origin.'
+        intro='This public base URL drives /docs and Console example base URLs. Leave it empty to fall back to Server Address, then the current site origin.'
         fields={[
           {
-            key: 'ServerAddress',
+            key: 'ApiBaseUrl',
             label: 'API Base URL',
             placeholder: 'https://yourdomain.com',
             description:
-              'Used by /docs and Console examples. If empty, the browser origin is used.',
+              'Used by /docs and Console examples. If empty, Server Address is used, then the browser origin.',
           },
         ]}
-        values={{ ServerAddress: settings.ServerAddress }}
+        values={{ ApiBaseUrl: settings.ApiBaseUrl }}
       />
     ),
   },

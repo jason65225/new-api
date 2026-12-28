@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next'
 import {
   IconDiscord,
   IconGithub,
+  IconGoogle,
   IconLinuxDo,
   IconTelegram,
   IconWeChat,
@@ -49,6 +50,26 @@ type ProviderButton = {
   onClick: () => void
   icon?: ReactNode
   disabled?: boolean
+}
+
+function isGoogleOidcProvider(status: SystemStatus | null): boolean {
+  const displayName = status?.oidc_display_name?.trim().toLowerCase() ?? ''
+  if (displayName.includes('google')) return true
+  const endpoints = [
+    status?.oidc_authorization_endpoint,
+    status?.oidc_well_known,
+    typeof status?.data?.oidc_authorization_endpoint === 'string'
+      ? status.data.oidc_authorization_endpoint
+      : '',
+    typeof status?.data?.oidc_well_known === 'string'
+      ? status.data.oidc_well_known
+      : '',
+  ]
+  return endpoints.some(
+    (value) =>
+      typeof value === 'string' &&
+      value.toLowerCase().includes('accounts.google.com')
+  )
 }
 
 export function OAuthProviders({
@@ -113,6 +134,9 @@ export function OAuthProviders({
         name: oidcDisplayName,
       }),
       onClick: handleOIDCLogin,
+      icon: isGoogleOidcProvider(status) ? (
+        <IconGoogle className='h-4 w-4' />
+      ) : undefined,
     })
   }
 
@@ -163,7 +187,10 @@ export function OAuthProviders({
     return (
       <>
         <div className='divider'>{t('Or use quick sign-in')}</div>
-        <div className={cn('oauth-grid', className)}>
+        <div
+          className={cn('oauth-grid', className)}
+          data-count={providerButtons.length}
+        >
           {providerButtons.map(
             ({ key, label, onClick, icon, disabled: extraDisabled }) => (
               <button

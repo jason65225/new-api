@@ -18,16 +18,51 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useStatus } from '@/hooks/use-status'
 
-export function resolvePublicApiBaseUrl(serverAddress?: string | null): string {
-  const configured = (serverAddress || '').trim().replace(/\/+$/, '')
-  if (configured) return configured
+function normalizeBaseUrl(value?: string | null): string {
+  return (value || '').trim().replace(/\/+$/, '')
+}
+
+function readStatusString(
+  status: Record<string, unknown> | null | undefined,
+  key: string
+): string {
+  if (!status) return ''
+  const direct = status[key]
+  if (typeof direct === 'string') return direct
+  const nested = status.data
+  if (nested && typeof nested === 'object') {
+    const value = (nested as Record<string, unknown>)[key]
+    if (typeof value === 'string') return value
+  }
+  return ''
+}
+
+export function resolvePublicApiBaseUrl(
+  serverAddress?: string | null,
+  apiBaseUrl?: string | null
+): string {
+  const configuredApi = normalizeBaseUrl(apiBaseUrl)
+  if (configuredApi) return configuredApi
+  const configuredServer = normalizeBaseUrl(serverAddress)
+  if (configuredServer) return configuredServer
   if (typeof window !== 'undefined') return window.location.origin
   return ''
 }
 
+export function resolvePublicApiBaseUrlFromStatus(
+  status: Record<string, unknown> | null | undefined
+): string {
+  return resolvePublicApiBaseUrl(
+    readStatusString(status, 'server_address') ||
+      readStatusString(status, 'serverAddress'),
+    readStatusString(status, 'api_base_url') ||
+      readStatusString(status, 'apiBaseUrl')
+  )
+}
+
 export function usePublicApiBaseUrl(): string {
   const { status } = useStatus()
-  const serverAddress =
-    typeof status?.server_address === 'string' ? status.server_address : ''
-  return resolvePublicApiBaseUrl(serverAddress)
+  return resolvePublicApiBaseUrlFromStatus(
+    status as Record<string, unknown> | null
+  )
 }

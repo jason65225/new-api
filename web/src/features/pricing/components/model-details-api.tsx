@@ -38,6 +38,7 @@ import {
 } from '@/components/data-table'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { resolvePublicApiBaseUrlFromStatus } from '@/features/public-catalog/lib/api-base-url'
 import { useStatus } from '@/hooks/use-status'
 
 import {
@@ -448,15 +449,10 @@ function CodeSamplesSection(props: {
   const { status } = useStatus()
 
   const baseUrl = useMemo(() => {
-    const candidate =
-      (status as Record<string, unknown> | null)?.server_address ??
-      (status as Record<string, unknown> | null)?.serverAddress ??
-      (status?.data as Record<string, unknown> | undefined)?.server_address ??
-      (status?.data as Record<string, unknown> | undefined)?.serverAddress
-    if (candidate && typeof candidate === 'string') {
-      return candidate.replace(/\/$/, '')
-    }
-    if (typeof window !== 'undefined') return window.location.origin
+    const resolved = resolvePublicApiBaseUrlFromStatus(
+      status as Record<string, unknown> | null
+    )
+    if (resolved) return resolved
     return 'https://api.example.com'
   }, [status])
 

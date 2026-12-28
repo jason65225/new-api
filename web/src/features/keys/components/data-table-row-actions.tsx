@@ -50,6 +50,7 @@ import {
 import { useChatPresets } from '@/features/chat/hooks/use-chat-presets'
 import { resolveChatUrl, type ChatPreset } from '@/features/chat/lib/chat-links'
 import { sendToFluent } from '@/features/chat/lib/send-to-fluent'
+import { resolvePublicApiBaseUrlFromStatus } from '@/features/public-catalog/lib/api-base-url'
 import { useStatus } from '@/hooks/use-status'
 import { getUserModels } from '@/lib/api'
 import { encodeChannelConnectionInfo } from '@/lib/channel-connection-info'
@@ -67,8 +68,9 @@ function getServerAddress(): string {
   try {
     const raw = localStorage.getItem('status')
     if (raw) {
-      const status = JSON.parse(raw)
-      if (status.server_address) return status.server_address as string
+      return resolvePublicApiBaseUrlFromStatus(
+        JSON.parse(raw) as Record<string, unknown>
+      )
     }
   } catch {
     /* empty */
