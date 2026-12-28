@@ -8373,6 +8373,22 @@
     "Zhipu": "Zhipu",
     "Zhipu GLM": "Zhipu GLM",
     "Zhipu V4": "Zhipu V4",
-    "Zoom": "Zoom"
+    "Zoom": "Zoom",
+    "Full example →": "Полный пример →",
+    "Submit the task": "Отправьте задачу",
+    "Keep the task `id` returned after submission": "Сохраните `id` задачи из ответа",
+    "Poll status": "Проверяйте статус",
+    "Every 5–10 seconds": "Каждые 5–10 секунд",
+    "Download the result": "Скачайте результат",
+    "Send `Authorization: Bearer`, otherwise 401": "С заголовком `Authorization: Bearer`, иначе ошибка 401",
+    "`url` is a relative path (prefix it with `{{baseUrl}}`)": "`url` — относительный путь (добавьте `{{baseUrl}}`)",
+    "`seconds` is a string": "`seconds` — строка",
+    "`progress` is a number": "`progress` — число",
+    "Validity: after task completion": "Срок действия после завершения задачи:",
+    "{{hours}} hours": "{{hours}} ч",
+    "Result files are guaranteed to stay available for this period. After that they may be deleted, so download and save them yourself promptly after the task completes.": "В течение этого срока доступность файлов результата гарантирована. После этого они могут быть удалены, поэтому сразу после завершения задачи скачайте результат и сохраните его у себя.",
+    "Completion callback": "Callback о завершении",
+    "GET /v1/videos/{id} with Authorization: Bearer YOUR_API_KEY every 5-10 seconds until status is completed or failed. progress is 0-100. seconds is returned as a string. url is a relative path /v1/videos/{id}/content.": "Вызывайте GET /v1/videos/{id} с Authorization: Bearer YOUR_API_KEY каждые 5-10 секунд, пока status не станет completed или failed. progress — от 0 до 100. seconds возвращается строкой. url — относительный путь /v1/videos/{id}/content.",
+    "GET /v1/videos/{id}/content with Authorization: Bearer YOUR_API_KEY streams the result file. Result files are guaranteed to stay available for {{hours}} hours from task completion.": "GET /v1/videos/{id}/content с Authorization: Bearer YOUR_API_KEY передаёт файл результата потоком. Доступность файлов результата гарантирована в течение {{hours}} ч с момента завершения задачи."
   }
 }

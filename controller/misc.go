@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
@@ -38,6 +39,17 @@ func TestStatus(c *gin.Context) {
 		"http_stats": httpStats,
 	})
 	return
+}
+
+// noctoResultRetentionHours returns how many hours (counted from task
+// completion) result files are guaranteed to stay available. Configurable via
+// the NoctoResultRetentionHours option; defaults to 72.
+func noctoResultRetentionHours() int {
+	hours, err := strconv.Atoi(noctoOption("NoctoResultRetentionHours", "72"))
+	if err != nil || hours <= 0 {
+		return 72
+	}
+	return hours
 }
 
 func noctoOption(key string, fallback string) string {
@@ -92,6 +104,7 @@ func GetStatus(c *gin.Context) {
 		"wechat_login":                common.WeChatAuthEnabled,
 		"server_address":              system_setting.ServerAddress,
 		"api_base_url":                system_setting.ApiBaseUrl,
+		"nocto_retention_hours":       noctoResultRetentionHours(),
 		"nocto_contact_email":         contactEmail,
 		"nocto_contact_telegram":      noctoOption("NoctoContactTelegram", "@noctoapi"),
 		"nocto_contact_github":        noctoOption("NoctoContactGithub", "https://github.com/NoCtoApi"),

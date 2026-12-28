@@ -25,6 +25,14 @@ import { NoctoContainer } from '@/features/home/nocto/nocto-container'
 import { CatalogHero } from './components/catalog-hero'
 import { DocsCodePanel } from './components/docs-code-panel'
 import { DocsNavIcon } from './components/docs-icons'
+import {
+  AsyncTaskCallbackSlot,
+  AsyncTaskGuide,
+  NotesContent,
+  ResultRetentionNotice,
+  notesUseListFormat,
+  useResultRetentionHours,
+} from './components/docs-notes'
 import { DocsParameterTable } from './components/docs-parameter-table'
 import { usePublicCapabilities } from './hooks/use-public-capabilities'
 import { usePublicApiBaseUrl } from './lib/api-base-url'
@@ -411,7 +419,12 @@ export function ApiDocsView(props: ApiDocsViewProps) {
             {t('API Docs')} / {docsCrumbLabel(isCapabilityDoc, isToolDoc, t)}
           </p>
           {activeCapability ? (
-            <CapabilityDoc capability={activeCapability} language={language} />
+            <CapabilityDoc
+              capability={activeCapability}
+              language={language}
+              apiBaseUrl={apiBaseUrl}
+              onSelect={selectDoc}
+            />
           ) : (
             <CommonDocSection
               id={activeId}
@@ -433,6 +446,8 @@ export function ApiDocsView(props: ApiDocsViewProps) {
 function CapabilityDoc(props: {
   capability: PublicCapability
   language: string
+  apiBaseUrl: string
+  onSelect: (id: string) => void
 }) {
   const { t } = useTranslation()
   const schema = resolveCapabilityDocSchema(props.capability)
@@ -456,7 +471,13 @@ function CapabilityDoc(props: {
           ? t('This capability runs as an async task.')
           : t('This capability returns a synchronous response.')}
       </p>
-      <CapabilityNotes schema={schema} language={props.language} />
+      <CapabilityNotes
+        schema={schema}
+        language={props.language}
+        capability={props.capability}
+        apiBaseUrl={props.apiBaseUrl}
+        onSelect={props.onSelect}
+      />
       <CapabilityPricingBlock capability={props.capability} />
       <h3>{t('Request parameters')}</h3>
       <DocsParameterTable parameters={schema.parameters} />
@@ -478,17 +499,113 @@ function CapabilityDoc(props: {
   )
 }
 
+function isAsyncVideoCapability(
+  capability: PublicCapability,
+  schema: ReturnType<typeof resolveCapabilityDocSchema>
+): boolean {
+  const isAsync =
+    capability.protocol_type === 'xingjian_async_task' ||
+    capability.is_async ||
+    schema.execution_mode === 'async'
+  if (!isAsync) return false
+  const endpoint = (schema.endpoint || capability.endpoint_path || '').trim()
+  return endpoint === '/v1/videos' || endpoint.startsWith('/v1/videos/')
+}
+
 function CapabilityNotes(props: {
   schema: ReturnType<typeof resolveCapabilityDocSchema>
   language: string
+  capability: PublicCapability
+  apiBaseUrl: string
+  onSelect: (id: string) => void
 }) {
+  const hours = useResultRetentionHours()
   const notes = localizedCapabilityText(
     props.schema.notes_i18n,
     props.language,
     props.schema.notes
   ).trim()
-  if (!notes) return null
-  return <div className='nocto-docs-callout'>{notes}</div>
+  const showAsyncGuide = isAsyncVideoCapability(props.capability, props.schema)
+  if (!notes && !showAsyncGuide) return null
+  // Legacy plain-text notes on synchronous capabilities keep the old markup.
+  if (!showAsyncGuide && !notesUseListFormat(notes)) {
+    return <div className='nocto-docs-callout'>{notes}</div>
+  }
+  return (
+    <div className='nocto-docs-callout nocto-docs-notes'>
+      {notes ? (
+        notesUseListFormat(notes) ? (
+          <NotesContent notes={notes} />
+        ) : (
+          <p className='nocto-docs-notes-paragraph'>{notes}</p>
+        )
+      ) : null}
+      {showAsyncGuide ? (
+        <AsyncTaskGuide
+          endpoint={props.schema.endpoint || props.capability.endpoint_path}
+          apiBaseUrl={props.apiBaseUrl}
+          hours={hours}
+          onOpenPolling={() => props.onSelect('async-task-polling')}
+        />
+      ) : null}
+    </div>
+  )
+}
+
+function AsyncTaskPollingDoc(props: { apiBaseUrl: string }) {
+  const { t } = useTranslation()
+  const hours = useResultRetentionHours()
+  const submitCurl = `curl --location '${props.apiBaseUrl}/v1/videos' \\
+  --header 'Authorization: Bearer YOUR_API_KEY' \\
+  --header 'Content-Type: application/json' \\
+  --data '{"model":"YOUR_CAPABILITY_ID","prompt":"YOUR_PROMPT"}'`
+  const pollCurl = `curl --location '${props.apiBaseUrl}/v1/videos/task_YOUR_TASK_ID' \\
+  --header 'Authorization: Bearer YOUR_API_KEY'`
+  const downloadCurl = `curl --location '${props.apiBaseUrl}/v1/videos/task_YOUR_TASK_ID/content' \\
+  --header 'Authorization: Bearer YOUR_API_KEY' \\
+  --output result.mp4`
+  return (
+    <article className='nocto-docs-article'>
+      <h2>{t('Async Task Polling')}</h2>
+      <p>
+        {t(
+          'Async video capabilities use a 3-step flow: submit the task, poll until it finishes, then download the result.'
+        )}
+      </p>
+      <h3>{t('1. Submit the task')}</h3>
+      <p>
+        {t(
+          'POST /v1/videos returns a task object such as { id: "task_...", status: "queued", ... }.'
+        )}
+      </p>
+      <pre className='nocto-docs-example'>
+        <code>{submitCurl}</code>
+      </pre>
+      <h3>{t('2. Poll task status')}</h3>
+      <p>
+        {t(
+          'GET /v1/videos/{id} with Authorization: Bearer YOUR_API_KEY every 5-10 seconds until status is completed or failed. progress is 0-100. seconds is returned as a string. url is a relative path /v1/videos/{id}/content.'
+        )}
+      </p>
+      <pre className='nocto-docs-example'>
+        <code>{pollCurl}</code>
+      </pre>
+      <h3>{t('3. Download the result')}</h3>
+      <p>
+        {t(
+          'GET /v1/videos/{id}/content with Authorization: Bearer YOUR_API_KEY streams the result file. Result files are guaranteed to stay available for {{hours}} hours from task completion.',
+          { hours }
+        )}
+      </p>
+      <pre className='nocto-docs-example'>
+        <code>{downloadCurl}</code>
+      </pre>
+      <div className='nocto-docs-retention-section'>
+        <ResultRetentionNotice hours={hours} />
+      </div>
+      <AsyncTaskCallbackSlot />
+    </article>
+  )
 }
 
 function CapabilityPricingBlock(props: { capability: PublicCapability }) {
@@ -553,52 +670,7 @@ function CommonDocSection(props: {
     )
   }
   if (props.id === 'async-task-polling') {
-    const submitCurl = `curl --location '${props.apiBaseUrl}/v1/videos' \\
-  --header 'Authorization: Bearer YOUR_API_KEY' \\
-  --header 'Content-Type: application/json' \\
-  --data '{"model":"YOUR_CAPABILITY_ID","prompt":"YOUR_PROMPT"}'`
-    const pollCurl = `curl --location '${props.apiBaseUrl}/v1/videos/task_YOUR_TASK_ID' \\
-  --header 'Authorization: Bearer YOUR_API_KEY'`
-    const downloadCurl = `curl --location '${props.apiBaseUrl}/v1/videos/task_YOUR_TASK_ID/content' \\
-  --header 'Authorization: Bearer YOUR_API_KEY' \\
-  --output result.mp4`
-    return (
-      <article className='nocto-docs-article'>
-        <h2>{t('Async Task Polling')}</h2>
-        <p>
-          {t(
-            'Async video capabilities use a 3-step flow: submit the task, poll until it finishes, then download the result.'
-          )}
-        </p>
-        <h3>{t('1. Submit the task')}</h3>
-        <p>
-          {t(
-            'POST /v1/videos returns a task object such as { id: "task_...", status: "queued", ... }.'
-          )}
-        </p>
-        <pre className='nocto-docs-example'>
-          <code>{submitCurl}</code>
-        </pre>
-        <h3>{t('2. Poll task status')}</h3>
-        <p>
-          {t(
-            'GET /v1/videos/{id} with Authorization: Bearer YOUR_API_KEY every 3-5 seconds until status is completed or failed. progress is 0-100. seconds is returned as a string. url is a relative path /v1/videos/{id}/content.'
-          )}
-        </p>
-        <pre className='nocto-docs-example'>
-          <code>{pollCurl}</code>
-        </pre>
-        <h3>{t('3. Download the result')}</h3>
-        <p>
-          {t(
-            'GET /v1/videos/{id}/content with Authorization: Bearer YOUR_API_KEY streams the result file. Download links expire after 24 hours.'
-          )}
-        </p>
-        <pre className='nocto-docs-example'>
-          <code>{downloadCurl}</code>
-        </pre>
-      </article>
-    )
+    return <AsyncTaskPollingDoc apiBaseUrl={props.apiBaseUrl} />
   }
   if (props.id === 'error-codes') {
     return (
