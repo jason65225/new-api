@@ -33,8 +33,8 @@ function desktopRail(viewportWidth: number) {
 }
 
 describe('computeParticleAlignment', () => {
-  test.each([1280, 1440, 1920, 2560])(
-    'keeps desktop scale, centerX, and centerY constant at %ipx independent of slide',
+  test.each([1280, 1440])(
+    'keeps the 1200px-rail baseline at %ipx independent of slide',
     (viewportWidth) => {
       const aligned = computeParticleAlignment({
         width: viewportWidth,
@@ -46,12 +46,76 @@ describe('computeParticleAlignment', () => {
       const railSide = Math.max(0, (viewportWidth - 1256) / 2)
       const railLeft = railSide + 28
       const railW = Math.min(1200, viewportWidth - 56)
-      const scaleDesk = Math.min(railW * 0.305, 640 * 0.54, 900 * 0.34)
+      const baseScale = Math.min(railW * 0.305, 640 * 0.54, 900 * 0.34)
       expect(aligned.centerX).toBeCloseTo(railLeft + railW * 0.685, 5)
-      expect(aligned.scale).toBeCloseTo(scaleDesk, 5)
+      expect(aligned.scale).toBeCloseTo(baseScale, 5)
       expect(aligned.centerY).toBeCloseTo(640 * 0.575, 5)
       expect(aligned.offsetX).toBe(0)
       expect(aligned.offsetY).toBe(0)
+    }
+  )
+
+  test('keeps 1440x820 desktop scale equal to the rail baseline', () => {
+    const aligned = computeParticleAlignment({
+      width: 1440,
+      height: 924,
+      heroHeight: 664,
+      viewportWidth: 1440,
+      viewportHeight: 820,
+    })
+    const baseScale = Math.min(1200 * 0.305, 664 * 0.54, 820 * 0.34)
+    expect(aligned.scale).toBeCloseTo(baseScale, 5)
+    expect(aligned.centerX).toBeCloseTo(120 + 1200 * 0.685, 5)
+    expect(aligned.centerY).toBeCloseTo(664 * 0.575, 5)
+  })
+
+  test.each([
+    [1920, 1080, 700],
+    [2560, 1440, 700],
+  ] as const)(
+    'grows with viewport width then stays clear of the arrow at %ix%i',
+    (viewportWidth, viewportHeight, heroHeight) => {
+      const first = computeParticleAlignment({
+        width: viewportWidth,
+        height: heroHeight + 260,
+        heroHeight,
+        viewportWidth,
+        viewportHeight,
+      })
+      const second = computeParticleAlignment({
+        width: viewportWidth,
+        height: heroHeight + 260,
+        heroHeight,
+        viewportWidth,
+        viewportHeight,
+      })
+      const railSide = Math.max(0, (viewportWidth - 1256) / 2)
+      const railLeft = railSide + 28
+      const railW = 1200
+      const centerX = railLeft + railW * 0.685
+      const centerY = heroHeight * 0.575
+      const baseScale = Math.min(
+        railW * 0.305,
+        heroHeight * 0.54,
+        viewportHeight * 0.34
+      )
+      const arrowRailW = 1368
+      const arrowLeft = (viewportWidth - arrowRailW) / 2 + arrowRailW - 16 - 40
+      const rightLimit = arrowLeft - 28
+      expect(first.scale).toBe(second.scale)
+      expect(first.centerX).toBeCloseTo(centerX, 5)
+      expect(first.centerY).toBeCloseTo(centerY, 5)
+      expect(first.centerX + first.scale * 1.18).toBeLessThanOrEqual(
+        rightLimit + 1e-6
+      )
+      expect(first.centerY - first.scale * 1.05).toBeGreaterThanOrEqual(
+        72 - 1e-6
+      )
+      expect(first.centerY + first.scale * 1.05).toBeLessThanOrEqual(
+        heroHeight - 22 + 1e-6
+      )
+      expect(first.scale).toBeGreaterThan(0)
+      expect(first.scale).toBeLessThanOrEqual(baseScale * 1.3)
     }
   )
 

@@ -320,8 +320,8 @@ export function NoctoHome() {
         >
           <div
             style={{
-              width: stackedHero ? '100%' : '54%',
-              maxWidth: stackedHero ? '100%' : 660,
+              width: stackedHero ? '100%' : '58%',
+              maxWidth: stackedHero ? '100%' : 680,
               minWidth: stackedHero ? undefined : 460,
               pointerEvents: 'none',
             }}
@@ -359,7 +359,7 @@ export function NoctoHome() {
                   margin: 0,
                   fontSize: stackedHero
                     ? 'clamp(2rem, 7vw, 2.5rem)'
-                    : 'clamp(46px, 4.2vw, 64px)',
+                    : 'clamp(44px, 4.0vw, 62px)',
                   maxWidth: '100%',
                   lineHeight: 1.12,
                   letterSpacing: '-0.03em',
@@ -587,7 +587,11 @@ export function NoctoHome() {
                 }}
               >
                 0{slide + 1} / 04 ·{' '}
-                {['OWL-GAZE', 'OWL-WINGS', 'SOUND-WAVE', 'ORBIT-GATEWAY'][slide]}
+                {
+                  ['OWL-GAZE', 'OWL-WINGS', 'SOUND-WAVE', 'ORBIT-GATEWAY'][
+                    slide
+                  ]
+                }
               </span>
             )}
             <button
