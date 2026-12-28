@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
@@ -43,14 +44,18 @@ func (a *Adaptor) imagePayload(envelope *taskEnvelope) ([]byte, error) {
 	item := map[string]any{}
 	if b64, ok := first["b64_json"].(string); ok && b64 != "" {
 		item["b64_json"] = b64
-	} else if url, ok := first["url"].(string); ok && url != "" {
-		mimeType, encoded, err := service.GetImageFromUrl(url)
+	} else if imageURL, ok := first["url"].(string); ok && imageURL != "" {
+		mimeType, encoded, err := service.GetImageFromUrl(imageURL)
 		if err != nil {
 			return nil, fmt.Errorf("failed to fetch image result")
 		}
 		item["b64_json"] = encoded
 		if a.responseFormat == "url" {
-			item["url"] = "data:" + mimeType + ";base64," + encoded
+			if rewritten := common.RewriteResultURL(imageURL); rewritten != imageURL {
+				item["url"] = rewritten
+			} else {
+				item["url"] = "data:" + mimeType + ";base64," + encoded
+			}
 		}
 	} else {
 		return nil, fmt.Errorf("image task returned no image")
@@ -59,10 +64,10 @@ func (a *Adaptor) imagePayload(envelope *taskEnvelope) ([]byte, error) {
 	if created == 0 {
 		created = time.Now().Unix()
 	}
-	return marshalJSON(map[string]any{
+	return marshalJSON(common.RewriteResultURLs(map[string]any{
 		"created": created,
 		"data":    []any{item},
-	})
+	}))
 }
 
 func audioPayload(envelope *taskEnvelope, responseFormat string) ([]byte, error) {
@@ -77,7 +82,7 @@ func audioPayload(envelope *taskEnvelope, responseFormat string) ([]byte, error)
 	case "srt", "vtt":
 		return []byte(text), nil
 	case "verbose_json":
-		cleaned := StripInternalFields(result).(map[string]any)
+		cleaned := common.RewriteResultURLs(StripInternalFields(result)).(map[string]any)
 		return marshalJSON(cleaned)
 	default:
 		return marshalJSON(map[string]any{"text": text})
@@ -89,7 +94,7 @@ func chatPayload(envelope *taskEnvelope, modelName string) ([]byte, error) {
 	if result == nil {
 		return nil, fmt.Errorf("translation task returned no result")
 	}
-	cleaned := StripInternalFields(result).(map[string]any)
+	cleaned := common.RewriteResultURLs(StripInternalFields(result)).(map[string]any)
 	if modelName != "" {
 		cleaned["model"] = modelName
 	}
@@ -108,9 +113,9 @@ func chatPayload(envelope *taskEnvelope, modelName string) ([]byte, error) {
 			}
 			switch content := message["content"].(type) {
 			case string:
-				message["content"] = SanitizeChatContent(content)
+				message["content"] = common.RewriteResultURL(SanitizeChatContent(content))
 			case map[string]any:
-				stripped := StripInternalFields(content).(map[string]any)
+				stripped := common.RewriteResultURLs(StripInternalFields(content)).(map[string]any)
 				delete(stripped, "out_data")
 				encoded, err := marshalJSON(stripped)
 				if err == nil {
@@ -132,7 +137,7 @@ func handleModerationResponse(c *gin.Context, resp *http.Response, info *relayco
 	if err := unmarshalJSON(raw, &payload); err != nil {
 		return nil, types.NewOpenAIError(fmt.Errorf("invalid moderation response"), types.ErrorCodeBadResponseBody, http.StatusBadGateway)
 	}
-	cleaned := StripInternalFields(payload).(map[string]any)
+	cleaned := common.RewriteResultURLs(StripInternalFields(payload)).(map[string]any)
 	if info.OriginModelName != "" {
 		cleaned["model"] = info.OriginModelName
 	}
@@ -155,6 +160,9 @@ func handlePassthroughJSON(c *gin.Context, resp *http.Response) (any, *types.New
 	if contentType == "" {
 		contentType = "application/json"
 	}
+	if strings.Contains(contentType, "json") || (len(raw) > 0 && (raw[0] == '{' || raw[0] == '[')) {
+		raw = common.RewriteResultURLsJSON(raw)
+	}
 	c.Data(http.StatusOK, contentType, raw)
 	var payload map[string]any
 	_ = unmarshalJSON(raw, &payload)
@@ -170,6 +178,8 @@ func handleAudioResponse(c *gin.Context, resp *http.Response, responseFormat str
 	contentType := "application/json"
 	if responseFormat == "text" || responseFormat == "srt" || responseFormat == "vtt" {
 		contentType = "text/plain"
+	} else {
+		raw = common.RewriteResultURLsJSON(raw)
 	}
 	c.Data(http.StatusOK, contentType, raw)
 	usage := &dto.Usage{PromptTokens: 1, TotalTokens: 1}
