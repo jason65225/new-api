@@ -201,7 +201,7 @@ export function NoctoHome() {
         background: '#0B0D0F',
         color: '#F5F7FA',
         fontFamily:
-          '"PingFang SC", "Noto Sans SC", "Noto Sans TC", "Segoe UI", sans-serif',
+          "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', 'PingFang SC', 'Noto Sans SC', 'Noto Sans TC', 'Microsoft YaHei', sans-serif",
         position: 'relative',
         overflowX: 'clip',
       }}
