@@ -637,7 +637,7 @@ function CommonDocSection(props: {
           )}
         </p>
         <pre className='nocto-docs-example'>
-          <code>{`npm install -g github:NoCtoApi/nocto-cli
+          <code>{`npm install -g @nocto/cli
 nocto login
 nocto capabilities
 nocto run <capability-id> --data '<json>'
