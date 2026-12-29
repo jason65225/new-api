@@ -22,6 +22,24 @@ For commercial licensing, please contact support@quantumnous.com
 
 // System Configuration Defaults
 export const DEFAULT_SYSTEM_NAME = 'Nocto 灵枭'
+
+export function localizedSystemName(name: string, language?: string | null): string {
+  const configured = name.trim()
+  if (configured !== '' && configured !== DEFAULT_SYSTEM_NAME && configured !== 'Nocto') {
+    return configured
+  }
+  const lang = (language || '').trim()
+  if (lang === 'zhTW' || lang === 'zh-TW' || lang.startsWith('zh-TW') || lang === 'zh-Hant') {
+    return 'Nocto 靈梟'
+  }
+  if (lang === 'ja' || lang.startsWith('ja')) {
+    return 'Nocto 霊梟'
+  }
+  if (lang === 'zhCN' || lang === 'zh' || lang === 'zh-CN' || lang.startsWith('zh-CN') || lang === 'zh-Hans') {
+    return DEFAULT_SYSTEM_NAME
+  }
+  return 'Nocto'
+}
 export const DEFAULT_LOGO = '/logo.svg'
 export const DEFAULT_FAVICON = '/logo.svg'
 

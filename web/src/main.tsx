@@ -22,11 +22,13 @@ import { StrictMode } from 'react'
 import ReactDOM from 'react-dom/client'
 
 import { NoctoIconSprite } from '@/components/nocto-icon'
+import i18n from '@/i18n/config'
 import { installBuildMetadata } from '@/lib/build-metadata'
 import {
   DEFAULT_FAVICON,
   DEFAULT_SYSTEM_NAME,
   isDefaultBrandLogo,
+  localizedSystemName,
 } from '@/lib/constants'
 import { applyFaviconToDom } from '@/lib/dom-utils'
 import '@/lib/dayjs'
@@ -77,13 +79,17 @@ if (!rootElement) {
 ;(function initSystemBranding() {
   try {
     if (typeof window === 'undefined' || typeof document === 'undefined') return
+    let configuredName = DEFAULT_SYSTEM_NAME
     const apply = (name: string) => {
-      document.title = name
+      configuredName = name
+      const title = localizedSystemName(name, i18n.resolvedLanguage || i18n.language)
+      document.title = title
       const metaTitle = document.querySelector(
         'meta[name="title"]'
       ) as HTMLMetaElement | null
-      if (metaTitle) metaTitle.setAttribute('content', name)
+      if (metaTitle) metaTitle.setAttribute('content', title)
     }
+    i18n.on('languageChanged', () => apply(configuredName))
     // Cache-first
     const cached = readCachedStatus()
     if (cached?.system_name) apply(cached.system_name as string)

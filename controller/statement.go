@@ -94,8 +94,7 @@ func SubmitStatementDispute(c *gin.Context) {
 		input.Contact = c.PostForm("contact")
 		input.RequestIDs = c.PostForm("request_ids")
 		if raw := strings.TrimSpace(c.PostForm("capabilities")); raw != "" {
-			_ = common.UnmarshalJsonStr(raw, &input.Capabilities)
-			if len(input.Capabilities) == 0 {
+			if err := common.UnmarshalJsonStr(raw, &input.Capabilities); err != nil {
 				input.Capabilities = strings.Split(raw, ",")
 			}
 		}
@@ -265,6 +264,14 @@ func AdminSettleStatements(c *gin.Context) {
 	common.ApiSuccess(c, gin.H{"month": month, "created": created, "regenerate": regenerate})
 }
 
+func statementAccountName(displayName, username string) string {
+	name := strings.TrimSpace(displayName)
+	if name == "" || name == "Root User" {
+		return username
+	}
+	return name
+}
+
 func attachStatementAccount(view *service.StatementView, userID int) {
 	if view == nil {
 		return
@@ -273,11 +280,11 @@ func attachStatementAccount(view *service.StatementView, userID int) {
 	if err != nil || user == nil {
 		return
 	}
-	view.AccountName = user.DisplayName
-	if view.AccountName == "" {
-		view.AccountName = user.Username
+	view.AccountName = statementAccountName(user.DisplayName, user.Username)
+	view.AccountEmail = strings.TrimSpace(user.Email)
+	if view.AccountEmail == "" {
+		view.AccountEmail = "—"
 	}
-	view.AccountEmail = user.Email
 	view.UserID = userID
 	view.AccountPublicID = fmt.Sprintf("usr_%d", userID)
 }
