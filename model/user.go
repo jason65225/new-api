@@ -608,6 +608,7 @@ func (user *User) TransferAffQuotaToQuota(quota int) error {
 		return common.NewMessage("Invitation quota is insufficient!")
 	}
 
+	before := user.Quota
 	// 更新用户额度
 	user.AffQuota -= quota
 	user.Quota += quota
@@ -616,6 +617,7 @@ func (user *User) TransferAffQuotaToQuota(quota int) error {
 	if err := tx.Save(user).Error; err != nil {
 		return err
 	}
+	RecordWalletLedgerTx(tx, user.Id, quota, before, WalletLedgerMeta{EventType: LedgerEventAffTransfer, RefType: "aff"})
 
 	// 提交事务
 	if err := tx.Commit().Error; err != nil {
@@ -718,12 +720,14 @@ func (user *User) finishInsert(inviterId int) {
 		}
 	}
 
+	RecordWalletLedger(DB, user.Id, 0, 0, 0, WalletLedgerMeta{EventType: LedgerEventBaseline, IdempotencyKey: "baseline:" + itoa(user.Id), Note: "new user baseline"})
 	if common.QuotaForNewUser > 0 {
+		RecordWalletLedger(DB, user.Id, common.QuotaForNewUser, 0, common.QuotaForNewUser, WalletLedgerMeta{EventType: LedgerEventRegisterReward, RefType: "register", IdempotencyKey: "register:" + itoa(user.Id)})
 		RecordLog(user.Id, LogTypeSystem, common.NewMessage("New user sign-up bonus {{quota}}", map[string]any{"quota": logger.FormatQuota(common.QuotaForNewUser)}))
 	}
 	if inviterId != 0 && operation_setting.IsPaymentComplianceConfirmed() {
 		if common.QuotaForInvitee > 0 {
-			_ = IncreaseUserQuota(user.Id, common.QuotaForInvitee, true)
+			_ = IncreaseUserQuotaWithMeta(user.Id, common.QuotaForInvitee, true, WalletLedgerMeta{EventType: LedgerEventInviteeReward, RefType: "invite"})
 			RecordLog(user.Id, LogTypeSystem, common.NewMessage("Invitation code bonus {{quota}}", map[string]any{"quota": logger.FormatQuota(common.QuotaForInvitee)}))
 		}
 		if common.QuotaForInviter > 0 {
@@ -775,12 +779,14 @@ func (user *User) FinalizeOAuthUserCreation(inviterId int) {
 		}
 	}
 
+	RecordWalletLedger(DB, user.Id, 0, 0, 0, WalletLedgerMeta{EventType: LedgerEventBaseline, IdempotencyKey: "baseline:" + itoa(user.Id), Note: "new user baseline"})
 	if common.QuotaForNewUser > 0 {
+		RecordWalletLedger(DB, user.Id, common.QuotaForNewUser, 0, common.QuotaForNewUser, WalletLedgerMeta{EventType: LedgerEventRegisterReward, RefType: "register", IdempotencyKey: "register:" + itoa(user.Id)})
 		RecordLog(user.Id, LogTypeSystem, common.NewMessage("New user sign-up bonus {{quota}}", map[string]any{"quota": logger.FormatQuota(common.QuotaForNewUser)}))
 	}
 	if inviterId != 0 && operation_setting.IsPaymentComplianceConfirmed() {
 		if common.QuotaForInvitee > 0 {
-			_ = IncreaseUserQuota(user.Id, common.QuotaForInvitee, true)
+			_ = IncreaseUserQuotaWithMeta(user.Id, common.QuotaForInvitee, true, WalletLedgerMeta{EventType: LedgerEventInviteeReward, RefType: "invite"})
 			RecordLog(user.Id, LogTypeSystem, common.NewMessage("Invitation code bonus {{quota}}", map[string]any{"quota": logger.FormatQuota(common.QuotaForInvitee)}))
 		}
 		if common.QuotaForInviter > 0 {
@@ -1358,17 +1364,25 @@ func GetUserSetting(id int, fromDB bool) (settingMap dto.UserSetting, err error)
 }
 
 func IncreaseUserQuota(id int, quota int, db bool) (err error) {
+	return IncreaseUserQuotaWithMeta(id, quota, db, WalletLedgerMeta{EventType: LedgerEventOtherCredit})
+}
+
+func IncreaseUserQuotaWithMeta(id int, quota int, db bool, meta WalletLedgerMeta) (err error) {
 	if quota < 0 {
 		return errors.New("quota cannot be negative")
 	}
 	if err := common.ValidateWalletQuota(quota); err != nil {
 		return err
 	}
+	if quota == 0 {
+		return nil
+	}
 	if !db && common.BatchUpdateEnabled {
 		addNewRecord(BatchUpdateTypeUserQuota, id, quota)
 		if cacheErr := cacheIncrUserQuota(id, int64(quota)); cacheErr != nil {
 			common.SysLog(common.LogText("failed to increase user quota: %s", cacheErr.Error()))
 		}
+		RecordWalletLedgerAfterChange(id, quota, meta)
 		return nil
 	}
 	if err := increaseUserQuota(DB, id, quota); err != nil {
@@ -1377,6 +1391,7 @@ func IncreaseUserQuota(id int, quota int, db bool) (err error) {
 	if cacheErr := cacheIncrUserQuota(id, int64(quota)); cacheErr != nil {
 		common.SysLog(common.LogText("failed to increase user quota: %s", cacheErr.Error()))
 	}
+	RecordWalletLedgerAfterChange(id, quota, meta)
 	return nil
 }
 
@@ -1401,14 +1416,22 @@ func increaseUserQuota(tx *gorm.DB, id int, quota int) (err error) {
 }
 
 func DecreaseUserQuota(id int, quota int, db bool) (err error) {
+	return DecreaseUserQuotaWithMeta(id, quota, db, WalletLedgerMeta{EventType: LedgerEventOtherDebit})
+}
+
+func DecreaseUserQuotaWithMeta(id int, quota int, db bool, meta WalletLedgerMeta) (err error) {
 	if quota < 0 {
 		return errors.New("quota cannot be negative")
+	}
+	if quota == 0 {
+		return nil
 	}
 	if !db && common.BatchUpdateEnabled {
 		addNewRecord(BatchUpdateTypeUserQuota, id, -quota)
 		if cacheErr := cacheDecrUserQuota(id, int64(quota)); cacheErr != nil {
 			common.SysLog(common.LogText("failed to decrease user quota: %s", cacheErr.Error()))
 		}
+		RecordWalletLedgerAfterChange(id, -quota, meta)
 		return nil
 	}
 	if err := decreaseUserQuota(id, quota); err != nil {
@@ -1417,6 +1440,7 @@ func DecreaseUserQuota(id int, quota int, db bool) (err error) {
 	if cacheErr := cacheDecrUserQuota(id, int64(quota)); cacheErr != nil {
 		common.SysLog(common.LogText("failed to decrease user quota: %s", cacheErr.Error()))
 	}
+	RecordWalletLedgerAfterChange(id, -quota, meta)
 	return nil
 }
 

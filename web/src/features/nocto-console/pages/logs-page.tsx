@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { useSearch } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -28,6 +29,18 @@ import { handleServerError } from '@/lib/handle-server-error'
 
 function toDateInput(date: Date): string {
   return date.toISOString().slice(0, 10)
+}
+
+function logBadgeClass(type: number): string {
+  if (type === LOG_TYPE_ENUM.ERROR) return 'b-red'
+  if (type === LOG_TYPE_ENUM.REFUND) return 'b-orange'
+  return 'b-green'
+}
+
+function logBadgeLabel(type: number, t: (key: string) => string): string {
+  if (type === LOG_TYPE_ENUM.ERROR) return t('Error')
+  if (type === LOG_TYPE_ENUM.REFUND) return t('Refund')
+  return '200 OK'
 }
 
 function formatUsageCostUsd(quota: number): string {
@@ -47,18 +60,33 @@ function formatUsageCostUsd(quota: number): string {
 
 export function NoctoLogsPage() {
   const { t } = useTranslation()
+  const search = useSearch({ strict: false }) as {
+    month?: string
+    capability?: string
+    start?: string
+    end?: string
+  }
   const [logs, setLogs] = useState<UsageLog[]>([])
   const [quota, setQuota] = useState(0)
-  const [capability, setCapability] = useState('')
+  const [capability, setCapability] = useState(search.capability || '')
   const [token, setToken] = useState('')
   const [status, setStatus] = useState('')
   const [requestId, setRequestId] = useState('')
   const [start, setStart] = useState(() => {
+    if (search.start) return search.start
+    if (search.month) return `${search.month}-01`
     const date = new Date()
     date.setDate(date.getDate() - 7)
     return toDateInput(date)
   })
-  const [end, setEnd] = useState(() => toDateInput(new Date()))
+  const [end, setEnd] = useState(() => {
+    if (search.end) return search.end
+    if (search.month) {
+      const [y, m] = search.month.split('-').map(Number)
+      return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10)
+    }
+    return toDateInput(new Date())
+  })
   const [preset, setPreset] = useState<'7' | '30' | 'month'>('7')
   const [selected, setSelected] = useState<UsageLog | null>(null)
 
@@ -74,15 +102,20 @@ export function NoctoLogsPage() {
       start_timestamp: startTs,
       end_timestamp: endTs,
     }
-    const responses =
-      status === 'err'
-        ? [await getUserLogs({ ...base, type: LOG_TYPE_ENUM.ERROR })]
-        : status === 'ok'
-          ? [await getUserLogs({ ...base, type: LOG_TYPE_ENUM.CONSUME })]
-          : await Promise.all([
-              getUserLogs({ ...base, type: LOG_TYPE_ENUM.CONSUME }),
-              getUserLogs({ ...base, type: LOG_TYPE_ENUM.ERROR }),
-            ])
+    let responses
+    if (status === 'err') {
+      responses = [await getUserLogs({ ...base, type: LOG_TYPE_ENUM.ERROR })]
+    } else if (status === 'ok') {
+      responses = [await getUserLogs({ ...base, type: LOG_TYPE_ENUM.CONSUME })]
+    } else if (status === 'refund') {
+      responses = [await getUserLogs({ ...base, type: LOG_TYPE_ENUM.REFUND })]
+    } else {
+      responses = await Promise.all([
+        getUserLogs({ ...base, type: LOG_TYPE_ENUM.CONSUME }),
+        getUserLogs({ ...base, type: LOG_TYPE_ENUM.ERROR }),
+        getUserLogs({ ...base, type: LOG_TYPE_ENUM.REFUND }),
+      ])
+    }
     const failed = responses.find((item) => !item.success)
     if (failed) {
       handleServerError(failed, t('Failed to load usage logs'))
@@ -92,7 +125,8 @@ export function NoctoLogsPage() {
         .filter(
           (item) =>
             item.type === LOG_TYPE_ENUM.CONSUME ||
-            item.type === LOG_TYPE_ENUM.ERROR
+            item.type === LOG_TYPE_ENUM.ERROR ||
+            item.type === LOG_TYPE_ENUM.REFUND
         )
         .sort((a, b) => b.created_at - a.created_at)
       setLogs(items)
@@ -108,10 +142,11 @@ export function NoctoLogsPage() {
     void load()
   }, [capability, token, status, requestId, start, end])
 
-  const capabilities = useMemo(
-    () => [...new Set(logs.map((item) => item.model_name).filter(Boolean))],
-    [logs]
-  )
+  const capabilities = useMemo(() => {
+    const ids = [...new Set(logs.map((item) => item.model_name).filter(Boolean))]
+    if (capability && !ids.includes(capability)) ids.unshift(capability)
+    return ids
+  }, [logs, capability])
   const tokens = useMemo(
     () => [...new Set(logs.map((item) => item.token_name).filter(Boolean))],
     [logs]
@@ -207,6 +242,7 @@ export function NoctoLogsPage() {
           <option value=''>{t('All statuses')}</option>
           <option value='ok'>{t('Success (2xx)')}</option>
           <option value='err'>{t('Failed (4xx / 5xx)')}</option>
+          <option value='refund'>{t('Refund')}</option>
         </select>
         <div className='date-range-wrap'>
           <span style={{ fontSize: 12, color: 'var(--text-3)' }}>{t('Date')}</span>
@@ -273,8 +309,8 @@ export function NoctoLogsPage() {
                   </td>
                   <td className='mono muted'>{log.use_time}s</td>
                   <td>
-                    <span className={`badge ${log.type === LOG_TYPE_ENUM.ERROR ? 'b-red' : 'b-green'}`}>
-                      {log.type === LOG_TYPE_ENUM.ERROR ? t('Error') : '200 OK'}
+                    <span className={`badge ${logBadgeClass(log.type)}`}>
+                      {logBadgeLabel(log.type, t)}
                     </span>
                   </td>
                 </tr>

@@ -102,3 +102,16 @@ channel.upstream_update_failed_channels: "失敗管道 ID（顯示 {{.Shown}}/{{
 channel.upstream_update_more_omitted: "（其餘 {{.Count}} 個已省略）"
 
 channel.notify_scheduled_subject: "渠道「{{.Name}}」(#{{.Id}}) 外掛通知"
+
+statement.ready_subject: "{{.SystemName}} {{.Month}} 對帳單已產生"
+statement.ready_intro: "您的 {{.Month}} 月對帳單已產生。"
+statement.ready_spend: "消費"
+statement.ready_refund: "退款"
+statement.ready_closing: "期末餘額"
+statement.ready_dispute: "結算後 15 天內可提出異議。"
+statement.ready_link: "查看對帳單"
+statement.dispute_received_subject: "{{.SystemName}} 異議 {{.Ticket}} 已收到"
+statement.dispute_received_body: "我們已收到 {{.Month}} 的異議 {{.Ticket}}。"
+statement.dispute_received_followup: "我們將在 2 個工作日內透過郵件回覆。"
+statement.dispute_resolved_subject: "{{.SystemName}} 異議 {{.Ticket}} 已處理"
+statement.dispute_resolved_body: "{{.Month}} 的異議 {{.Ticket}} 已處理完成。"

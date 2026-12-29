@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { usePasskeyManagement } from '@/features/auth/passkey/hooks/use-passkey-management'
+import { updateStatementEmailEnabled } from '@/features/nocto-console/api/statements'
 import { updateUserLanguage, updateUserProfile } from '@/features/profile/api'
 import { useProfile } from '@/features/profile/hooks'
 import { useTwoFA } from '@/features/security/hooks/use-two-fa'
@@ -47,6 +48,7 @@ export function NoctoSettingsPage() {
   )
   const [currentPassword, setCurrentPassword] = useState('')
   const [nextPassword, setNextPassword] = useState('')
+  const [statementEmail, setStatementEmail] = useState(true)
   const options = interfaceLanguageOptionsForRole(user?.role)
   const emailVerification =
     status?.email_verification ?? status?.data?.email_verification ?? false
@@ -56,6 +58,12 @@ export function NoctoSettingsPage() {
     if (!profile) return
     setDisplayName(profile.display_name || '')
     setEmail(profile.email || '')
+    try {
+      const setting = typeof profile.setting === 'string' ? JSON.parse(profile.setting) : profile.setting
+      if (setting && setting.statement_email_enabled === false) setStatementEmail(false)
+    } catch {
+      setStatementEmail(true)
+    }
   }, [profile])
 
   async function saveProfile() {
@@ -142,6 +150,22 @@ export function NoctoSettingsPage() {
                 </option>
               ))}
             </select>
+          </div>
+          <div className='field'>
+            <label>
+              <input
+                type='checkbox'
+                checked={statementEmail}
+                onChange={(event) => {
+                  const enabled = event.target.checked
+                  setStatementEmail(enabled)
+                  void updateStatementEmailEnabled(enabled).then((response) => {
+                    if (!response.success) handleServerError(response, t('Failed to update settings'))
+                  })
+                }}
+              />{' '}
+              {t('Email me when a monthly statement is ready')}
+            </label>
           </div>
           <button className='btn btn-primary' type='button' onClick={() => void saveProfile()}>
             {t('Save changes')}

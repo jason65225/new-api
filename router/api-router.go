@@ -349,6 +349,26 @@ func SetApiRouter(router *gin.Engine) {
 		}
 		handlePermissionRoute(apiRouter.Group("", middleware.DisableCache(), middleware.AdminAuth()), http.MethodGet, "/audit", authz.AuditRead, controller.GetAuditLogs)
 		apiRouter.GET("/audit/self", middleware.DisableCache(), middleware.UserAuth(), controller.GetAuditLogs)
+		statementRoute := apiRouter.Group("/billing/statements")
+		statementRoute.Use(middleware.UserAuth())
+		{
+			statementRoute.GET("/", controller.GetStatementMonths)
+			statementRoute.GET("/attachments/:id", controller.GetStatementDisputeAttachment)
+			statementRoute.GET("/:month", controller.GetStatement)
+			statementRoute.GET("/:month/export.csv", controller.ExportStatementCSV)
+			statementRoute.GET("/:month/export.pdf", controller.ExportStatementPDF)
+			statementRoute.POST("/:month/disputes", middleware.CriticalRateLimit(), controller.SubmitStatementDispute)
+		}
+		adminStatementRoute := apiRouter.Group("/admin/billing")
+		adminStatementRoute.Use(middleware.AdminAuth())
+		{
+			adminStatementRoute.GET("/disputes", controller.AdminListStatementDisputes)
+			adminStatementRoute.GET("/disputes/:id", controller.AdminGetStatementDispute)
+			adminStatementRoute.POST("/disputes/:id/resolve", controller.AdminResolveStatementDispute)
+			adminStatementRoute.POST("/statements/settle", controller.AdminSettleStatements)
+			adminStatementRoute.GET("/statements/attachments/:id", controller.GetStatementDisputeAttachment)
+		}
+
 		logRoute := apiRouter.Group("/log")
 		logRoute.GET("/", middleware.AdminAuth(), controller.GetAllLogs)
 		logRoute.GET("/stat", middleware.AdminAuth(), controller.GetLogsStat)

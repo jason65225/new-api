@@ -896,7 +896,9 @@ For commercial licensing, please contact support@quantumnous.com
 .nocto-docs-search {
   position: relative;
   margin: 0 0 12px;
+  padding-bottom: 12px;
   min-width: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .nocto-docs-search input {

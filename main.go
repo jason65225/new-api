@@ -192,6 +192,7 @@ func main() {
 	// switch are enforced inside the runner and each handler's Enabled().
 	controller.RegisterScheduledSystemTasks()
 	service.StartSystemTaskRunner()
+	service.StartMonthlyStatementSettler()
 
 	shutdown := accountingShutdown{
 		stopTasks:   service.StopSystemTaskRunner,

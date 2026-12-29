@@ -193,7 +193,11 @@ func TryReserveUserQuota(id int, quota int) (bool, error) {
 		return true, nil
 	}
 	if !common.RedisEnabled {
-		return reserveUserQuotaDB(id, quota)
+		ok, err := reserveUserQuotaDB(id, quota)
+		if ok && err == nil {
+			RecordWalletLedgerAfterChange(id, -quota, WalletLedgerMeta{EventType: LedgerEventReserve})
+		}
+		return ok, err
 	}
 
 	result, generation, err := cacheTryReserveUserQuota(id, int64(quota))
@@ -213,11 +217,13 @@ func TryReserveUserQuota(id int, quota int) (bool, error) {
 	}
 	if common.BatchUpdateEnabled {
 		addNewRecord(BatchUpdateTypeUserQuota, id, -quota)
+		RecordWalletLedgerAfterChange(id, -quota, WalletLedgerMeta{EventType: LedgerEventReserve})
 		return true, nil
 	}
 
 	reserved, err := reserveUserQuotaDB(id, quota)
 	if reserved && err == nil {
+		RecordWalletLedgerAfterChange(id, -quota, WalletLedgerMeta{EventType: LedgerEventReserve})
 		return true, nil
 	}
 	if err == nil {

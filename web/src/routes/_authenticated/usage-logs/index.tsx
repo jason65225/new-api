@@ -17,9 +17,18 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { createFileRoute } from '@tanstack/react-router'
+import { z } from 'zod'
 
 import { NoctoLogsPage } from '@/features/nocto-console/pages/logs-page'
 
+const usageLogsSearchSchema = z.object({
+  month: z.string().optional().catch(undefined),
+  capability: z.string().optional().catch(undefined),
+  start: z.string().optional().catch(undefined),
+  end: z.string().optional().catch(undefined),
+})
+
 export const Route = createFileRoute('/_authenticated/usage-logs/')({
   component: NoctoLogsPage,
+  validateSearch: usageLogsSearchSchema,
 })
