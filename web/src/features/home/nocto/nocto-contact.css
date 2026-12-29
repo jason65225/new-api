@@ -81,7 +81,13 @@
   padding: 10px 13px; border-radius: 10px; background: #090b0e; border: 1px solid rgba(255, 255, 255, 0.05);
   font-family: var(--mono); font-size: 13.5px; color: #e6ebf1; min-width: 0;
 }
-.nocto-contact .value span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nocto-contact .value span {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .nocto-contact .value small { font-family: inherit; font-size: 11px; color: var(--dim); white-space: nowrap; }
 .nocto-contact .actions { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
 .nocto-contact .abtn {

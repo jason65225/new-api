@@ -24,6 +24,7 @@ import { useAuthStore } from '@/stores/auth-store'
 
 import { NoctoContainer } from './nocto-container'
 import { legalDocCopy } from './nocto-legal-copy'
+import { useNoctoPageTitle } from './use-nocto-page-title'
 
 type NoctoLegalViewProps = {
   kind: 'terms' | 'privacy'
@@ -41,6 +42,9 @@ export function NoctoLegalView(props: NoctoLegalViewProps) {
     props.kind === 'terms'
       ? t('View Privacy Policy')
       : t('View Terms of Service')
+  useNoctoPageTitle(
+    props.kind === 'terms' ? t('User Agreement') : t('Privacy Policy')
+  )
 
   return (
     <>

@@ -38,6 +38,7 @@ vi.mock('@tanstack/react-router', () => ({
       {children}
     </a>
   ),
+  useNavigate: () => () => undefined,
 }))
 
 afterEach(() => {
@@ -92,18 +93,19 @@ describe('CapabilityCenterView', () => {
     ).toBeInTheDocument()
     expect(screen.getByText('video-watermark-remove')).toBeInTheDocument()
     expect(screen.getByText('Transparent billing')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'API Docs' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /API Docs/ })).toHaveAttribute(
       'href',
       '/docs'
     )
     expect(
       screen.queryByRole('link', { name: 'Start Integrating' })
     ).not.toBeInTheDocument()
-    expect(
-      screen.queryByRole('button', { name: 'Copy' })
-    ).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument()
     const user = userEvent.setup()
     await user.type(screen.getByPlaceholderText('Search capabilities'), 'chat')
     expect(screen.getByText('No capabilities found')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Reset filters' })
+    ).toBeInTheDocument()
   })
 })

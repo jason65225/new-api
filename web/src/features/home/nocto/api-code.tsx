@@ -18,8 +18,19 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import type { ReactNode } from 'react'
 
+import type { PublicCapability } from '@/features/capabilities/types'
+import {
+  capabilityCodeSample,
+  capabilityRequestExample,
+} from '@/features/public-catalog/lib/code-samples'
+import { resolveCapabilityDocSchema } from '@/features/public-catalog/lib/doc-fallback'
+import {
+  cliRunSample,
+  homepageCodeSample,
+} from '@/features/public-catalog/lib/public-examples'
+
 export type CodeLang = 'curl' | 'python' | 'node' | 'cli'
-export type EndpointId = 'video' | 'moderation' | 'llm'
+export type EndpointId = 'video' | 'moderation'
 
 export const CODE_LANGS: { id: CodeLang; label: string }[] = [
   { id: 'curl', label: 'cURL (Postman)' },
@@ -31,175 +42,34 @@ export const CODE_LANGS: { id: CodeLang; label: string }[] = [
 export function codeSample(
   lang: CodeLang,
   endpoint: EndpointId,
-  baseUrl: string
+  baseUrl: string,
+  capability?: PublicCapability,
+  language?: string
 ): string {
-  const apiRoot = `${baseUrl.replace(/\/+$/, '')}/v1`
-  if (lang === 'cli') {
-    if (endpoint === 'moderation') {
-      return [
-        'nocto moderations create \\',
-        `  --base-url ${apiRoot} \\`,
-        '  --api-key YOUR_NOCTO_API_KEY \\',
-        '  --model moderation-multimodal \\',
-        '  --image-url https://cdn.example.com/frame.jpg',
-      ].join('\n')
+  if (capability) {
+    const schema = resolveCapabilityDocSchema(capability)
+    if (lang === 'cli') {
+      return cliRunSample(
+        capability.public_id,
+        capabilityRequestExample(
+          schema,
+          capability.public_id,
+          capability,
+          language
+        ),
+        baseUrl
+      )
     }
-    if (endpoint === 'llm') {
-      return [
-        'nocto chat create \\',
-        `  --base-url ${apiRoot} \\`,
-        '  --api-key YOUR_NOCTO_API_KEY \\',
-        '  --model YOUR_MODEL_ID \\',
-        '  --message "Hello from Nocto"',
-      ].join('\n')
-    }
-    return [
-      'nocto tasks create \\',
-      `  --base-url ${apiRoot} \\`,
-      '  --api-key YOUR_NOCTO_API_KEY \\',
-      '  --model video-watermark-remove \\',
-      '  --video-url https://cdn.example.com/sample.mp4',
-    ].join('\n')
+    return capabilityCodeSample(
+      lang,
+      schema,
+      capability.public_id,
+      baseUrl,
+      capability,
+      language
+    )
   }
-  if (endpoint === 'video') {
-    if (lang === 'curl') {
-      return [
-        `curl --location '${apiRoot}/tasks' \\`,
-        "  --header 'Authorization: Bearer YOUR_NOCTO_API_KEY' \\",
-        "  --header 'Content-Type: application/json' \\",
-        "  --data '{",
-        '    "model": "video-watermark-remove",',
-        '    "sku": "1080p",',
-        '    "input": {',
-        '      "video_url": "https://cdn.example.com/sample.mp4"',
-        '    }',
-        "  }'",
-      ].join('\n')
-    }
-    if (lang === 'python') {
-      return [
-        'import requests',
-        '',
-        'response = requests.post(',
-        `    "${apiRoot}/tasks",`,
-        '    headers={"Authorization": "Bearer YOUR_NOCTO_API_KEY"},',
-        '    json={',
-        '        "model": "video-watermark-remove",',
-        '        "sku": "1080p",',
-        '        "input": {"video_url": "https://cdn.example.com/sample.mp4"},',
-        '    },',
-        ')',
-        'print(response.json())',
-      ].join('\n')
-    }
-    return [
-      `const res = await fetch("${apiRoot}/tasks", {`,
-      '  method: "POST",',
-      '  headers: {',
-      '    Authorization: "Bearer YOUR_NOCTO_API_KEY",',
-      '    "Content-Type": "application/json",',
-      '  },',
-      '  body: JSON.stringify({',
-      '    model: "video-watermark-remove",',
-      '    sku: "1080p",',
-      '    input: { video_url: "https://cdn.example.com/sample.mp4" },',
-      '  }),',
-      '});',
-      'console.log(await res.json());',
-    ].join('\n')
-  }
-  if (endpoint === 'moderation') {
-    if (lang === 'curl') {
-      return [
-        `curl --location '${apiRoot}/moderations' \\`,
-        "  --header 'Authorization: Bearer YOUR_NOCTO_API_KEY' \\",
-        "  --header 'Content-Type: application/json' \\",
-        "  --data '{",
-        '    "model": "moderation-multimodal",',
-        '    "input": {',
-        '      "image_url": "https://cdn.example.com/frame.jpg",',
-        '      "text": "sample caption"',
-        '    }',
-        "  }'",
-      ].join('\n')
-    }
-    if (lang === 'python') {
-      return [
-        'import requests',
-        '',
-        'response = requests.post(',
-        `    "${apiRoot}/moderations",`,
-        '    headers={"Authorization": "Bearer YOUR_NOCTO_API_KEY"},',
-        '    json={',
-        '        "model": "moderation-multimodal",',
-        '        "input": {',
-        '            "image_url": "https://cdn.example.com/frame.jpg",',
-        '            "text": "sample caption",',
-        '        },',
-        '    },',
-        ')',
-        'print(response.json())',
-      ].join('\n')
-    }
-    return [
-      `const res = await fetch("${apiRoot}/moderations", {`,
-      '  method: "POST",',
-      '  headers: {',
-      '    Authorization: "Bearer YOUR_NOCTO_API_KEY",',
-      '    "Content-Type": "application/json",',
-      '  },',
-      '  body: JSON.stringify({',
-      '    model: "moderation-multimodal",',
-      '    input: {',
-      '      image_url: "https://cdn.example.com/frame.jpg",',
-      '      text: "sample caption",',
-      '    },',
-      '  }),',
-      '});',
-      'console.log(await res.json());',
-    ].join('\n')
-  }
-  if (lang === 'curl') {
-    return [
-      `curl --location '${apiRoot}/chat/completions' \\`,
-      "  --header 'Authorization: Bearer YOUR_NOCTO_API_KEY' \\",
-      "  --header 'Content-Type: application/json' \\",
-      "  --data '{",
-      '    "model": "YOUR_MODEL_ID",',
-      '    "messages": [',
-      '      {"role": "user", "content": "Hello from Nocto"}',
-      '    ]',
-      "  }'",
-    ].join('\n')
-  }
-  if (lang === 'python') {
-    return [
-      'from openai import OpenAI',
-      '',
-      'client = OpenAI(',
-      '    api_key="YOUR_NOCTO_API_KEY",',
-      `    base_url="${apiRoot}",`,
-      ')',
-      'completion = client.chat.completions.create(',
-      '    model="YOUR_MODEL_ID",',
-      '    messages=[{"role": "user", "content": "Hello from Nocto"}],',
-      ')',
-      'print(completion.choices[0].message.content)',
-    ].join('\n')
-  }
-  return [
-    'import OpenAI from "openai";',
-    '',
-    'const client = new OpenAI({',
-    '  apiKey: "YOUR_NOCTO_API_KEY",',
-    `  baseURL: "${apiRoot}",`,
-    '});',
-    'const completion = await client.chat.completions.create({',
-    '  model: "YOUR_MODEL_ID",',
-    '  messages: [{ role: "user", content: "Hello from Nocto" }],',
-    '});',
-    'console.log(completion.choices[0].message.content);',
-  ].join('\n')
+  return homepageCodeSample(lang, endpoint, baseUrl, language)
 }
 
 export function highlightLine(line: string): ReactNode {
