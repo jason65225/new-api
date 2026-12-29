@@ -230,7 +230,7 @@ export function AsyncTaskGuide(props: {
           <div className='nocto-docs-notes-step'>
             <strong>{t('Download the result')}</strong>
             <div>
-              <code>/content</code>
+              <code>{`GET ${endpoint}/{id}/content`}</code>
               <span>
                 {renderInlineCode(
                   t('Send `Authorization: Bearer`, otherwise 401')

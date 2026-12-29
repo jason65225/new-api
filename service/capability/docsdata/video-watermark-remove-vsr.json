@@ -1,0 +1,310 @@
+{
+  "public_id": "video-watermark-remove-vsr",
+  "name_i18n": {
+    "zh-TW": "影片去浮水印（極速遮罩版）",
+    "zh-CN": "视频去水印（极速遮罩版）",
+    "en": "Video watermark removal (fast mask)",
+    "es": "Eliminación de marca de agua (máscara rápida)",
+    "fr": "Suppression de filigrane (masque rapide)",
+    "ru": "Удаление водяного знака (быстрая маска)",
+    "ja": "動画透かし除去（高速マスク）",
+    "vi": "Xóa watermark video (mặt nạ nhanh)"
+  },
+  "description_i18n": {
+    "zh-TW": "針對固定位置浮水印的較低價方案。公開 ID 含 vsr，不是超解析放大。",
+    "zh-CN": "针对固定位置水印的较低价方案。公开 ID 含 vsr，不是超分辨率放大。",
+    "en": "Lower-priced removal for fixed-position marks. The public ID contains vsr; this is not super-resolution.",
+    "es": "Opción más económica para marcas fijas. El ID contiene vsr; no es superresolución.",
+    "fr": "Option moins chère pour marques fixes. L'ID contient vsr ; ce n'est pas de la super-résolution.",
+    "ru": "Более дешёвый вариант для фиксированных знаков. В ID есть vsr — это не суперразрешение.",
+    "ja": "固定位置の透かし向けの低価格方案。公開 ID の vsr は超解像ではありません。",
+    "vi": "Phương án giá thấp cho watermark cố định. ID có vsr, không phải siêu phân giải."
+  },
+  "doc_schema": {
+    "endpoint": "/v1/videos",
+    "method": "POST",
+    "execution_mode": "async",
+    "summary_i18n": {
+      "zh-TW": "非同步以矩形遮罩去除固定位置浮水印，例如角落台標。需提供區域座標。ID 中的 vsr 不是超解析。",
+      "zh-CN": "异步以矩形遮罩去除固定位置水印，例如角落台标。需提供区域坐标。ID 中的 vsr 不是超分辨率。",
+      "en": "Async rectangle-mask removal for fixed marks such as a corner logo. Provide the region. The vsr in the ID is not super-resolution.",
+      "es": "Máscara rectangular asíncrona para marcas fijas. Indique la región. vsr no es superresolución.",
+      "fr": "Masque rectangulaire asynchrone pour marques fixes. Indiquez la zone. vsr n'est pas de la super-résolution.",
+      "ru": "Асинхронная прямоугольная маска для фиксированных знаков. Укажите область. vsr — не суперразрешение.",
+      "ja": "固定位置の透かしを矩形マスクで非同期除去。領域座標が必要。ID の vsr は超解像ではありません。",
+      "vi": "Mặt nạ chữ nhật bất đồng bộ cho watermark cố định. Cần tọa độ vùng. vsr không phải siêu phân giải."
+    },
+    "notes_i18n": {
+      "zh-TW": "三種影片去浮水印怎麼選：全畫面版處理飄動或大面積浮水印，不必先框區域，480p $0.16／秒；局部重繪版（ID 含 audit，不是內容審核）只重繪指定區域，480p $0.095／秒；極速遮罩版（ID 含 vsr，不是超解析）適合固定位置角標，480p $0.017／秒，需提供矩形區域。\n- 建議請求：頂層 `video_url`，`prompt` 用物件。把 `video_url` 寫進 `prompt` JSON 字串也可以。\n- 影片須為公網可存取的直鏈。請求內容上限 128 MB。支援的副檔名未在閘道強制列出。\n- 按秒能力在提交時依預估秒數預扣（未傳 `seconds` 時按 5 秒），完成後按實際成片秒數結算，失敗全額退款。金額單位 USD。實際扣費見用量紀錄。\n- 再次提交會再次扣費。`task_not_found` 後請先確認原任務，不要直接重送。\n- `client_request_id` 只方便對帳，相同值再送仍會建立新任務並扣費。\n- 結果完成後保留 72 小時，請盡快下載。\n- 適合固定位置的角落標記。請提供 region_x、region_y、region_width、region_height，單位為畫面寬高比例 0–1。\n- 文件中出現過的 detection 範例為 rectangle，method 範例為 LaMa。完整允許值未在閘道程式中列出。",
+      "zh-CN": "三种视频去水印怎么选：全画面版处理飘动或大面积水印，不必先框区域，480p $0.16／秒；局部重绘版（ID 含 audit，不是内容审核）只重绘指定区域，480p $0.095／秒；极速遮罩版（ID 含 vsr，不是超分辨率）适合固定位置角标，480p $0.017／秒，需提供矩形区域。\n- 建议请求：顶层 `video_url`，`prompt` 用对象。把 `video_url` 写进 `prompt` JSON 字符串也可以。\n- 视频须为公网可访问的直链。请求内容上限 128 MB。支持的扩展名未在网关强制列出。\n- 按秒能力在提交时按预估秒数预扣（未传 `seconds` 时按 5 秒），完成后按实际成片秒数结算，失败全额退款。金额单位 USD。实际扣费见用量记录。\n- 再次提交会再次扣费。`task_not_found` 后请先确认原任务，不要直接重送。\n- `client_request_id` 只方便对账，相同值再送仍会建立新任务并扣费。\n- 结果完成后保留 72 小时，请尽快下载。\n- 适合固定位置的角落标记。请提供 region_x、region_y、region_width、region_height，单位为画面宽高比例 0–1。\n- 文档中出现过的 detection 示例为 rectangle，method 示例为 LaMa。完整允许值未在网关程序中列出。",
+      "en": "How to choose: full-frame removal handles moving or large marks and needs no region, 480p $0.16/second; local redraw (the id contains audit, which is not content moderation) redraws a marked region, 480p $0.095/second; fast mask (the id contains vsr, which is not super-resolution) suits fixed corner marks, 480p $0.017/second, and needs a rectangle.\n- Preferred request: top-level `video_url` and `prompt` as an object. A JSON string `prompt` that contains `video_url` is also accepted.\n- The video must be a public direct URL. Request bodies are limited to 128 MB. The gateway does not publish a forced file-extension list.\n- Per-second capabilities hold an estimated charge at submit (5 seconds if `seconds` is omitted), settle on the actual output duration, and refund failed tasks in full. Amounts are USD. See usage logs for the final charge.\n- Submitting again charges again. After `task_not_found`, check the original task before resubmitting.\n- `client_request_id` is only for reconciliation. Reusing it still creates a new billed task.\n- Results stay available for 72 hours after completion. Download them promptly.\n- Best for a fixed corner mark. Provide region_x, region_y, region_width, region_height as fractions of frame width and height from 0 to 1.\n- Recorded examples use detection rectangle and method LaMa. The gateway code does not list a full enum.",
+      "es": "Cómo elegir: pantalla completa para marcas móviles o grandes, sin región, 480p $0.16/s; redibujo local (el id contiene audit, no es moderación) redibuja una región, 480p $0.095/s; máscara rápida (el id contiene vsr, no es superresolución) sirve para marcas fijas, 480p $0.017/s, y pide un rectángulo.\n- Petición recomendada: `video_url` arriba y `prompt` como objeto. También se acepta `prompt` como cadena JSON con `video_url`.\n- El vídeo debe ser una URL pública directa. Cuerpo máximo 128 MB. No hay lista forzada de extensiones.\n- Las capacidades por segundo retienen una estimación al enviar (5 s si omite `seconds`), liquidan por la duración real y reembolsan fallos. Importes en USD.\n- Reenviar cobra de nuevo. Tras `task_not_found`, compruebe la tarea original.\n- `client_request_id` solo sirve para conciliar y no evita un nuevo cobro.\n- El resultado se conserva 72 horas.\n- Mejor para una marca fija en una esquina. Indique region_x, region_y, region_width, region_height como fracciones 0–1.\n- Los ejemplos registrados usan detection rectangle y method LaMa. El código no lista un enum completo.",
+      "fr": "Comment choisir : plein cadre pour marques mobiles ou larges, sans zone, 480p 0,16 $/s ; redessin local (l'id contient audit, ce n'est pas de la modération) redessine une zone, 480p 0,095 $/s ; masque rapide (l'id contient vsr, ce n'est pas de la super-résolution) pour marques fixes, 480p 0,017 $/s, avec un rectangle.\n- Requête recommandée : `video_url` au premier niveau et `prompt` en objet. Une chaîne JSON `prompt` avec `video_url` est aussi acceptée.\n- La vidéo doit être une URL publique directe. Corps limité à 128 Mo. Aucune liste d'extensions n'est imposée.\n- Les capacités à la seconde retiennent une estimation à l'envoi (5 s si `seconds` est omis), règlent sur la durée réelle et remboursent les échecs. Montants en USD.\n- Un nouvel envoi est facturé à nouveau. Après `task_not_found`, vérifiez la tâche d'origine.\n- `client_request_id` sert au rapprochement et n'empêche pas une nouvelle facturation.\n- Le résultat reste 72 heures.\n- Adapté à une marque fixe en coin. Indiquez region_x, region_y, region_width, region_height en fractions 0–1.\n- Les exemples connus utilisent detection rectangle et method LaMa. Le code ne liste pas d'énumération complète.",
+      "ru": "Как выбрать: полный кадр для плавающих или крупных знаков, область не нужна, 480p $0.16/с; локальная перерисовка (в id есть audit — это не модерация) перерисовывает область, 480p $0.095/с; быстрая маска (в id есть vsr — это не суперразрешение) для фиксированных угловых знаков, 480p $0.017/с, нужен прямоугольник.\n- Рекомендуемый запрос: `video_url` сверху и `prompt` как объект. JSON-строка `prompt` с `video_url` тоже принимается.\n- Видео должно быть общедоступной прямой ссылкой. Тело до 128 МБ. Жёсткого списка расширений нет.\n- Посекундные возможности удерживают оценку при отправке (5 с без `seconds`), считают по факту и возвращают оплату при ошибке. Суммы в USD.\n- Повторная отправка списывает снова. После `task_not_found` сначала проверьте исходную задачу.\n- `client_request_id` только для сверки и не отменяет новое списание.\n- Результат хранится 72 часа.\n- Подходит для фиксированного углового знака. Укажите region_x, region_y, region_width, region_height как доли 0–1.\n- В записанных примерах detection=rectangle и method=LaMa. Полного перечня в коде шлюза нет.",
+      "ja": "選び方：全画面版は移動・広範囲の透かし向けで領域指定不要、480p $0.16／秒。局所再描画版（ID の audit は内容審査ではない）は指定領域のみ、480p $0.095／秒。高速マスク版（ID の vsr は超解像ではない）は固定位置のロゴ向け、480p $0.017／秒、矩形が必要。\n- 推奨：トップレベル `video_url` とオブジェクトの `prompt`。`video_url` を含む JSON 文字列 `prompt` も可。\n- 動画は公開直リンク。本文は 128 MB まで。拡張子の強制リストはありません。\n- 秒課金は送信時に見積を預かり（`seconds` 省略時 5 秒）、完了後に実秒で精算し、失敗は全額返金。金額は USD。\n- 再送信は再課金。`task_not_found` のあとは元タスクを確認。\n- `client_request_id` は照合用で、再利用しても新規課金されます。\n- 結果は完了後 72 時間保持。\n- 固定位置の隅のマーク向け。region_x、region_y、region_width、region_height は画面比 0〜1。\n- 記録されている例は detection=rectangle、method=LaMa。ゲートウェイコードに完全な列挙はありません。",
+      "vi": "Cách chọn: bản toàn khung cho watermark chuyển động hoặc lớn, không cần vùng, 480p $0.16/giây; vẽ lại cục bộ (id có audit, không phải kiểm duyệt) chỉ vẽ lại vùng chỉ định, 480p $0.095/giây; mặt nạ nhanh (id có vsr, không phải siêu phân giải) hợp logo cố định, 480p $0.017/giây, cần hình chữ nhật.\n- Nên gửi `video_url` cấp trên cùng và `prompt` dạng đối tượng. Chuỗi JSON `prompt` chứa `video_url` cũng được.\n- Video phải là liên kết công khai. Nội dung tối đa 128 MB. Không có danh sách phần mở rộng bắt buộc.\n- Năng lực theo giây giữ phí ước tính khi gửi (5 giây nếu bỏ `seconds`), quyết toán theo thời lượng thực, thất bại hoàn đủ. USD.\n- Gửi lại bị tính phí lại. Sau `task_not_found` hãy kiểm tra tác vụ gốc.\n- `client_request_id` chỉ để đối soát, dùng lại vẫn tạo tác vụ mới.\n- Kết quả giữ 72 giờ.\n- Hợp với dấu cố định ở góc. Cung cấp region_x, region_y, region_width, region_height theo tỉ lệ 0–1.\n- Ví dụ đã ghi dùng detection rectangle và method LaMa. Mã cổng không liệt kê đủ giá trị."
+    },
+    "parameters": [
+      {
+        "id": "video-watermark-remove-vsr-model",
+        "name": "model",
+        "type": "string",
+        "in": "body",
+        "required": true,
+        "example": "video-watermark-remove-vsr",
+        "description_i18n": {
+          "zh-TW": "能力公開 ID，固定為 video-watermark-remove-vsr。",
+          "zh-CN": "能力公开 ID，固定为 video-watermark-remove-vsr。",
+          "en": "Public capability ID, fixed to video-watermark-remove-vsr.",
+          "es": "ID público de la capacidad, fijo en video-watermark-remove-vsr.",
+          "fr": "ID public de la capacité, fixé à video-watermark-remove-vsr.",
+          "ru": "Публичный ID возможности, всегда video-watermark-remove-vsr.",
+          "ja": "能力の公開 ID。固定値は video-watermark-remove-vsr。",
+          "vi": "ID công khai của năng lực, cố định là video-watermark-remove-vsr."
+        }
+      },
+      {
+        "id": "video-watermark-remove-vsr-video_url",
+        "name": "video_url",
+        "type": "string",
+        "in": "body",
+        "required": true,
+        "example": "https://cdn.example.com/sample.mp4",
+        "description_i18n": {
+          "zh-TW": "公網可存取的來源影片直鏈。建議放在頂層。",
+          "zh-CN": "公网可访问的来源视频直链。建议放在顶层。",
+          "en": "Public direct URL of the source video. Prefer the top-level field.",
+          "es": "URL pública directa del vídeo de origen. Prefiera el campo de nivel superior.",
+          "fr": "URL publique directe de la vidéo source. Préférez le champ de premier niveau.",
+          "ru": "Публичная прямая ссылка на исходное видео. Лучше передавать на верхнем уровне.",
+          "ja": "元動画の公開直リンク。トップレベルを推奨。",
+          "vi": "Liên kết công khai trực tiếp của video nguồn. Nên đặt ở cấp trên cùng."
+        }
+      },
+      {
+        "id": "video-watermark-remove-vsr-resolution",
+        "name": "resolution",
+        "type": "string",
+        "in": "body",
+        "required": false,
+        "example": "480p",
+        "description_i18n": {
+          "zh-TW": "輸出解析度：480p（預設）、720p、1080p、1440p、2160p。",
+          "zh-CN": "输出分辨率：480p（默认）、720p、1080p、1440p、2160p。",
+          "en": "Output resolution: 480p (default), 720p, 1080p, 1440p, 2160p.",
+          "es": "Resolución: 480p (predeterminado), 720p, 1080p, 1440p, 2160p.",
+          "fr": "Résolution : 480p (défaut), 720p, 1080p, 1440p, 2160p.",
+          "ru": "Разрешение: 480p (по умолчанию), 720p, 1080p, 1440p, 2160p.",
+          "ja": "解像度：480p（既定）、720p、1080p、1440p、2160p。",
+          "vi": "Độ phân giải: 480p (mặc định), 720p, 1080p, 1440p, 2160p."
+        }
+      },
+      {
+        "id": "video-watermark-remove-vsr-prompt",
+        "name": "prompt",
+        "type": "object",
+        "in": "body",
+        "required": false,
+        "example": "",
+        "description_i18n": {
+          "zh-TW": "可選物件。固定位置遮罩可含 detection、method、region_x、region_y、region_width、region_height、client_request_id。",
+          "zh-CN": "可选对象。固定位置遮罩可含 detection、method、region_x、region_y、region_width、region_height、client_request_id。",
+          "en": "Optional object. A fixed-position mask may include detection, method, region_x, region_y, region_width, region_height, and client_request_id.",
+          "es": "Objeto opcional. La máscara puede incluir detection, method, region_* y client_request_id.",
+          "fr": "Objet facultatif. Le masque peut contenir detection, method, region_* et client_request_id.",
+          "ru": "Необязательный объект. Маска может содержать detection, method, region_* и client_request_id.",
+          "ja": "任意オブジェクト。detection、method、region_*、client_request_id。",
+          "vi": "Đối tượng tùy chọn. Mặt nạ có thể gồm detection, method, region_* và client_request_id."
+        }
+      }
+    ],
+    "response_fields": [
+      {
+        "id": "video-watermark-remove-vsr-id",
+        "name": "id",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "任務 ID。提交後請保存，用於輪詢與下載。",
+          "zh-CN": "任务 ID。提交后请保存，用于轮询与下载。",
+          "en": "Task ID. Save it after submit; use it to poll and download.",
+          "es": "ID de la tarea. Guárdelo tras el envío para consultar y descargar.",
+          "fr": "ID de tâche. Conservez-le après l'envoi pour interroger et télécharger.",
+          "ru": "ID задачи. Сохраните его после отправки, чтобы опрашивать статус и скачать файл.",
+          "ja": "タスク ID。送信後に保存し、状態確認とダウンロードに使います。",
+          "vi": "ID tác vụ. Lưu lại sau khi gửi để hỏi trạng thái và tải kết quả."
+        }
+      },
+      {
+        "id": "video-watermark-remove-vsr-object",
+        "name": "object",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "固定為 video。",
+          "zh-CN": "固定为 video。",
+          "en": "Always video.",
+          "es": "Siempre video.",
+          "fr": "Toujours video.",
+          "ru": "Всегда video.",
+          "ja": "常に video。",
+          "vi": "Luôn là video."
+        }
+      },
+      {
+        "id": "video-watermark-remove-vsr-model",
+        "name": "model",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "能力公開 ID。",
+          "zh-CN": "能力公开 ID。",
+          "en": "Public capability ID.",
+          "es": "ID público de la capacidad.",
+          "fr": "ID public de la capacité.",
+          "ru": "Публичный ID возможности.",
+          "ja": "能力の公開 ID。",
+          "vi": "ID công khai của năng lực."
+        }
+      },
+      {
+        "id": "video-watermark-remove-vsr-status",
+        "name": "status",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "queued、in_progress、completed 或 failed。",
+          "zh-CN": "queued、in_progress、completed 或 failed。",
+          "en": "queued, in_progress, completed, or failed.",
+          "es": "queued, in_progress, completed o failed.",
+          "fr": "queued, in_progress, completed ou failed.",
+          "ru": "queued, in_progress, completed или failed.",
+          "ja": "queued、in_progress、completed、failed のいずれか。",
+          "vi": "queued, in_progress, completed hoặc failed."
+        }
+      },
+      {
+        "id": "video-watermark-remove-vsr-progress",
+        "name": "progress",
+        "type": "number",
+        "description_i18n": {
+          "zh-TW": "進度，0–100。",
+          "zh-CN": "进度，0–100。",
+          "en": "Progress from 0 to 100.",
+          "es": "Progreso de 0 a 100.",
+          "fr": "Progression de 0 à 100.",
+          "ru": "Прогресс от 0 до 100.",
+          "ja": "進捗。0〜100。",
+          "vi": "Tiến độ từ 0 đến 100."
+        }
+      },
+      {
+        "id": "video-watermark-remove-vsr-seconds",
+        "name": "seconds",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "成片時長，單位秒，以字串回傳。完成前可能為空。",
+          "zh-CN": "成片时长，单位秒，以字符串返回。完成前可能为空。",
+          "en": "Output duration in seconds, returned as a string. May be empty until completion.",
+          "es": "Duración de salida en segundos, como cadena. Puede estar vacía hasta completar.",
+          "fr": "Durée de sortie en secondes, sous forme de chaîne. Peut être vide avant la fin.",
+          "ru": "Длительность результата в секундах, строкой. До завершения может быть пустой.",
+          "ja": "出力の長さ（秒）。文字列で返ります。完了前は空のことがあります。",
+          "vi": "Thời lượng kết quả tính bằng giây, dạng chuỗi. Có thể trống trước khi xong."
+        }
+      },
+      {
+        "id": "video-watermark-remove-vsr-created_at",
+        "name": "created_at",
+        "type": "integer",
+        "description_i18n": {
+          "zh-TW": "建立時間，Unix 秒（UTC）。",
+          "zh-CN": "创建时间，Unix 秒（UTC）。",
+          "en": "Created time as Unix seconds (UTC).",
+          "es": "Hora de creación en segundos Unix (UTC).",
+          "fr": "Heure de création en secondes Unix (UTC).",
+          "ru": "Время создания, Unix-секунды (UTC).",
+          "ja": "作成時刻。Unix 秒（UTC）。",
+          "vi": "Thời điểm tạo, Unix giây (UTC)."
+        }
+      },
+      {
+        "id": "video-watermark-remove-vsr-completed_at",
+        "name": "completed_at",
+        "type": "integer",
+        "description_i18n": {
+          "zh-TW": "完成時間，Unix 秒（UTC）。未完成時可能省略。",
+          "zh-CN": "完成时间，Unix 秒（UTC）。未完成时可能省略。",
+          "en": "Completion time as Unix seconds (UTC). May be omitted until finished.",
+          "es": "Hora de finalización en segundos Unix (UTC). Puede omitirse hasta terminar.",
+          "fr": "Heure de fin en secondes Unix (UTC). Peut être omise avant la fin.",
+          "ru": "Время завершения, Unix-секунды (UTC). До окончания может отсутствовать.",
+          "ja": "完了時刻。Unix 秒（UTC）。完了前は省略されることがあります。",
+          "vi": "Thời điểm hoàn tất, Unix giây (UTC). Có thể bỏ qua khi chưa xong."
+        }
+      },
+      {
+        "id": "video-watermark-remove-vsr-url",
+        "name": "url",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "完成後為相對路徑 /v1/videos/{id}/content。下載需帶金鑰。結果檔經 dl.noctoapi.com 提供，完成後保留 72 小時。",
+          "zh-CN": "完成后为相对路径 /v1/videos/{id}/content。下载需带密钥。结果文件经 dl.noctoapi.com 提供，完成后保留 72 小时。",
+          "en": "After completion, the relative path /v1/videos/{id}/content. Download requires the API key. Result files are served via dl.noctoapi.com and kept for 72 hours after completion.",
+          "es": "Tras completar, la ruta relativa /v1/videos/{id}/content. La descarga requiere la clave. Los archivos se sirven en dl.noctoapi.com y se conservan 72 horas.",
+          "fr": "Après succès, le chemin relatif /v1/videos/{id}/content. Le téléchargement exige la clé. Les fichiers passent par dl.noctoapi.com et restent 72 heures.",
+          "ru": "После завершения — относительный путь /v1/videos/{id}/content. Для скачивания нужен ключ. Файлы отдаются через dl.noctoapi.com и хранятся 72 часа.",
+          "ja": "完了後は相対パス /v1/videos/{id}/content。ダウンロードにはキーが必要です。結果は dl.noctoapi.com 経由で、完了後 72 時間保持されます。",
+          "vi": "Sau khi xong là đường dẫn tương đối /v1/videos/{id}/content. Tải xuống cần khóa. Tệp đi qua dl.noctoapi.com và được giữ 72 giờ."
+        }
+      },
+      {
+        "id": "video-watermark-remove-vsr-error",
+        "name": "error",
+        "type": "object",
+        "description_i18n": {
+          "zh-TW": "失敗時含 code 與 message。成功時為 null。",
+          "zh-CN": "失败时含 code 与 message。成功时为 null。",
+          "en": "On failure, contains code and message. Null on success.",
+          "es": "Si falla, incluye code y message. Null si tiene éxito.",
+          "fr": "En cas d'échec, contient code et message. Null en cas de succès.",
+          "ru": "При ошибке содержит code и message. При успехе — null.",
+          "ja": "失敗時は code と message。成功時は null。",
+          "vi": "Khi thất bại gồm code và message. Thành công thì null."
+        }
+      }
+    ],
+    "example_request": {
+      "model": "video-watermark-remove-vsr",
+      "video_url": "https://cdn.example.com/sample.mp4",
+      "resolution": "480p",
+      "prompt": {
+        "detection": "rectangle",
+        "method": "LaMa",
+        "region_x": 0.8,
+        "region_y": 0.02,
+        "region_width": 0.18,
+        "region_height": 0.12,
+        "client_request_id": "req-vsr-001"
+      }
+    },
+    "example_response": {
+      "id": "task_01a2b3c4d5e6f7g8h9i0j1k2l3m4n5o6",
+      "object": "video",
+      "model": "video-watermark-remove-vsr",
+      "status": "completed",
+      "progress": 100,
+      "seconds": "5",
+      "created_at": 1766900000,
+      "completed_at": 1766900120,
+      "url": "/v1/videos/task_01a2b3c4d5e6f7g8h9i0j1k2l3m4n5o6/content",
+      "error": null
+    },
+    "input_limits_i18n": {
+      "zh-TW": "公網影片直鏈；請求內容上限 128 MB；需提供 0–1 的矩形區域。",
+      "zh-CN": "公网视频直链；请求内容上限 128 MB；需提供 0–1 的矩形区域。",
+      "en": "Public video URL. Request body limit 128 MB. Provide a 0–1 rectangle.",
+      "es": "URL pública. Cuerpo 128 MB. Rectángulo 0–1.",
+      "fr": "URL publique. Corps 128 Mo. Rectangle 0–1.",
+      "ru": "Публичный URL. Тело 128 МБ. Прямоугольник 0–1.",
+      "ja": "公開 URL。本文 128 MB。0〜1 の矩形。",
+      "vi": "URL công khai. Nội dung 128 MB. Hình chữ nhật 0–1."
+    }
+  }
+}

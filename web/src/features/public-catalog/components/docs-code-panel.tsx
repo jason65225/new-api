@@ -22,8 +22,14 @@ import { useTranslation } from 'react-i18next'
 import { CopyButton } from '@/components/copy-button'
 import type { CapabilityDocSchema } from '@/features/capabilities/lib/doc-schema'
 import type { PublicCapability } from '@/features/capabilities/types'
+import { formatBillingCurrencyFromUSD } from '@/lib/currency'
 
-import { capabilityCodeSample, type DocsCodeLang } from '../lib/code-samples'
+import { capabilityPriceSummary } from '../lib/billing'
+import {
+  capabilityCodeSample,
+  capabilityRequiresMultipart,
+  type DocsCodeLang,
+} from '../lib/code-samples'
 
 type DocsCodePanelProps = {
   schema: CapabilityDocSchema
@@ -32,32 +38,60 @@ type DocsCodePanelProps = {
   capability?: PublicCapability
 }
 
-const LANGS: { id: DocsCodeLang; label: string; file: string }[] = [
-  { id: 'curl', label: 'cURL', file: 'request.sh' },
-  { id: 'python', label: 'Python', file: 'request.py' },
-  { id: 'node', label: 'Node.js', file: 'request.js' },
-  { id: 'go', label: 'Go', file: 'request.go' },
-  { id: 'java', label: 'Java', file: 'Request.java' },
+const LANGS: { id: DocsCodeLang; label: string }[] = [
+  { id: 'curl', label: 'cURL' },
+  { id: 'python', label: 'Python' },
+  { id: 'node', label: 'Node.js' },
+  { id: 'go', label: 'Go' },
+  { id: 'java', label: 'Java' },
 ]
 
 export function DocsCodePanel(props: DocsCodePanelProps) {
   const { t, i18n } = useTranslation()
   const [lang, setLang] = useState<DocsCodeLang>('curl')
+  const [uploadMode, setUploadMode] = useState(false)
+  const language = i18n.resolvedLanguage || i18n.language
+  const multipart = capabilityRequiresMultipart(props.schema)
+  const allowUploadSwitch = props.schema.endpoint === '/v1/images/edits'
   const code = capabilityCodeSample(
     lang,
     props.schema,
     props.publicId,
     props.baseUrl,
     props.capability,
-    i18n.resolvedLanguage || i18n.language
+    language,
+    allowUploadSwitch ? uploadMode : multipart
   )
-  const fileName = LANGS.find((item) => item.id === lang)?.file || 'request.sh'
+  const title = `${LANGS.find((item) => item.id === lang)?.label || 'cURL'} · ${t('Send a request')}`
+  const chargeNote = paidExampleNote(props.capability, t)
 
   return (
     <section className='nocto-docs-code'>
       <h3>{t('Request example')}</h3>
+      {chargeNote ? <p className='nocto-docs-charge-note'>{chargeNote}</p> : null}
+      {allowUploadSwitch ? (
+        <div className='nocto-docs-code-lang' style={{ marginBottom: 10 }}>
+          <button
+            type='button'
+            className={uploadMode ? '' : 'is-active'}
+            onClick={() => setUploadMode(false)}
+          >
+            {t('JSON URL')}
+          </button>
+          <button
+            type='button'
+            className={uploadMode ? 'is-active' : ''}
+            onClick={() => setUploadMode(true)}
+          >
+            {t('File upload')}
+          </button>
+        </div>
+      ) : null}
       <div className='nocto-docs-code-card'>
         <div className='nocto-docs-code-tabs'>
+          <span className='nocto-docs-code-title' title={title}>
+            {title}
+          </span>
           <div className='nocto-docs-code-lang'>
             {LANGS.map((item) => (
               <button
@@ -78,22 +112,52 @@ export function DocsCodePanel(props: DocsCodePanelProps) {
             notify
             successMessage={t('Copied')}
             aria-label={t('Copy')}
+            copiedChildren={t('Copied')}
           >
             {t('Copy')}
           </CopyButton>
-        </div>
-        <div className='nocto-docs-code-file'>
-          <span className='nocto-docs-code-dot' aria-hidden='true' />
-          {fileName}
         </div>
         <pre className='nocto-docs-code-body'>
           <code>{code}</code>
         </pre>
         <div className='nocto-docs-code-foot'>
-          <span>{t('Postman importable')}</span>
-          <span>HTTPS · JSON</span>
+          {lang === 'curl' ? <span>{t('Postman importable')}</span> : <span />}
+          <span>
+            {multipart || (allowUploadSwitch && uploadMode)
+              ? t('HTTPS · multipart/form-data')
+              : t('HTTPS · JSON')}
+          </span>
         </div>
       </div>
     </section>
   )
+}
+
+function paidExampleNote(
+  capability: PublicCapability | undefined,
+  t: (key: string, options?: Record<string, unknown>) => string
+): string {
+  if (!capability || capability.is_free) return ''
+  const price = capabilityPriceSummary(capability)
+  if (price.status !== 'priced') return ''
+  const defaultTier =
+    price.skuLines.find((sku) => sku.isDefault) || price.skuLines[0]
+  const unitPrice = defaultTier?.price || capability.price_per_unit
+  if (capability.billing_mode === 'per_second' && unitPrice > 0) {
+    const resolution = defaultTier?.value || '480p'
+    return t(
+      'This request is charged: {{resolution}} {{price}}/second, about {{estimate}} for a 5-second clip. Replace the sample URL before running it.',
+      {
+        resolution,
+        price: formatBillingCurrencyFromUSD(unitPrice),
+        estimate: formatBillingCurrencyFromUSD(unitPrice * 5),
+      }
+    )
+  }
+  if (unitPrice > 0) {
+    return t('This request is charged: {{price}} per call. Replace sample inputs before running it.', {
+      price: formatBillingCurrencyFromUSD(unitPrice),
+    })
+  }
+  return t('This request is charged. Check the billing notes above before running it.')
 }

@@ -664,6 +664,17 @@ For commercial licensing, please contact support@quantumnous.com
   align-items: start;
 }
 
+.nocto-docs-layout > *,
+.nocto-docs-main,
+.nocto-docs-article,
+.nocto-docs-code,
+.nocto-docs-code-card,
+.nocto-docs-example-wrap,
+.nocto-docs-table {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .nocto-docs-toc {
   position: sticky;
   top: 88px;
@@ -1762,9 +1773,6 @@ For commercial licensing, please contact support@quantumnous.com
 }
 
 .nocto-docs-code-tabs {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
   padding: 10px 14px;
   background: rgba(14, 17, 23, 0.75);
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
@@ -1846,14 +1854,58 @@ For commercial licensing, please contact support@quantumnous.com
   gap: 0;
 }
 
-.nocto-docs-example-toolbar {
+.nocto-docs-example-toolbar,
+.nocto-docs-code-tabs {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.nocto-docs-example-toolbar {
   padding: 8px 10px;
   background: rgba(8, 10, 14, 0.84);
   border: 1px solid rgba(255, 255, 255, 0.07);
   border-bottom: 0;
   border-radius: 14px 14px 0 0;
+}
+
+.nocto-docs-code-title {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #d5dce6;
+  font-size: 12.5px;
+}
+
+.nocto-docs-code-lang {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.nocto-copy-btn {
+  flex: 0 0 auto;
+}
+
+.nocto-docs-charge-note {
+  margin: 0 0 12px;
+  color: #ffd2b0;
+}
+
+.nocto-docs-pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.nocto-docs-entry-cmd {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .nocto-docs-example-wrap .nocto-docs-example {
@@ -2138,7 +2190,7 @@ For commercial licensing, please contact support@quantumnous.com
   .nocto-docs-layout,
   .nocto-catalog-hero,
   .nocto-legal-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     flex-direction: column;
     align-items: stretch;
   }
@@ -2177,6 +2229,10 @@ For commercial licensing, please contact support@quantumnous.com
 
   .nocto-pricing-table {
     min-width: 640px;
+  }
+
+  .nocto-docs-table {
+    overflow-x: auto;
   }
 
   .nocto-home-footer-grid {

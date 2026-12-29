@@ -1,0 +1,226 @@
+{
+  "public_id": "audio-asr",
+  "name_i18n": {
+    "zh-TW": "音訊字幕（ASR 辨識）",
+    "zh-CN": "音频字幕（ASR 识别）",
+    "en": "Audio transcription (ASR)",
+    "es": "Transcripción de audio (ASR)",
+    "fr": "Transcription audio (ASR)",
+    "ru": "Расшифровка аудио (ASR)",
+    "ja": "音声字幕（ASR）",
+    "vi": "Phiên âm âm thanh (ASR)"
+  },
+  "description_i18n": {
+    "zh-TW": "從音軌辨識語音並輸出文字或帶時間軸的字幕。",
+    "zh-CN": "从音轨识别语音并输出文本或带时间轴的字幕。",
+    "en": "Transcribe speech from an audio track into text or timed subtitles.",
+    "es": "Transcribe voz de una pista de audio a texto o subtítulos.",
+    "fr": "Transcrit la parole d'une piste audio en texte ou sous-titres.",
+    "ru": "Расшифровывает речь из аудиодорожки в текст или субтитры.",
+    "ja": "音声トラックから文字またはタイムライン字幕を作ります。",
+    "vi": "Nhận dạng giọng nói thành văn bản hoặc phụ đề có thời gian."
+  },
+  "doc_schema": {
+    "endpoint": "/v1/audio/transcriptions",
+    "method": "POST",
+    "execution_mode": "sync",
+    "summary_i18n": {
+      "zh-TW": "同步語音轉寫。上傳本機音訊或影片檔。",
+      "zh-CN": "同步语音转写。上传本地音频或视频文件。",
+      "en": "Synchronous speech transcription. Upload a local audio or video file.",
+      "es": "Transcripción síncrona. Suba un archivo local.",
+      "fr": "Transcription synchrone. Envoyez un fichier local.",
+      "ru": "Синхронная расшифровка. Загрузите локальный файл.",
+      "ja": "同期の音声認識。ローカルの音声または動画をアップロード。",
+      "vi": "Phiên âm đồng bộ. Tải tệp âm thanh hoặc video."
+    },
+    "notes_i18n": {
+      "zh-TW": "- 必須使用 multipart/form-data 上傳檔案，不要傳 JSON。\n- `response_format` 預設 json，只回傳 `text`。`verbose_json` 另含 duration 與 segments（秒）。`srt`、`vtt`、`text` 回傳純文字。\n- 常見格式含 mp3、wav、mp4、mov、m4a、flac、ogg、webm、mkv、aac。請求內容上限 128 MB。最長時長未在閘道另訂。\n- 按秒計費，金額 USD。請將逾時設為至少 90 秒。實際扣費見用量紀錄。",
+      "zh-CN": "- 必须使用 multipart/form-data 上传文件，不要传 JSON。\n- `response_format` 默认 json，只返回 `text`。`verbose_json` 另含 duration 与 segments（秒）。`srt`、`vtt`、`text` 返回纯文本。\n- 常见格式含 mp3、wav、mp4、mov、m4a、flac、ogg、webm、mkv、aac。请求内容上限 128 MB。最长时长未在网关另订。\n- 按秒计费，金额 USD。请将超时设为至少 90 秒。实际扣费见用量记录。",
+      "en": "- Upload the file as multipart/form-data. Do not send JSON.\n- `response_format` defaults to json and returns only `text`. `verbose_json` also returns duration and segments in seconds. `srt`, `vtt`, and `text` return plain text.\n- Common formats include mp3, wav, mp4, mov, m4a, flac, ogg, webm, mkv, aac. Request body limit 128 MB. No separate max duration is enforced in the gateway.\n- Billed per second in USD. Set timeout to at least 90 seconds. See usage logs.",
+      "es": "- Suba el archivo como multipart/form-data.\n- `response_format` predeterminado json. verbose_json incluye duration y segments en segundos. srt/vtt/text son texto plano.\n- Formatos habituales mp3, wav, mp4. Cuerpo 128 MB.\n- Cobro por segundo en USD. Timeout 90 s.",
+      "fr": "- Envoyez le fichier en multipart/form-data.\n- `response_format` par défaut json. verbose_json ajoute duration et segments en secondes. srt/vtt/text sont du texte brut.\n- Formats courants mp3, wav, mp4. Corps 128 Mo.\n- Facturé à la seconde en USD. Délai 90 s.",
+      "ru": "- Загружайте файл как multipart/form-data.\n- `response_format` по умолчанию json. verbose_json добавляет duration и segments в секундах. srt/vtt/text — простой текст.\n- Обычные форматы mp3, wav, mp4. Тело 128 МБ.\n- Оплата за секунду в USD. Таймаут 90 с.",
+      "ja": "- multipart/form-data でファイルを送ってください。JSON は不可。\n- `response_format` の既定は json で `text` のみ。verbose_json は秒単位の duration と segments。srt / vtt / text はプレーンテキスト。\n- よく使う形式は mp3、wav、mp4 など。本文 128 MB。\n- 秒課金、USD。タイムアウト 90 秒以上。",
+      "vi": "- Tải tệp bằng multipart/form-data. Không gửi JSON.\n- `response_format` mặc định json, chỉ trả `text`. verbose_json thêm duration và segments theo giây. srt/vtt/text là văn bản thuần.\n- Định dạng thường gặp mp3, wav, mp4. Nội dung 128 MB.\n- Tính phí theo giây, USD. Timeout 90 giây."
+    },
+    "parameters": [
+      {
+        "id": "audio-asr-model",
+        "name": "model",
+        "type": "string",
+        "in": "body",
+        "required": true,
+        "example": "audio-asr",
+        "description_i18n": {
+          "zh-TW": "能力公開 ID，固定為 audio-asr。",
+          "zh-CN": "能力公开 ID，固定为 audio-asr。",
+          "en": "Public capability ID, fixed to audio-asr.",
+          "es": "ID público, fijo en audio-asr.",
+          "fr": "ID public, fixé à audio-asr.",
+          "ru": "Публичный ID, всегда audio-asr.",
+          "ja": "能力の公開 ID。固定値は audio-asr。",
+          "vi": "ID công khai, cố định là audio-asr."
+        }
+      },
+      {
+        "id": "audio-asr-file",
+        "name": "file",
+        "type": "file",
+        "in": "body",
+        "required": true,
+        "example": "sample.mp3",
+        "description_i18n": {
+          "zh-TW": "要辨識的音訊或影片檔。",
+          "zh-CN": "要识别的音频或视频文件。",
+          "en": "Audio or video file to transcribe.",
+          "es": "Archivo de audio o vídeo.",
+          "fr": "Fichier audio ou vidéo.",
+          "ru": "Аудио- или видеофайл.",
+          "ja": "認識する音声または動画ファイル。",
+          "vi": "Tệp âm thanh hoặc video cần nhận dạng."
+        }
+      },
+      {
+        "id": "audio-asr-response_format",
+        "name": "response_format",
+        "type": "string",
+        "in": "body",
+        "required": false,
+        "example": "verbose_json",
+        "description_i18n": {
+          "zh-TW": "json（預設）、verbose_json、srt、vtt、text。",
+          "zh-CN": "json（默认）、verbose_json、srt、vtt、text。",
+          "en": "json (default), verbose_json, srt, vtt, text.",
+          "es": "json (predeterminado), verbose_json, srt, vtt, text.",
+          "fr": "json (défaut), verbose_json, srt, vtt, text.",
+          "ru": "json (по умолчанию), verbose_json, srt, vtt, text.",
+          "ja": "json（既定）、verbose_json、srt、vtt、text。",
+          "vi": "json (mặc định), verbose_json, srt, vtt, text."
+        }
+      },
+      {
+        "id": "audio-asr-language",
+        "name": "language",
+        "type": "string",
+        "in": "body",
+        "required": false,
+        "example": "zh",
+        "description_i18n": {
+          "zh-TW": "可選來源語言，ISO-639-1，例如 zh、en。",
+          "zh-CN": "可选来源语言，ISO-639-1，例如 zh、en。",
+          "en": "Optional source language, ISO-639-1, for example zh or en.",
+          "es": "Idioma de origen opcional, ISO-639-1.",
+          "fr": "Langue source facultative, ISO-639-1.",
+          "ru": "Необязательный исходный язык, ISO-639-1.",
+          "ja": "任意の元言語。ISO-639-1。",
+          "vi": "Ngôn ngữ nguồn tùy chọn, ISO-639-1."
+        }
+      }
+    ],
+    "response_fields": [
+      {
+        "id": "audio-asr-text",
+        "name": "text",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "辨識出的全文。預設 json 只回傳此欄。",
+          "zh-CN": "识别出的全文。默认 json 只返回此字段。",
+          "en": "Full transcript. Default json returns only this field.",
+          "es": "Transcripción completa. json predeterminado solo devuelve este campo.",
+          "fr": "Transcription complète. json par défaut ne renvoie que ce champ.",
+          "ru": "Полный текст. json по умолчанию возвращает только это поле.",
+          "ja": "全文。既定の json はこの欄だけを返します。",
+          "vi": "Toàn bộ văn bản. json mặc định chỉ trả trường này."
+        }
+      },
+      {
+        "id": "audio-asr-duration",
+        "name": "duration",
+        "type": "number",
+        "description_i18n": {
+          "zh-TW": "音訊時長，單位秒。僅 verbose_json。",
+          "zh-CN": "音频时长，单位秒。仅 verbose_json。",
+          "en": "Audio duration in seconds. verbose_json only.",
+          "es": "Duración en segundos. Solo verbose_json.",
+          "fr": "Durée en secondes. verbose_json seulement.",
+          "ru": "Длительность в секундах. Только verbose_json.",
+          "ja": "長さ（秒）。verbose_json のみ。",
+          "vi": "Thời lượng giây. Chỉ verbose_json."
+        }
+      },
+      {
+        "id": "audio-asr-segments[].start",
+        "name": "segments[].start",
+        "type": "number",
+        "description_i18n": {
+          "zh-TW": "片段開始，單位秒。",
+          "zh-CN": "片段开始，单位秒。",
+          "en": "Segment start in seconds.",
+          "es": "Inicio del segmento en segundos.",
+          "fr": "Début du segment en secondes.",
+          "ru": "Начало сегмента в секундах.",
+          "ja": "区間開始（秒）。",
+          "vi": "Bắt đầu đoạn, giây."
+        }
+      },
+      {
+        "id": "audio-asr-segments[].end",
+        "name": "segments[].end",
+        "type": "number",
+        "description_i18n": {
+          "zh-TW": "片段結束，單位秒。",
+          "zh-CN": "片段结束，单位秒。",
+          "en": "Segment end in seconds.",
+          "es": "Fin del segmento en segundos.",
+          "fr": "Fin du segment en secondes.",
+          "ru": "Конец сегмента в секундах.",
+          "ja": "区間終了（秒）。",
+          "vi": "Kết thúc đoạn, giây."
+        }
+      },
+      {
+        "id": "audio-asr-segments[].text",
+        "name": "segments[].text",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "該片段文字。",
+          "zh-CN": "该片段文字。",
+          "en": "Segment text.",
+          "es": "Texto del segmento.",
+          "fr": "Texte du segment.",
+          "ru": "Текст сегмента.",
+          "ja": "区間テキスト。",
+          "vi": "Văn bản đoạn."
+        }
+      }
+    ],
+    "example_request": {
+      "model": "audio-asr",
+      "file": "sample.mp3",
+      "response_format": "verbose_json"
+    },
+    "example_response": {
+      "text": "Welcome to Nocto.",
+      "duration": 12.4,
+      "segments": [
+        {
+          "id": 0,
+          "start": 0.0,
+          "end": 3.2,
+          "text": "Welcome to Nocto."
+        }
+      ]
+    },
+    "input_limits_i18n": {
+      "zh-TW": "multipart 檔案；常見音影片格式；請求內容上限 128 MB。",
+      "zh-CN": "multipart 文件；常见音视频格式；请求内容上限 128 MB。",
+      "en": "Multipart file. Common audio/video formats. Body limit 128 MB.",
+      "es": "Archivo multipart. Formatos habituales. Cuerpo 128 MB.",
+      "fr": "Fichier multipart. Formats courants. Corps 128 Mo.",
+      "ru": "Multipart-файл. Обычные форматы. Тело 128 МБ.",
+      "ja": "multipart ファイル。一般的な形式。本文 128 MB。",
+      "vi": "Tệp multipart. Định dạng phổ biến. Nội dung 128 MB."
+    }
+  }
+}

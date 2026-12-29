@@ -40,6 +40,7 @@ interface CopyButtonProps {
   successTooltip?: string
   notify?: boolean
   successMessage?: string
+  copiedChildren?: ReactNode
   'aria-label'?: string
 }
 
@@ -54,6 +55,7 @@ export function CopyButton({
   successTooltip,
   notify = false,
   successMessage,
+  copiedChildren,
   'aria-label': ariaLabel,
 }: CopyButtonProps) {
   const { t } = useTranslation()
@@ -80,7 +82,7 @@ export function CopyButton({
       ) : (
         <Copy className={cn(iconClassName)} />
       )}
-      {children}
+      {isCopied && copiedChildren ? copiedChildren : children}
     </Button>
   )
 

@@ -143,7 +143,7 @@ describe('public catalog helpers', () => {
     ).toBe(true)
     expect(curl).toContain("--header 'Authorization: Bearer YOUR_API_KEY'")
     expect(curl).toContain('--form \'model="audio-asr"\'')
-    expect(curl).toContain('--form \'file=@"/path/to/sample.mp3"\'')
+    expect(curl).toContain('--form \'file=@"sample.mp3"\'')
     expect(curl).not.toContain('-sS')
     expect(curl).not.toContain('Content-Type: application/json')
     expect(curl).not.toMatch(/[\u4e00-\u9fff]/)
@@ -165,7 +165,7 @@ describe('public catalog helpers', () => {
       'https://gateway.example.com'
     )
     expect(node).toContain('new FormData()')
-    expect(node).toContain('new Blob(')
+    expect(node).toContain('fs.readFileSync("sample.mp3")')
     expect(node).not.toContain('Content-Type')
   })
 

@@ -22,13 +22,18 @@ import { CopyButton } from '@/components/copy-button'
 
 type DocsExampleBlockProps = {
   code: string
+  title?: string
 }
 
 export function DocsExampleBlock(props: DocsExampleBlockProps) {
   const { t } = useTranslation()
+  const title = props.title || t('Response example · JSON')
   return (
     <div className='nocto-docs-example-wrap'>
       <div className='nocto-docs-example-toolbar'>
+        <span className='nocto-docs-code-title' title={title}>
+          {title}
+        </span>
         <CopyButton
           value={props.code}
           size='sm'
@@ -37,6 +42,7 @@ export function DocsExampleBlock(props: DocsExampleBlockProps) {
           notify
           successMessage={t('Copied')}
           aria-label={t('Copy')}
+          copiedChildren={t('Copied')}
         >
           {t('Copy')}
         </CopyButton>

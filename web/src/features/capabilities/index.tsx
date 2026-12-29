@@ -36,6 +36,10 @@ import { createServerError } from '@/lib/server-error-message'
 
 import { deleteCapability, getAdminCapabilities, updateCapability } from './api'
 import { CapabilityMutateDrawer } from './components/capability-mutate-drawer'
+import {
+  checkCapabilityDocsGate,
+  docsGateFromCapability,
+} from './components/capability-docs-gate'
 import { capabilityDisplayName } from './lib/i18n-fields'
 import { parseSkuPrices } from './lib/sku-prices'
 import type { Capability } from './types'
@@ -115,6 +119,13 @@ export function Capabilities() {
   }, [category, i18n.language, keyword, query.data, status])
 
   const toggleEnabled = async (item: Capability) => {
+    if (!item.enabled) {
+      const gate = checkCapabilityDocsGate(docsGateFromCapability(item))
+      if (!gate.complete) {
+        toast.error(t('Capability docs are incomplete'))
+        return
+      }
+    }
     setTogglingId(item.id)
     try {
       const res = await updateCapability(item.id, {

@@ -54,6 +54,10 @@ import { parseDocSchema, stringifyDocSchema } from '../lib/doc-schema'
 import { parseSkuPrices, stringifySkuPrices } from '../lib/sku-prices'
 import type { Capability, CapabilityI18n, CapabilitySkuPrice } from '../types'
 import { CapabilityDocSchemaEditor } from './capability-doc-schema-editor'
+import {
+  CapabilityDocsGate,
+  checkCapabilityDocsGate,
+} from './capability-docs-gate'
 import { CapabilityI18nModal } from './capability-i18n-modal'
 import { CapabilityMediaPreview } from './capability-media-preview'
 import { CapabilitySkuTable } from './capability-sku-table'
@@ -210,6 +214,22 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
     if (billMode === 'sku' && form.sku_prices.length === 0) {
       toast.error(t('Add at least one price tier'))
       return
+    }
+    if (form.enabled) {
+      const gate = checkCapabilityDocsGate({
+        names: form.names,
+        descriptions: form.descriptions,
+        docSchema: form.doc_schema,
+        isFree: billMode === 'free',
+        pricePerUnit: Number(form.price_per_unit) || 0,
+        inputPrice: Number(form.input_price) || 0,
+        outputPrice: Number(form.output_price) || 0,
+        skuPrices: stringifySkuPrices(form.sku_prices),
+      })
+      if (!gate.complete) {
+        toast.error(t('Capability docs are incomplete'))
+        return
+      }
     }
     if (billMode !== 'free') {
       const hasPrice =
@@ -691,6 +711,18 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
               onChange={(value) =>
                 setForm((prev) => ({ ...prev, doc_schema: value }))
               }
+            />
+            <CapabilityDocsGate
+              input={{
+                names: form.names,
+                descriptions: form.descriptions,
+                docSchema: form.doc_schema,
+                isFree: billMode === 'free',
+                pricePerUnit: Number(form.price_per_unit) || 0,
+                inputPrice: Number(form.input_price) || 0,
+                outputPrice: Number(form.output_price) || 0,
+                skuPrices: stringifySkuPrices(form.sku_prices),
+              }}
             />
             <div className='toggle-row' style={{ marginTop: 14 }}>
               <Label>{t('Enabled')}</Label>
