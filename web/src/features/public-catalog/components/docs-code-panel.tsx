@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
 import type { CapabilityDocSchema } from '@/features/capabilities/lib/doc-schema'
+import type { PublicCapability } from '@/features/capabilities/types'
 
 import { capabilityCodeSample, type DocsCodeLang } from '../lib/code-samples'
 
@@ -28,6 +29,7 @@ type DocsCodePanelProps = {
   schema: CapabilityDocSchema
   publicId: string
   baseUrl: string
+  capability?: PublicCapability
 }
 
 const LANGS: { id: DocsCodeLang; label: string; file: string }[] = [
@@ -39,13 +41,15 @@ const LANGS: { id: DocsCodeLang; label: string; file: string }[] = [
 ]
 
 export function DocsCodePanel(props: DocsCodePanelProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [lang, setLang] = useState<DocsCodeLang>('curl')
   const code = capabilityCodeSample(
     lang,
     props.schema,
     props.publicId,
-    props.baseUrl
+    props.baseUrl,
+    props.capability,
+    i18n.resolvedLanguage || i18n.language
   )
   const fileName = LANGS.find((item) => item.id === lang)?.file || 'request.sh'
 
@@ -71,6 +75,8 @@ export function DocsCodePanel(props: DocsCodePanelProps) {
             size='sm'
             variant='outline'
             className='nocto-copy-btn'
+            notify
+            successMessage={t('Copied')}
             aria-label={t('Copy')}
           >
             {t('Copy')}

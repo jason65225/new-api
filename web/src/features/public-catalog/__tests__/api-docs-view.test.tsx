@@ -25,6 +25,21 @@ import { api } from '@/lib/api'
 
 import { ApiDocsView } from '../api-docs-view'
 
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({
+    children,
+    to,
+    ...props
+  }: {
+    children: React.ReactNode
+    to: string
+  }) => (
+    <a href={typeof to === 'string' ? to : '/'} {...props}>
+      {children}
+    </a>
+  ),
+}))
+
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
@@ -84,13 +99,8 @@ describe('ApiDocsView', () => {
     ).not.toBeInTheDocument()
     const layout = container.querySelector('.nocto-docs-layout')
     expect(layout?.children).toHaveLength(2)
-    expect(
-      screen.getByText('Request example').closest('.nocto-docs-main')
-    ).not.toBeNull()
     expect(screen.getByText(/curl --location/)).toBeInTheDocument()
-    expect(screen.getByText('Postman importable')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Go' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Java' })).toBeInTheDocument()
+    expect(screen.getByText('Glossary')).toBeInTheDocument()
     expect(
       screen.getAllByRole('button', { name: 'CLI tool' }).length
     ).toBeGreaterThan(0)
@@ -105,6 +115,11 @@ describe('ApiDocsView', () => {
       screen.getByRole('heading', { name: 'Nocto Chat' })
     ).toBeInTheDocument()
     expect(screen.getByText('Billing notes')).toBeInTheDocument()
+    expect(
+      screen.getByText('Request example').closest('.nocto-docs-main')
+    ).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Go' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Java' })).toBeInTheDocument()
     expect(
       screen.queryByRole('heading', { name: 'Quick Start' })
     ).not.toBeInTheDocument()

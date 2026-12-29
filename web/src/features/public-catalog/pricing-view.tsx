@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next'
 
 import type { PublicCapability } from '@/features/capabilities/types'
 import { NoctoContainer } from '@/features/home/nocto/nocto-container'
+import { useNoctoPageTitle } from '@/features/home/nocto/use-nocto-page-title'
 
 import { CatalogHero } from './components/catalog-hero'
 import { CatalogToolbar } from './components/catalog-toolbar'
@@ -46,8 +47,8 @@ const VALUE_CARDS = [
   },
   {
     icon: 'shield',
-    title: 'Failed tasks are not charged',
-    body: 'Settlement happens only after a task completes successfully.',
+    title: 'Reserved on submit, refunded on failure',
+    body: 'Usage is reserved when a task is submitted. Failed tasks are refunded.',
   },
   {
     icon: 'card',
@@ -58,6 +59,7 @@ const VALUE_CARDS = [
 
 export function PricingView() {
   const { t, i18n } = useTranslation()
+  useNoctoPageTitle(t('Pricing'))
   const queryResult = usePublicCapabilities()
   const capabilities = queryResult.data ?? EMPTY_CAPABILITIES
   const [category, setCategory] = useState('all')
@@ -86,7 +88,7 @@ export function PricingView() {
         title={t('Usage-based transparent')}
         accent={t('Billing keyword')}
         description={t(
-          'Each capability bills per second or per call. Unit prices are public, with no subscription lock-in. Settlement happens only after a task completes successfully.'
+          'Each capability bills per second or per call. Unit prices are public, with no subscription lock-in. Usage is reserved when a task is submitted. Failed tasks are refunded.'
         )}
         metrics={[
           {

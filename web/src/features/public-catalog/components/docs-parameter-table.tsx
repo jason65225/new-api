@@ -61,7 +61,8 @@ export function DocsParameterTable(props: DocsParameterTableProps) {
                       parameter.description_i18n,
                       language,
                       parameter.description
-                    )
+                    ),
+                    language
                   )}
                 </td>
               </tr>
@@ -95,7 +96,8 @@ export function DocsParameterTable(props: DocsParameterTableProps) {
                     field.description_i18n,
                     language,
                     field.description
-                  )
+                  ),
+                  language
                 )}
               </td>
             </tr>

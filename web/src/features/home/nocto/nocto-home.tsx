@@ -19,7 +19,9 @@ For commercial licensing, please contact support@quantumnous.com
 import { Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 
+import { usePublicCapabilities } from '@/features/public-catalog/hooks/use-public-capabilities'
 import { usePublicApiBaseUrl } from '@/features/public-catalog/lib/api-base-url'
+import { capabilityCardPriceLabel } from '@/features/public-catalog/lib/billing'
 import { useAuthStore } from '@/stores/auth-store'
 
 import {
@@ -38,6 +40,7 @@ import { NoctoFooter } from './nocto-footer'
 import { NoctoHeader } from './nocto-header'
 import { CapIcon, Hairline, V19CardArt, WingSolid } from './nocto-visuals'
 import { ParticleStage } from './particle-engine'
+import { useNoctoPageTitle } from './use-nocto-page-title'
 
 const SLIDE_COUNT = 4
 const AUTOPLAY_MS = 6000
@@ -48,19 +51,19 @@ const V19_FAMILIES = [
   { id: 'upscale' as const, cover: 'imageWm' as const },
   { id: 'subtitle' as const, cover: 'subtitle' as const },
   { id: 'voice' as const, cover: 'voice' as const },
-  { id: 'llm' as const, cover: 'llm' as const },
 ]
 
 function endpointPath(endpoint: EndpointId): string {
   if (endpoint === 'moderation') return 'moderations'
-  if (endpoint === 'llm') return 'chat/completions'
-  return 'tasks'
+  return 'videos'
 }
 
 export function NoctoHome() {
   const copy = useNoctoCopy()
+  useNoctoPageTitle(copy.ui.navCaps)
   const user = useAuthStore((s) => s.auth.user)
   const apiBaseUrl = usePublicApiBaseUrl()
+  const capabilitiesQuery = usePublicCapabilities()
   const apiV1Url = `${apiBaseUrl}/v1`
   const heroSectionRef = useRef<HTMLElement | null>(null)
   const heroRailRef = useRef<HTMLDivElement | null>(null)
@@ -186,7 +189,23 @@ export function NoctoHome() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
-  const code = codeSample(codeLang, endpoint, apiBaseUrl)
+  const liveCapability = (capabilitiesQuery.data || []).find((item) =>
+    endpoint === 'moderation'
+      ? item.public_id === 'moderation-multimodal' ||
+        item.category === 'moderation'
+      : item.public_id === 'video-watermark-remove' ||
+        item.endpoint_path === '/v1/videos'
+  )
+  const code = codeSample(
+    codeLang,
+    endpoint,
+    apiBaseUrl,
+    liveCapability,
+    copy.locale
+  )
+  const examplePrice = liveCapability
+    ? capabilityCardPriceLabel(liveCapability, copy.t)
+    : ''
   const codeLines = code.split('\n').map((line, lineNo) => ({
     id: `code-line-${lineNo + 1}`,
     line,
@@ -1554,34 +1573,32 @@ export function NoctoHome() {
                     ))}
                   </div>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    {(['video', 'moderation', 'llm'] as EndpointId[]).map(
-                      (id) => (
-                        <button
-                          key={id}
-                          type='button'
-                          onClick={() => setEndpoint(id)}
-                          style={{
-                            border: 'none',
-                            cursor: 'pointer',
-                            borderRadius: 999,
-                            padding: '8px 14px',
-                            fontSize: 13,
-                            color: endpoint === id ? '#1A0C04' : '#C5CED8',
-                            background:
-                              endpoint === id
-                                ? 'linear-gradient(135deg, #FF9A55 0%, #FF6B1A 100%)'
-                                : 'rgba(255,255,255,0.04)',
-                            boxShadow:
-                              endpoint === id
-                                ? '0 0 18px rgba(255,107,26,0.35)'
-                                : 'inset 0 0 0 1px rgba(255,255,255,0.08)',
-                            fontWeight: endpoint === id ? 650 : 500,
-                          }}
-                        >
-                          {copy.endpointLabel(id)}
-                        </button>
-                      )
-                    )}
+                    {(['video', 'moderation'] as EndpointId[]).map((id) => (
+                      <button
+                        key={id}
+                        type='button'
+                        onClick={() => setEndpoint(id)}
+                        style={{
+                          border: 'none',
+                          cursor: 'pointer',
+                          borderRadius: 999,
+                          padding: '8px 14px',
+                          fontSize: 13,
+                          color: endpoint === id ? '#1A0C04' : '#C5CED8',
+                          background:
+                            endpoint === id
+                              ? 'linear-gradient(135deg, #FF9A55 0%, #FF6B1A 100%)'
+                              : 'rgba(255,255,255,0.04)',
+                          boxShadow:
+                            endpoint === id
+                              ? '0 0 18px rgba(255,107,26,0.35)'
+                              : 'inset 0 0 0 1px rgba(255,255,255,0.08)',
+                          fontWeight: endpoint === id ? 650 : 500,
+                        }}
+                      >
+                        {copy.endpointLabel(id)}
+                      </button>
+                    ))}
                   </div>
                 </div>
                 <div
@@ -1622,6 +1639,20 @@ export function NoctoHome() {
                     ))}
                   </pre>
                 </div>
+                {examplePrice ? (
+                  <p
+                    style={{
+                      margin: 0,
+                      padding: '0 18px 12px',
+                      color: '#FFD2B0',
+                      fontSize: 12.5,
+                    }}
+                  >
+                    {copy.t('This example is billed: {{price}}', {
+                      price: examplePrice,
+                    })}
+                  </p>
+                ) : null}
                 <div
                   style={{
                     display: 'flex',
@@ -1634,7 +1665,7 @@ export function NoctoHome() {
                     borderTop: '1px solid rgba(255,255,255,0.05)',
                   }}
                 >
-                  <span>Base URL: {apiV1Url}</span>
+                  <span>Base URL: {apiBaseUrl}</span>
                   <span>AI Agent Ready: CLI / Skill / MCP (V1.1)</span>
                 </div>
               </div>

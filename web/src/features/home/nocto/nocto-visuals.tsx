@@ -33,7 +33,6 @@ export type CoverKind =
   | 'subtitle'
   | 'mosaic'
   | 'imageWm'
-  | 'llm'
   | 'voice'
 export type V19Id =
   | 'moderation'
@@ -41,7 +40,6 @@ export type V19Id =
   | 'upscale'
   | 'subtitle'
   | 'voice'
-  | 'llm'
 
 export function Hairline({
   children,
@@ -147,14 +145,6 @@ export function CapIcon({ kind }: { kind: CoverKind }) {
           rx='1.2'
           stroke='#FFB27A'
           strokeWidth='1.2'
-        />
-      )}
-      {kind === 'llm' && (
-        <path
-          d='M5 6.2h8M5 9h5.5M5 11.8h7'
-          stroke='#FFB27A'
-          strokeWidth='1.2'
-          strokeLinecap='round'
         />
       )}
       {kind === 'voice' && (
@@ -1596,199 +1586,8 @@ function V19Voice() {
           fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
         }}
       >
-        TTS · ASR · &lt;200ms
+        ASR · &lt;200ms
       </span>
-      <V19DemoBadge />
-    </div>
-  )
-}
-
-function V19LLM() {
-  const nodes = [
-    { x: 300, y: 34, n: 'gpt' },
-    { x: 300, y: 72, n: 'claude' },
-    { x: 300, y: 110, n: 'gemini' },
-    { x: 300, y: 148, n: 'grok' },
-  ]
-  return (
-    <div
-      aria-hidden='true'
-      style={{
-        position: 'absolute',
-        inset: 0,
-        overflow: 'hidden',
-        background: '#0A0D12',
-      }}
-    >
-      <div
-        style={{
-          position: 'absolute',
-          left: '6%',
-          right: '6%',
-          top: '12%',
-          bottom: '17%',
-          borderRadius: 8,
-          border: '1px solid rgba(255,255,255,.10)',
-          background: 'linear-gradient(180deg, #10151E, #0B0E14)',
-          overflow: 'hidden',
-        }}
-      >
-        <div
-          style={{
-            height: 18,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 5,
-            padding: '0 8px',
-            borderBottom: '1px solid rgba(255,255,255,.07)',
-          }}
-        >
-          <span
-            style={{
-              width: 6,
-              height: 6,
-              borderRadius: 9,
-              background: '#FF6B1A',
-            }}
-          />
-          <span
-            style={{
-              width: 6,
-              height: 6,
-              borderRadius: 9,
-              background: '#3A4354',
-            }}
-          />
-          <span
-            style={{
-              width: 6,
-              height: 6,
-              borderRadius: 9,
-              background: '#3A4354',
-            }}
-          />
-          <span
-            style={{
-              marginLeft: 6,
-              fontSize: 9,
-              color: '#7F8B9C',
-              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-            }}
-          >
-            POST /v1/chat/completions
-          </span>
-        </div>
-        <div
-          style={{
-            position: 'absolute',
-            left: 10,
-            top: 30,
-            width: '40%',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 9,
-          }}
-        >
-          {[78, 92, 60, 86, 48].map((w) => (
-            <span
-              key={`llm-tok-${w}`}
-              className='v19-anim'
-              style={{
-                display: 'block',
-                height: 5,
-                width: w + '%',
-                borderRadius: 3,
-                transformOrigin: 'left',
-                background:
-                  w === 78 ? 'rgba(255,138,61,.85)' : 'rgba(170,186,212,.42)',
-                animation: `v19Tok 4.5s ease-in-out ${(100 - w) * 0.02}s infinite`,
-              }}
-            />
-          ))}
-          <span
-            className='v19-anim'
-            style={{
-              display: 'block',
-              width: 6,
-              height: 10,
-              background: '#FF9A55',
-              animation: 'v19Blink 1s steps(1) infinite',
-            }}
-          />
-        </div>
-        <svg
-          viewBox='0 0 360 180'
-          preserveAspectRatio='xMidYMid meet'
-          style={{
-            position: 'absolute',
-            right: 0,
-            top: 18,
-            width: '56%',
-            height: 'calc(100% - 18px)',
-          }}
-        >
-          <rect
-            x='14'
-            y='76'
-            width='62'
-            height='28'
-            rx='7'
-            fill='rgba(255,107,26,.16)'
-            stroke='rgba(255,164,91,.6)'
-          />
-          <text
-            x='45'
-            y='94'
-            textAnchor='middle'
-            fontSize='11'
-            fill='#FFD7B8'
-            fontFamily='ui-monospace, monospace'
-          >
-            nocto
-          </text>
-          {nodes.map((nd, i) => (
-            <g key={nd.n}>
-              <path
-                d={'M76 90 C 150 90, 170 ' + nd.y + ', 236 ' + nd.y}
-                fill='none'
-                stroke='rgba(255,255,255,.14)'
-                strokeWidth='1.2'
-              />
-              <path
-                className='v19-anim'
-                d={'M76 90 C 150 90, 170 ' + nd.y + ', 236 ' + nd.y}
-                fill='none'
-                stroke='#FF8A3D'
-                strokeWidth='2'
-                strokeLinecap='round'
-                strokeDasharray='26 220'
-                style={{
-                  animation: 'v19Pulse 3.2s linear ' + i * 0.8 + 's infinite',
-                }}
-              />
-              <rect
-                x='236'
-                y={nd.y - 12}
-                width='70'
-                height='24'
-                rx='6'
-                fill='#161C27'
-                stroke='rgba(255,255,255,.14)'
-              />
-              <text
-                x='271'
-                y={nd.y + 4}
-                textAnchor='middle'
-                fontSize='11'
-                fill='#D6DEEA'
-                fontFamily='ui-monospace, monospace'
-              >
-                {nd.n}
-              </text>
-            </g>
-          ))}
-        </svg>
-      </div>
       <V19DemoBadge />
     </div>
   )
@@ -1806,6 +1605,5 @@ export function V19CardArt({
   }
   if (id === 'moderation') return <V19Moderation />
   if (id === 'subtitle') return <V19Subtitle locale={locale} />
-  if (id === 'voice') return <V19Voice />
-  return <V19LLM />
+  return <V19Voice />
 }

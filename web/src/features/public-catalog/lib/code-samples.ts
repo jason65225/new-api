@@ -17,16 +17,36 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import type { CapabilityDocSchema } from '@/features/capabilities/lib/doc-schema'
+import type { PublicCapability } from '@/features/capabilities/types'
+
+import { parseSkuPrices } from './billing'
+import {
+  PUBLIC_API_KEY_PLACEHOLDER,
+  SAMPLE_IMAGE_URL,
+  SAMPLE_VIDEO_URL,
+  defaultResolutionForCapability,
+  imageWatermarkRequest,
+  localizedExampleText,
+  pythonJsonLiteral,
+  sampleFileForField,
+} from './public-examples'
 
 export type DocsCodeLang = 'curl' | 'python' | 'node' | 'go' | 'java'
 
 export function capabilityRequestExample(
   schema: CapabilityDocSchema,
-  publicId: string
+  publicId: string,
+  capability?: PublicCapability,
+  language?: string
 ): Record<string, unknown> {
   const parsed = parseExampleObject(schema.example_request)
   if (parsed) {
-    return { ...parsed, model: publicId }
+    return normalizeCapabilityExample(
+      { ...parsed, model: publicId },
+      schema,
+      capability,
+      language
+    )
   }
   const body: Record<string, unknown> = { model: publicId }
   for (const parameter of schema.parameters) {
@@ -35,15 +55,39 @@ export function capabilityRequestExample(
       body[parameter.name] = parseExampleValue(parameter.example)
       continue
     }
+    if (parameter.name === 'video_url') {
+      body.video_url = SAMPLE_VIDEO_URL
+      continue
+    }
+    if (parameter.name === 'image_url') {
+      body.image_url = SAMPLE_IMAGE_URL
+      continue
+    }
+    if (parameter.name === 'resolution') {
+      const resolution = defaultResolutionForCapability({
+        publicId,
+        category: capability?.category,
+        endpoint: schema.endpoint,
+        resolutions: capabilityResolutions(capability),
+      })
+      if (resolution) body.resolution = resolution
+      continue
+    }
     if (parameter.name === 'messages') {
-      body.messages = [{ role: 'user', content: 'Hello from Nocto' }]
+      body.messages = [
+        { role: 'user', content: localizedExampleText(language, 'hello') },
+      ]
+      continue
+    }
+    if (parameter.name === 'input') {
+      body.input = localizedExampleText(language, 'weather')
       continue
     }
     if (parameter.required) {
       body[parameter.name] = placeholderFor(parameter.name)
     }
   }
-  return body
+  return normalizeCapabilityExample(body, schema, capability, language)
 }
 
 export function capabilityRequiresMultipart(
@@ -58,6 +102,12 @@ export function capabilityRequiresMultipart(
   ) {
     return true
   }
+  const hasImageUrl = schema.parameters.some(
+    (parameter) => parameter.name === 'image_url'
+  )
+  if (endpoint === '/v1/images/edits' && hasImageUrl) {
+    return false
+  }
   return schema.parameters.some((parameter) =>
     parameter.type.toLowerCase().includes('file')
   )
@@ -67,7 +117,9 @@ export function capabilityCodeSample(
   lang: DocsCodeLang,
   schema: CapabilityDocSchema,
   publicId: string,
-  baseUrl: string
+  baseUrl: string,
+  capability?: PublicCapability,
+  language?: string
 ): string {
   const path = schema.endpoint.startsWith('/')
     ? schema.endpoint
@@ -75,9 +127,17 @@ export function capabilityCodeSample(
   const url = `${baseUrl}${path}`
   const method = (schema.method || 'POST').toUpperCase()
   if (capabilityRequiresMultipart(schema)) {
-    return multipartCodeSample(lang, schema, publicId, url, method)
+    return multipartCodeSample(
+      lang,
+      schema,
+      publicId,
+      url,
+      method,
+      capability,
+      language
+    )
   }
-  const body = capabilityRequestExample(schema, publicId)
+  const body = capabilityRequestExample(schema, publicId, capability, language)
   const json = JSON.stringify(body, null, 2)
 
   if (lang === 'python') {
@@ -87,10 +147,10 @@ export function capabilityCodeSample(
       `response = requests.${method.toLowerCase()}(`,
       `    "${url}",`,
       '    headers={',
-      '        "Authorization": "Bearer YOUR_API_KEY",',
+      `        "Authorization": "Bearer ${PUBLIC_API_KEY_PLACEHOLDER}",`,
       '        "Content-Type": "application/json",',
       '    },',
-      `    json=${indentJson(json, 4)},`,
+      `    json=${pythonJsonLiteral(body, 4)},`,
       ')',
       'print(response.json())',
     ].join('\n')
@@ -101,7 +161,7 @@ export function capabilityCodeSample(
       `const response = await fetch("${url}", {`,
       `  method: "${method}",`,
       '  headers: {',
-      '    Authorization: "Bearer YOUR_API_KEY",',
+      `    Authorization: "Bearer ${PUBLIC_API_KEY_PLACEHOLDER}",`,
       '    "Content-Type": "application/json",',
       '  },',
       `  body: JSON.stringify(${indentJson(json, 2)}),`,
@@ -186,10 +246,12 @@ function multipartFileParams(schema: CapabilityDocSchema): string[] {
 
 function multipartFormFields(
   schema: CapabilityDocSchema,
-  publicId: string
+  publicId: string,
+  capability?: PublicCapability,
+  language?: string
 ): Array<[string, string]> {
   const fileNames = new Set(multipartFileParams(schema))
-  const body = capabilityRequestExample(schema, publicId)
+  const body = capabilityRequestExample(schema, publicId, capability, language)
   const fields: Array<[string, string]> = []
   for (const [name, value] of Object.entries(body)) {
     if (fileNames.has(name)) continue
@@ -219,22 +281,26 @@ function multipartCodeSample(
   schema: CapabilityDocSchema,
   publicId: string,
   url: string,
-  method: string
+  method: string,
+  capability?: PublicCapability,
+  language?: string
 ): string {
-  const fields = multipartFormFields(schema, publicId)
+  const fields = multipartFormFields(schema, publicId, capability, language)
   const fileParams = multipartFileParams(schema)
-  const fileName = 'sample.mp3'
-  const filePath = '/path/to/sample.mp3'
+  const sampleFor = (name: string) => sampleFileForField(name, schema.endpoint)
 
   if (lang === 'python') {
     const dataLines = fields
-      .map(([name, value]) => `        ${JSON.stringify(name)}: ${JSON.stringify(value)},`)
+      .map(
+        ([name, value]) =>
+          `        ${JSON.stringify(name)}: ${JSON.stringify(value)},`
+      )
       .join('\n')
     const fileLines = fileParams
-      .map(
-        (name) =>
-          `        ${JSON.stringify(name)}: open(${JSON.stringify(fileName)}, "rb"),`
-      )
+      .map((name) => {
+        const sample = sampleFor(name)
+        return `        ${JSON.stringify(name)}: open(${JSON.stringify(sample.fileName)}, "rb"),`
+      })
       .join('\n')
     return [
       'import requests',
@@ -261,10 +327,10 @@ function multipartCodeSample(
       )
       .join('\n')
     const appendFiles = fileParams
-      .map(
-        (name) =>
-          `form.append(${JSON.stringify(name)}, new Blob(["AUDIO_BYTES"]), ${JSON.stringify(fileName)})`
-      )
+      .map((name) => {
+        const sample = sampleFor(name)
+        return `form.append(${JSON.stringify(name)}, new Blob(["${sample.blobHint}"]), ${JSON.stringify(sample.fileName)})`
+      })
       .join('\n')
     return [
       'const form = new FormData()',
@@ -288,10 +354,10 @@ function multipartCodeSample(
       )
       .join('\n')
     const writeFiles = fileParams
-      .map(
-        (name) =>
-          `  part, err := writer.CreateFormFile(${JSON.stringify(name)}, ${JSON.stringify(fileName)})\n  if err != nil {\n    panic(err)\n  }\n  file, err := os.Open(${JSON.stringify(fileName)})\n  if err != nil {\n    panic(err)\n  }\n  if _, err := io.Copy(part, file); err != nil {\n    panic(err)\n  }\n  file.Close()`
-      )
+      .map((name) => {
+        const sample = sampleFor(name)
+        return `  part, err := writer.CreateFormFile(${JSON.stringify(name)}, ${JSON.stringify(sample.fileName)})\n  if err != nil {\n    panic(err)\n  }\n  file, err := os.Open(${JSON.stringify(sample.fileName)})\n  if err != nil {\n    panic(err)\n  }\n  if _, err := io.Copy(part, file); err != nil {\n    panic(err)\n  }\n  file.Close()`
+      })
       .join('\n')
     return [
       'package main',
@@ -338,10 +404,10 @@ function multipartCodeSample(
       )
       .join('\n')
     const fileParts = fileParams
-      .map(
-        (name) =>
-          `        + "--" + boundary + "\\r\\n"\n        + "Content-Disposition: form-data; name=\\"${name}\\"; filename=\\"${fileName}\\"\\r\\n"\n        + "Content-Type: application/octet-stream\\r\\n\\r\\n"\n        + "AUDIO_BYTES\\r\\n"`
-      )
+      .map((name) => {
+        const sample = sampleFor(name)
+        return `        + "--" + boundary + "\\r\\n"\n        + "Content-Disposition: form-data; name=\\"${name}\\"; filename=\\"${sample.fileName}\\"\\r\\n"\n        + "Content-Type: application/octet-stream\\r\\n\\r\\n"\n        + "${sample.blobHint}\\r\\n"`
+      })
       .join('\n')
     return [
       'import java.net.URI;',
@@ -374,21 +440,222 @@ function multipartCodeSample(
     ...fields.map(
       ([name, value]) => `  --form '${curlQuote(`${name}="${value}"`)}' \\`
     ),
-    ...fileParams.map(
-      (name) => `  --form '${curlQuote(`${name}=@"${filePath}"`)}' \\`
-    ),
+    ...fileParams.map((name) => {
+      const sample = sampleFor(name)
+      return `  --form '${curlQuote(`${name}=@"${sample.filePath}"`)}' \\`
+    }),
   ]
   if (formLines.length > 0) {
-    formLines[formLines.length - 1] = formLines[formLines.length - 1].replace(
-      / \\$/,
-      ''
-    )
+    const lastIndex = formLines.length - 1
+    formLines[lastIndex] = formLines[lastIndex].replace(/ \\$/, '')
   }
   return [
     `curl --location '${url}' \\`,
     `  --header 'Authorization: Bearer YOUR_API_KEY' \\`,
     ...formLines,
   ].join('\n')
+}
+
+function capabilityResolutions(capability?: PublicCapability): string[] {
+  if (!capability) return []
+  const skuPrices = parseSkuPrices(capability.sku_prices)
+  if (skuPrices.length > 0) return skuPrices.map((sku) => sku.value)
+  return (capability.tiers || []).map((tier) => tier.value).filter(Boolean)
+}
+
+const VIDEO_TOP_LEVEL_FIELDS = new Set([
+  'model',
+  'prompt',
+  'video_url',
+  'resolution',
+  'seconds',
+  'duration',
+  'sku',
+  'input',
+])
+
+function parsePromptObject(
+  value: unknown
+): Record<string, unknown> | string | null {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    return value as Record<string, unknown>
+  }
+  if (typeof value !== 'string') return null
+  const prompt = value.trim()
+  if (!prompt) return null
+  if (prompt.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(prompt) as unknown
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return parsed as Record<string, unknown>
+      }
+    } catch {
+      return null
+    }
+  }
+  if (prompt.startsWith('http://') || prompt.startsWith('https://')) {
+    return prompt
+  }
+  return null
+}
+
+function normalizeVideoPrompt(next: Record<string, unknown>) {
+  const parsed = parsePromptObject(next.prompt)
+  const promptFields: Record<string, unknown> = {}
+  if (typeof parsed === 'string') {
+    if (next.video_url == null) next.video_url = parsed
+  } else if (parsed) {
+    Object.assign(promptFields, parsed)
+  }
+
+  for (const [key, value] of Object.entries(next)) {
+    if (VIDEO_TOP_LEVEL_FIELDS.has(key)) continue
+    if (promptFields[key] == null) promptFields[key] = value
+    delete next[key]
+  }
+
+  if (typeof promptFields.video_url === 'string' && next.video_url == null) {
+    next.video_url = promptFields.video_url
+  }
+  if (typeof promptFields.resolution === 'string' && next.resolution == null) {
+    next.resolution = promptFields.resolution
+  }
+  delete promptFields.resolution
+  delete promptFields.video_url
+
+  if (Object.keys(promptFields).length === 0) {
+    delete next.prompt
+    return
+  }
+  next.prompt = promptFields
+}
+
+function isHelloSampleText(value: string): boolean {
+  const text = value.trim()
+  if (
+    text === 'Hello from Nocto' ||
+    text === '你好，欢迎使用 Nocto。' ||
+    text === '你好，歡迎使用 Nocto。'
+  ) {
+    return true
+  }
+  if (/灵枭|靈梟|霊梟|lingxiao/i.test(text)) return true
+  return /你好[，,]/.test(text) && /欢迎使用/.test(text)
+}
+
+function parseStructuredJson(value: string): unknown | null {
+  const text = value.trim()
+  if (!text.startsWith('{') && !text.startsWith('[')) return null
+  try {
+    return JSON.parse(text) as unknown
+  } catch {
+    return null
+  }
+}
+
+function replaceSampleText(value: string, language?: string): string {
+  if (isHelloSampleText(value)) {
+    return localizedExampleText(language, 'hello')
+  }
+  if (
+    value === '今天天气不错' ||
+    value === '今天天氣不錯' ||
+    value === 'example' ||
+    value === 'The weather is nice today.'
+  ) {
+    return localizedExampleText(language, 'weather')
+  }
+  return value
+}
+
+function normalizeExampleText(
+  value: unknown,
+  language?: string,
+  structured = false,
+  fieldName?: string
+): unknown {
+  if (typeof value === 'string') {
+    const parsed = parseStructuredJson(value)
+    if (parsed !== null) {
+      return JSON.stringify(
+        normalizeExampleText(parsed, language, true, fieldName)
+      )
+    }
+    if (structured && fieldName !== 'text' && fieldName !== 'cue') {
+      return value
+    }
+    return replaceSampleText(value, language)
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) =>
+      normalizeExampleText(item, language, structured, fieldName)
+    )
+  }
+  if (value && typeof value === 'object') {
+    const next: Record<string, unknown> = {}
+    for (const [key, item] of Object.entries(
+      value as Record<string, unknown>
+    )) {
+      next[key] = normalizeExampleText(item, language, structured, key)
+    }
+    return next
+  }
+  return value
+}
+
+function normalizeCapabilityExample(
+  body: Record<string, unknown>,
+  schema: CapabilityDocSchema,
+  capability?: PublicCapability,
+  language?: string
+): Record<string, unknown> {
+  const next = normalizeExampleText({ ...body }, language) as Record<
+    string,
+    unknown
+  >
+  const endpoint = (schema.endpoint || '').trim()
+  if (endpoint === '/v1/videos' || endpoint.startsWith('/v1/videos/')) {
+    if (typeof next.sku === 'string' && next.resolution == null) {
+      next.resolution = next.sku
+    }
+    delete next.sku
+    const input = next.input
+    if (input && typeof input === 'object' && !Array.isArray(input)) {
+      const videoUrl = (input as Record<string, unknown>).video_url
+      if (typeof videoUrl === 'string' && next.video_url == null) {
+        next.video_url = videoUrl
+      }
+    }
+    delete next.input
+    normalizeVideoPrompt(next)
+    if (next.video_url == null) {
+      next.video_url = SAMPLE_VIDEO_URL
+    }
+    const resolution = defaultResolutionForCapability({
+      publicId: String(next.model || capability?.public_id || ''),
+      category: capability?.category,
+      endpoint,
+      resolutions: capabilityResolutions(capability),
+    })
+    if (resolution) {
+      next.resolution = resolution
+    } else {
+      delete next.resolution
+    }
+  }
+  if (endpoint === '/v1/images/edits' || endpoint.includes('watermark')) {
+    if (endpoint.includes('image') || endpoint === '/v1/images/edits') {
+      delete next.image
+      delete next.file
+      if (typeof next.image_url !== 'string' || !next.image_url.trim()) {
+        Object.assign(next, imageWatermarkRequest(String(next.model || '')))
+      }
+    }
+  }
+  if (endpoint === '/v1/moderations' && typeof next.input === 'string') {
+    next.input = localizedExampleText(language, 'weather')
+  }
+  return next
 }
 
 function parseExampleObject(raw: string): Record<string, unknown> | null {
@@ -413,8 +680,9 @@ function parseExampleValue(raw: string): unknown {
 }
 
 function placeholderFor(name: string): string {
-  if (name.includes('url')) return 'https://example.com/input.mp4'
-  if (name.includes('file')) return 'https://example.com/input.mp4'
+  if (name.includes('image')) return SAMPLE_IMAGE_URL
+  if (name.includes('url')) return SAMPLE_VIDEO_URL
+  if (name.includes('file')) return SAMPLE_VIDEO_URL
   return `YOUR_${name.toUpperCase()}`
 }
 

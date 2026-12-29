@@ -46,9 +46,9 @@ export function CapabilityCover(props: CapabilityCoverProps) {
         className='nocto-cap-cover nocto-cap-cover-fallback'
         aria-hidden='true'
       >
-        <CategoryGlyph category={props.capability.category || 'llm'} />
+        <CategoryGlyph category={props.capability.category || 'other'} />
         <span className='nocto-cap-cover-pill'>
-          {t(categoryLabelKey(props.capability.category || 'llm'))}
+          {t(categoryLabelKey(props.capability.category || 'other'))}
         </span>
       </div>
     )
