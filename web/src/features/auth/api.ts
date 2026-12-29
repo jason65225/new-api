@@ -260,7 +260,7 @@ export async function sendEmailVerification(
   turnstile?: string
 ): Promise<ApiResponse> {
   const res = await api.get('/api/verification', {
-    params: { email, turnstile },
+    params: { email, turnstile, lang: localStorage.getItem('i18nextLng') || undefined },
   })
   return res.data
 }

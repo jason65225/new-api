@@ -45,6 +45,16 @@ export function CommandMenu() {
   // Offer the same pages as the sidebar, so search never lists pages the
   // user's role or the sidebar settings hide.
   const { navGroups } = useSidebarView()
+  const consoleItems = [
+    { title: t('Overview'), url: '/dashboard' },
+    { title: t('API Keys'), url: '/keys' },
+    { title: t('Wallet & Recharge'), url: '/wallet' },
+    { title: t('Usage Logs'), url: '/usage-logs' },
+    { title: t('Statements'), url: '/statements' },
+    { title: t('Settings'), url: '/profile' },
+    { title: t('Statement disputes'), url: '/statement-disputes' },
+    { title: t('Group Pricing'), url: '/system-settings/billing/group-pricing' },
+  ]
 
   const runCommand = React.useCallback(
     (command: () => unknown) => {
@@ -61,6 +71,19 @@ export function CommandMenu() {
         <CommandList>
           <ScrollArea className='h-72 pe-1'>
             <CommandEmpty>{t('No results found.')}</CommandEmpty>
+            <CommandGroup heading={t('Workspace')}>
+              {consoleItems.map((item) => (
+                <CommandItem
+                  key={item.url}
+                  value={`${item.title} ${item.url}`}
+                  onSelect={() => {
+                    runCommand(() => navigate({ to: item.url }))
+                  }}
+                >
+                  {item.title}
+                </CommandItem>
+              ))}
+            </CommandGroup>
             {navGroups.map((group) => (
               <CommandGroup key={group.id || group.title} heading={group.title}>
                 {group.items.map((navItem) => {
@@ -68,7 +91,7 @@ export function CommandMenu() {
                     return (
                       <CommandItem
                         key={`${navItem.title}-${navItem.url}`}
-                        value={navItem.title}
+                        value={`${navItem.title} ${navItem.url}`}
                         onSelect={() => {
                           runCommand(() => navigate({ to: navItem.url }))
                         }}
@@ -99,7 +122,7 @@ export function CommandMenu() {
               </CommandGroup>
             ))}
             <CommandSeparator />
-            <CommandGroup heading='Theme'>
+            <CommandGroup heading={t('Theme')}>
               <CommandItem onSelect={() => runCommand(() => setTheme('light'))}>
                 <Sun /> <span>{t('Light')}</span>
               </CommandItem>

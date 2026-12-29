@@ -51,6 +51,7 @@ export function useRedemption() {
           })
         )
         await getSelf()
+        window.dispatchEvent(new Event('nocto-balance-changed'))
         return true
       }
 

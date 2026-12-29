@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Link, useLocation, useNavigate } from '@tanstack/react-router'
+import { Link, useLocation, useNavigate, useRouterState } from '@tanstack/react-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -109,6 +109,9 @@ const USER_PATHS = new Set([
   '/wallet',
   '/usage-logs',
   '/usage-logs/',
+  '/usage-logs/task',
+  '/usage-logs/audit',
+  '/dashboard/models',
   '/statements',
   '/statements/',
   '/profile',
@@ -117,10 +120,10 @@ const USER_PATHS = new Set([
 function crumbForPath(pathname: string, t: (key: string) => string): string {
   if (pathname.startsWith('/keys')) return t('API Keys')
   if (pathname.startsWith('/wallet')) return t('Wallet & Recharge')
-  if (pathname === '/usage-logs' || pathname === '/usage-logs/') return t('Usage Logs')
+  if (pathname.startsWith('/usage-logs')) return t('Usage Logs')
   if (pathname.startsWith('/statements')) return t('Statements')
   if (pathname.startsWith('/profile')) return t('Settings')
-  if (pathname.startsWith('/dashboard') && USER_PATHS.has(pathname)) {
+  if (pathname.startsWith('/dashboard')) {
     return t('Overview')
   }
   return t('Admin')
@@ -134,6 +137,7 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const pathname = useLocation({ select: (location) => location.pathname })
+  const routePending = useRouterState({ select: (state) => state.status === 'pending' })
   const user = useAuthStore((s) => s.auth.user)
   const signedIn = Boolean(user)
   const [drawerPath, setDrawerPath] = useState<string | null>(null)
@@ -179,6 +183,20 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
       document.removeEventListener('keydown', onKeyDown)
     }
   }, [langOpen, userMenuOpen])
+
+  useEffect(() => {
+    function refreshBalance() {
+      void getSelf()
+        .then((response) => {
+          if (response?.success && response.data?.quota != null) {
+            setBalance(Number(response.data.quota) || 0)
+          }
+        })
+        .catch(() => undefined)
+    }
+    window.addEventListener('nocto-balance-changed', refreshBalance)
+    return () => window.removeEventListener('nocto-balance-changed', refreshBalance)
+  }, [])
 
   useEffect(() => {
     if (!signedIn) return
@@ -227,7 +245,6 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
         <Link to='/dashboard'>
           <NoctoBrandLockup height={24} />
         </Link>
-        <span className='env-badge'>Console</span>
       </div>
       <div className='nav-label'>{t('Workspace')}</div>
       <nav className='nav-list'>
@@ -420,11 +437,15 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
               </div>
             </div>
           </header>
-          {isUserPage ? (
+          {routePending ? (
+            <main className='content route-loading'>{t('Loading...')}</main>
+          ) : null}
+          {!routePending && isUserPage ? (
             <main className='content'>{props.children}</main>
-          ) : (
+          ) : null}
+          {!routePending && !isUserPage ? (
             <div className='admin-outlet'>{props.children}</div>
-          )}
+          ) : null}
         </div>
       </div>
       <SignOutDialog open={signOutOpen} onOpenChange={setSignOutOpen} />

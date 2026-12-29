@@ -36,6 +36,7 @@ import { getPaymentMethodName } from '@/features/wallet/lib/billing'
 import type { PaymentMethod, TopupRecord, UserWalletData } from '@/features/wallet/types'
 import { toIntlLocale } from '@/i18n/languages'
 import { useStatus } from '@/hooks/use-status'
+import { getApiKeys } from '@/features/keys/api'
 import { getSelf } from '@/lib/api'
 import { getCurrencyDisplay } from '@/lib/currency'
 import { formatNumber, formatQuota } from '@/lib/format'
@@ -159,6 +160,7 @@ export function NoctoWalletPage() {
   const { processPayment } = usePayment()
   const { redeemCode, redeeming } = useRedemption()
   const [user, setUser] = useState<UserWalletData | null>(null)
+  const [keyCount, setKeyCount] = useState<number | null>(null)
   const [amount, setAmount] = useState(presets[0] || minTopup)
   const [custom, setCustom] = useState(String(presets[0] || minTopup))
   const [method, setMethod] = useState<PaymentMethod | null>(null)
@@ -182,6 +184,8 @@ export function NoctoWalletPage() {
     if (history.success && history.data) setTopups(history.data.items || [])
     const usage = await getUserLogs({ p: 1, page_size: 100 })
     if (usage.success && usage.data) setLogs((usage.data.items || []) as UsageLog[])
+    const keys = await getApiKeys({ p: 1, size: 1 })
+    if (keys.success && keys.data) setKeyCount(keys.data.total || 0)
   }
 
   useEffect(() => {
@@ -373,6 +377,16 @@ export function NoctoWalletPage() {
     }
   }
 
+  if (!user) {
+    return (
+      <div className='card' aria-busy='true'>
+        <div className='skeleton-line' />
+        <div className='skeleton-line' />
+        <div className='skeleton-line' />
+      </div>
+    )
+  }
+
   return (
     <>
       <div className='page-head'>
@@ -393,7 +407,7 @@ export function NoctoWalletPage() {
             <div style={{ textAlign: 'right' }}>
               <div className='card-sub'>{t('Current balance')}</div>
               <div className='mono' style={{ fontSize: 22, fontWeight: 700, color: '#fff' }}>
-                {formatQuota(user?.quota ?? 0)}
+                {user ? formatQuota(user.quota) : '—'}
               </div>
             </div>
           </div>
@@ -476,7 +490,7 @@ export function NoctoWalletPage() {
             >
               <p style={{ margin: '0 0 10px', color: '#FFD0B5', fontSize: 13.5 }}>
                 {t(
-                  'Online recharge is unavailable until a payment gateway is configured. Redeem a code or contact us for an enterprise top-up.'
+                  'Online top-up is temporarily unavailable. Redeem a code or contact us for an enterprise top-up.'
                 )}
               </p>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -502,13 +516,14 @@ export function NoctoWalletPage() {
                 className='input mono'
                 value={redeem}
                 onChange={(event) => setRedeem(event.target.value)}
-                placeholder='NOCTO-2026-XXXX-XXXX'
+                placeholder={t('Enter the 32-character redemption code')}
               />
             </div>
-            <button className='btn btn-primary' style={{ width: '100%' }} type='button' disabled={redeeming} onClick={() => void redeemNow()}>
+            <button className='btn btn-primary' style={{ width: '100%' }} type='button' disabled={redeeming || !redeem.trim()} onClick={() => void redeemNow()}>
               {t('Redeem now')}
             </button>
           </div>
+          {keyCount === 0 ? (
           <div style={{ marginTop: 18, padding: '12px 14px', borderRadius: 10, background: 'rgba(255,107,26,0.08)', border: '1px solid rgba(255,107,26,0.22)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
             <span style={{ fontSize: 12.5, color: '#FFD0B5' }}>
               {t('After topping up, remember to create an API key')}
@@ -517,6 +532,7 @@ export function NoctoWalletPage() {
               {t('Go to keys')} →
             </Link>
           </div>
+          ) : null}
         </div>
       </div>
       <div className='card'>

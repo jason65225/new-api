@@ -251,7 +251,7 @@ export function RedemptionsMutateDrawer({
   const quotaPlaceholder = tokensOnly
     ? t('Enter quota in tokens')
     : t('Enter quota in {{currency}}', { currency: currencyLabel })
-  let submitButtonLabel = t('Save changes')
+  let submitButtonLabel = isUpdate ? t('Save changes') : t('Create redemption codes')
   if (isLoadingRedemption) {
     submitButtonLabel = t('Loading...')
   } else if (isSubmitting) {
@@ -422,6 +422,9 @@ export function RedemptionsMutateDrawer({
                               'Create multiple redemption codes at once (1-100)'
                             )}
                           </FormDescription>
+                          <p className='text-muted-foreground text-sm'>
+                            {t('Total value')}: {form.watch('quota_dollars') * (form.watch('count') || 1)}
+                          </p>
                           <FormMessage />
                         </FormItem>
                       )}

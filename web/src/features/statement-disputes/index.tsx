@@ -84,10 +84,10 @@ export function StatementDisputesPage() {
                     </Link>
                   </td>
                   <td className='p-2'>{row.month}</td>
-                  <td className='p-2'>{row.user_id}</td>
+                  <td className='p-2'>{row.username || row.user_id}</td>
                   <td className='p-2'>{disputeTypeLabel(row.type, t)}</td>
                   <td className='p-2'>{row.status === 'resolved' ? t('Resolved') : t('Open')}</td>
-                  <td className='p-2'>{new Date(row.created_at * 1000).toISOString().slice(0, 19).replace('T', ' ')}</td>
+                  <td className='p-2'>{new Date(row.created_at * 1000).toISOString().slice(0, 19).replace('T', ' ')} UTC</td>
                 </tr>
               ))}
             </tbody>

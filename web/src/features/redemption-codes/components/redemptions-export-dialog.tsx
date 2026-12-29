@@ -18,6 +18,9 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
+
+import { copyToClipboard } from '@/lib/copy-to-clipboard'
 
 import { Dialog } from '@/components/dialog'
 import { Button } from '@/components/ui/button'
@@ -110,6 +113,25 @@ export function RedemptionsExportDialog(props: RedemptionsExportDialogProps) {
       bodyClassName='space-y-5'
       footer={<Button onClick={handleComplete}>{t('Done')}</Button>}
     >
+      <div className='space-y-2'>
+        {props.data.keys.map((key) => (
+          <div key={key} className='flex items-center justify-between gap-2'>
+            <code className='text-xs break-all'>{key}</code>
+            <Button
+              type='button'
+              size='sm'
+              variant='outline'
+              onClick={() => {
+                void copyToClipboard(key).then((ok) => {
+                  toast.success(ok ? t('Copied') : t('Copy failed'))
+                })
+              }}
+            >
+              {t('Copy')}
+            </Button>
+          </div>
+        ))}
+      </div>
       <div className='flex items-center gap-2'>
         <Checkbox
           id={`${id}-save-file`}

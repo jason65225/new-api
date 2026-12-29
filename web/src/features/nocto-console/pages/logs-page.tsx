@@ -16,10 +16,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useSearch } from '@tanstack/react-router'
-import { useEffect, useMemo, useState } from 'react'
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { getPublicCapabilities } from '@/features/capabilities/api'
+import { getApiKeys } from '@/features/keys/api'
 import { getUserLogs, getUserLogStats } from '@/features/usage-logs/api'
 import { LOG_TYPE_ENUM } from '@/features/usage-logs/constants'
 import type { UsageLog } from '@/features/usage-logs/data/schema'
@@ -59,19 +61,26 @@ function formatUsageCostUsd(quota: number): string {
 }
 
 export function NoctoLogsPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
   const search = useSearch({ strict: false }) as {
     month?: string
     capability?: string
+    token?: string
+    status?: string
+    request_id?: string
     start?: string
     end?: string
   }
   const [logs, setLogs] = useState<UsageLog[]>([])
+  const [loading, setLoading] = useState(true)
   const [quota, setQuota] = useState(0)
   const [capability, setCapability] = useState(search.capability || '')
-  const [token, setToken] = useState('')
-  const [status, setStatus] = useState('')
-  const [requestId, setRequestId] = useState('')
+  const [token, setToken] = useState(search.token || '')
+  const [status, setStatus] = useState(search.status || '')
+  const [requestId, setRequestId] = useState(search.request_id || '')
+  const [capabilityOptions, setCapabilityOptions] = useState<string[]>([])
+  const [keyOptions, setKeyOptions] = useState<string[]>([])
   const [start, setStart] = useState(() => {
     if (search.start) return search.start
     if (search.month) return `${search.month}-01`
@@ -136,21 +145,44 @@ export function NoctoLogsPage() {
       end_timestamp: endTs,
     })
     if (stats.success && stats.data) setQuota(stats.data.quota || 0)
+    setLoading(false)
   }
 
   useEffect(() => {
     void load()
   }, [capability, token, status, requestId, start, end])
 
-  const capabilities = useMemo(() => {
-    const ids = [...new Set(logs.map((item) => item.model_name).filter(Boolean))]
-    if (capability && !ids.includes(capability)) ids.unshift(capability)
-    return ids
-  }, [logs, capability])
-  const tokens = useMemo(
-    () => [...new Set(logs.map((item) => item.token_name).filter(Boolean))],
-    [logs]
-  )
+  useEffect(() => {
+    void navigate({
+      to: '/usage-logs',
+      search: {
+        capability: capability || undefined,
+        token: token || undefined,
+        status: status || undefined,
+        request_id: requestId || undefined,
+        start: start || undefined,
+        end: end || undefined,
+      },
+      replace: true,
+    })
+  }, [capability, token, status, requestId, start, end, navigate])
+
+  useEffect(() => {
+    void getPublicCapabilities(i18n.language).then((response) => {
+      if (response.success) {
+        setCapabilityOptions((response.data || []).map((item) => item.public_id))
+      }
+    })
+    void getApiKeys({ p: 1, size: 100 }).then((response) => {
+      if (response.success) {
+        setKeyOptions((response.data?.items || []).map((item) => item.name))
+      }
+    })
+  }, [i18n.language])
+
+  const capabilities = capabilityOptions
+  const tokens = keyOptions
+  const filtersActive = Boolean(capability || token || status || requestId)
 
   function applyPreset(next: '7' | '30' | 'month') {
     const now = new Date()
@@ -202,22 +234,22 @@ export function NoctoLogsPage() {
       <div className='kpi-grid'>
         <div className='kpi-card'>
           <div className='kpi-label'>{t('Requests')}</div>
-          <div className='kpi-val'>{logs.length}</div>
+          <div className='kpi-val'>{loading ? '—' : logs.length}</div>
         </div>
         <div className='kpi-card'>
           <div className='kpi-label'>{t('Spend')}</div>
-          <div className='kpi-val'>{formatQuota(quota)}</div>
+          <div className='kpi-val'>{loading ? '—' : formatQuota(quota)}</div>
         </div>
         <div className='kpi-card'>
           <div className='kpi-label'>{t('Success')}</div>
           <div className='kpi-val'>
-            {logs.filter((item) => item.type !== LOG_TYPE_ENUM.ERROR).length}
+            {loading ? '—' : logs.filter((item) => item.type !== LOG_TYPE_ENUM.ERROR).length}
           </div>
         </div>
         <div className='kpi-card'>
           <div className='kpi-label'>{t('Failed')}</div>
           <div className='kpi-val'>
-            {logs.filter((item) => item.type === LOG_TYPE_ENUM.ERROR).length}
+            {loading ? '—' : logs.filter((item) => item.type === LOG_TYPE_ENUM.ERROR).length}
           </div>
         </div>
       </div>
@@ -266,12 +298,24 @@ export function NoctoLogsPage() {
           value={requestId}
           onChange={(event) => setRequestId(event.target.value)}
         />
+        <button
+          className='btn btn-sm'
+          type='button'
+          onClick={() => {
+            setCapability('')
+            setToken('')
+            setStatus('')
+            setRequestId('')
+          }}
+        >
+          {t('Clear filters')}
+        </button>
       </div>
       <div className='table-wrap'>
         <table>
           <thead>
             <tr>
-              <th>{t('Time (GMT)')}</th>
+              <th>{t('Time (UTC)')}</th>
               <th>{t('Capability')}</th>
               <th>{t('API key')}</th>
               <th>{t('Billing and usage')}</th>
@@ -281,17 +325,21 @@ export function NoctoLogsPage() {
             </tr>
           </thead>
           <tbody>
-            {logs.length === 0 ? (
+            {loading ? (
+              <tr>
+                <td colSpan={7} className='empty'>{t('Loading...')}</td>
+              </tr>
+            ) : logs.length === 0 ? (
               <tr>
                 <td colSpan={7} className='empty'>
-                  {t('No usage logs yet')}
+                  {filtersActive ? t('No usage logs match these filters') : t('No usage logs yet')}
                 </td>
               </tr>
             ) : (
               logs.map((log) => (
                 <tr key={log.id} onClick={() => setSelected(log)} style={{ cursor: 'pointer' }}>
                   <td className='mono muted'>
-                    {new Date(log.created_at * 1000).toISOString().slice(0, 19).replace('T', ' ')}
+                    {new Date(log.created_at * 1000).toISOString().slice(0, 19).replace('T', ' ')} UTC
                   </td>
                   <td>
                     <strong>{log.model_name || t('Capability')}</strong>

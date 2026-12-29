@@ -182,7 +182,26 @@ func AdminListStatementDisputes(c *gin.Context) {
 		return
 	}
 	pageInfo.SetTotal(int(total))
-	pageInfo.SetItems(rows)
+	items := make([]gin.H, 0, len(rows))
+	for _, row := range rows {
+		username := ""
+		if user, userErr := model.GetUserById(row.UserID, false); userErr == nil && user != nil {
+			username = user.Username
+		}
+		items = append(items, gin.H{
+			"id":          row.ID,
+			"ticket_no":   row.TicketNo,
+			"user_id":     row.UserID,
+			"username":    username,
+			"month":       row.Month,
+			"type":        row.Type,
+			"status":      row.Status,
+			"created_at":  row.CreatedAt,
+			"description": row.Description,
+			"contact":     row.Contact,
+		})
+	}
+	pageInfo.SetItems(items)
 	common.ApiSuccess(c, pageInfo)
 }
 

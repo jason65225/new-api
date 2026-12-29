@@ -1,4 +1,4 @@
-import { useParams } from '@tanstack/react-router'
+import { Link, useParams } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -178,6 +178,9 @@ export function StatementDisputeDetailPage() {
   return (
     <SectionPageLayout>
       <SectionPageLayout.Title>{t('Statement dispute')}</SectionPageLayout.Title>
+      <Link to='/statement-disputes' className='btn btn-sm' style={{ marginBottom: 12 }}>
+        {t('Back to disputes')}
+      </Link>
       <SectionPageLayout.Content>
       {!data ? (
         <p className='muted'>{t('Loading...')}</p>
@@ -247,29 +250,27 @@ export function StatementDisputeDetailPage() {
             {t('Settled at')}: {formatUtc(statement.as_of)}
           </p>
           {summary ? (
-            <div className='st-summary'>
+            <div className={`st-summary${adjustmentUsd !== 0 ? ' six' : ''}`}>
               {[
-                [t('Opening balance'), summary.opening_usd],
-                [t('Top-ups this month'), summary.topup_usd],
-                [t('Spend this month'), summary.consume_usd],
-                [t('Refunds this month'), summary.refund_usd],
-                [t('Closing balance'), summary.closing_usd],
+                [t('Opening balance'), `$${summary.opening_usd}`],
+                [t('Top-ups this month'), `$${summary.topup_usd}`],
+                [t('Spend this month'), `$${summary.consume_usd}`],
+                [t('Refunds this month'), `$${summary.refund_usd}`],
+                ...(adjustmentUsd !== 0
+                  ? [[t('Other adjustments'), `${adjustmentUsd < 0 ? '−' : '+'} $${Math.abs(adjustmentUsd).toFixed(4)}`]]
+                  : []),
+                [t('Closing balance'), `$${summary.closing_usd}`],
               ].map((card) => (
                 <div key={card[0]} className='kpi-card'>
                   <div className='kpi-label'>{card[0]}</div>
-                  <div className='kpi-val'>${card[1]}</div>
+                  <div className='kpi-val'>{card[1]}</div>
                 </div>
               ))}
             </div>
           ) : null}
           {adjustmentUsd !== 0 ? (
-            <p className='dispute-section'>
-              {t('Other adjustments')}: ${summary?.adjustment_usd}
-            </p>
-          ) : null}
-          {adjustmentUsd !== 0 ? (
             <p className='muted'>
-              {t('Opening')} + {t('Top-ups')} − {t('Spend')} + {t('Refunds')} ± {t('Other adjustments')} = {t('Closing')}
+              {t('Opening')} + {t('Top-ups')} − {t('Spend')} + {t('Refunds')} {adjustmentUsd < 0 ? '−' : '+'} {t('Other adjustments')} = {t('Closing')}
             </p>
           ) : null}
           <div className='table-wrap'>

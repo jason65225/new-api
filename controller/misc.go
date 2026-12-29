@@ -324,6 +324,9 @@ func SendEmailVerification(c *gin.Context) {
 	}
 	defer accountEmailSlots.Release(1)
 	lang, requestID := i18n.StatedLang(c), c.GetString(common.RequestIdKey)
+	if stated := strings.TrimSpace(c.Query("lang")); stated != "" {
+		lang = stated
+	}
 	if err := deliverRegistrationEmail(email, lang, requestID); err != nil {
 		common.ApiErrorStatus(c, http.StatusServiceUnavailable, common.NewMessage("Failed to send verification email. Please try again later."))
 		return
@@ -345,7 +348,7 @@ func deliverRegistrationEmail(email, lang, requestID string) error {
 		return nil
 	}
 	common.OptionMapRWMutex.RLock()
-	systemName := map[string]any{"SystemName": common.SystemName}
+	systemName := map[string]any{"SystemName": registrationEmailBrand(lang, common.SystemName)}
 	common.OptionMapRWMutex.RUnlock()
 	code := common.GenerateVerificationCode(6)
 	subject := i18n.Translate(lang, i18n.MsgEmailVerificationSubject, systemName)
@@ -453,5 +456,20 @@ func ResetPassword(c *gin.Context) {
 		"message": "",
 		"data":    password,
 	})
-	return
+}
+
+func registrationEmailBrand(lang, systemName string) string {
+	name := strings.TrimSpace(systemName)
+	if name != "" && name != "Nocto 灵枭" && name != "Nocto 靈梟" && name != "Nocto 霊梟" && name != "Nocto" {
+		return name
+	}
+	normalized := strings.ToLower(strings.ReplaceAll(strings.TrimSpace(lang), "_", "-"))
+	switch {
+	case strings.HasPrefix(normalized, "zh-tw") || strings.HasPrefix(normalized, "zh-hk") || normalized == "zhtw":
+		return "Nocto 靈梟"
+	case strings.HasPrefix(normalized, "ja"):
+		return "Nocto 霊梟"
+	default:
+		return "Nocto"
+	}
 }
