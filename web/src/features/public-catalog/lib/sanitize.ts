@@ -20,6 +20,9 @@ const BLOCKED_PUBLIC_PATTERNS = [
   /xingjian/gi,
   /\bxj\//gi,
   /upstream[_-]?model/gi,
+  /平台白標任務 ID/g,
+  /平台白标任务 ID/g,
+  /平台白標/g,
 ]
 
 export function sanitizePublicText(value: string): string {

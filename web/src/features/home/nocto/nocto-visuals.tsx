@@ -1596,7 +1596,7 @@ function V19Voice() {
           fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
         }}
       >
-        TTS · ASR · &lt;200ms
+        ASR · &lt;200ms
       </span>
       <V19DemoBadge />
     </div>

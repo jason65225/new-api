@@ -138,7 +138,8 @@ function toolFallbackSchema(
   capability: PublicCapability,
   existing: CapabilityDocSchema
 ): CapabilityDocSchema {
-  const endpoint = capability.endpoint_path || existing.endpoint || '/v1/tasks'
+  const endpoint =
+    capability.endpoint_path || existing.endpoint || '/v1/videos'
   return {
     ...existing,
     endpoint,
@@ -168,15 +169,15 @@ function toolFallbackSchema(
               in: 'body',
             },
             {
-              id: 'input',
-              name: 'input',
-              type: 'object',
+              id: 'video_url',
+              name: 'video_url',
+              type: 'string',
               required: false,
-              example: '{"url":"https://example.com/input.mp4"}',
-              description: 'Capability input payload',
+              example: 'https://cdn.example.com/sample.mp4',
+              description: 'Source video URL',
               description_i18n: {
-                en: 'Capability input payload',
-                'zh-TW': '能力輸入內容',
+                en: 'Source video URL',
+                'zh-TW': '來源影片網址',
               },
               in: 'body',
             },
@@ -186,7 +187,8 @@ function toolFallbackSchema(
       JSON.stringify(
         {
           model: capability.public_id,
-          input: { url: 'https://example.com/input.mp4' },
+          video_url: 'https://cdn.example.com/sample.mp4',
+          resolution: '480p',
         },
         null,
         2

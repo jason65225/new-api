@@ -352,7 +352,7 @@ export function NoctoKeysPage() {
                   <th>{t('API keys')}</th>
                   <th>{t('Status')}</th>
                   <th>{t('Used / spending limit')}</th>
-                  <th>{t('Capabilities')}</th>
+                  <th>{t('Available capabilities')}</th>
                   <th>{t('Last used')}</th>
                   <th className='desktop-actions'>{t('Actions')}</th>
                 </tr>
@@ -465,7 +465,7 @@ export function NoctoKeysPage() {
                   </div>
                   <dl className='kc-meta'>
                     <div>
-                      <dt>{t('Capabilities')}</dt>
+                      <dt>{t('Available capabilities')}</dt>
                       <dd>{scopeLabel(item)}</dd>
                     </div>
                     <div>

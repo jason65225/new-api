@@ -1234,6 +1234,8 @@ html:has(.nocto-console) {
  .nocto-console .keys-page .page-head>.btn{width:100%;min-height:40px}
  .nocto-console .keys-toolbar{display:flex;flex-direction:column;align-items:stretch}
  .nocto-console .keys-toolbar .key-search{width:100%;min-height:40px}
+ .nocto-console .keys-toolbar .filter-pills{flex-wrap:nowrap;overflow-x:auto}
+ .nocto-console .keys-toolbar .fpill{flex:1 1 0;white-space:nowrap;text-align:center}
  .nocto-console .modal-backdrop{padding:12px 10px}
  .nocto-console .modal.kd{border-radius:14px}
  .nocto-console .kd-head{padding:15px 16px 13px}

@@ -48,13 +48,11 @@ const V19_FAMILIES = [
   { id: 'upscale' as const, cover: 'imageWm' as const },
   { id: 'subtitle' as const, cover: 'subtitle' as const },
   { id: 'voice' as const, cover: 'voice' as const },
-  { id: 'llm' as const, cover: 'llm' as const },
 ]
 
 function endpointPath(endpoint: EndpointId): string {
   if (endpoint === 'moderation') return 'moderations'
-  if (endpoint === 'llm') return 'chat/completions'
-  return 'tasks'
+  return 'videos'
 }
 
 export function NoctoHome() {
@@ -1554,7 +1552,7 @@ export function NoctoHome() {
                     ))}
                   </div>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    {(['video', 'moderation', 'llm'] as EndpointId[]).map(
+                    {(['video', 'moderation'] as EndpointId[]).map(
                       (id) => (
                         <button
                           key={id}

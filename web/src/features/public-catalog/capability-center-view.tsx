@@ -16,11 +16,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { useNavigate } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { PublicCapability } from '@/features/capabilities/types'
 import { NoctoContainer } from '@/features/home/nocto/nocto-container'
+import { useNoctoPageTitle } from '@/features/home/nocto/use-nocto-page-title'
 
 import { CapabilityCard } from './components/capability-card'
 import { CatalogHero } from './components/catalog-hero'
@@ -39,17 +41,13 @@ type CapabilityCenterViewProps = {
 
 export function CapabilityCenterView(props: CapabilityCenterViewProps) {
   const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
   const queryResult = usePublicCapabilities()
   const capabilities = queryResult.data ?? EMPTY_CAPABILITIES
-  const [categoryOverride, setCategoryOverride] = useState<string | null>(null)
-  const [seenCategory, setSeenCategory] = useState(props.category)
   const [query, setQuery] = useState('')
-  if (props.category !== seenCategory) {
-    setSeenCategory(props.category)
-    setCategoryOverride(null)
-  }
-  const category = categoryOverride ?? props.category ?? 'all'
+  const category = props.category ?? 'all'
   const language = i18n.resolvedLanguage || i18n.language
+  useNoctoPageTitle(t('Capabilities'))
   const categories = useMemo(
     () => uniqueCapabilityCategories(capabilities),
     [capabilities]
@@ -63,6 +61,22 @@ export function CapabilityCenterView(props: CapabilityCenterViewProps) {
       }),
     [capabilities, category, query, language]
   )
+  const filtersActive = category !== 'all' || query.trim() !== ''
+
+  const setCategory = (next: string) => {
+    void navigate({
+      to: '.',
+      search: (prev: Record<string, unknown>) => ({
+        ...prev,
+        category: next === 'all' ? undefined : next,
+      }),
+    })
+  }
+
+  const resetFilters = () => {
+    setQuery('')
+    setCategory('all')
+  }
 
   return (
     <NoctoContainer className='nocto-catalog-page'>
@@ -93,7 +107,7 @@ export function CapabilityCenterView(props: CapabilityCenterViewProps) {
         category={category}
         query={query}
         searchPlaceholder={t('Search capabilities')}
-        onCategoryChange={setCategoryOverride}
+        onCategoryChange={setCategory}
         onQueryChange={setQuery}
       />
       {queryResult.isLoading ? (
@@ -114,6 +128,15 @@ export function CapabilityCenterView(props: CapabilityCenterViewProps) {
               ? t('No capabilities are enabled yet.')
               : t('Try another category or search term.')}
           </p>
+          {filtersActive ? (
+            <button
+              type='button'
+              className='nocto-pill'
+              onClick={resetFilters}
+            >
+              {t('Reset filters')}
+            </button>
+          ) : null}
         </div>
       ) : null}
       <div className='nocto-catalog-grid'>

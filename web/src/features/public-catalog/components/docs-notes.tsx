@@ -51,12 +51,9 @@ function readStatusValue(
 }
 
 export function resolveResultRetentionHours(value: unknown): number {
-  const parsed =
-    typeof value === 'number'
-      ? value
-      : typeof value === 'string'
-        ? Number.parseInt(value.trim(), 10)
-        : Number.NaN
+  let parsed = Number.NaN
+  if (typeof value === 'number') parsed = value
+  else if (typeof value === 'string') parsed = Number.parseInt(value.trim(), 10)
   if (!Number.isFinite(parsed) || parsed <= 0) {
     return DEFAULT_RESULT_RETENTION_HOURS
   }
@@ -99,12 +96,12 @@ export function parseNotesBlocks(notes: string): NotesBlock[] {
     if (line.startsWith('- ')) {
       const item = line.slice(2).trim()
       if (!item) continue
-      const last = blocks[blocks.length - 1]
+      const last = blocks.at(-1)
       if (last && last.kind === 'list') last.items.push(item)
       else blocks.push({ kind: 'list', items: [item] })
       continue
     }
-    const last = blocks[blocks.length - 1]
+    const last = blocks.at(-1)
     if (last && last.kind === 'paragraph') last.lines.push(line)
     else blocks.push({ kind: 'paragraph', lines: [line] })
   }
@@ -188,7 +185,6 @@ export function AsyncTaskCallbackSlot() {
 export function AsyncTaskGuide(props: {
   endpoint: string
   apiBaseUrl: string
-  hours: number
   onOpenPolling?: () => void
 }) {
   const { t } = useTranslation()
@@ -244,7 +240,11 @@ export function AsyncTaskGuide(props: {
           </div>
         </li>
       </ol>
-      <ResultRetentionNotice hours={props.hours} />
+      <p className='nocto-docs-notes-retention-link'>
+        <a href='#async-task-polling' onClick={handleClick}>
+          {t('Result file retention is described in Async Task Polling.')}
+        </a>
+      </p>
       <p className='nocto-docs-notes-gotchas'>
         <span>
           {renderInlineCode(

@@ -16,14 +16,18 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { PublicCapability } from '@/features/capabilities/types'
 import { NoctoContainer } from '@/features/home/nocto/nocto-container'
+import { useNoctoPageTitle } from '@/features/home/nocto/use-nocto-page-title'
+import { formatBillingCurrencyFromUSD } from '@/lib/currency'
 
 import { CatalogHero } from './components/catalog-hero'
 import { DocsCodePanel } from './components/docs-code-panel'
+import { DocsExampleBlock } from './components/docs-example-block'
 import { DocsNavIcon } from './components/docs-icons'
 import {
   AsyncTaskCallbackSlot,
@@ -37,6 +41,11 @@ import { DocsParameterTable } from './components/docs-parameter-table'
 import { usePublicCapabilities } from './hooks/use-public-capabilities'
 import { usePublicApiBaseUrl } from './lib/api-base-url'
 import { capabilityPriceSummary } from './lib/billing'
+import {
+  accountGetCurl,
+  jsonPostCurl,
+  videoWatermarkRequest,
+} from './lib/public-examples'
 import {
   capabilityDisplayDescription,
   capabilityDisplayName,
@@ -53,8 +62,23 @@ type ApiDocsViewProps = {
 const GUIDE_SECTIONS = [
   { id: 'quick-start', label: 'Quick Start' },
   { id: 'authentication', label: 'Authentication & permissions' },
+  { id: 'explore-capabilities', label: 'Explore capabilities' },
   { id: 'async-task-polling', label: 'Async Task Polling' },
   { id: 'error-codes', label: 'Error Codes & Rate Limits' },
+] as const
+
+const ERROR_CODE_ROWS = [
+  { code: 'invalid_api_key', status: '401' },
+  { code: 'insufficient_balance', status: '402' },
+  { code: 'key_limit_exceeded', status: '402' },
+  { code: 'capability_not_allowed', status: '403' },
+  { code: 'capability_not_found', status: '404' },
+  { code: 'task_not_found', status: '404' },
+  { code: 'invalid_request_error', status: '400' },
+  { code: 'image_fetch_failed', status: '400' },
+  { code: 'moderation_failed', status: '502' },
+  { code: 'service_unavailable', status: '502 / 503' },
+  { code: 'rate_limit_exceeded', status: '429' },
 ] as const
 
 const TOOL_SECTIONS = [
@@ -97,32 +121,6 @@ function DocsRepoLinks(props: { cli?: boolean; skill?: boolean }) {
 }
 
 const EMPTY_CAPABILITIES: PublicCapability[] = []
-
-const DEFAULT_DOC_CAPABILITY: PublicCapability = {
-  public_id: 'YOUR_CAPABILITY_ID',
-  name: 'Nocto',
-  description: '',
-  name_i18n: {},
-  description_i18n: {},
-  category: 'llm',
-  icon_url: '',
-  cover_type: '',
-  cover_url: '',
-  endpoint_path: '/v1/chat/completions',
-  http_method: 'POST',
-  is_async: false,
-  billing_mode: 'per_token',
-  price_unit: 'token',
-  price_per_unit: 0,
-  input_price: 0,
-  output_price: 0,
-  pricing_tiers: {},
-  sku_match_key: '',
-  sku_prices: [],
-  is_free: false,
-  doc_schema: {},
-  protocol_type: 'openai_standard',
-}
 
 export function ApiDocsView(props: ApiDocsViewProps) {
   const { t, i18n } = useTranslation()
@@ -168,11 +166,10 @@ export function ApiDocsView(props: ApiDocsViewProps) {
   )
   const activeId =
     activeCapability || activeCommon ? requestedId : GUIDE_SECTIONS[0].id
-  const exampleCapability =
-    activeCapability ?? capabilities[0] ?? DEFAULT_DOC_CAPABILITY
-  const exampleSchema = resolveCapabilityDocSchema(exampleCapability)
   const isCapabilityDoc = Boolean(activeCapability)
   const isToolDoc = TOOL_SECTIONS.some((item) => item.id === activeId)
+  const docsTitle = docsPageTitle(activeCapability, activeCommon, language, t)
+  useNoctoPageTitle(docsTitle)
 
   const selectDoc = (id: string) => {
     setClickedId(id)
@@ -181,11 +178,17 @@ export function ApiDocsView(props: ApiDocsViewProps) {
     window.history.replaceState(null, '', `#${publicDocsHash(id)}`)
     window.requestAnimationFrame(() => {
       const docsMain = document.querySelector('.nocto-docs-main')
-      if (docsMain instanceof HTMLElement) {
+      if (
+        docsMain instanceof HTMLElement &&
+        typeof docsMain.scrollTo === 'function'
+      ) {
         docsMain.scrollTo({ top: 0, behavior: 'smooth' })
       }
       const docsPage = document.querySelector('.nocto-docs-page')
-      if (docsPage instanceof HTMLElement) {
+      if (
+        docsPage instanceof HTMLElement &&
+        typeof docsPage.scrollTo === 'function'
+      ) {
         docsPage.scrollTo({ top: 0, behavior: 'smooth' })
       }
       window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -419,12 +422,19 @@ export function ApiDocsView(props: ApiDocsViewProps) {
             {t('API Docs')} / {docsCrumbLabel(isCapabilityDoc, isToolDoc, t)}
           </p>
           {activeCapability ? (
-            <CapabilityDoc
-              capability={activeCapability}
-              language={language}
-              apiBaseUrl={apiBaseUrl}
-              onSelect={selectDoc}
-            />
+            <>
+              <CapabilityDoc
+                capability={activeCapability}
+                language={language}
+                apiBaseUrl={apiBaseUrl}
+                onSelect={selectDoc}
+              />
+              <DocsCodePanel
+                schema={resolveCapabilityDocSchema(activeCapability)}
+                publicId={activeCapability.public_id}
+                baseUrl={apiBaseUrl}
+              />
+            </>
           ) : (
             <CommonDocSection
               id={activeId}
@@ -432,11 +442,6 @@ export function ApiDocsView(props: ApiDocsViewProps) {
               onSelect={selectDoc}
             />
           )}
-          <DocsCodePanel
-            schema={exampleSchema}
-            publicId={exampleCapability.public_id}
-            baseUrl={apiBaseUrl}
-          />
         </div>
       </div>
     </NoctoContainer>
@@ -490,10 +495,15 @@ function CapabilityDoc(props: {
       {schema.example_response ? (
         <>
           <h3>{t('Example response')}</h3>
-          <pre className='nocto-docs-example'>
-            <code>{schema.example_response}</code>
-          </pre>
+          <DocsExampleBlock code={schema.example_response} />
         </>
+      ) : null}
+      {schema.endpoint === '/v1/images/edits' ? (
+        <p>
+          {t(
+            'A successful image watermark removal returns JSON with data[].b64_json. Pass image_url in the JSON body. File upload is also accepted as the image field.'
+          )}
+        </p>
       ) : null}
     </article>
   )
@@ -519,7 +529,6 @@ function CapabilityNotes(props: {
   apiBaseUrl: string
   onSelect: (id: string) => void
 }) {
-  const hours = useResultRetentionHours()
   const notes = localizedCapabilityText(
     props.schema.notes_i18n,
     props.language,
@@ -533,18 +542,16 @@ function CapabilityNotes(props: {
   }
   return (
     <div className='nocto-docs-callout nocto-docs-notes'>
-      {notes ? (
-        notesUseListFormat(notes) ? (
-          <NotesContent notes={notes} />
-        ) : (
-          <p className='nocto-docs-notes-paragraph'>{notes}</p>
-        )
+      {notes && notesUseListFormat(notes) ? (
+        <NotesContent notes={notes} />
+      ) : null}
+      {notes && !notesUseListFormat(notes) ? (
+        <p className='nocto-docs-notes-paragraph'>{notes}</p>
       ) : null}
       {showAsyncGuide ? (
         <AsyncTaskGuide
           endpoint={props.schema.endpoint || props.capability.endpoint_path}
           apiBaseUrl={props.apiBaseUrl}
-          hours={hours}
           onOpenPolling={() => props.onSelect('async-task-polling')}
         />
       ) : null}
@@ -555,15 +562,19 @@ function CapabilityNotes(props: {
 function AsyncTaskPollingDoc(props: { apiBaseUrl: string }) {
   const { t } = useTranslation()
   const hours = useResultRetentionHours()
-  const submitCurl = `curl --location '${props.apiBaseUrl}/v1/videos' \\
-  --header 'Authorization: Bearer YOUR_API_KEY' \\
-  --header 'Content-Type: application/json' \\
-  --data '{"model":"YOUR_CAPABILITY_ID","prompt":"YOUR_PROMPT"}'`
-  const pollCurl = `curl --location '${props.apiBaseUrl}/v1/videos/task_YOUR_TASK_ID' \\
-  --header 'Authorization: Bearer YOUR_API_KEY'`
-  const downloadCurl = `curl --location '${props.apiBaseUrl}/v1/videos/task_YOUR_TASK_ID/content' \\
-  --header 'Authorization: Bearer YOUR_API_KEY' \\
-  --output result.mp4`
+  const submitCurl = jsonPostCurl(
+    props.apiBaseUrl,
+    '/v1/videos',
+    videoWatermarkRequest('YOUR_CAPABILITY_ID')
+  )
+  const pollCurl = accountGetCurl(
+    props.apiBaseUrl,
+    '/v1/videos/task_YOUR_TASK_ID'
+  )
+  const downloadCurl = `${accountGetCurl(
+    props.apiBaseUrl,
+    '/v1/videos/task_YOUR_TASK_ID/content'
+  )} \\\n  --output result.mp4`
   return (
     <article className='nocto-docs-article'>
       <h2>{t('Async Task Polling')}</h2>
@@ -578,28 +589,21 @@ function AsyncTaskPollingDoc(props: { apiBaseUrl: string }) {
           'POST /v1/videos returns a task object such as { id: "task_...", status: "queued", ... }.'
         )}
       </p>
-      <pre className='nocto-docs-example'>
-        <code>{submitCurl}</code>
-      </pre>
+      <DocsExampleBlock code={submitCurl} />
       <h3>{t('2. Poll task status')}</h3>
       <p>
         {t(
           'GET /v1/videos/{id} with Authorization: Bearer YOUR_API_KEY every 5-10 seconds until status is completed or failed. progress is 0-100. seconds is returned as a string. url is a relative path /v1/videos/{id}/content.'
         )}
       </p>
-      <pre className='nocto-docs-example'>
-        <code>{pollCurl}</code>
-      </pre>
+      <DocsExampleBlock code={pollCurl} />
       <h3>{t('3. Download the result')}</h3>
       <p>
         {t(
-          'GET /v1/videos/{id}/content with Authorization: Bearer YOUR_API_KEY streams the result file. Result files are guaranteed to stay available for {{hours}} hours from task completion.',
-          { hours }
+          'GET /v1/videos/{id}/content with Authorization: Bearer YOUR_API_KEY streams the result file.'
         )}
       </p>
-      <pre className='nocto-docs-example'>
-        <code>{downloadCurl}</code>
-      </pre>
+      <DocsExampleBlock code={downloadCurl} />
       <div className='nocto-docs-retention-section'>
         <ResultRetentionNotice hours={hours} />
       </div>
@@ -628,7 +632,7 @@ function CapabilityPricingBlock(props: { capability: PublicCapability }) {
         <>
           <p>
             {t('Match SKUs with the {{key}} request parameter.', {
-              key: price.skuMatchKey || 'sku',
+              key: price.skuMatchKey || 'resolution',
             })}
           </p>
           <div className='nocto-docs-sku-list'>
@@ -639,7 +643,9 @@ function CapabilityPricingBlock(props: { capability: PublicCapability }) {
                 <strong>
                   {skuPriceText(price, sku.price, sku.priceLabel, t)}
                 </strong>
-                {sku.isDefault ? (
+                {sku.isDefault ||
+                (!price.skuLines.some((item) => item.isDefault) &&
+                  sku.value === '480p') ? (
                   <span className='nocto-docs-sku-default'>{t('Default')}</span>
                 ) : null}
               </div>
@@ -647,6 +653,14 @@ function CapabilityPricingBlock(props: { capability: PublicCapability }) {
           </div>
         </>
       ) : null}
+      {props.capability.billing_mode === 'per_second' ? (
+        <p>{videoMinuteCostNote(props.capability, price, t)}</p>
+      ) : null}
+      <p>
+        {t(
+          'Usage is reserved when a task is submitted. Failed tasks are refunded.'
+        )}
+      </p>
     </section>
   )
 }
@@ -666,8 +680,12 @@ function CommonDocSection(props: {
             'Send Authorization: Bearer YOUR_API_KEY on every request. Keep keys on the server.'
           )}
         </p>
+        <FreeAccountExample apiBaseUrl={props.apiBaseUrl} path='/v1/key' />
       </article>
     )
+  }
+  if (props.id === 'explore-capabilities') {
+    return <ExploreCapabilitiesDoc apiBaseUrl={props.apiBaseUrl} />
   }
   if (props.id === 'async-task-polling') {
     return <AsyncTaskPollingDoc apiBaseUrl={props.apiBaseUrl} />
@@ -677,18 +695,45 @@ function CommonDocSection(props: {
       <article className='nocto-docs-article'>
         <h2>{t('Error Codes & Rate Limits')}</h2>
         <p>{t('Failed requests return a standard JSON error payload.')}</p>
-        <pre className='nocto-docs-example'>
-          <code>{`{
+        <DocsExampleBlock
+          code={`{
   "error": {
     "message": "...",
-    "type": "nocto_api_error",
-    "code": "..."
+    "type": "invalid_api_key",
+    "code": "invalid_api_key",
+    "param": "",
+    "request_id": "req_..."
   }
-}`}</code>
-        </pre>
+}`}
+        />
         <p>
           {t(
-            '400 means invalid parameters. 401 means the API key is invalid or missing. 402 or 403 means insufficient balance or permission. 404 means the capability or task was not found. 413 means the file is too large. 429 means the rate limit was exceeded; retry with exponential backoff. 500, 502, or 504 means a gateway or upstream error.'
+            'Every response includes the x-nocto-request-id header. The same value is returned as error.request_id. Error messages follow the Accept-Language header.'
+          )}
+        </p>
+        <div className='nocto-docs-table'>
+          <table>
+            <thead>
+              <tr>
+                <th>{t('Error code')}</th>
+                <th>{t('HTTP status')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ERROR_CODE_ROWS.map((row) => (
+                <tr key={row.code}>
+                  <td>
+                    <code>{row.code}</code>
+                  </td>
+                  <td>{row.status}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p>
+          {t(
+            'Capability calls use the model request rate limit when an administrator enables it. The default is off, with a 1-minute window, unlimited total requests when the count is 0, and 1000 successful requests. Group overrides can replace those values. Public catalog and dashboard APIs use a separate IP limit of 360 requests per 180 seconds.'
           )}
         </p>
         <p>
@@ -696,6 +741,7 @@ function CommonDocSection(props: {
             'Use a client timeout of at least 90 seconds for synchronous image, audio, and subtitle translation calls.'
           )}
         </p>
+        <FreeAccountExample apiBaseUrl={props.apiBaseUrl} path='/v1/key' />
       </article>
     )
   }
@@ -708,19 +754,20 @@ function CommonDocSection(props: {
             'Install the Nocto CLI, sign in with an API key and the gateway base URL, then list or run capabilities.'
           )}
         </p>
-        <pre className='nocto-docs-example'>
-          <code>{`npm install -g @nocto/cli
+        <DocsExampleBlock
+          code={`npm install -g @nocto/cli
 nocto login
 nocto capabilities
 nocto run <capability-id> --data '<json>'
-nocto mcp-config`}</code>
-        </pre>
+nocto mcp-config`}
+        />
         <p>
           {t('Use {{baseUrl}} as the CLI base URL during login.', {
             baseUrl: props.apiBaseUrl,
           })}
         </p>
         <DocsRepoLinks skill={false} />
+        <FreeAccountExample apiBaseUrl={props.apiBaseUrl} path='/v1/key' />
       </article>
     )
   }
@@ -736,23 +783,26 @@ nocto mcp-config`}</code>
         </p>
         <p>
           {t(
-            'GET /api/capabilities is the primary discovery endpoint. GET /v1/models returns OpenAI-compatible capability IDs.'
+            'GET /v1/capabilities lists the capabilities this key can call. GET /v1/models exists only for OpenAI SDK compatibility.'
           )}
         </p>
-        <pre className='nocto-docs-example'>
-          <code>{`# nocto-skill / SKILL.md
+        <DocsExampleBlock
+          code={`# nocto-skill / SKILL.md
 NOCTO_BASE_URL=${props.apiBaseUrl}
 NOCTO_API_KEY=YOUR_API_KEY
 
 # Discover capabilities
-GET ${props.apiBaseUrl}/api/capabilities
-GET ${props.apiBaseUrl}/v1/models
+GET ${props.apiBaseUrl}/v1/capabilities
 
 # Remote MCP
 POST ${props.apiBaseUrl}/mcp
-Authorization: Bearer YOUR_API_KEY`}</code>
-        </pre>
+Authorization: Bearer YOUR_API_KEY`}
+        />
         <DocsRepoLinks cli={false} />
+        <FreeAccountExample
+          apiBaseUrl={props.apiBaseUrl}
+          path='/v1/capabilities'
+        />
       </article>
     )
   }
@@ -779,15 +829,14 @@ Authorization: Bearer YOUR_API_KEY`}</code>
             { url: mcpUrl }
           )}
         </p>
-        <pre className='nocto-docs-example'>
-          <code>{mcpConfig}</code>
-        </pre>
+        <DocsExampleBlock code={mcpConfig} />
         <p>
           {t(
             'Supported tools list capabilities, run a capability by public ID, and poll async tasks.'
           )}
         </p>
         <DocsRepoLinks />
+        <FreeAccountExample apiBaseUrl={props.apiBaseUrl} path='/v1/key' />
       </article>
     )
   }
@@ -848,21 +897,27 @@ Authorization: Bearer YOUR_API_KEY`}</code>
         <article>
           <span>1</span>
           <div>
-            <strong>{t('Create an API key')}</strong>
+            <strong>
+              <Link to='/keys'>{t('Create a key')}</Link>
+            </strong>
             <p>{t('Create a Nocto API key.')}</p>
           </div>
         </article>
         <article>
           <span>2</span>
           <div>
-            <strong>{t('Choose a public ID')}</strong>
+            <strong>
+              <Link to='/capabilities'>{t('View capabilities')}</Link>
+            </strong>
             <p>{t('Pick a capability public ID from the catalog.')}</p>
           </div>
         </article>
         <article>
           <span>3</span>
           <div>
-            <strong>{t('Send a request')}</strong>
+            <strong>
+              <Link to='/wallet'>{t('Top up')}</Link>
+            </strong>
             <p>
               {t('Send the request to {{url}} and read the example below.', {
                 url: props.apiBaseUrl,
@@ -871,14 +926,130 @@ Authorization: Bearer YOUR_API_KEY`}</code>
           </div>
         </article>
       </div>
+      <DocsGlossary />
       <div className='nocto-docs-callout'>
         {t('Official developer kits are published on GitHub.')}
         <DocsRepoLinks />
       </div>
-      <div className='nocto-docs-callout'>
-        {t('The example below can be imported directly into Postman.')}
-      </div>
+      <FreeAccountExample apiBaseUrl={props.apiBaseUrl} path='/v1/key' />
     </article>
+  )
+}
+
+function docsPageTitle(
+  capability: PublicCapability | undefined,
+  section: { label: string } | undefined,
+  language: string,
+  t: (key: string) => string
+): string {
+  if (capability) {
+    return `${t('Docs')} · ${capabilityDisplayName(capability, language)}`
+  }
+  if (section) {
+    return `${t('Docs')} · ${t(section.label)}`
+  }
+  return t('Docs')
+}
+
+function FreeAccountExample(props: { apiBaseUrl: string; path: string }) {
+  const { t } = useTranslation()
+  return (
+    <>
+      <h3>{t('Free request example')}</h3>
+      <p>
+        {t(
+          'GET {{path}} is free and does not consume balance. Use it to verify a key before calling a paid capability.',
+          { path: props.path }
+        )}
+      </p>
+      <DocsExampleBlock code={accountGetCurl(props.apiBaseUrl, props.path)} />
+    </>
+  )
+}
+
+function ExploreCapabilitiesDoc(props: { apiBaseUrl: string }) {
+  const { t } = useTranslation()
+  return (
+    <article className='nocto-docs-article'>
+      <h2>{t('Explore capabilities')}</h2>
+      <p>
+        {t(
+          'These account endpoints are free. They return key status, remaining balance, and the capabilities this key can call.'
+        )}
+      </p>
+      <h3>
+        <code>GET /v1/key</code>
+      </h3>
+      <DocsExampleBlock code={accountGetCurl(props.apiBaseUrl, '/v1/key')} />
+      <h3>
+        <code>GET /v1/balance</code>
+      </h3>
+      <DocsExampleBlock code={accountGetCurl(props.apiBaseUrl, '/v1/balance')} />
+      <h3>
+        <code>GET /v1/capabilities</code>
+      </h3>
+      <DocsExampleBlock
+        code={accountGetCurl(props.apiBaseUrl, '/v1/capabilities')}
+      />
+      <p>
+        {t(
+          'GET /v1/models exists only for OpenAI SDK compatibility. Prefer GET /v1/capabilities for discovery.'
+        )}
+      </p>
+    </article>
+  )
+}
+
+function DocsGlossary() {
+  const { t } = useTranslation()
+  return (
+    <section className='nocto-docs-glossary'>
+      <h3>{t('Glossary')}</h3>
+      <dl>
+        <div>
+          <dt>{t('Capability')}</dt>
+          <dd>{t('A callable Nocto service with a public ID.')}</dd>
+        </div>
+        <div>
+          <dt>{t('API key')}</dt>
+          <dd>{t('The secret used in Authorization: Bearer.')}</dd>
+        </div>
+        <div>
+          <dt>{t('Call')}</dt>
+          <dd>{t('One request to a capability endpoint.')}</dd>
+        </div>
+        <div>
+          <dt>{t('Interface')}</dt>
+          <dd>{t('The HTTP path and method of a capability.')}</dd>
+        </div>
+        <div>
+          <dt>{t('Task')}</dt>
+          <dd>
+            {t(
+              'An async job returned after a video capability is submitted.'
+            )}
+          </dd>
+        </div>
+      </dl>
+    </section>
+  )
+}
+
+function videoMinuteCostNote(
+  capability: PublicCapability,
+  price: ReturnType<typeof capabilityPriceSummary>,
+  t: (key: string, options?: Record<string, unknown>) => string
+): string {
+  const sku480 = price.skuLines.find((sku) => sku.value === '480p')
+  const unitPrice = sku480?.price || capability.price_per_unit
+  if (unitPrice > 0) {
+    return t(
+      'A 1-minute 480p video costs about {{amount}} at the published unit price.',
+      { amount: formatBillingCurrencyFromUSD(unitPrice * 60) }
+    )
+  }
+  return t(
+    'A 1-minute 480p video costs the 480p unit price multiplied by 60 seconds.'
   )
 }
 

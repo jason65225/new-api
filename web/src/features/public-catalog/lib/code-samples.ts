@@ -18,6 +18,17 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import type { CapabilityDocSchema } from '@/features/capabilities/lib/doc-schema'
 
+import {
+  DEFAULT_VIDEO_RESOLUTION,
+  PUBLIC_API_KEY_PLACEHOLDER,
+  SAMPLE_IMAGE_URL,
+  SAMPLE_VIDEO_URL,
+  imageWatermarkRequest,
+  pythonJsonLiteral,
+  sampleFileForField,
+  videoWatermarkRequest,
+} from './public-examples'
+
 export type DocsCodeLang = 'curl' | 'python' | 'node' | 'go' | 'java'
 
 export function capabilityRequestExample(
@@ -26,13 +37,25 @@ export function capabilityRequestExample(
 ): Record<string, unknown> {
   const parsed = parseExampleObject(schema.example_request)
   if (parsed) {
-    return { ...parsed, model: publicId }
+    return normalizeCapabilityExample({ ...parsed, model: publicId }, schema)
   }
   const body: Record<string, unknown> = { model: publicId }
   for (const parameter of schema.parameters) {
     if (parameter.name === 'model') continue
     if (parameter.example) {
       body[parameter.name] = parseExampleValue(parameter.example)
+      continue
+    }
+    if (parameter.name === 'video_url') {
+      body.video_url = SAMPLE_VIDEO_URL
+      continue
+    }
+    if (parameter.name === 'image_url') {
+      body.image_url = SAMPLE_IMAGE_URL
+      continue
+    }
+    if (parameter.name === 'resolution') {
+      body.resolution = DEFAULT_VIDEO_RESOLUTION
       continue
     }
     if (parameter.name === 'messages') {
@@ -43,7 +66,7 @@ export function capabilityRequestExample(
       body[parameter.name] = placeholderFor(parameter.name)
     }
   }
-  return body
+  return normalizeCapabilityExample(body, schema)
 }
 
 export function capabilityRequiresMultipart(
@@ -57,6 +80,12 @@ export function capabilityRequiresMultipart(
     endpoint === '/v1/audio/subtitles'
   ) {
     return true
+  }
+  const hasImageUrl = schema.parameters.some(
+    (parameter) => parameter.name === 'image_url'
+  )
+  if (endpoint === '/v1/images/edits' && hasImageUrl) {
+    return false
   }
   return schema.parameters.some((parameter) =>
     parameter.type.toLowerCase().includes('file')
@@ -87,10 +116,10 @@ export function capabilityCodeSample(
       `response = requests.${method.toLowerCase()}(`,
       `    "${url}",`,
       '    headers={',
-      '        "Authorization": "Bearer YOUR_API_KEY",',
+      `        "Authorization": "Bearer ${PUBLIC_API_KEY_PLACEHOLDER}",`,
       '        "Content-Type": "application/json",',
       '    },',
-      `    json=${indentJson(json, 4)},`,
+      `    json=${pythonJsonLiteral(body, 4)},`,
       ')',
       'print(response.json())',
     ].join('\n')
@@ -101,7 +130,7 @@ export function capabilityCodeSample(
       `const response = await fetch("${url}", {`,
       `  method: "${method}",`,
       '  headers: {',
-      '    Authorization: "Bearer YOUR_API_KEY",',
+      `    Authorization: "Bearer ${PUBLIC_API_KEY_PLACEHOLDER}",`,
       '    "Content-Type": "application/json",',
       '  },',
       `  body: JSON.stringify(${indentJson(json, 2)}),`,
@@ -223,18 +252,17 @@ function multipartCodeSample(
 ): string {
   const fields = multipartFormFields(schema, publicId)
   const fileParams = multipartFileParams(schema)
-  const fileName = 'sample.mp3'
-  const filePath = '/path/to/sample.mp3'
+  const sampleFor = (name: string) => sampleFileForField(name, schema.endpoint)
 
   if (lang === 'python') {
     const dataLines = fields
       .map(([name, value]) => `        ${JSON.stringify(name)}: ${JSON.stringify(value)},`)
       .join('\n')
     const fileLines = fileParams
-      .map(
-        (name) =>
-          `        ${JSON.stringify(name)}: open(${JSON.stringify(fileName)}, "rb"),`
-      )
+      .map((name) => {
+        const sample = sampleFor(name)
+        return `        ${JSON.stringify(name)}: open(${JSON.stringify(sample.fileName)}, "rb"),`
+      })
       .join('\n')
     return [
       'import requests',
@@ -261,10 +289,10 @@ function multipartCodeSample(
       )
       .join('\n')
     const appendFiles = fileParams
-      .map(
-        (name) =>
-          `form.append(${JSON.stringify(name)}, new Blob(["AUDIO_BYTES"]), ${JSON.stringify(fileName)})`
-      )
+      .map((name) => {
+        const sample = sampleFor(name)
+        return `form.append(${JSON.stringify(name)}, new Blob(["${sample.blobHint}"]), ${JSON.stringify(sample.fileName)})`
+      })
       .join('\n')
     return [
       'const form = new FormData()',
@@ -288,10 +316,10 @@ function multipartCodeSample(
       )
       .join('\n')
     const writeFiles = fileParams
-      .map(
-        (name) =>
-          `  part, err := writer.CreateFormFile(${JSON.stringify(name)}, ${JSON.stringify(fileName)})\n  if err != nil {\n    panic(err)\n  }\n  file, err := os.Open(${JSON.stringify(fileName)})\n  if err != nil {\n    panic(err)\n  }\n  if _, err := io.Copy(part, file); err != nil {\n    panic(err)\n  }\n  file.Close()`
-      )
+      .map((name) => {
+        const sample = sampleFor(name)
+        return `  part, err := writer.CreateFormFile(${JSON.stringify(name)}, ${JSON.stringify(sample.fileName)})\n  if err != nil {\n    panic(err)\n  }\n  file, err := os.Open(${JSON.stringify(sample.fileName)})\n  if err != nil {\n    panic(err)\n  }\n  if _, err := io.Copy(part, file); err != nil {\n    panic(err)\n  }\n  file.Close()`
+      })
       .join('\n')
     return [
       'package main',
@@ -338,10 +366,10 @@ function multipartCodeSample(
       )
       .join('\n')
     const fileParts = fileParams
-      .map(
-        (name) =>
-          `        + "--" + boundary + "\\r\\n"\n        + "Content-Disposition: form-data; name=\\"${name}\\"; filename=\\"${fileName}\\"\\r\\n"\n        + "Content-Type: application/octet-stream\\r\\n\\r\\n"\n        + "AUDIO_BYTES\\r\\n"`
-      )
+      .map((name) => {
+        const sample = sampleFor(name)
+        return `        + "--" + boundary + "\\r\\n"\n        + "Content-Disposition: form-data; name=\\"${name}\\"; filename=\\"${sample.fileName}\\"\\r\\n"\n        + "Content-Type: application/octet-stream\\r\\n\\r\\n"\n        + "${sample.blobHint}\\r\\n"`
+      })
       .join('\n')
     return [
       'import java.net.URI;',
@@ -374,21 +402,63 @@ function multipartCodeSample(
     ...fields.map(
       ([name, value]) => `  --form '${curlQuote(`${name}="${value}"`)}' \\`
     ),
-    ...fileParams.map(
-      (name) => `  --form '${curlQuote(`${name}=@"${filePath}"`)}' \\`
-    ),
+    ...fileParams.map((name) => {
+      const sample = sampleFor(name)
+      return `  --form '${curlQuote(`${name}=@"${sample.filePath}"`)}' \\`
+    }),
   ]
   if (formLines.length > 0) {
-    formLines[formLines.length - 1] = formLines[formLines.length - 1].replace(
-      / \\$/,
-      ''
-    )
+    const lastIndex = formLines.length - 1
+    formLines[lastIndex] = formLines[lastIndex].replace(/ \\$/, '')
   }
   return [
     `curl --location '${url}' \\`,
     `  --header 'Authorization: Bearer YOUR_API_KEY' \\`,
     ...formLines,
   ].join('\n')
+}
+
+function normalizeCapabilityExample(
+  body: Record<string, unknown>,
+  schema: CapabilityDocSchema
+): Record<string, unknown> {
+  const next = { ...body }
+  const endpoint = (schema.endpoint || '').trim()
+  if (endpoint === '/v1/videos' || endpoint.startsWith('/v1/videos/')) {
+    if (typeof next.sku === 'string' && next.resolution == null) {
+      next.resolution = next.sku
+    }
+    delete next.sku
+    const input = next.input
+    if (input && typeof input === 'object' && !Array.isArray(input)) {
+      const videoUrl = (input as Record<string, unknown>).video_url
+      if (typeof videoUrl === 'string' && next.video_url == null) {
+        next.video_url = videoUrl
+      }
+    }
+    delete next.input
+    if (next.video_url == null && typeof next.prompt === 'string') {
+      const prompt = next.prompt.trim()
+      if (prompt.startsWith('http://') || prompt.startsWith('https://')) {
+        next.video_url = prompt
+        delete next.prompt
+      }
+    }
+    if (next.resolution == null) next.resolution = DEFAULT_VIDEO_RESOLUTION
+    if (next.video_url == null && next.prompt == null) {
+      Object.assign(next, videoWatermarkRequest(String(next.model || '')))
+    }
+  }
+  if (endpoint === '/v1/images/edits' || endpoint.includes('watermark')) {
+    if (endpoint.includes('image') || endpoint === '/v1/images/edits') {
+      delete next.image
+      delete next.file
+      if (typeof next.image_url !== 'string' || !next.image_url.trim()) {
+        Object.assign(next, imageWatermarkRequest(String(next.model || '')))
+      }
+    }
+  }
+  return next
 }
 
 function parseExampleObject(raw: string): Record<string, unknown> | null {
@@ -413,8 +483,9 @@ function parseExampleValue(raw: string): unknown {
 }
 
 function placeholderFor(name: string): string {
-  if (name.includes('url')) return 'https://example.com/input.mp4'
-  if (name.includes('file')) return 'https://example.com/input.mp4'
+  if (name.includes('image')) return SAMPLE_IMAGE_URL
+  if (name.includes('url')) return SAMPLE_VIDEO_URL
+  if (name.includes('file')) return SAMPLE_VIDEO_URL
   return `YOUR_${name.toUpperCase()}`
 }
 

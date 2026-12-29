@@ -161,17 +161,17 @@ export const UI: Record<LocaleId, UiCopy> = {
     start: '立即接入',
     consoleCta: '進入控制台',
     heroPrimary: '取得 API Key',
-    heroSecondary: '查看接口文件',
+    heroSecondary: '查看介面文件',
     auto: '自動輪播',
     paused: '已暫停',
     advEyebrow: 'ENGINEERED FOR PRODUCTION',
-    advTitle: '專為音視頻 AI 與多模態工作流打造的統一閘道',
+    advTitle: '專為音影片 AI 與多模態工作流打造的統一閘道',
     advIntro:
       '從接入形態、去浮水印效果到多模態審核與統一調度，Nocto 把生產環境真正需要的能力放在同一個閘道裡。',
     capsTitle: '核心能力',
     capsAccent: '精選',
     capsIntro: '先看效果，再決定接入哪一項能力。',
-    docsBtn: '接口文件',
+    docsBtn: '介面文件',
     browseAll: '瀏覽全部能力 →',
     apiEyebrow: 'UNIFIED API',
     apiTitle: '統一接入體驗',
@@ -182,7 +182,7 @@ export const UI: Record<LocaleId, UiCopy> = {
     stepsTitle: '三步快速上手',
     ctaTitle: '即刻接入 Nocto 靈梟',
     ctaDesc:
-      '建立 API Key，把音視頻處理、多模態審核與特色對話模型呼叫接到同一個閘道。',
+      '建立金鑰，把音影片處理與多模態審核呼叫接到同一個閘道。',
     ctaBtn: '立即接入',
     langNote:
       '支援繁體中文 · English · Español · Français · Русский · 日本語 · Tiếng Việt',
@@ -217,7 +217,7 @@ export const UI: Record<LocaleId, UiCopy> = {
     stepsTitle: 'Live in three steps',
     ctaTitle: 'Start building on Nocto',
     ctaDesc:
-      'Create an API key and connect media processing, multimodal moderation and LLMs through one gateway.',
+      'Create an API key and connect media processing and multimodal moderation through one gateway.',
     ctaBtn: 'Get Started',
     langNote:
       'Available in 繁體中文 · English · Español · Français · Русский · 日本語 · Tiếng Việt',
@@ -252,7 +252,7 @@ export const UI: Record<LocaleId, UiCopy> = {
     stepsTitle: 'Trois étapes pour démarrer',
     ctaTitle: 'Connectez-vous à Nocto',
     ctaDesc:
-      'Créez une clé API et reliez traitement média, modération multimodale et LLM à une seule passerelle.',
+      'Créez une clé API et reliez traitement média et modération multimodale à une seule passerelle.',
     ctaBtn: 'Commencer',
     langNote:
       'Disponible en 繁體中文 · English · Español · Français · Русский · 日本語 · Tiếng Việt',
@@ -287,7 +287,7 @@ export const UI: Record<LocaleId, UiCopy> = {
     stepsTitle: 'Три шага до запуска',
     ctaTitle: 'Подключите Nocto',
     ctaDesc:
-      'Создайте API-ключ и подключите обработку медиа, модерацию и LLM через один шлюз.',
+      'Создайте API-ключ и подключите обработку медиа и модерацию через один шлюз.',
     ctaBtn: 'Начать',
     langNote:
       'Языки: 繁體中文 · English · Español · Français · Русский · 日本語 · Tiếng Việt',
@@ -323,7 +323,7 @@ export const UI: Record<LocaleId, UiCopy> = {
     stepsTitle: '3ステップで開始',
     ctaTitle: 'Nocto を今すぐ導入',
     ctaDesc:
-      'APIキーを作成し、メディア処理、マルチモーダル審査、LLM をひとつのゲートウェイへ。',
+      'APIキーを作成し、メディア処理とマルチモーダル審査をひとつのゲートウェイへ。',
     ctaBtn: '今すぐ導入',
     langNote:
       '対応言語: 繁體中文 · English · Español · Français · Русский · 日本語 · Tiếng Việt',
@@ -358,7 +358,7 @@ export const UI: Record<LocaleId, UiCopy> = {
     stepsTitle: 'Bắt đầu trong 3 bước',
     ctaTitle: 'Kết nối Nocto ngay',
     ctaDesc:
-      'Tạo API Key và đưa xử lý media, kiểm duyệt đa phương thức cùng LLM vào một cổng.',
+      'Tạo API Key và đưa xử lý media cùng kiểm duyệt đa phương thức vào một cổng.',
     ctaBtn: 'Bắt đầu ngay',
     langNote:
       'Hỗ trợ 繁體中文 · English · Español · Français · Русский · 日本語 · Tiếng Việt',
@@ -393,7 +393,7 @@ export const UI: Record<LocaleId, UiCopy> = {
     stepsTitle: 'Listo en tres pasos',
     ctaTitle: 'Empieza a construir con Nocto',
     ctaDesc:
-      'Crea una API Key y conecta medios, moderación multimodal y modelos conversacionales en una pasarela.',
+      'Crea una API Key y conecta medios y moderación multimodal en una pasarela.',
     ctaBtn: 'Empezar',
     langNote:
       'Disponible en 繁體中文 · English · Español · Français · Русский · 日本語 · Tiếng Việt',
@@ -432,7 +432,7 @@ export const SLIDES: Record<LocaleId, SlideCopy[]> = {
       eyebrow: '靈梟凝視 · 多模態內容安全審核',
       title: '一眼凝視，',
       accent: '看清每一處風險',
-      desc: '視頻、圖像與文本共用一套審核接口。\n結構化返回風險等級與命中維度。',
+      desc: '影片、圖像與文字共用一套審核介面。\n結構化回傳風險等級與命中維度。',
     },
     {
       eyebrow: '振翅掃淨 · 電影級無痕去浮水印',
@@ -444,13 +444,13 @@ export const SLIDES: Record<LocaleId, SlideCopy[]> = {
       eyebrow: '聲波耳羽 · 音頻與多語種字幕',
       title: '聲波入耳，',
       accent: '聽清並寫成字幕',
-      desc: '語音識別生成精準時間軸字幕。\n支援多語種翻譯與長視頻非同步處理。',
+      desc: '語音識別產生精準時間軸字幕。\n支援多語種翻譯與長影片非同步處理。',
     },
     {
-      eyebrow: '星環閘道 · 全棧工具與 LLM 統一接口',
+      eyebrow: '星環閘道 · 全棧能力統一介面',
       title: '一座星環，',
-      accent: '工具與模型同網接入',
-      desc: '一個 Key 聚合垂類 AI 工具與特色對話模型。\n100% 相容 OpenAI 規範。',
+      accent: '能力同網接入',
+      desc: '一枚金鑰聚合影片、圖像、音訊與審核能力。\n按量透明計費。',
     },
   ],
   en: [
@@ -473,10 +473,10 @@ export const SLIDES: Record<LocaleId, SlideCopy[]> = {
       desc: 'Speech recognition writes timed subtitles.\nMultilingual translation and long-video async jobs are included.',
     },
     {
-      eyebrow: 'Orbital gateway · Tools and LLMs, one API',
+      eyebrow: 'Orbital gateway · Media capabilities, one API',
       title: 'One orbit,',
-      accent: 'tools and models together',
-      desc: 'One key reaches vertical AI tools and specialized LLMs.\nOpenAI-compatible, billed transparently by usage.',
+      accent: 'capabilities together',
+      desc: 'One key reaches video, image, audio and moderation capabilities.\nBilled transparently by usage.',
     },
   ],
   fr: [
@@ -499,10 +499,10 @@ export const SLIDES: Record<LocaleId, SlideCopy[]> = {
       desc: 'La reconnaissance vocale produit des sous-titres horodatés.\nTraduction multilingue et traitement asynchrone des longues vidéos.',
     },
     {
-      eyebrow: 'Passerelle orbitale · Outils et LLM',
+      eyebrow: 'Passerelle orbitale · Capacités média',
       title: 'Une orbite,',
-      accent: 'outils et modèles réunis',
-      desc: 'Une clé pour les outils IA verticaux et les modèles conversationnels spécialisés.\nCompatible OpenAI, facturation à l’usage.',
+      accent: 'les capacités réunies',
+      desc: 'Une clé pour la vidéo, l’image, l’audio et la modération.\nFacturation transparente à l’usage.',
     },
   ],
   ru: [
@@ -525,10 +525,10 @@ export const SLIDES: Record<LocaleId, SlideCopy[]> = {
       desc: 'Распознавание речи строит субтитры с таймкодами.\nМногоязычный перевод и асинхронная обработка длинных видео.',
     },
     {
-      eyebrow: 'Орбитальный шлюз · Инструменты и LLM',
+      eyebrow: 'Орбитальный шлюз · Медиа-возможности',
       title: 'Одна орбита —',
-      accent: 'инструменты и модели вместе',
-      desc: 'Один ключ для отраслевых ИИ-инструментов и специализированных диалоговых моделей.\nСовместимость с OpenAI и прозрачная оплата по факту.',
+      accent: 'возможности вместе',
+      desc: 'Один ключ для видео, изображений, аудио и модерации.\nПрозрачная оплата по факту.',
     },
   ],
   ja: [
@@ -551,10 +551,10 @@ export const SLIDES: Record<LocaleId, SlideCopy[]> = {
       desc: '音声認識でタイムライン付き字幕を生成。\n多言語翻訳と長尺動画の非同期処理に対応します。',
     },
     {
-      eyebrow: '星環ゲートウェイ · ツールと LLM',
+      eyebrow: '星環ゲートウェイ · メディア能力',
       title: 'ひとつの星環で、',
-      accent: 'ツールとモデルをつなぐ',
-      desc: 'ひとつのキーで特化型 AI ツールと特色ある対話モデルを利用。\nOpenAI 互換、従量課金は透明です。',
+      accent: '能力をつなぐ',
+      desc: 'ひとつのキーで動画・画像・音声・審査の能力を利用。\n従量課金は透明です。',
     },
   ],
   vi: [
@@ -577,10 +577,10 @@ export const SLIDES: Record<LocaleId, SlideCopy[]> = {
       desc: 'Nhận dạng giọng nói tạo phụ đề theo mốc thời gian.\nDịch đa ngôn ngữ và xử lý bất đồng bộ video dài.',
     },
     {
-      eyebrow: 'Cổng vành sao · Công cụ và LLM',
+      eyebrow: 'Cổng vành sao · Năng lực media',
       title: 'Một vành sao,',
-      accent: 'công cụ và mô hình chung cổng',
-      desc: 'Một key cho công cụ AI chuyên ngành và mô hình hội thoại chuyên biệt.\nTương thích OpenAI, tính phí theo mức dùng.',
+      accent: 'năng lực chung một cổng',
+      desc: 'Một key cho video, hình ảnh, âm thanh và kiểm duyệt.\nTính phí minh bạch theo mức dùng.',
     },
   ],
   es: [
@@ -603,10 +603,10 @@ export const SLIDES: Record<LocaleId, SlideCopy[]> = {
       desc: 'El reconocimiento de voz genera subtítulos con tiempos.\nIncluye traducción y trabajos asíncronos de video largo.',
     },
     {
-      eyebrow: 'Pasarela orbital · Herramientas y LLM',
+      eyebrow: 'Pasarela orbital · Capacidades multimedia',
       title: 'Una órbita,',
-      accent: 'herramientas y modelos juntos',
-      desc: 'Una clave llega a herramientas IA verticales y modelos conversacionales especializados.\nCompatible con OpenAI, pago por uso.',
+      accent: 'capacidades juntas',
+      desc: 'Una clave llega a video, imagen, audio y moderación.\nPago por uso transparente.',
     },
   ],
 }
@@ -614,7 +614,7 @@ export const SLIDES: Record<LocaleId, SlideCopy[]> = {
 export const EP_T: Record<EndpointId, L6> = {
   video: {
     'zh-Hans': '視頻去水印',
-    'zh-Hant': '視頻去水印',
+    'zh-Hant': '影片去浮水印',
     en: 'Video watermark removal',
     es: 'Marca de agua en video',
     fr: 'Filigrane vidéo',
@@ -726,14 +726,14 @@ export const V11: Record<LocaleId, V11Copy> = {
     ],
     b3Title: '核心能力',
     b3Accent: '精選',
-    b3Intro: '六項旗艦能力，先看效果，再決定接入哪一項。',
+    b3Intro: '五項旗艦能力，先看效果，再決定接入哪一項。',
     browseAll: '瀏覽全部能力 →',
     b4Eyebrow: 'UNIFIED API',
     b4Title: '統一接入體驗',
     b4Intro: '同一套 Base URL、同一枚 Key，同步呼叫與非同步任務共用一套寫法。',
     devStrip: [
-      '單一密鑰調用全部能力',
-      '統一異步任務狀態機',
+      '單一金鑰呼叫全部能力',
+      '統一非同步任務狀態機',
       '面向人類與 AI Agent 的雙通道',
     ],
     devHi: [
@@ -767,18 +767,18 @@ export const V11: Record<LocaleId, V11Copy> = {
       {
         title: '開始呼叫與即時觀測',
         detail:
-          '同步接口直接返回結果，長任務走非同步；延遲、狀態與費用即時可見。',
+          '同步介面直接回傳結果，長任務走非同步；延遲、狀態與費用即時可見。',
       },
     ],
     keyStatus: '啟用中',
     telemetry: '按秒 / 按次即時結算',
     ctaTitle: '即刻接入 Nocto 靈梟',
     ctaDesc:
-      '一枚 Key 同時接入音視頻 AI 工具與特色對話模型，按量透明計費，沒有綁定。開發者可自助建立金鑰，立即開始整合。',
+      '一枚金鑰同時接入音影片 AI 工具與多模態審核，按量透明計費，沒有綁定。開發者可自助建立金鑰，立即開始整合。',
     ctaPrimary: '立即接入',
-    ctaSecondary: '查看接口文件',
+    ctaSecondary: '查看介面文件',
     footDesc:
-      '為開發者與 AI Agent 打造的垂直多模態 API 閘道——一枚金鑰，按量直連音視頻工具與特色對話模型。',
+      '為開發者與 AI Agent 打造的垂直多模態 API 閘道——一枚金鑰，按量直連音影片工具與多模態審核。',
     footMeta: 'OpenAI 相容 · REST / CLI / Agent Skill · 按量透明計費',
     footCols: [
       {
@@ -786,9 +786,9 @@ export const V11: Record<LocaleId, V11Copy> = {
         links: [
           { label: '全部能力', href: '/capabilities' },
           { label: '影片處理', href: '/capabilities?category=video' },
-          { label: '圖像生成', href: '/capabilities?category=image' },
+          { label: '圖像處理', href: '/capabilities?category=image' },
           { label: '音訊處理', href: '/capabilities?category=audio' },
-          { label: '大語言模型', href: '/capabilities?category=llm' },
+          { label: '內容審核', href: '/capabilities?category=moderation' },
         ],
       },
       {
@@ -840,7 +840,7 @@ export const V11: Record<LocaleId, V11Copy> = {
     b3Title: 'Featured',
     b3Accent: 'capabilities',
     b3Intro:
-      'Six flagship capabilities. See the result first, then choose what to integrate.',
+      'Five flagship capabilities. See the result first, then choose what to integrate.',
     browseAll: 'Browse all capabilities →',
     b4Eyebrow: 'UNIFIED API',
     b4Title: 'One integration experience',
@@ -891,11 +891,11 @@ export const V11: Record<LocaleId, V11Copy> = {
     telemetry: 'Settled live per second / call',
     ctaTitle: 'Start building on Nocto',
     ctaDesc:
-      'One key connects audio and video AI tools with specialized LLMs, with transparent pay-as-you-go billing and no lock-in. Developers can create a key and start integrating right away.',
+      'One key connects audio and video AI tools with multimodal moderation, with transparent pay-as-you-go billing and no lock-in. Developers can create a key and start integrating right away.',
     ctaPrimary: 'Get Started',
     ctaSecondary: 'View API docs',
     footDesc:
-      'A unified API gateway for specialized multimodal AI tools and custom conversational models—one key, pay as you go.',
+      'A unified API gateway for specialized multimodal AI tools—one key, pay as you go.',
     footMeta:
       'OpenAI compatible · REST / CLI / Agent Skill · Transparent pay-as-you-go',
     footCols: [
@@ -906,7 +906,7 @@ export const V11: Record<LocaleId, V11Copy> = {
           { label: 'Video', href: '/capabilities?category=video' },
           { label: 'Image', href: '/capabilities?category=image' },
           { label: 'Audio', href: '/capabilities?category=audio' },
-          { label: 'LLM', href: '/capabilities?category=llm' },
+          { label: 'Moderation', href: '/capabilities?category=moderation' },
         ],
       },
       {
@@ -959,7 +959,7 @@ export const V11: Record<LocaleId, V11Copy> = {
     b3Title: 'Capacités',
     b3Accent: 'phares',
     b3Intro:
-      'Six capacités phares. Voyez le résultat, puis choisissez quoi intégrer.',
+      'Cinq capacités phares. Voyez le résultat, puis choisissez quoi intégrer.',
     browseAll: 'Voir toutes les capacités →',
     b4Eyebrow: 'UNIFIED API',
     b4Title: 'Une intégration unifiée',
@@ -1010,11 +1010,11 @@ export const V11: Record<LocaleId, V11Copy> = {
     telemetry: 'Facturé en direct à la seconde / à l’appel',
     ctaTitle: 'Connectez-vous à Nocto',
     ctaDesc:
-      'Une seule clé relie les outils IA audio et vidéo aux modèles conversationnels spécialisés, avec une facturation transparente à l’usage et sans engagement. Les développeurs créent leur clé et intègrent immédiatement.',
+      'Une seule clé relie les outils IA audio et vidéo à la modération multimodale, avec une facturation transparente à l’usage et sans engagement. Les développeurs créent leur clé et intègrent immédiatement.',
     ctaPrimary: 'Commencer',
     ctaSecondary: 'Voir la documentation',
     footDesc:
-      'Passerelle API unifiée pour outils IA multimodaux spécialisés et modèles conversationnels sur mesure — une clé, paiement à l’usage.',
+      'Passerelle API unifiée pour outils IA multimodaux spécialisés — une clé, paiement à l’usage.',
     footMeta:
       'Compatible OpenAI · REST / CLI / Agent Skill · Paiement à l’usage transparent',
     footCols: [
@@ -1025,7 +1025,7 @@ export const V11: Record<LocaleId, V11Copy> = {
           { label: 'Vidéo', href: '/capabilities?category=video' },
           { label: 'Image', href: '/capabilities?category=image' },
           { label: 'Audio', href: '/capabilities?category=audio' },
-          { label: 'LLM', href: '/capabilities?category=llm' },
+          { label: 'Moderation', href: '/capabilities?category=moderation' },
         ],
       },
       {
@@ -1078,7 +1078,7 @@ export const V11: Record<LocaleId, V11Copy> = {
     b3Title: 'Ключевые',
     b3Accent: 'возможности',
     b3Intro:
-      'Шесть флагманских возможностей. Сначала посмотрите результат, затем выберите, что подключить.',
+      'Пять флагманских возможностей. Сначала посмотрите результат, затем выберите, что подключить.',
     browseAll: 'Все возможности →',
     b4Eyebrow: 'UNIFIED API',
     b4Title: 'Единый способ подключения',
@@ -1129,11 +1129,11 @@ export const V11: Record<LocaleId, V11Copy> = {
     telemetry: 'Расчёт в реальном времени за секунду / вызов',
     ctaTitle: 'Подключите Nocto',
     ctaDesc:
-      'Один ключ соединяет аудио- и видео-ИИ-инструменты со специализированными диалоговыми моделями: прозрачная оплата по факту и без привязки. Разработчики создают ключ и сразу начинают интеграцию.',
+      'Один ключ соединяет аудио- и видео-ИИ-инструменты с мультимодальной модерацией: прозрачная оплата по факту и без привязки. Разработчики создают ключ и сразу начинают интеграцию.',
     ctaPrimary: 'Начать',
     ctaSecondary: 'Документация API',
     footDesc:
-      'Единый API-шлюз для специализированных мультимодальных ИИ-инструментов и кастомных диалоговых моделей — один ключ, оплата по факту.',
+      'Единый API-шлюз для специализированных мультимодальных ИИ-инструментов — один ключ, оплата по факту.',
     footMeta:
       'Совместим с OpenAI · REST / CLI / Agent Skill · Прозрачная оплата по факту',
     footCols: [
@@ -1144,7 +1144,7 @@ export const V11: Record<LocaleId, V11Copy> = {
           { label: 'Видео', href: '/capabilities?category=video' },
           { label: 'Изображения', href: '/capabilities?category=image' },
           { label: 'Аудио', href: '/capabilities?category=audio' },
-          { label: 'LLM', href: '/capabilities?category=llm' },
+          { label: 'Moderation', href: '/capabilities?category=moderation' },
         ],
       },
       {
@@ -1196,7 +1196,7 @@ export const V11: Record<LocaleId, V11Copy> = {
     b3Title: '主要機能',
     b3Accent: 'セレクション',
     b3Intro:
-      '6つのフラッグシップ機能。まず結果を見て、導入する機能を選べます。',
+      '5つのフラッグシップ機能。まず結果を見て、導入する機能を選べます。',
     browseAll: 'すべての機能を見る →',
     b4Eyebrow: 'UNIFIED API',
     b4Title: '統一された接続体験',
@@ -1247,11 +1247,11 @@ export const V11: Record<LocaleId, V11Copy> = {
     telemetry: '秒 / 回単位でリアルタイム精算',
     ctaTitle: 'Nocto を今すぐ導入',
     ctaDesc:
-      'ひとつのキーで音声・動画 AI ツールと特色ある対話モデルを利用でき、透明な従量課金でロックインもありません。開発者は自分でキーを作成し、すぐに統合を始められます。',
+      'ひとつのキーで音声・動画 AI ツールとマルチモーダル審査を利用でき、透明な従量課金でロックインもありません。開発者は自分でキーを作成し、すぐに統合を始められます。',
     ctaPrimary: '今すぐ導入',
     ctaSecondary: 'APIドキュメントを見る',
     footDesc:
-      '開発者と AI Agent 向けの垂直マルチモーダル API ゲートウェイ。ひとつのキーで、音声・動画ツールと特色ある対話モデルに従量接続。',
+      '開発者と AI Agent 向けの垂直マルチモーダル API ゲートウェイ。ひとつのキーで、音声・動画ツールとマルチモーダル審査に従量接続。',
     footMeta: 'OpenAI 互換 · REST / CLI / Agent Skill · 透明な従量課金',
     footCols: [
       {
@@ -1261,7 +1261,7 @@ export const V11: Record<LocaleId, V11Copy> = {
           { label: '動画', href: '/capabilities?category=video' },
           { label: '画像', href: '/capabilities?category=image' },
           { label: '音声', href: '/capabilities?category=audio' },
-          { label: 'LLM', href: '/capabilities?category=llm' },
+          { label: 'Moderation', href: '/capabilities?category=moderation' },
         ],
       },
       {
@@ -1314,7 +1314,7 @@ export const V11: Record<LocaleId, V11Copy> = {
     b3Title: 'Năng lực',
     b3Accent: 'nổi bật',
     b3Intro:
-      'Sáu năng lực chủ lực. Xem kết quả trước, rồi chọn năng lực cần tích hợp.',
+      'Năm năng lực chủ lực. Xem kết quả trước, rồi chọn năng lực cần tích hợp.',
     browseAll: 'Xem tất cả năng lực →',
     b4Eyebrow: 'UNIFIED API',
     b4Title: 'Trải nghiệm tích hợp thống nhất',
@@ -1365,11 +1365,11 @@ export const V11: Record<LocaleId, V11Copy> = {
     telemetry: 'Quyết toán trực tiếp theo giây / lượt',
     ctaTitle: 'Kết nối Nocto ngay',
     ctaDesc:
-      'Một key kết nối công cụ AI âm thanh, video với mô hình hội thoại chuyên biệt, tính phí minh bạch theo mức dùng và không ràng buộc. Nhà phát triển tự tạo key và tích hợp ngay.',
+      'Một key kết nối công cụ AI âm thanh, video với kiểm duyệt đa phương thức, tính phí minh bạch theo mức dùng và không ràng buộc. Nhà phát triển tự tạo key và tích hợp ngay.',
     ctaPrimary: 'Bắt đầu ngay',
     ctaSecondary: 'Xem tài liệu API',
     footDesc:
-      'Cổng API đa phương thức chuyên biệt cho nhà phát triển và AI Agent — một key, trả theo mức dùng, kết nối công cụ âm thanh/video và mô hình hội thoại đặc thù.',
+      'Cổng API đa phương thức chuyên biệt cho nhà phát triển và AI Agent — một key, trả theo mức dùng, kết nối công cụ âm thanh/video và kiểm duyệt.',
     footMeta:
       'Tương thích OpenAI · REST / CLI / Agent Skill · Tính phí minh bạch theo mức dùng',
     footCols: [
@@ -1380,7 +1380,7 @@ export const V11: Record<LocaleId, V11Copy> = {
           { label: 'Video', href: '/capabilities?category=video' },
           { label: 'Hình ảnh', href: '/capabilities?category=image' },
           { label: 'Âm thanh', href: '/capabilities?category=audio' },
-          { label: 'LLM', href: '/capabilities?category=llm' },
+          { label: 'Moderation', href: '/capabilities?category=moderation' },
         ],
       },
       {
@@ -1432,7 +1432,7 @@ export const V11: Record<LocaleId, V11Copy> = {
     b3Title: 'Capacidades',
     b3Accent: 'destacadas',
     b3Intro:
-      'Seis capacidades destacadas. Mira el resultado y elige qué integrar.',
+      'Cinco capacidades destacadas. Mira el resultado y elige qué integrar.',
     browseAll: 'Ver todas las capacidades →',
     b4Eyebrow: 'UNIFIED API',
     b4Title: 'Una integración unificada',
@@ -1483,11 +1483,11 @@ export const V11: Record<LocaleId, V11Copy> = {
     telemetry: 'Liquidado en vivo por segundo / llamada',
     ctaTitle: 'Empieza a construir con Nocto',
     ctaDesc:
-      'Una clave conecta herramientas de audio y video con modelos conversacionales especializados, con pago por uso y sin permanencia. Los desarrolladores crean su clave e integran al momento.',
+      'Una clave conecta herramientas de audio y video con moderación multimodal, con pago por uso y sin permanencia. Los desarrolladores crean su clave e integran al momento.',
     ctaPrimary: 'Empezar',
     ctaSecondary: 'Ver docs API',
     footDesc:
-      'Puerta de enlace API unificada para herramientas IA multimodales y modelos conversacionales especializados: una clave, pago por uso.',
+      'Puerta de enlace API unificada para herramientas IA multimodales: una clave, pago por uso.',
     footMeta:
       'Compatible con OpenAI · REST / CLI / Agent Skill · Pago por uso transparente',
     footCols: [
@@ -1498,7 +1498,7 @@ export const V11: Record<LocaleId, V11Copy> = {
           { label: 'Video', href: '/capabilities?category=video' },
           { label: 'Imagen', href: '/capabilities?category=image' },
           { label: 'Audio', href: '/capabilities?category=audio' },
-          { label: 'LLM', href: '/capabilities?category=llm' },
+          { label: 'Moderation', href: '/capabilities?category=moderation' },
         ],
       },
       {
@@ -1543,20 +1543,20 @@ export const V19_T: Record<
   'zh-Hant': {
     cta: '探索該類能力 →',
     cards: {
-      moderation: { name: '多模態內容審核', sum: '視頻 · 圖像 · 文本' },
+      moderation: { name: '多模態內容審核', sum: '影片 · 圖像 · 文字' },
       watermark: {
-        name: '視頻 / 圖片去浮水印',
+        name: '影片 / 圖片去浮水印',
         sum: '全畫面重繪 · 極速遮罩 · 圖片去印',
       },
       upscale: {
-        name: '視頻 / 圖片超清放大',
+        name: '影片 / 圖片超清放大',
         sum: '480p → 4K · 畫質修復 · 細節增強',
       },
       subtitle: {
         name: '智能字幕與翻譯',
         sum: 'ASR 提取 · 多語翻譯 · 成片壓制',
       },
-      voice: { name: '即時語音', sum: '語音合成 TTS · 語音識別 ASR' },
+      voice: { name: '音訊轉寫', sum: '語音識別 ASR · 字幕產生' },
       llm: { name: '特色對話模型', sum: '特色對話路由 · OpenAI 相容 · 高可用' },
     },
     sub: ['今晚的風很輕。', '我們在橋上等你。', '訊號已經接通。'],
@@ -1580,7 +1580,7 @@ export const V19_T: Record<
         name: 'Smart Subtitles & Translation',
         sum: 'ASR · Translation · Burn-in',
       },
-      voice: { name: 'Real-time Voice', sum: 'TTS · ASR · Low Latency' },
+      voice: { name: 'Audio transcription', sum: 'ASR · Subtitles' },
       llm: {
         name: 'LLM Unified Routing',
         sum: 'Multi-model · OpenAI-compatible · HA',
@@ -1611,7 +1611,7 @@ export const V19_T: Record<
         name: 'Sous-titres intelligents et traduction',
         sum: 'ASR · Traduction · Incrustation',
       },
-      voice: { name: 'Voix en temps réel', sum: 'TTS · ASR · Faible latence' },
+      voice: { name: 'Transcription audio', sum: 'ASR · Sous-titres' },
       llm: {
         name: 'Routage LLM unifié',
         sum: 'Multi-modèles · Compatible OpenAI · HA',
@@ -1643,8 +1643,8 @@ export const V19_T: Record<
         sum: 'ASR · Перевод · Вшивание',
       },
       voice: {
-        name: 'Голос в реальном времени',
-        sum: 'TTS · ASR · Низкая задержка',
+        name: 'Расшифровка аудио',
+        sum: 'ASR · Субтитры',
       },
       llm: {
         name: 'Единая маршрутизация LLM',
@@ -1676,7 +1676,7 @@ export const V19_T: Record<
         name: 'スマート字幕と翻訳',
         sum: 'ASR 抽出 · 多言語翻訳 · 焼き込み',
       },
-      voice: { name: 'リアルタイム音声', sum: '音声合成 TTS · 音声認識 ASR' },
+      voice: { name: '音声文字起こし', sum: 'ASR · 字幕生成' },
       llm: {
         name: 'LLM 統合ルーティング',
         sum: 'マルチモデル · OpenAI 互換 · 高可用性',
@@ -1704,8 +1704,8 @@ export const V19_T: Record<
         sum: 'ASR · Dịch đa ngữ · Gắn phụ đề',
       },
       voice: {
-        name: 'Giọng nói thời gian thực',
-        sum: 'TTS · ASR · Độ trễ thấp',
+        name: 'Phiên âm âm thanh',
+        sum: 'ASR · Phụ đề',
       },
       llm: {
         name: 'Định tuyến LLM thống nhất',
@@ -1737,7 +1737,7 @@ export const V19_T: Record<
         name: 'Subtítulos inteligentes y traducción',
         sum: 'ASR · Traducción · Incrustado',
       },
-      voice: { name: 'Voz en tiempo real', sum: 'TTS · ASR · Baja latencia' },
+      voice: { name: 'Transcripción de audio', sum: 'ASR · Subtítulos' },
       llm: {
         name: 'Enrutado LLM unificado',
         sum: 'Multimodelo · Compatible con OpenAI · HA',

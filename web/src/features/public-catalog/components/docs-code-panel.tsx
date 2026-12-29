@@ -71,6 +71,8 @@ export function DocsCodePanel(props: DocsCodePanelProps) {
             size='sm'
             variant='outline'
             className='nocto-copy-btn'
+            notify
+            successMessage={t('Copied')}
             aria-label={t('Copy')}
           >
             {t('Copy')}

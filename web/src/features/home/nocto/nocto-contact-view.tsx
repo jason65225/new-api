@@ -21,6 +21,8 @@ import { useTranslation } from 'react-i18next'
 
 import { useStatus } from '@/hooks/use-status'
 
+import { useNoctoPageTitle } from './use-nocto-page-title'
+
 import {
   NOCTO_OFFICIAL_SOCIAL,
   resolveNoctoSocial,
@@ -102,6 +104,7 @@ export function NoctoContactView() {
   const { t } = useTranslation()
   const { status } = useStatus()
   const [toast, setToast] = useState('')
+  useNoctoPageTitle(t('Contact us'))
 
   const loaded = Boolean(status)
   const configuredEmail = loaded
@@ -152,7 +155,7 @@ export function NoctoContactView() {
             <span>{t('Support and enterprise')}</span>
           </span>
           <h1>
-            {t('Contact')} <em>{t('us')}</em>
+            {t('Contact us')}
           </h1>
           <p>
             {t(
@@ -377,7 +380,7 @@ export function NoctoContactView() {
                 <h3>{t('Custom capabilities and partnerships')}</h3>
                 <p>
                   {t(
-                    'Custom video, image, audio or LLM onboarding and upstream model partnerships. Tell us your use case and expected volume.'
+                    'Custom video, image, audio or moderation onboarding. Tell us your use case and expected volume.'
                   )}
                 </p>
               </div>
