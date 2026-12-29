@@ -26,10 +26,9 @@ func TestTouchTokenAccessedTimeThrottlesRepeatWrites(t *testing.T) {
 	require.NoError(t, token.Insert())
 
 	TouchTokenAccessedTime(&token)
-	require.Eventually(t, func() bool {
-		return tokenAccessedTime(t, token.Id) > 0
-	}, time.Second, 10*time.Millisecond)
+	WaitTokenAccessedTimeWrites()
 	firstWrite := tokenAccessedTime(t, token.Id)
+	require.Greater(t, firstWrite, int64(0))
 
 	recent := Token{Id: token.Id, AccessedTime: firstWrite}
 	require.NoError(t, DB.Model(&Token{}).Where("id = ?", token.Id).Update("accessed_time", int64(1)).Error)
@@ -44,9 +43,8 @@ func TestTouchTokenAccessedTimeThrottlesRepeatWrites(t *testing.T) {
 
 	tokenAccessedTimeTouches.Store(token.Id, common.GetTimestamp()-tokenAccessedTimeTouchInterval)
 	TouchTokenAccessedTime(&stale)
-	require.Eventually(t, func() bool {
-		return tokenAccessedTime(t, token.Id) > staleAccessedTime
-	}, time.Second, 10*time.Millisecond)
+	WaitTokenAccessedTimeWrites()
+	assert.Greater(t, tokenAccessedTime(t, token.Id), staleAccessedTime)
 }
 
 func tokenAccessedTime(t *testing.T, id int) int64 {
