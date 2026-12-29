@@ -232,11 +232,12 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"POST /api/token/batch/keys": accessTokenScopeRule("api_key:reveal"),
 
 	// router/api-router.go: /api/capability
-	"GET /api/capability/protocols": accessTokenScopeRule("capability:read"),
-	"GET /api/capability/":          accessTokenScopeRule("capability:read"),
-	"POST /api/capability/":         accessTokenScopeRule("capability:write"),
-	"PUT /api/capability/:id":       accessTokenScopeRule("capability:write"),
-	"DELETE /api/capability/:id":    accessTokenScopeRule("capability:write"),
+	"GET /api/capability/protocols":      accessTokenScopeRule("capability:read"),
+	"GET /api/capability/":               accessTokenScopeRule("capability:read"),
+	"GET /api/capability/:id/docs-check": accessTokenScopeRule("capability:read"),
+	"POST /api/capability/":              accessTokenScopeRule("capability:write"),
+	"PUT /api/capability/:id":            accessTokenScopeRule("capability:write"),
+	"DELETE /api/capability/:id":         accessTokenScopeRule("capability:write"),
 
 	// router/api-router.go: /api/media
 	"GET /api/media/":        accessTokenScopeRule("capability:read"),

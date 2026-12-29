@@ -25,6 +25,7 @@ import { NoctoContainer } from '@/features/home/nocto/nocto-container'
 import { useNoctoPageTitle } from '@/features/home/nocto/use-nocto-page-title'
 import { CatalogHero } from './components/catalog-hero'
 import { DocsCodePanel } from './components/docs-code-panel'
+import { DocsCodeTabs } from './components/docs-code-tabs'
 import { DocsExampleBlock } from './components/docs-example-block'
 import { DocsNavIcon } from './components/docs-icons'
 import {
@@ -43,8 +44,8 @@ import {
   accountGetCurl,
   invalidKeyCurl,
   videoDownloadCurl,
+  videoLifecycleSamples,
   videoPollCurl,
-  videoPythonLifecycle,
 } from './lib/public-examples'
 import {
   capabilityDisplayDescription,
@@ -710,22 +711,21 @@ function AsyncTaskPollingDoc(props: {
       <div className='nocto-docs-retention-section'>
         <ResultRetentionNotice hours={hours} />
       </div>
-      <h3>{t('Python · Submit, wait, and save')}</h3>
       <p>
         {t(
           'The submit step is charged. Polling and download use the saved task ID and do not create a new task.'
         )}
       </p>
-      <DocsExampleBlock
-        title={t('Python · Submit, wait, and save')}
-        code={videoPythonLifecycle(
+      <DocsCodeTabs
+        title={t('Submit, wait, and download the result')}
+        samples={videoLifecycleSamples(
           props.apiBaseUrl,
           props.capabilityId || 'video-watermark-remove'
         )}
       />
       <p>
         {t(
-          'Callbacks and cancel are not documented as public operations on this API.'
+          'Callbacks and task cancellation are not currently supported. Poll to query the result.'
         )}
       </p>
       <AsyncTaskCallbackSlot />

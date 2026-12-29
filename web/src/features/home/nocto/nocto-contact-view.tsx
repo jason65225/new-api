@@ -77,9 +77,9 @@ function ContactIcon(props: { name: 'mail' | 'telegram' | 'github' | 'discord' |
 
 function statusText(status: unknown, key: string, fallback = ''): string {
   const root = status as { data?: Record<string, unknown> } | Record<string, unknown> | null
-  const data =
+  const data: Record<string, unknown> | null =
     root && typeof root === 'object' && 'data' in root && root.data
-      ? root.data
+      ? (root.data as Record<string, unknown>)
       : (root as Record<string, unknown> | null)
   const value = data?.[key]
   return typeof value === 'string' ? value.trim() : fallback
