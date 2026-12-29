@@ -46,6 +46,7 @@ func CreateCapability(c *gin.Context) {
 		return
 	}
 	applyProtocolDefaults(&capabilityRow, true)
+	capabilityRow.Enabled = false
 	if err := capabilityRow.Insert(); err != nil {
 		common.ApiError(c, err)
 		return
@@ -123,9 +124,8 @@ func GetPublicCapabilities(c *gin.Context) {
 			"price_per_unit":   item.PricePerUnit,
 			"input_price":      item.InputPrice,
 			"output_price":     item.OutputPrice,
-			"pricing_tiers":    decodeCapabilityJSON(item.PricingTiers),
-			"sku_match_key":    item.SkuMatchKey,
-			"sku_prices":       decodeCapabilityJSON(item.SkuPrices),
+			"pricing_tiers":    publicPricingTiers(item),
+			"tiers":            publicCapabilityTiers(item),
 			"is_free":          item.IsFree,
 			"doc_schema":       decodeCapabilityJSON(item.DocSchema),
 			"protocol_type":    sanitizePublicProtocolType(item.ProtocolType),
@@ -152,6 +152,47 @@ func applyProtocolDefaults(capabilityRow *model.Capability, fillAsync bool) {
 	if strings.TrimSpace(capabilityRow.DocSchema) == "" {
 		capabilityRow.DocSchema = template.DefaultDocSchema
 	}
+}
+
+func publicCapabilityTiers(item *model.Capability) []gin.H {
+	param := strings.TrimSpace(item.SkuMatchKey)
+	if param == "" || strings.EqualFold(param, "sku") {
+		param = "resolution"
+	}
+	tiers := make([]gin.H, 0)
+	for _, sku := range item.SkuPriceList() {
+		tiers = append(tiers, gin.H{
+			"param":     param,
+			"value":     sku.Value,
+			"price_usd": sku.PricePerUnit,
+		})
+	}
+	if len(tiers) > 0 {
+		return tiers
+	}
+	for value, price := range item.PricingTierMap() {
+		tiers = append(tiers, gin.H{
+			"param":     param,
+			"value":     value,
+			"price_usd": price,
+		})
+	}
+	return tiers
+}
+
+func publicPricingTiers(item *model.Capability) map[string]float64 {
+	tiers := map[string]float64{}
+	for _, tier := range publicCapabilityTiers(item) {
+		value, _ := tier["value"].(string)
+		price, _ := tier["price_usd"].(float64)
+		if value != "" {
+			tiers[value] = price
+		}
+	}
+	if len(tiers) > 0 {
+		return tiers
+	}
+	return item.PricingTierMap()
 }
 
 func decodeCapabilityJSON(raw string) any {

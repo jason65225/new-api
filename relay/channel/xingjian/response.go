@@ -14,6 +14,7 @@ import (
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/relaykit/types"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/service/publicapi"
 	"github.com/gin-gonic/gin"
 )
 
@@ -128,6 +129,7 @@ func chatPayload(envelope *taskEnvelope, modelName string) ([]byte, error) {
 }
 
 func handleModerationResponse(c *gin.Context, resp *http.Response, info *relaycommon.RelayInfo) (any, *types.NewAPIError) {
+	_ = info
 	defer resp.Body.Close()
 	raw, err := io.ReadAll(resp.Body)
 	if err != nil {
@@ -137,17 +139,18 @@ func handleModerationResponse(c *gin.Context, resp *http.Response, info *relayco
 	if err := unmarshalJSON(raw, &payload); err != nil {
 		return nil, types.NewOpenAIError(fmt.Errorf("invalid moderation response"), types.ErrorCodeBadResponseBody, http.StatusBadGateway)
 	}
-	cleaned := common.RewriteResultURLs(StripInternalFields(payload)).(map[string]any)
-	if info.OriginModelName != "" {
-		cleaned["model"] = info.OriginModelName
+	lang := publicapi.RequestLanguage(c.GetHeader("Accept-Language"))
+	cleaned, failure := publicapi.BuildModerationResponse(payload, lang)
+	if failure != nil {
+		loggerError := fmt.Errorf("%s", failure.Code)
+		return nil, types.NewOpenAIError(loggerError, types.ErrorCode(failure.Code), failure.Status)
 	}
 	body, err := marshalJSON(cleaned)
 	if err != nil {
 		return nil, types.NewOpenAIError(err, types.ErrorCodeBadResponseBody, http.StatusInternalServerError)
 	}
 	c.Data(http.StatusOK, "application/json", body)
-	usage := usageFromMap(cleaned)
-	return usage, nil
+	return usageFromMap(payload), nil
 }
 
 func handlePassthroughJSON(c *gin.Context, resp *http.Response) (any, *types.NewAPIError) {

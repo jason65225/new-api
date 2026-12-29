@@ -44,6 +44,18 @@ export type CapabilityPriceSummary = {
   maxPriceLabel: string
 }
 
+function publicTierPrices(capability: PublicCapability): CapabilitySkuPrice[] {
+  const skuPrices = parseSkuPrices(capability.sku_prices)
+  if (skuPrices.length > 0) return skuPrices
+  return (capability.tiers || [])
+    .filter((tier) => tier?.value)
+    .map((tier) => ({
+      value: tier.value,
+      label: tier.label,
+      price_per_unit: tier.price_usd,
+    }))
+}
+
 export function parseSkuPrices(
   raw: PublicCapability['sku_prices']
 ): CapabilitySkuPrice[] {
@@ -68,7 +80,7 @@ export function billingModeKey(capability: PublicCapability): string {
 export function capabilityPriceSummary(
   capability: PublicCapability
 ): CapabilityPriceSummary {
-  const skuPrices = parseSkuPrices(capability.sku_prices)
+  const skuPrices = publicTierPrices(capability)
   const skuLines = skuPrices.map((sku) => ({
     value: sku.value,
     label: sku.label?.trim() || sku.value,
@@ -78,7 +90,8 @@ export function capabilityPriceSummary(
   }))
   const unitKey = unitKeyFor(capability)
   const billingKey = billingModeKey(capability)
-  const skuMatchKey = capability.sku_match_key?.trim() || ''
+  const skuMatchKey =
+    capability.sku_match_key?.trim() || capability.tiers?.[0]?.param || ''
 
   if (capability.is_free) {
     return {

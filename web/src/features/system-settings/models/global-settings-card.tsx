@@ -196,6 +196,9 @@ export function GlobalSettingsCard({ defaultValues }: GlobalSettingsCardProps) {
                   <FormDescription>
                     {t(
                       'Forward requests directly to upstream providers without any post-processing.'
+                    )}{' '}
+                    {t(
+                      'Passthrough may expose upstream data and bypasses Nocto sanitization.'
                     )}
                   </FormDescription>
                 </SettingsSwitchContent>
