@@ -38,6 +38,7 @@ func trySettlePreviousMonth() {
 	if !ok {
 		return
 	}
+	// Existing snapshots are left unchanged, so a restart does not email a user twice.
 	created, err := SettleStatementMonth(month, now)
 	if err != nil {
 		common.SysError(common.LogText("monthly statement settlement failed for %s: %s", month, err.Error()))

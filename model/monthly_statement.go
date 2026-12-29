@@ -119,8 +119,59 @@ func PreviousStatementMonth(now time.Time) string {
 	return first.AddDate(0, -1, 0).Format("2006-01")
 }
 
-func StatementDisputeDeadline(periodEnd time.Time) int64 {
-	return periodEnd.UTC().AddDate(0, 0, StatementDisputeWindowDays).Unix()
+// StatementDisputeDeadline is 15 days after the snapshot settlement time.
+func StatementDisputeDeadline(settledAt time.Time) int64 {
+	return settledAt.UTC().AddDate(0, 0, StatementDisputeWindowDays).Unix()
+}
+
+func (s *MonthlyBillingStatement) EffectiveDisputeDeadline() int64 {
+	if s == nil {
+		return 0
+	}
+	if s.ClosedAt > 0 {
+		return StatementDisputeDeadline(time.Unix(s.ClosedAt, 0).UTC())
+	}
+	return s.DisputeDeadline
+}
+
+func BackfillStatementDisputeDeadlines() error {
+	if DB == nil {
+		return nil
+	}
+	var rows []MonthlyBillingStatement
+	if err := DB.Select("id", "closed_at", "dispute_deadline").Find(&rows).Error; err != nil {
+		return err
+	}
+	for i := range rows {
+		want := rows[i].EffectiveDisputeDeadline()
+		if want == 0 || want == rows[i].DisputeDeadline {
+			continue
+		}
+		if err := DB.Model(&MonthlyBillingStatement{}).Where("id = ?", rows[i].ID).Update("dispute_deadline", want).Error; err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func UpdateStatementSnapshot(row *MonthlyBillingStatement) error {
+	return DB.Model(&MonthlyBillingStatement{}).Where("id = ? AND user_id = ?", row.ID, row.UserID).Updates(map[string]any{
+		"timezone":         row.Timezone,
+		"period_start":     row.PeriodStart,
+		"period_end":       row.PeriodEnd,
+		"currency":         row.Currency,
+		"quota_per_unit":   row.QuotaPerUnit,
+		"opening_quota":    row.OpeningQuota,
+		"topup_quota":      row.TopupQuota,
+		"consume_quota":    row.ConsumeQuota,
+		"refund_quota":     row.RefundQuota,
+		"adjustment_quota": row.AdjustmentQuota,
+		"closing_quota":    row.ClosingQuota,
+		"payload":          row.Payload,
+		"dispute_deadline": row.DisputeDeadline,
+		"schema_version":   row.SchemaVersion,
+		"checksum":         row.Checksum,
+	}).Error
 }
 
 func FormatStatementNo(month string, userID int) string {
