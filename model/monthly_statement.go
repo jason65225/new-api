@@ -252,6 +252,12 @@ func CountOpenDisputes(statementID int64) (int64, error) {
 	return count, err
 }
 
+func ListDisputesForStatement(statementID int64) ([]BillingStatementDispute, error) {
+	var rows []BillingStatementDispute
+	err := DB.Where("statement_id = ?", statementID).Order("id DESC").Find(&rows).Error
+	return rows, err
+}
+
 func GetOpenDisputeForStatement(statementID int64) (*BillingStatementDispute, error) {
 	var row BillingStatementDispute
 	err := DB.Where("statement_id = ? AND status = ?", statementID, DisputeStatusOpen).

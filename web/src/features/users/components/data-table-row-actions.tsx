@@ -88,6 +88,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
   const [resetTwoFAOpen, setResetTwoFAOpen] = useState(false)
   const [bindingDialogOpen, setBindingDialogOpen] = useState(false)
   const [subscriptionsDialogOpen, setSubscriptionsDialogOpen] = useState(false)
+  const [disableConfirmOpen, setDisableConfirmOpen] = useState(false)
 
   const handleEdit = () => {
     setCurrentRow(user)
@@ -223,7 +224,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
           </DropdownMenuItem>
         ) : (
           <DropdownMenuItem
-            onClick={() => handleManage('disable')}
+            onClick={() => setDisableConfirmOpen(true)}
             disabled={isRoot}
           >
             {t('Disable')}
@@ -244,7 +245,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
 
         {!isAdmin && (
           <DropdownMenuItem onClick={() => handleManage('promote')}>
-            {t('Promote')}
+            {t('Promote to admin')}
             <DropdownMenuShortcut>
               <ArrowUp size={16} />
             </DropdownMenuShortcut>
@@ -316,6 +317,21 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
           </DropdownMenuShortcut>
         </DropdownMenuItem>
       </DataTableRowActionMenu>
+
+      <ConfirmDialog
+        open={disableConfirmOpen && !verificationActive}
+        onOpenChange={setDisableConfirmOpen}
+        title={t('Disable user')}
+        desc={t('Disable {{username}}? The account will not be able to sign in until it is enabled again.', {
+          username: user.username,
+        })}
+        confirmText={t('Disable')}
+        destructive
+        handleConfirm={() => {
+          setDisableConfirmOpen(false)
+          void handleManage('disable')
+        }}
+      />
 
       <ConfirmDialog
         open={resetPasskeyOpen && !verificationActive}

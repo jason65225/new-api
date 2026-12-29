@@ -290,7 +290,7 @@ export function UsersMutateDrawer({
         >
           <SheetHeader className={sideDrawerHeaderClassName()}>
             <SheetTitle>
-              {isUpdate ? t('Update') : t('Create')} {t('User')}
+              {isUpdate ? t('Edit user') : t('Create user')}
             </SheetTitle>
             <SheetDescription>
               {isUpdate
@@ -427,7 +427,7 @@ export function UsersMutateDrawer({
               {/* Group & Quota Settings (Update only) */}
               {isUpdate && (
                 <SideDrawerSection>
-                  <h3 className='text-sm font-medium'>{t('Group & Quota')}</h3>
+                  <h3 className='text-sm font-medium'>{t('Group & balance')}</h3>
 
                   <FormField
                     control={form.control}
@@ -458,7 +458,7 @@ export function UsersMutateDrawer({
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>
-                          {t('Remaining Quota ({{currency}})', {
+                          {t('Remaining balance ({{currency}})', {
                             currency: currencyLabel,
                           })}
                         </FormLabel>
@@ -480,7 +480,7 @@ export function UsersMutateDrawer({
                             onClick={() => setQuotaDialogOpen(true)}
                           >
                             <Pencil className='mr-1 h-4 w-4' />
-                            {t('Adjust Quota')}
+                            {t('Adjust balance')}
                           </Button>
                         </div>
                         <FormDescription>

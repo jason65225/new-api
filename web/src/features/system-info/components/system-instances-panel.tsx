@@ -524,7 +524,7 @@ function SystemInstancesList(props: SystemInstancesTableProps) {
                 </TableCell>
                 <TableCell className='py-2.5 align-middle'>
                   <div className='truncate font-mono text-xs'>
-                    {instance.info?.runtime?.version || '-'}
+                    {instance.info?.runtime?.version || t('Unavailable')}
                   </div>
                 </TableCell>
                 <TableCell className='py-2.5 align-middle'>

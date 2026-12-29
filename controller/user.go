@@ -1132,6 +1132,7 @@ type ManageRequest struct {
 	Action string `json:"action"`
 	Value  int    `json:"value"`
 	Mode   string `json:"mode"`
+	Reason string `json:"reason"`
 }
 
 // ManageUser Only admin user can do this

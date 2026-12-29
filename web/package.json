@@ -21,6 +21,8 @@
     "copyright:check": "node scripts/add-copyright.mjs --check",
     "copyright": "node scripts/add-copyright.mjs",
     "i18n:sync": "node scripts/sync-i18n.mjs",
+    "docs:check": "node scripts/docs-check.mjs",
+    "docs:layout": "node scripts/docs-layout-check.mjs",
     "knip": "knip"
   },
   "dependencies": {

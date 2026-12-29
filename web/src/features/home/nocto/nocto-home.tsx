@@ -1460,17 +1460,30 @@ export function NoctoHome() {
           <div style={{ maxWidth: 980, margin: '36px auto 0' }}>
             <Hairline radius={20} tone='warm'>
               <div style={{ background: 'rgba(10,12,16,0.55)' }}>
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    gap: 12,
-                    flexWrap: 'wrap',
-                    padding: '12px 16px',
-                    borderBottom: '1px solid rgba(255,255,255,0.06)',
-                    alignItems: 'center',
-                  }}
-                >
+                  <div
+                    style={{
+                      padding: '10px 16px 0',
+                      color: '#D5DCE6',
+                      fontSize: 12.5,
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                    title={`${codeLang === 'curl' ? 'cURL' : codeLang} · ${endpoint === 'video' ? 'Submit a video task' : 'Moderate content'}`}
+                  >
+                    {codeLang === 'curl' ? 'cURL' : codeLang === 'python' ? 'Python' : codeLang === 'node' ? 'Node.js' : 'CLI'} · {endpoint === 'video' ? 'Submit a video task' : 'Moderate content'}
+                  </div>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      gap: 12,
+                      flexWrap: 'wrap',
+                      padding: '12px 16px',
+                      borderBottom: '1px solid rgba(255,255,255,0.06)',
+                      alignItems: 'center',
+                    }}
+                  >
                   <div
                     style={{ display: 'flex', alignItems: 'center', gap: 8 }}
                   >

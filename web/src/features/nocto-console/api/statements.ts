@@ -47,6 +47,13 @@ export type StatementView = {
   items: StatementItem[]
   daily: { date: string; consume_usd: string }[]
   topup_count: number
+  disputes?: {
+    ticket_no: string
+    status: string
+    created_at: number
+    resolved_at?: number
+    resolution_note?: string
+  }[]
 }
 
 export async function getStatementMonths() {

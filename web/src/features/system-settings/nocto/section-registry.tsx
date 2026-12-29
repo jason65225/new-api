@@ -122,7 +122,7 @@ const NOCTO_SECTIONS = [
     build: (settings: NoctoSettings) => (
       <NoctoSettingsSection
         title='Wallet top-up'
-        intro='Preset amounts and the minimum top-up used by the wallet page. Online payment gateway integration is reserved for Step 4.'
+        intro='Preset amounts and the minimum top-up used by the wallet page. Online payment uses the configured payment gateway.'
         fields={[
           {
             key: 'NoctoWalletTopupPresets',

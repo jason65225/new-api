@@ -109,6 +109,14 @@ func LoadStatementView(userID int, month, lang string, liveNow time.Time) (*Stat
 		return nil, gorm.ErrRecordNotFound
 	}
 
+	existed, err := userExistedDuringStatementMonth(userID, end)
+	if err != nil {
+		return nil, err
+	}
+	if !existed {
+		return nil, gorm.ErrRecordNotFound
+	}
+
 	if month < current {
 		snap, err := model.GetStatementByUserMonth(userID, month)
 		if err != nil {
@@ -119,6 +127,34 @@ func LoadStatementView(userID int, month, lang string, liveNow time.Time) (*Stat
 		}
 	}
 	return computeLiveStatement(userID, month, start, end, lang, now)
+}
+
+// userExistedDuringStatementMonth is true when the account was created before
+// the statement month ended (UTC). A missing created_at is treated as existing
+// so legacy rows keep their statements.
+func userExistedDuringStatementMonth(userID int, periodEnd time.Time) (bool, error) {
+	user, err := model.GetUserById(userID, false)
+	if err != nil {
+		return false, err
+	}
+	if user == nil || user.Id == 0 {
+		return false, gorm.ErrRecordNotFound
+	}
+	if user.CreatedAt <= 0 {
+		return true, nil
+	}
+	return user.CreatedAt < periodEnd.Unix(), nil
+}
+
+func userStatementCreationMonth(userID int) (string, error) {
+	user, err := model.GetUserById(userID, false)
+	if err != nil {
+		return "", err
+	}
+	if user == nil || user.CreatedAt <= 0 {
+		return "", nil
+	}
+	return time.Unix(user.CreatedAt, 0).UTC().Format("2006-01"), nil
 }
 
 func statementViewFromSnapshot(snap *model.MonthlyBillingStatement, lang string, now time.Time) (*StatementView, error) {
@@ -235,11 +271,9 @@ func statementOpeningQuota(userID int, month string, start time.Time) (int, erro
 	if !errors.Is(err, gorm.ErrRecordNotFound) {
 		return 0, err
 	}
-	quota, qerr := model.GetUserQuota(userID, true)
-	if qerr != nil {
-		return 0, qerr
-	}
-	return quota, nil
+	// No earlier snapshot, baseline, or ledger row: the wallet started at 0.
+	// Live quota is the current balance, not the opening of a past month.
+	return 0, nil
 }
 
 func aggregateLedger(userID int, rows []model.WalletLedger, start, end time.Time, lang string) (StatementPayload, ledgerTotals) {
@@ -529,6 +563,14 @@ func settleStatementMonth(month string, now time.Time, regenerate bool) (int, er
 		if existing != nil && !regenerate {
 			continue
 		}
+		existed, existErr := userExistedDuringStatementMonth(userID, end)
+		if existErr != nil {
+			common.SysError(common.LogText("statement user lookup failed for user %d month %s: %s", userID, month, existErr.Error()))
+			continue
+		}
+		if !existed {
+			continue
+		}
 		view, err := computeLiveStatement(userID, month, start, end, "zh-TW", now)
 		if err != nil {
 			common.SysError(common.LogText("statement compute failed for user %d month %s: %s", userID, month, err.Error()))
@@ -588,7 +630,7 @@ func settleStatementMonth(month string, now time.Time, regenerate bool) (int, er
 		if inserted {
 			created++
 			if !regenerate {
-				go SendStatementReadyEmail(userID, view)
+				statementReadyEmailDispatch(userID, view)
 			}
 		}
 	}
@@ -597,16 +639,25 @@ func settleStatementMonth(month string, now time.Time, regenerate bool) (int, er
 
 func ListStatementMonthsForUser(userID int, now time.Time) ([]map[string]any, error) {
 	current := model.CurrentStatementMonth(now)
+	createdMonth, err := userStatementCreationMonth(userID)
+	if err != nil {
+		return nil, err
+	}
 	snaps, err := model.ListUserStatementMonths(userID)
 	if err != nil {
 		return nil, err
 	}
 	seen := map[string]struct{}{}
 	out := make([]map[string]any, 0, len(snaps)+1)
-	out = append(out, map[string]any{"month": current, "status": model.StatementStatusInProgress})
-	seen[current] = struct{}{}
+	if createdMonth == "" || current >= createdMonth {
+		out = append(out, map[string]any{"month": current, "status": model.StatementStatusInProgress})
+		seen[current] = struct{}{}
+	}
 	for _, snap := range snaps {
 		if _, ok := seen[snap.Month]; ok {
+			continue
+		}
+		if createdMonth != "" && snap.Month < createdMonth {
 			continue
 		}
 		out = append(out, map[string]any{
@@ -618,6 +669,12 @@ func ListStatementMonthsForUser(userID int, now time.Time) ([]map[string]any, er
 		seen[snap.Month] = struct{}{}
 	}
 	return out, nil
+}
+
+// statementReadyEmailDispatch sends the statement-ready email. Tests replace
+// it so settlement can assert whether a message would be sent.
+var statementReadyEmailDispatch = func(userID int, view *StatementView) {
+	go SendStatementReadyEmail(userID, view)
 }
 
 func absInt(v int) int {

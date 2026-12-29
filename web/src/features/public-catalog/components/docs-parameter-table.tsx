@@ -37,7 +37,7 @@ export function DocsParameterTable(props: DocsParameterTableProps) {
 
   if (props.parameters) {
     return (
-      <div className='nocto-pricing-table-wrap nocto-docs-table'>
+      <div className='nocto-pricing-table-wrap nocto-docs-table' data-scroll-x='true'>
         <table className='nocto-pricing-table'>
           <thead>
             <tr>
@@ -74,7 +74,7 @@ export function DocsParameterTable(props: DocsParameterTableProps) {
   }
 
   return (
-    <div className='nocto-pricing-table-wrap nocto-docs-table'>
+    <div className='nocto-pricing-table-wrap nocto-docs-table' data-scroll-x='true'>
       <table className='nocto-pricing-table'>
         <thead>
           <tr>

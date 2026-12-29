@@ -77,6 +77,19 @@ export async function getTopupStatus(
   return res.data
 }
 
+export async function cancelTopup(
+  tradeNo: string
+): Promise<ApiResponse<{ trade_no: string; status: string }>> {
+  const res = await api.post(
+    '/api/user/topup/cancel',
+    { trade_no: tradeNo },
+    {
+      skipBusinessError: true,
+    } as Record<string, unknown>
+  )
+  return res.data
+}
+
 export async function getTopupCashier(
   tradeNo: string
 ): Promise<PaymentResponse> {

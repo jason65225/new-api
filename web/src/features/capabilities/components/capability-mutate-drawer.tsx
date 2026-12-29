@@ -50,9 +50,14 @@ import {
   parseI18nField,
   stringifyI18nField,
 } from '../lib/i18n-fields'
+import { parseDocSchema, stringifyDocSchema } from '../lib/doc-schema'
 import { parseSkuPrices, stringifySkuPrices } from '../lib/sku-prices'
 import type { Capability, CapabilityI18n, CapabilitySkuPrice } from '../types'
 import { CapabilityDocSchemaEditor } from './capability-doc-schema-editor'
+import {
+  CapabilityDocsGate,
+  checkCapabilityDocsGate,
+} from './capability-docs-gate'
 import { CapabilityI18nModal } from './capability-i18n-modal'
 import { CapabilityMediaPreview } from './capability-media-preview'
 import { CapabilitySkuTable } from './capability-sku-table'
@@ -207,8 +212,24 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
       return
     }
     if (billMode === 'sku' && form.sku_prices.length === 0) {
-      toast.error(t('Add at least one SKU tier'))
+      toast.error(t('Add at least one price tier'))
       return
+    }
+    if (form.enabled) {
+      const gate = checkCapabilityDocsGate({
+        names: form.names,
+        descriptions: form.descriptions,
+        docSchema: form.doc_schema,
+        isFree: billMode === 'free',
+        pricePerUnit: Number(form.price_per_unit) || 0,
+        inputPrice: Number(form.input_price) || 0,
+        outputPrice: Number(form.output_price) || 0,
+        skuPrices: stringifySkuPrices(form.sku_prices),
+      })
+      if (!gate.complete) {
+        toast.error(t('Capability docs are incomplete'))
+        return
+      }
     }
     if (billMode !== 'free') {
       const hasPrice =
@@ -247,7 +268,12 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
         pricing_tiers: '',
         is_free: billMode === 'free',
         protocol_config: form.protocol_config,
-        doc_schema: form.doc_schema,
+        doc_schema: stringifyDocSchema({
+          ...parseDocSchema(form.doc_schema).schema,
+          endpoint: form.endpoint_path,
+          method: form.http_method || 'POST',
+          execution_mode: form.is_async ? 'async' : 'sync',
+        }),
         enabled: form.enabled,
         sort_order: Number(form.sort_order) || 0,
       }
@@ -517,15 +543,22 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
               </div>
               <div className='field'>
                 <Label>{t('HTTP method')}</Label>
-                <Input
-                  value={form.http_method}
+                <NativeSelect
+                  className='w-full'
+                  value={form.http_method || 'POST'}
                   onChange={(event) =>
                     setForm((prev) => ({
                       ...prev,
                       http_method: event.target.value,
                     }))
                   }
-                />
+                >
+                  <option value='GET'>GET</option>
+                  <option value='POST'>POST</option>
+                  <option value='PUT'>PUT</option>
+                  <option value='PATCH'>PATCH</option>
+                  <option value='DELETE'>DELETE</option>
+                </NativeSelect>
               </div>
             </div>
             <div className='toggle-row'>
@@ -569,19 +602,18 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
                 className={billMode === 'sku' ? 'active' : ''}
                 onClick={() => applyBillMode('sku')}
               >
-                {t('SKU tiers')}
-                <small>sku_tiered</small>
+                {t('Tiered unit price')}
+                <small>tiered</small>
               </button>
             </div>
             {billMode === 'free' ? (
               <div className='free-callout'>
                 {t(
-                  'This capability is free for every user. Calls do not deduct account balance, and no unit price or SKU is required.'
+                  'This capability is free for every user. Calls do not deduct account balance, and no unit price or tier is required.'
                 )}
               </div>
             ) : null}
             {billMode === 'uniform' ? (
-              <>
                 <div className='grid-2'>
                   <div className='field'>
                     <Label>{t('Billing mode')}</Label>
@@ -654,7 +686,6 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
                     </>
                   )}
                 </div>
-              </>
             ) : null}
             {billMode === 'sku' ? (
               <CapabilitySkuTable
@@ -680,6 +711,18 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
               onChange={(value) =>
                 setForm((prev) => ({ ...prev, doc_schema: value }))
               }
+            />
+            <CapabilityDocsGate
+              input={{
+                names: form.names,
+                descriptions: form.descriptions,
+                docSchema: form.doc_schema,
+                isFree: billMode === 'free',
+                pricePerUnit: Number(form.price_per_unit) || 0,
+                inputPrice: Number(form.input_price) || 0,
+                outputPrice: Number(form.output_price) || 0,
+                skuPrices: stringifySkuPrices(form.sku_prices),
+              }}
             />
             <div className='toggle-row' style={{ marginTop: 14 }}>
               <Label>{t('Enabled')}</Label>

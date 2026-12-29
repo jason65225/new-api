@@ -91,7 +91,7 @@ func ApplyDisputeQuotaAdjustment(userID, operatorRole, delta int, disputeID int6
 	return nil
 }
 
-func AdjustUserQuota(userID, operatorRole int, mode string, value int) (*UserQuotaAdjustment, error) {
+func AdjustUserQuota(userID, operatorRole int, mode string, value int, reason string) (*UserQuotaAdjustment, error) {
 	if userID <= 0 || (mode != "add" && mode != "subtract" && mode != "override") {
 		return nil, ErrInvalidUserQuotaAdjustment
 	}
@@ -145,7 +145,7 @@ func AdjustUserQuota(userID, operatorRole int, mode string, value int) (*UserQuo
 			case "subtract":
 				eventType = LedgerEventAdminSubtract
 			}
-			RecordWalletLedgerTx(tx, user.Id, after-user.Quota, user.Quota, WalletLedgerMeta{EventType: eventType, RefType: "admin"})
+			RecordWalletLedgerTx(tx, user.Id, after-user.Quota, user.Quota, WalletLedgerMeta{EventType: eventType, RefType: "admin", Note: reason})
 		}
 		return nil
 	})

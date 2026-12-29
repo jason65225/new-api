@@ -27,6 +27,7 @@ import { getUserLogs } from '@/features/usage-logs/api'
 import { LOG_TYPE_ENUM } from '@/features/usage-logs/constants'
 import type { UsageLog } from '@/features/usage-logs/data/schema'
 import {
+  cancelTopup,
   getTopupCashier,
   getTopupStatus,
   getUserBillingHistory,
@@ -85,6 +86,36 @@ function formatLedgerUsd(usd: number, positive: boolean): string {
   return `${positive ? '+' : '-'}$${abs.toFixed(digits)}`
 }
 
+function formatNeutralUsd(usd: number): string {
+  const abs = Math.abs(usd)
+  const trimmed = abs.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')
+  const frac = trimmed.split('.')[1] || ''
+  const digits = Math.max(2, frac.length)
+  return `$${abs.toFixed(digits)}`
+}
+
+function topupUsdAmount(item: TopupRecord): number {
+  return item.credit_quota != null ? quotaToUsd(item.credit_quota) : item.amount
+}
+
+function topupStatusLabel(
+  status: string,
+  t: (key: string) => string
+): string | null {
+  if (status === 'pending') return t('Awaiting payment')
+  if (status === 'expired') return t('Timed out')
+  if (status === 'cancelled') return t('Cancelled')
+  if (status === 'failed') return t('Failed')
+  return null
+}
+
+function canResumePendingTopup(item: TopupRecord): boolean {
+  return (
+    item.status === 'pending' &&
+    (item.payment_provider === 'epay' || !item.payment_provider)
+  )
+}
+
 function quotaToUsd(quota: number): number {
   const { config } = getCurrencyDisplay()
   const unit = config.quotaPerUnit > 0 ? config.quotaPerUnit : 500000
@@ -100,6 +131,15 @@ type LedgerRow = {
   detail: string
   amount: string
   positive: boolean
+  tone: 'in' | 'out' | 'neutral'
+  tradeNo?: string
+  resumable?: boolean
+}
+
+function ledgerAmountColor(tone: LedgerRow['tone']): string {
+  if (tone === 'in') return '#34D399'
+  if (tone === 'neutral') return '#9CA3AF'
+  return '#CBD5E1'
 }
 
 function toDateInput(date: Date): string {
@@ -235,6 +275,11 @@ export function NoctoWalletPage() {
   const [paying, setPaying] = useState(false)
   const [pollStopped, setPollStopped] = useState(false)
   const [cashierUnavailable, setCashierUnavailable] = useState(false)
+  const [cancelTradeNo, setCancelTradeNo] = useState<string | null>(null)
+  const [cancelling, setCancelling] = useState(false)
+  const [continuingTradeNo, setContinuingTradeNo] = useState<string | null>(
+    null
+  )
   const pollStartedAt = useRef(0)
 
   async function refresh() {
@@ -330,6 +375,9 @@ export function NoctoWalletPage() {
       const redeemLike = (item.payment_method || '')
         .toLowerCase()
         .includes('redeem')
+      const credited = item.status === 'success' || redeemLike
+      const statusLabel = redeemLike ? null : topupStatusLabel(item.status, t)
+      const usd = topupUsdAmount(item)
       ledger.push({
         id: `topup-${item.id}`,
         time,
@@ -339,15 +387,13 @@ export function NoctoWalletPage() {
         detail: redeemLike
           ? t('Redemption code top-up')
           : `${payMethodLabel(item.payment_method, topupInfo?.pay_methods ?? [], t)} · ${item.trade_no}${
-              item.status === 'pending' ? ` · ${t('Waiting for payment')}` : ''
+              statusLabel ? ` · ${statusLabel}` : ''
             }`,
-        amount: formatLedgerUsd(
-          item.credit_quota != null
-            ? quotaToUsd(item.credit_quota)
-            : item.amount,
-          true
-        ),
-        positive: true,
+        amount: credited ? formatLedgerUsd(usd, true) : formatNeutralUsd(usd),
+        positive: credited,
+        tone: credited ? 'in' : 'neutral',
+        tradeNo: item.trade_no,
+        resumable: !redeemLike && canResumePendingTopup(item),
       })
     }
     for (const log of logs) {
@@ -424,6 +470,7 @@ export function NoctoWalletPage() {
         detail,
         amount,
         positive,
+        tone: positive ? 'in' : 'out',
       })
     }
     for (const item of adjustments) {
@@ -440,6 +487,7 @@ export function NoctoWalletPage() {
             : t('Balance adjustment'),
         amount: formatLedgerUsd(quotaToUsd(Math.abs(item.amount)), positive),
         positive,
+        tone: positive ? 'in' : 'out',
       })
     }
     return ledger
@@ -592,6 +640,11 @@ export function NoctoWalletPage() {
         window.dispatchEvent(new Event('nocto-balance-changed'))
         setPendingNote(false)
         setPollStopped(false)
+        return
+      }
+      if (next.status === 'expired' || next.status === 'cancelled') {
+        await refresh()
+        setCashierUnavailable(true)
       }
     } catch {
       // Retry on the next poll tick.
@@ -630,8 +683,91 @@ export function NoctoWalletPage() {
   function waitingStatusText(status: string): string {
     if (status === 'success') return t('Top-up successful')
     if (status === 'failed') return t('Payment failed')
-    if (status === 'expired') return t('Top-up expired')
+    if (status === 'expired') return t('Timed out')
+    if (status === 'cancelled') return t('Cancelled')
+    if (status === 'pending') return t('Awaiting payment')
     return t('Waiting for payment')
+  }
+
+  async function continuePayment(tradeNo: string) {
+    if (continuingTradeNo) return
+    const windowName = `nocto_cashier_${Date.now()}`
+    const popup = window.open('about:blank', windowName)
+    setContinuingTradeNo(tradeNo)
+    try {
+      const statusResponse = await getTopupStatus(tradeNo)
+      if (!statusResponse.success || !statusResponse.data) {
+        popup?.close()
+        toast.error(t('Payment request failed'))
+        return
+      }
+      pollStartedAt.current = Date.now()
+      setPollStopped(false)
+      setCashier(null)
+      setCashierBlocked(false)
+      setWaiting({
+        tradeNo: statusResponse.data.trade_no,
+        amount: statusResponse.data.amount,
+        currency: statusResponse.data.currency,
+        status: statusResponse.data.status,
+      })
+      if (statusResponse.data.status !== 'pending') {
+        popup?.close()
+        setCashierUnavailable(true)
+        await refresh()
+        return
+      }
+      const response = await getTopupCashier(tradeNo)
+      if (!isApiSuccess(response) || !response.data || !response.url) {
+        popup?.close()
+        setCashierUnavailable(true)
+        toast.error(t('Payment request failed'))
+        return
+      }
+      const session = {
+        url: response.url,
+        params: response.data,
+        windowName,
+      }
+      setCashier(session)
+      setCashierUnavailable(false)
+      openCashier(session, popup)
+      setPendingNote(false)
+    } catch {
+      popup?.close()
+      toast.error(t('Payment request failed'))
+    } finally {
+      setContinuingTradeNo(null)
+    }
+  }
+
+  async function confirmCancelPending() {
+    if (!cancelTradeNo || cancelling) return
+    setCancelling(true)
+    try {
+      const response = await cancelTopup(cancelTradeNo)
+      if (!isApiSuccess(response)) {
+        toast.error(
+          response.message === 'not found'
+            ? t('Payment request failed')
+            : t(response.message || 'This order is no longer pending payment')
+        )
+        await refresh()
+        return
+      }
+      setCancelTradeNo(null)
+      if (waiting?.tradeNo === cancelTradeNo) {
+        setWaiting(null)
+        setCashier(null)
+        setCashierBlocked(false)
+        setCashierUnavailable(false)
+      }
+      await refresh()
+    } catch {
+      toast.error(t('Payment request failed'))
+    } finally {
+      setCancelling(false)
+    }
   }
 
   async function redeemNow() {
@@ -900,6 +1036,7 @@ export function NoctoWalletPage() {
             </span>
             <input
               type='date'
+              lang='en-CA'
               className='date-input'
               value={start}
               onChange={(event) => setStart(event.target.value)}
@@ -907,6 +1044,7 @@ export function NoctoWalletPage() {
             <span className='date-sep'>→</span>
             <input
               type='date'
+              lang='en-CA'
               className='date-input'
               value={end}
               onChange={(event) => setEnd(event.target.value)}
@@ -958,13 +1096,38 @@ export function NoctoWalletPage() {
                     <td>
                       <span className='badge b-slate'>{row.label}</span>
                     </td>
-                    <td>{row.detail}</td>
+                    <td>
+                      <div>{row.detail}</div>
+                      {row.resumable && row.tradeNo ? (
+                        <div className='ledger-actions'>
+                          <button
+                            className='btn btn-sm btn-primary'
+                            type='button'
+                            disabled={continuingTradeNo === row.tradeNo}
+                            onClick={() => {
+                              if (row.tradeNo) void continuePayment(row.tradeNo)
+                            }}
+                          >
+                            {t('Continue payment')}
+                          </button>
+                          <button
+                            className='btn btn-sm'
+                            type='button'
+                            onClick={() => {
+                              if (row.tradeNo) setCancelTradeNo(row.tradeNo)
+                            }}
+                          >
+                            {t('Cancel')}
+                          </button>
+                        </div>
+                      ) : null}
+                    </td>
                     <td
                       className='mono'
                       style={{
                         textAlign: 'right',
-                        color: row.positive ? '#34D399' : '#CBD5E1',
-                        fontWeight: row.positive ? 600 : 400,
+                        color: ledgerAmountColor(row.tone),
+                        fontWeight: row.tone === 'in' ? 600 : 400,
                       }}
                     >
                       {row.amount}
@@ -1079,6 +1242,53 @@ export function NoctoWalletPage() {
                   {t('Close')}
                 </button>
               )}
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {cancelTradeNo ? (
+        <div className='modal-backdrop open' role='presentation'>
+          <div
+            className='modal kd'
+            role='dialog'
+            aria-modal='true'
+            aria-labelledby='topup-cancel-title'
+          >
+            <div className='kd-head'>
+              <h2 id='topup-cancel-title'>{t('Cancel this pending top-up?')}</h2>
+              <button
+                className='kd-close'
+                type='button'
+                aria-label={t('Close')}
+                onClick={() => setCancelTradeNo(null)}
+              >
+                ×
+              </button>
+            </div>
+            <div className='kd-body'>
+              <p className='delete-desc'>
+                {t(
+                  'The order will be marked as cancelled. If payment is received later, the balance will still be credited.'
+                )}
+              </p>
+            </div>
+            <div className='kd-foot'>
+              <button
+                className='btn'
+                type='button'
+                disabled={cancelling}
+                onClick={() => setCancelTradeNo(null)}
+              >
+                {t('Keep order')}
+              </button>
+              <button
+                className='btn btn-danger'
+                type='button'
+                disabled={cancelling}
+                onClick={() => void confirmCancelPending()}
+              >
+                {t('Cancel')}
+              </button>
             </div>
           </div>
         </div>

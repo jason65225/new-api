@@ -33,7 +33,7 @@ import { formatQuota } from '@/lib/format'
 import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
 
-import { adminGroupsForRole, USER_NAV } from './nocto-nav'
+import { adminGroupsForRole, longestMatchingNavPath, USER_NAV } from './nocto-nav'
 import './nocto-console.css'
 
 const USER_PATHS = new Set([
@@ -50,6 +50,7 @@ const USER_PATHS = new Set([
   '/statements',
   '/statements/',
   '/profile',
+  '/security',
 ])
 
 function crumbForPath(pathname: string, t: (key: string) => string): string {
@@ -58,9 +59,13 @@ function crumbForPath(pathname: string, t: (key: string) => string): string {
   if (pathname.startsWith('/usage-logs')) return t('Usage Logs')
   if (pathname.startsWith('/statements')) return t('Statements')
   if (pathname.startsWith('/profile')) return t('Settings')
+  if (pathname.startsWith('/dashboard/models')) {
+    return t('Capability Call Analytics')
+  }
   if (pathname.startsWith('/dashboard')) {
     return t('Overview')
   }
+  if (pathname.startsWith('/security')) return t('Security')
   return t('Admin')
 }
 
@@ -155,6 +160,10 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
     () => adminGroupsForRole(user?.role ?? 0),
     [user?.role]
   )
+  const activeNavTo = longestMatchingNavPath(pathname, [
+    ...USER_NAV.map((item) => item.to),
+    ...adminGroups.flatMap((group) => group.items.map((item) => item.to)),
+  ])
 
   if (!signedIn) return null
 
@@ -179,17 +188,12 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
       <nav className='nav-list'>
         {USER_NAV.map((item) => {
           const Icon = item.icon
-          const active =
-            item.to === '/dashboard'
-              ? pathname === '/dashboard' ||
-                pathname === '/dashboard/' ||
-                pathname === '/dashboard/overview'
-              : pathname === item.to || pathname.startsWith(`${item.to}/`)
+          const active = item.to === activeNavTo
           return (
             <Link
               key={item.to}
               to={item.to}
-              className={`nav-item${active && (item.to !== '/usage-logs' || pathname === '/usage-logs' || pathname === '/usage-logs/') ? ' active' : ''}`}
+              className={`nav-item${active ? ' active' : ''}`}
             >
               <Icon />
               <span>{t(item.label)}</span>
@@ -209,7 +213,7 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
               <nav className='nav-list'>
                 {group.items.map((item) => {
                   const Icon = item.icon
-                  const className = `nav-item${pathname === item.to || pathname.startsWith(`${item.to}/`) ? ' active' : ''}`
+                  const className = `nav-item${item.to === activeNavTo ? ' active' : ''}`
                   if (item.to === '/dashboard/models') {
                     return (
                       <Link

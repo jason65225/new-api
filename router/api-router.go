@@ -125,6 +125,7 @@ func SetApiRouter(router *gin.Engine) {
 				selfRoute.GET("/topup/self", controller.GetUserTopUps)
 				selfRoute.GET("/topup/status", controller.GetTopUpStatus)
 				selfRoute.GET("/topup/cashier", controller.GetTopUpCashier)
+				selfRoute.POST("/topup/cancel", middleware.CriticalRateLimit(), controller.CancelTopUp)
 				selfRoute.POST("/topup", middleware.CriticalRateLimit(), controller.TopUp)
 				selfRoute.POST("/pay", middleware.CriticalRateLimit(), controller.RequestEpay)
 				selfRoute.POST("/amount", controller.RequestAmount)
@@ -324,6 +325,7 @@ func SetApiRouter(router *gin.Engine) {
 		{
 			capabilityRoute.GET("/protocols", controller.GetCapabilityProtocols)
 			capabilityRoute.GET("/", controller.GetCapabilitiesAdmin)
+			capabilityRoute.GET("/:id/docs-check", controller.GetCapabilityDocsCheck)
 			capabilityRoute.POST("/", controller.CreateCapability)
 			capabilityRoute.PUT("/:id", controller.UpdateCapability)
 			capabilityRoute.DELETE("/:id", controller.DeleteCapability)

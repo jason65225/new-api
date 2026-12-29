@@ -14,6 +14,20 @@ func GetCapabilityProtocols(c *gin.Context) {
 	common.ApiSuccess(c, capability.List())
 }
 
+func GetCapabilityDocsCheck(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	row, err := model.GetCapabilityByID(id)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	common.ApiSuccess(c, capability.CheckCapabilityDocs(row, capabilityRequestLocale(c)))
+}
+
 func GetCapabilitiesAdmin(c *gin.Context) {
 	pageInfo := common.GetPageQuery(c)
 	query := model.CapabilityQuery{
@@ -47,6 +61,12 @@ func CreateCapability(c *gin.Context) {
 	}
 	applyProtocolDefaults(&capabilityRow, true)
 	capabilityRow.Enabled = false
+	if capabilityRow.Enabled {
+		if check := capability.CheckCapabilityDocs(&capabilityRow, capabilityRequestLocale(c)); !check.Complete {
+			common.ApiErrorT(c, "Capability docs are incomplete")
+			return
+		}
+	}
 	if err := capabilityRow.Insert(); err != nil {
 		common.ApiError(c, err)
 		return
@@ -77,6 +97,13 @@ func UpdateCapability(c *gin.Context) {
 		return
 	}
 	applyProtocolDefaults(&capabilityRow, false)
+	if capabilityRow.Enabled {
+		check := capability.CheckCapabilityDocs(&capabilityRow, capabilityRequestLocale(c))
+		if !check.Complete {
+			common.ApiErrorStatus(c, 200, common.NewMessage(capabilityDocsIncompleteMessage(capabilityRequestLocale(c))), gin.H{"data": check})
+			return
+		}
+	}
 	if err := capabilityRow.Update(); err != nil {
 		common.ApiError(c, err)
 		return
@@ -204,6 +231,17 @@ func decodeCapabilityJSON(raw string) any {
 		return raw
 	}
 	return value
+}
+
+func capabilityDocsIncompleteMessage(lang string) string {
+	switch {
+	case strings.HasPrefix(strings.ToLower(lang), "zh-tw") || strings.HasPrefix(strings.ToLower(lang), "zh-hant"):
+		return "能力文件尚未完整，無法啟用"
+	case strings.HasPrefix(strings.ToLower(lang), "zh"):
+		return "能力文档尚未完整，无法启用"
+	default:
+		return "Capability docs are incomplete"
+	}
 }
 
 func capabilityRequestLocale(c *gin.Context) string {

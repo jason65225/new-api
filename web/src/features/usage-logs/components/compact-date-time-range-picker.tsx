@@ -68,7 +68,7 @@ export function CompactDateTimeRangePicker({
   const mobileLabel = useMemo(() => {
     if (!start || !end) return label
     if (dayjs(start).isSame(end, 'day')) {
-      return `${dayjs(start).format('MM/DD HH:mm:ss')}–${dayjs(end).format('HH:mm:ss')}`
+      return `${dayjs(start).format('YYYY-MM-DD HH:mm:ss')}–${dayjs(end).format('HH:mm:ss')}`
     }
     return label
   }, [start, end, label])

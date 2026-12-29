@@ -54,6 +54,16 @@ function getDefaultIconName(type: string) {
   return PAYMENT_TYPE_ICON_NAMES[type] ?? ''
 }
 
+function paymentIconLabel(iconName: string, t: (key: string) => string) {
+  if (iconName === 'SiAlipay') return t('Alipay')
+  if (iconName === 'SiWechat') return t('WeChat Pay')
+  if (iconName === 'SiStripe') return t('Stripe')
+  if (iconName === 'LuCreditCard') return t('Credit card')
+  if (iconName === 'LuWallet') return t('Wallet')
+  if (iconName === 'LuBanknote') return t('Bank transfer')
+  return iconName
+}
+
 function getEffectiveIconName(method: PaymentMethodData) {
   return method.icon || getDefaultIconName(method.type)
 }
@@ -102,7 +112,7 @@ export function PaymentMethodsVisualEditor({
       template: {
         icon: 'LuCreditCard',
         min_topup: '50',
-        name: '自定义1',
+        name: t('Custom 1'),
         type: 'custom1',
       },
     },
@@ -338,8 +348,8 @@ export function PaymentMethodsVisualEditor({
                         className='text-muted-foreground size-5 shrink-0'
                         title={iconName}
                       />
-                      <span className='text-muted-foreground truncate font-mono text-sm'>
-                        {iconName}
+                      <span className='text-muted-foreground truncate text-sm'>
+                        {paymentIconLabel(iconName, t)}
                       </span>
                     </div>
                   ) : (
@@ -439,8 +449,8 @@ export function PaymentMethodsVisualEditor({
                             className='text-muted-foreground size-5 shrink-0'
                             title={iconName}
                           />
-                          <span className='text-muted-foreground truncate font-mono text-xs'>
-                            {iconName}
+                          <span className='text-muted-foreground truncate text-xs'>
+                            {paymentIconLabel(iconName, t)}
                           </span>
                         </div>
                       ) : (
