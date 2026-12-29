@@ -32,10 +32,14 @@ import {
 } from '@/features/keys/api'
 import { API_KEY_STATUS } from '@/features/keys/constants'
 import type { ApiKey, ApiKeyFormData } from '@/features/keys/types'
+import { getGroups } from '@/features/users/api'
+import { getUserGroups } from '@/lib/api'
 import { copyToClipboard } from '@/lib/copy-to-clipboard'
 import { getCurrencyDisplay } from '@/lib/currency'
 import { parseQuotaFromDollars } from '@/lib/format'
 import { handleServerError } from '@/lib/handle-server-error'
+import { ROLE } from '@/lib/roles'
+import { useAuthStore } from '@/stores/auth-store'
 
 type ExpiryMode = 'never' | '30' | '90' | 'custom'
 
@@ -72,6 +76,48 @@ function endOfUtcDay(date: string): number {
   return Math.floor(Date.parse(`${date}T23:59:00Z`) / 1000)
 }
 
+function splitAllowIps(raw: string): string[] {
+  return raw
+    .split(/[\s,]+/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+}
+
+function isStrictIPv4(entry: string): boolean {
+  const parts = entry.split('.')
+  if (parts.length !== 4) return false
+  return parts.every(
+    (part) => /^(0|[1-9]\d{0,2})$/.test(part) && Number(part) <= 255
+  )
+}
+
+function isStrictIPv6(entry: string): boolean {
+  if (!entry.includes(':') || entry.includes('.')) {
+    const mapped = entry.match(/^(.*:)(\d{1,3}(?:\.\d{1,3}){3})$/)
+    if (!mapped || !isStrictIPv4(mapped[2])) return false
+    entry = `${mapped[1]}0:0`
+  }
+  if ((entry.match(/::/g) || []).length > 1) return false
+  const halves = entry.split('::')
+  const head = halves[0] ? halves[0].split(':') : []
+  const tail = halves.length === 2 && halves[1] ? halves[1].split(':') : []
+  if (halves.length === 1 && head.length !== 8) return false
+  if (halves.length === 2 && head.length + tail.length >= 8) return false
+  return [...head, ...tail].every((part) => /^[0-9a-fA-F]{1,4}$/.test(part))
+}
+
+function isValidAllowIp(entry: string): boolean {
+  const slash = entry.indexOf('/')
+  if (slash === -1) return isStrictIPv4(entry) || isStrictIPv6(entry)
+  const address = entry.slice(0, slash)
+  const prefix = entry.slice(slash + 1)
+  if (!/^(0|[1-9]\d{0,2})$/.test(prefix)) return false
+  const bits = Number(prefix)
+  if (isStrictIPv4(address)) return bits <= 32
+  if (isStrictIPv6(address)) return bits <= 128
+  return false
+}
+
 function emptyForm(): KeyForm {
   return {
     name: '',
@@ -98,7 +144,10 @@ function formFromKey(item: ApiKey): KeyForm {
     limit: item.unlimited_quota ? '20.00' : quotaUsd(total).toFixed(2),
     unlimited: item.unlimited_quota,
     scope: item.model_limits_enabled
-      ? (item.model_limits || '').split(',').map((id) => id.trim()).filter(Boolean)
+      ? (item.model_limits || '')
+          .split(',')
+          .map((id) => id.trim())
+          .filter(Boolean)
       : [],
     expiry,
     date,
@@ -117,12 +166,17 @@ function expiryUnix(form: KeyForm): number {
 
 export function NoctoKeysPage() {
   const { t, i18n } = useTranslation()
+  const role = useAuthStore((state) => state.auth.user?.role ?? 0)
+  const isAdmin = role >= ROLE.ADMIN
+  const [groups, setGroups] = useState<string[]>([])
   const [keys, setKeys] = useState<ApiKey[]>([])
   const [loading, setLoading] = useState(true)
   const [capabilities, setCapabilities] = useState<PublicCapability[]>([])
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<'all' | 'enabled' | 'disabled'>('all')
-  const [mode, setMode] = useState<'none' | 'create' | 'edit' | 'success' | 'delete'>('none')
+  const [mode, setMode] = useState<
+    'none' | 'create' | 'edit' | 'success' | 'delete'
+  >('none')
   const [editing, setEditing] = useState<ApiKey | null>(null)
   const [deleting, setDeleting] = useState<ApiKey | null>(null)
   const [form, setForm] = useState<KeyForm>(emptyForm)
@@ -153,10 +207,31 @@ export function NoctoKeysPage() {
     })
   }, [i18n.language])
 
+  useEffect(() => {
+    if (!isAdmin) return
+    void getGroups().then((response) => {
+      if (response.success && Array.isArray(response.data)) {
+        const next = [...response.data]
+        if (!next.includes('auto')) next.push('auto')
+        setGroups(next)
+        return
+      }
+      void getUserGroups().then((fallback) => {
+        if (fallback.success && fallback.data) {
+          const next = Object.keys(fallback.data)
+          if (!next.includes('auto')) next.push('auto')
+          setGroups(next)
+        }
+      })
+    })
+  }, [isAdmin])
+
   const visible = useMemo(() => {
     return keys.filter((item) => {
-      if (filter === 'enabled' && item.status !== API_KEY_STATUS.ENABLED) return false
-      if (filter === 'disabled' && item.status === API_KEY_STATUS.ENABLED) return false
+      if (filter === 'enabled' && item.status !== API_KEY_STATUS.ENABLED)
+        return false
+      if (filter === 'disabled' && item.status === API_KEY_STATUS.ENABLED)
+        return false
       return true
     })
   }, [filter, keys])
@@ -165,7 +240,10 @@ export function NoctoKeysPage() {
     const q = capQuery.trim().toLowerCase()
     return capabilities.filter((item) => {
       if (!q) return true
-      return item.name.toLowerCase().includes(q) || item.public_id.toLowerCase().includes(q)
+      return (
+        item.name.toLowerCase().includes(q) ||
+        item.public_id.toLowerCase().includes(q)
+      )
     })
   }, [capabilities, capQuery])
 
@@ -202,15 +280,27 @@ export function NoctoKeysPage() {
     }
     if (form.expiry === 'custom') {
       const today = new Date().toISOString().slice(0, 10)
-      if (!form.date || form.date < today) next.date = t('Choose today or a future date.')
+      if (!form.date || form.date < today)
+        next.date = t('Choose today or a future date.')
     }
+    const invalidIp = splitAllowIps(form.allowIps).find(
+      (entry) => !isValidAllowIp(entry)
+    )
+    if (invalidIp)
+      next.allowIps = t('Invalid IP or CIDR: {{entry}}', { entry: invalidIp })
     setErrors(next)
+    if (next.allowIps) {
+      const advanced = document.getElementById('key-advanced-settings')
+      if (advanced instanceof HTMLDetailsElement) advanced.open = true
+    }
     return Object.keys(next).length === 0
   }
 
   async function saveKey() {
     if (!validate()) return
-    const totalQuota = form.unlimited ? 0 : parseQuotaFromDollars(Number(form.limit))
+    const totalQuota = form.unlimited
+      ? 0
+      : parseQuotaFromDollars(Number(form.limit))
     const used = editing?.used_quota || 0
     const payload: ApiKeyFormData = {
       name: form.name.trim(),
@@ -219,12 +309,12 @@ export function NoctoKeysPage() {
       unlimited_quota: form.unlimited,
       model_limits_enabled: form.scope.length > 0,
       model_limits: form.scope.join(','),
-      allow_ips: form.allowIps,
+      allow_ips: splitAllowIps(form.allowIps).join('\n'),
       allow_user_quota_query: false,
-      group: form.group,
       auto_groups: [],
       cross_group_retry: false,
     }
+    if (isAdmin) payload.group = form.group
     const response = editing
       ? await updateApiKey({ ...payload, id: editing.id })
       : await createApiKey(payload)
@@ -247,7 +337,10 @@ export function NoctoKeysPage() {
   async function copyCreated() {
     const ok = await copyToClipboard(createdKey)
     setCopied(ok)
-    if (!ok) toast.error(t('Could not copy automatically. Select the key and copy it manually.'))
+    if (!ok)
+      toast.error(
+        t('Could not copy automatically. Select the key and copy it manually.')
+      )
   }
 
   async function toggleKey(item: ApiKey) {
@@ -276,19 +369,29 @@ export function NoctoKeysPage() {
     await load()
   }
 
-  const enabledCount = keys.filter((item) => item.status === API_KEY_STATUS.ENABLED).length
+  const enabledCount = keys.filter(
+    (item) => item.status === API_KEY_STATUS.ENABLED
+  ).length
   const usedUsd = editing ? quotaUsd(editing.used_quota) : 0
   const limitBelowUsed =
-    mode === 'edit' && !form.unlimited && Number(form.limit) <= usedUsd && form.limit !== ''
+    mode === 'edit' &&
+    !form.unlimited &&
+    Number(form.limit) <= usedUsd &&
+    form.limit !== ''
 
   function scopeLabel(item: ApiKey): string {
-    if (!item.model_limits_enabled || !item.model_limits) return t('All capabilities')
+    if (!item.model_limits_enabled || !item.model_limits)
+      return t('All capabilities')
     const count = item.model_limits.split(',').filter(Boolean).length
     return t('{{count}} capabilities', { count })
   }
 
   function lastUsed(item: ApiKey): string {
-    if (!item.accessed_time || item.accessed_time <= item.created_time || item.used_quota === 0) {
+    if (
+      !item.accessed_time ||
+      item.accessed_time <= item.created_time ||
+      item.used_quota === 0
+    ) {
       return t('Never used')
     }
     return `${new Date(item.accessed_time * 1000).toISOString().slice(0, 16).replace('T', ' ')} UTC`
@@ -305,7 +408,9 @@ export function NoctoKeysPage() {
         <div>
           <h1 className='page-title'>{t('API key management')}</h1>
           <p className='page-sub'>
-            {t('Create separate keys for projects or agents, and restrict spending and available capabilities.')}
+            {t(
+              'Create separate keys for projects or agents, and restrict spending and available capabilities.'
+            )}
           </p>
         </div>
         <button className='btn btn-primary' type='button' onClick={openCreate}>
@@ -323,13 +428,25 @@ export function NoctoKeysPage() {
           }}
         />
         <div className='filter-pills'>
-          <button className={`fpill${filter === 'all' ? ' active' : ''}`} type='button' onClick={() => setFilter('all')}>
+          <button
+            className={`fpill${filter === 'all' ? ' active' : ''}`}
+            type='button'
+            onClick={() => setFilter('all')}
+          >
             {t('All')} ({keys.length})
           </button>
-          <button className={`fpill${filter === 'enabled' ? ' active' : ''}`} type='button' onClick={() => setFilter('enabled')}>
+          <button
+            className={`fpill${filter === 'enabled' ? ' active' : ''}`}
+            type='button'
+            onClick={() => setFilter('enabled')}
+          >
             {t('Active')} ({enabledCount})
           </button>
-          <button className={`fpill${filter === 'disabled' ? ' active' : ''}`} type='button' onClick={() => setFilter('disabled')}>
+          <button
+            className={`fpill${filter === 'disabled' ? ' active' : ''}`}
+            type='button'
+            onClick={() => setFilter('disabled')}
+          >
             {t('Disabled')} ({keys.length - enabledCount})
           </button>
         </div>
@@ -341,7 +458,9 @@ export function NoctoKeysPage() {
           <div className='skeleton-line' />
         </div>
       ) : visible.length === 0 ? (
-        <div className='card empty'>{keys.length === 0 ? t('No API keys yet') : t('No matching keys.')}</div>
+        <div className='card empty'>
+          {keys.length === 0 ? t('No API keys yet') : t('No matching keys.')}
+        </div>
       ) : (
         <>
           <div className='table-wrap desktop-table'>
@@ -360,30 +479,51 @@ export function NoctoKeysPage() {
               <tbody>
                 {visible.map((item) => (
                   <tr key={item.id}>
-                    <td className={item.status === API_KEY_STATUS.ENABLED ? '' : 'muted'}>
-                      <button className='key-name-link' type='button' onClick={() => openEdit(item)}>
+                    <td
+                      className={
+                        item.status === API_KEY_STATUS.ENABLED ? '' : 'muted'
+                      }
+                    >
+                      <button
+                        className='key-name-link'
+                        type='button'
+                        onClick={() => openEdit(item)}
+                      >
                         <strong>{item.name}</strong>
                       </button>
                     </td>
                     <td className='mono muted'>{item.key}</td>
                     <td>
-                      <span className={`badge ${item.status === API_KEY_STATUS.ENABLED ? 'b-green' : 'b-red'}`}>
+                      <span
+                        className={`badge ${item.status === API_KEY_STATUS.ENABLED ? 'b-green' : 'b-red'}`}
+                      >
                         <span className='badge-dot' />
-                        {item.status === API_KEY_STATUS.ENABLED ? t('Active') : t('Disabled')}
+                        {item.status === API_KEY_STATUS.ENABLED
+                          ? t('Active')
+                          : t('Disabled')}
                       </span>
                     </td>
                     <td className='mono'>
-                      {money2(item.used_quota)} / <span className='muted'>{limitText(item)}</span>
+                      {money2(item.used_quota)} /{' '}
+                      <span className='muted'>{limitText(item)}</span>
                     </td>
                     <td>
-                      <span className={`badge ${item.model_limits_enabled ? 'b-orange' : 'b-slate'}`}>
+                      <span
+                        className={`badge ${item.model_limits_enabled ? 'b-orange' : 'b-slate'}`}
+                      >
                         {scopeLabel(item)}
                       </span>
                     </td>
                     <td className='muted'>{lastUsed(item)}</td>
                     <td className='desktop-actions'>
-                      <button className='btn btn-sm' type='button' onClick={() => void toggleKey(item)}>
-                        {item.status === API_KEY_STATUS.ENABLED ? t('Disable') : t('Enable')}
+                      <button
+                        className='btn btn-sm'
+                        type='button'
+                        onClick={() => void toggleKey(item)}
+                      >
+                        {item.status === API_KEY_STATUS.ENABLED
+                          ? t('Disable')
+                          : t('Enable')}
                       </button>{' '}
                       <button
                         className='btn btn-sm btn-danger'
@@ -404,15 +544,25 @@ export function NoctoKeysPage() {
           <div className='mobile-keys'>
             {visible.map((item) => {
               const total = item.used_quota + item.remain_quota
-              const pct = item.unlimited_quota || total <= 0 ? 0 : Math.min(100, (item.used_quota / total) * 100)
+              const pct =
+                item.unlimited_quota || total <= 0
+                  ? 0
+                  : Math.min(100, (item.used_quota / total) * 100)
               return (
-                <article key={item.id} className={`key-card${item.status === API_KEY_STATUS.ENABLED ? '' : ' is-disabled'}`}>
+                <article
+                  key={item.id}
+                  className={`key-card${item.status === API_KEY_STATUS.ENABLED ? '' : ' is-disabled'}`}
+                >
                   <div className='kc-head'>
                     <div className='kc-title'>
                       <h2>{item.name}</h2>
-                      <span className={`badge ${item.status === API_KEY_STATUS.ENABLED ? 'b-green' : 'b-red'}`}>
+                      <span
+                        className={`badge ${item.status === API_KEY_STATUS.ENABLED ? 'b-green' : 'b-red'}`}
+                      >
                         <span className='badge-dot' />
-                        {item.status === API_KEY_STATUS.ENABLED ? t('Active') : t('Disabled')}
+                        {item.status === API_KEY_STATUS.ENABLED
+                          ? t('Active')
+                          : t('Disabled')}
                       </span>
                     </div>
                     <div className='kc-menu-wrap'>
@@ -421,15 +571,29 @@ export function NoctoKeysPage() {
                         type='button'
                         aria-label={`${t('More actions')}: ${item.name}`}
                         aria-expanded={menuId === item.id}
-                        onClick={() => setMenuId(menuId === item.id ? null : item.id)}
+                        onClick={() =>
+                          setMenuId(menuId === item.id ? null : item.id)
+                        }
                       >
                         •••
                       </button>
                       {menuId === item.id ? (
                         <div className='kc-menu' role='menu'>
-                          <button type='button' role='menuitem' onClick={() => openEdit(item)}>{t('Edit')}</button>
-                          <button type='button' role='menuitem' onClick={() => void toggleKey(item)}>
-                            {item.status === API_KEY_STATUS.ENABLED ? t('Disable') : t('Enable')}
+                          <button
+                            type='button'
+                            role='menuitem'
+                            onClick={() => openEdit(item)}
+                          >
+                            {t('Edit')}
+                          </button>
+                          <button
+                            type='button'
+                            role='menuitem'
+                            onClick={() => void toggleKey(item)}
+                          >
+                            {item.status === API_KEY_STATUS.ENABLED
+                              ? t('Disable')
+                              : t('Enable')}
                           </button>
                           <button
                             type='button'
@@ -458,7 +622,13 @@ export function NoctoKeysPage() {
                       </span>
                     </div>
                     {item.unlimited_quota ? null : (
-                      <div className={`kc-progress${pct >= 80 ? ' high' : ''}`} role='progressbar' aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
+                      <div
+                        className={`kc-progress${pct >= 80 ? ' high' : ''}`}
+                        role='progressbar'
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={Math.round(pct)}
+                      >
                         <i style={{ width: `${pct}%` }} />
                       </div>
                     )}
@@ -483,7 +653,8 @@ export function NoctoKeysPage() {
       <div
         className={`modal-backdrop${mode !== 'none' ? ' open' : ''}`}
         onClick={(event) => {
-          if (event.target === event.currentTarget && mode !== 'success') setMode('none')
+          if (event.target === event.currentTarget && mode !== 'success')
+            setMode('none')
         }}
       >
         {mode === 'create' || mode === 'edit' ? (
@@ -495,8 +666,17 @@ export function NoctoKeysPage() {
             }}
           >
             <div className='kd-head'>
-              <h2>{mode === 'edit' ? t('Edit API key') : t('Create API key')}</h2>
-              <button className='kd-close' type='button' aria-label={t('Close')} onClick={() => setMode('none')}>×</button>
+              <h2>
+                {mode === 'edit' ? t('Edit API key') : t('Create API key')}
+              </h2>
+              <button
+                className='kd-close'
+                type='button'
+                aria-label={t('Close')}
+                onClick={() => setMode('none')}
+              >
+                ×
+              </button>
             </div>
             <div className='kd-body'>
               {mode === 'edit' && editing ? (
@@ -507,20 +687,47 @@ export function NoctoKeysPage() {
                   </div>
                   <div>
                     <span>{t('Used')}</span>
-                    <strong className='mono'>{money2(editing.used_quota)}</strong>
+                    <strong className='mono'>
+                      {money2(editing.used_quota)}
+                    </strong>
                   </div>
                 </div>
               ) : null}
               <div className='field'>
-                <label htmlFor='fName'>{t('Name')} <span className='required'>*</span></label>
-                <input id='fName' className='input' maxLength={50} value={form.name} placeholder={t('For example: prod-video-worker')} onChange={(event) => setForm({ ...form, name: event.target.value })} />
-                {errors.name ? <div className='field-error'>{errors.name}</div> : null}
+                <label htmlFor='fName'>
+                  {t('Name')} <span className='required'>*</span>
+                </label>
+                <input
+                  id='fName'
+                  className='input'
+                  maxLength={50}
+                  value={form.name}
+                  placeholder={t('For example: prod-video-worker')}
+                  onChange={(event) =>
+                    setForm({ ...form, name: event.target.value })
+                  }
+                />
+                {errors.name ? (
+                  <div className='field-error'>{errors.name}</div>
+                ) : null}
               </div>
               <fieldset className='field'>
-                <legend>{t('Spending limit')} <span className='optional'>(USD)</span></legend>
+                <legend>
+                  {t('Spending limit')} <span className='optional'>(USD)</span>
+                </legend>
                 <div className='limit-row'>
                   <div className='segment limit-seg'>
-                    <button type='button' className={form.unlimited ? '' : 'active'} onClick={() => setForm({ ...form, unlimited: false, limit: form.limit || savedLimit })}>
+                    <button
+                      type='button'
+                      className={form.unlimited ? '' : 'active'}
+                      onClick={() =>
+                        setForm({
+                          ...form,
+                          unlimited: false,
+                          limit: form.limit || savedLimit,
+                        })
+                      }
+                    >
                       {t('Set a limit')}
                     </button>
                     <button
@@ -543,19 +750,33 @@ export function NoctoKeysPage() {
                       disabled={form.unlimited}
                       value={form.unlimited ? '' : form.limit}
                       placeholder={form.unlimited ? t('Unlimited') : ''}
-                      onChange={(event) => setForm({ ...form, limit: event.target.value })}
+                      onChange={(event) =>
+                        setForm({ ...form, limit: event.target.value })
+                      }
                     />
                   </div>
                 </div>
-                {errors.limit ? <div className='field-error'>{errors.limit}</div> : null}
-                <div className={`hint${form.unlimited || limitBelowUsed ? ' warning-text' : ''}`}>
+                {errors.limit ? (
+                  <div className='field-error'>{errors.limit}</div>
+                ) : null}
+                <div
+                  className={`hint${form.unlimited || limitBelowUsed ? ' warning-text' : ''}`}
+                >
                   {form.unlimited
-                    ? t('This key has no spending limit and can use your entire available balance. If it leaks, your whole balance could be spent.')
+                    ? t(
+                        'This key has no spending limit and can use your entire available balance. If it leaks, your whole balance could be spent.'
+                      )
                     : limitBelowUsed
-                      ? t('The new limit is at or below the amount already used. After saving, this key cannot make calls until you raise the limit.')
+                      ? t(
+                          'The new limit is at or below the amount already used. After saving, this key cannot make calls until you raise the limit.'
+                        )
                       : mode === 'edit'
-                        ? t('Calls stop when the limit is reached. Changing the limit does not reset the amount already used.')
-                        : t('By default, this key can spend up to $20.00. Calls stop when the limit is reached. Your account balance still applies.')}
+                        ? t(
+                            'Calls stop when the limit is reached. Changing the limit does not reset the amount already used.'
+                          )
+                        : t(
+                            'By default, this key can spend up to $20.00. Calls stop when the limit is reached. Your account balance still applies.'
+                          )}
                 </div>
               </fieldset>
               <fieldset className='field'>
@@ -565,14 +786,29 @@ export function NoctoKeysPage() {
                     {form.scope.length > 0 ? (
                       <div className='chips'>
                         {form.scope.map((id) => {
-                          const cap = capabilities.find((item) => item.public_id === id)
+                          const cap = capabilities.find(
+                            (item) => item.public_id === id
+                          )
                           return (
                             <span className='cap-chip' key={id}>
                               <span className='cap-chip-text'>
                                 <span>{cap?.name || id}</span>
                                 <code>{id}</code>
                               </span>
-                              <button type='button' aria-label={`${t('Remove')} ${cap?.name || id}`} onClick={() => setForm({ ...form, scope: form.scope.filter((item) => item !== id) })}>×</button>
+                              <button
+                                type='button'
+                                aria-label={`${t('Remove')} ${cap?.name || id}`}
+                                onClick={() =>
+                                  setForm({
+                                    ...form,
+                                    scope: form.scope.filter(
+                                      (item) => item !== id
+                                    ),
+                                  })
+                                }
+                              >
+                                ×
+                              </button>
                             </span>
                           )
                         })}
@@ -589,7 +825,12 @@ export function NoctoKeysPage() {
                           setPickerOpen(true)
                         }}
                       />
-                      <button className='picker-toggle' type='button' aria-expanded={pickerOpen} onClick={() => setPickerOpen(!pickerOpen)}>
+                      <button
+                        className='picker-toggle'
+                        type='button'
+                        aria-expanded={pickerOpen}
+                        onClick={() => setPickerOpen(!pickerOpen)}
+                      >
                         {pickerOpen ? '▴' : '▾'}
                       </button>
                     </div>
@@ -597,12 +838,28 @@ export function NoctoKeysPage() {
                   {pickerOpen ? (
                     <div className='picker-panel'>
                       <div className='picker-top'>
-                        <span>{t('Public capabilities ({{count}})', { count: capabilities.length })}</span>
-                        <span>{t('{{count}} selected', { count: form.scope.length })}</span>
+                        <span>
+                          {t('Public capabilities ({{count}})', {
+                            count: capabilities.length,
+                          })}
+                        </span>
+                        <span>
+                          {t('{{count}} selected', {
+                            count: form.scope.length,
+                          })}
+                        </span>
                       </div>
-                      <div className='picker-options' role='listbox' aria-multiselectable='true'>
+                      <div
+                        className='picker-options'
+                        role='listbox'
+                        aria-multiselectable='true'
+                      >
                         {capMatches.length === 0 ? (
-                          <div className='picker-empty'>{t('No matching capabilities. Try another name or ID.')}</div>
+                          <div className='picker-empty'>
+                            {t(
+                              'No matching capabilities. Try another name or ID.'
+                            )}
+                          </div>
                         ) : (
                           capMatches.map((item) => {
                             const selected = form.scope.includes(item.public_id)
@@ -613,12 +870,16 @@ export function NoctoKeysPage() {
                                 className={`cap-option${selected ? ' selected' : ''}`}
                                 onClick={() => {
                                   const scope = selected
-                                    ? form.scope.filter((id) => id !== item.public_id)
+                                    ? form.scope.filter(
+                                        (id) => id !== item.public_id
+                                      )
                                     : [...form.scope, item.public_id]
                                   setForm({ ...form, scope })
                                 }}
                               >
-                                <span className='check'>{selected ? '✓' : ''}</span>
+                                <span className='check'>
+                                  {selected ? '✓' : ''}
+                                </span>
                                 <span className='cap-option-text'>
                                   <span>{item.name}</span>
                                   <code>{item.public_id}</code>
@@ -629,10 +890,21 @@ export function NoctoKeysPage() {
                         )}
                       </div>
                       <div className='picker-bottom'>
-                        <button className='text-btn' type='button' disabled={form.scope.length === 0} onClick={() => setForm({ ...form, scope: [] })}>
+                        <button
+                          className='text-btn'
+                          type='button'
+                          disabled={form.scope.length === 0}
+                          onClick={() => setForm({ ...form, scope: [] })}
+                        >
                           {t('Clear all')}
                         </button>
-                        <button className='text-btn accent' type='button' onClick={() => setPickerOpen(false)}>{t('Done')}</button>
+                        <button
+                          className='text-btn accent'
+                          type='button'
+                          onClick={() => setPickerOpen(false)}
+                        >
+                          {t('Done')}
+                        </button>
                       </div>
                     </div>
                   ) : null}
@@ -640,61 +912,176 @@ export function NoctoKeysPage() {
                 <div className='scope-state'>
                   {form.scope.length > 0 ? (
                     <>
-                      <span className='badge b-orange'>{t('{{count}} selected', { count: form.scope.length })}</span>
-                      <span>{t('This key can call only the selected capabilities. Remove all selections to allow all capabilities.')}</span>
+                      <span className='badge b-orange'>
+                        {t('{{count}} selected', { count: form.scope.length })}
+                      </span>
+                      <span>
+                        {t(
+                          'This key can call only the selected capabilities. Remove all selections to allow all capabilities.'
+                        )}
+                      </span>
                     </>
                   ) : (
                     <>
-                      <span className='badge b-slate'>{t('All capabilities')}</span>
-                      <span>{t('No selection means all capabilities, including public capabilities added later. If you select specific capabilities, the key can call only those.')}</span>
+                      <span className='badge b-slate'>
+                        {t('All capabilities')}
+                      </span>
+                      <span>
+                        {t(
+                          'No selection means all capabilities, including public capabilities added later. If you select specific capabilities, the key can call only those.'
+                        )}
+                      </span>
                     </>
                   )}
                 </div>
               </fieldset>
               <fieldset className='field'>
-                <legend>{t('Expiration')} <span className='optional'>{t('optional')}</span></legend>
+                <legend>
+                  {t('Expiration')}{' '}
+                  <span className='optional'>{t('optional')}</span>
+                </legend>
                 <div className='segment expiry-seg'>
-                  {([
-                    ['never', t('Never')],
-                    ['30', t('30 days')],
-                    ['90', t('90 days')],
-                    ['custom', t('Custom date')],
-                  ] as const).map(([value, label]) => (
-                    <button key={value} type='button' className={form.expiry === value ? 'active' : ''} onClick={() => setForm({ ...form, expiry: value })}>
+                  {(
+                    [
+                      ['never', t('Never')],
+                      ['30', t('30 days')],
+                      ['90', t('90 days')],
+                      ['custom', t('Custom date')],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type='button'
+                      className={form.expiry === value ? 'active' : ''}
+                      onClick={() => setForm({ ...form, expiry: value })}
+                    >
                       {label}
                     </button>
                   ))}
                 </div>
                 {form.expiry === 'custom' ? (
                   <div className='custom-date'>
-                    <input className='input mono' type='date' min={new Date().toISOString().slice(0, 10)} value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} />
+                    <input
+                      className='input mono'
+                      type='date'
+                      min={new Date().toISOString().slice(0, 10)}
+                      value={form.date}
+                      onChange={(event) =>
+                        setForm({ ...form, date: event.target.value })
+                      }
+                    />
                     <span>23:59 UTC</span>
                   </div>
                 ) : null}
-                {errors.date ? <div className='field-error'>{errors.date}</div> : null}
+                {errors.date ? (
+                  <div className='field-error'>{errors.date}</div>
+                ) : null}
                 <div className='hint'>
                   {form.expiry === 'never'
-                    ? t('The key will not expire automatically. You can disable or delete it at any time.')
+                    ? t(
+                        'The key will not expire automatically. You can disable or delete it at any time.'
+                      )
                     : form.expiry === 'custom' && !form.date
-                      ? t('Choose an expiration date. The key expires at 23:59 (UTC) on that day.')
-                      : t('Expires on {{date}} (UTC).', { date: `${form.expiry === 'custom' ? form.date : utcDate(form.expiry === '30' ? 30 : 90)} 23:59` })}
+                      ? t(
+                          'Choose an expiration date. The key expires at 23:59 (UTC) on that day.'
+                        )
+                      : t('Expires on {{date}} (UTC).', {
+                          date: `${form.expiry === 'custom' ? form.date : utcDate(form.expiry === '30' ? 30 : 90)} 23:59`,
+                        })}
                 </div>
               </fieldset>
-              <details className='field last'>
+              <details className='field last' id='key-advanced-settings'>
                 <summary>{t('Advanced settings')}</summary>
-                <div className='field'>
-                  <label>{t('Group')}</label>
-                  <input className='input' value={form.group} onChange={(event) => setForm({ ...form, group: event.target.value })} />
-                </div>
+                {isAdmin ? (
+                  <div className='field'>
+                    <label>{t('Group')}</label>
+                    <select
+                      className='input'
+                      value={form.group}
+                      onChange={(event) =>
+                        setForm({ ...form, group: event.target.value })
+                      }
+                    >
+                      <option value=''>{t('Default group')}</option>
+                      {groups.map((group) => (
+                        <option key={group} value={group}>
+                          {group}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : null}
                 <div className='field last'>
                   <label>{t('IP allowlist')}</label>
-                  <input className='input' value={form.allowIps} onChange={(event) => setForm({ ...form, allowIps: event.target.value })} />
+                  <textarea
+                    className='input mono'
+                    rows={2}
+                    value={form.allowIps}
+                    placeholder={'203.0.113.10\n10.0.0.0/24'}
+                    onChange={(event) =>
+                      setForm({ ...form, allowIps: event.target.value })
+                    }
+                  />
+                  {splitAllowIps(form.allowIps).length > 0 ? (
+                    <div className='chips' style={{ paddingLeft: 0 }}>
+                      {splitAllowIps(form.allowIps).map((entry) => {
+                        const valid = isValidAllowIp(entry)
+                        return (
+                          <span
+                            key={entry}
+                            className='cap-chip'
+                            style={
+                              valid
+                                ? undefined
+                                : {
+                                    background: 'rgba(239,68,68,0.14)',
+                                    borderColor: 'rgba(239,68,68,0.45)',
+                                    color: '#FECACA',
+                                  }
+                            }
+                          >
+                            <span className='cap-chip-text'>{entry}</span>
+                            <button
+                              type='button'
+                              aria-label={`${t('Remove')} ${entry}`}
+                              onClick={() =>
+                                setForm({
+                                  ...form,
+                                  allowIps: splitAllowIps(form.allowIps)
+                                    .filter((item) => item !== entry)
+                                    .join('\n'),
+                                })
+                              }
+                            >
+                              ×
+                            </button>
+                          </span>
+                        )
+                      })}
+                    </div>
+                  ) : null}
+                  <div className='hint'>
+                    {t(
+                      'One entry per line. A single IP or CIDR is supported, for example 203.0.113.10 or 10.0.0.0/24. Leave empty for no restriction.'
+                    )}
+                  </div>
+                  {errors.allowIps ? (
+                    <div className='field-error'>{errors.allowIps}</div>
+                  ) : null}
                 </div>
               </details>
             </div>
             <div className='kd-foot'>
-              <button className='btn' type='button' onClick={() => setMode('none')}>{t('Cancel')}</button>
-              <button className='btn btn-primary' type='submit'>{mode === 'edit' ? t('Save changes') : t('Create key')}</button>
+              <button
+                className='btn'
+                type='button'
+                onClick={() => setMode('none')}
+              >
+                {t('Cancel')}
+              </button>
+              <button className='btn btn-primary' type='submit'>
+                {mode === 'edit' ? t('Save changes') : t('Create key')}
+              </button>
             </div>
           </form>
         ) : null}
@@ -702,32 +1089,84 @@ export function NoctoKeysPage() {
           <div className='modal kd'>
             <div className='kd-head'>
               <h2>{t('API key created')}</h2>
-              <button className='kd-close' type='button' aria-label={t('Close')} onClick={() => setMode('none')}>×</button>
+              <button
+                className='kd-close'
+                type='button'
+                aria-label={t('Close')}
+                onClick={() => setMode('none')}
+              >
+                ×
+              </button>
             </div>
             <div className='kd-body'>
-              <div className='success-icon' aria-hidden='true'>✓</div>
+              <div className='success-icon' aria-hidden='true'>
+                ✓
+              </div>
               <div className='once'>
-                <strong><span aria-hidden='true'>!</span>{t('This key is shown only once')}</strong>
-                <p>{t('Copy this key now and store it securely. After you close this window, the list will show only the masked key.')}</p>
+                <strong>
+                  <span aria-hidden='true'>!</span>
+                  {t('This key is shown only once')}
+                </strong>
+                <p>
+                  {t(
+                    'Copy this key now and store it securely. After you close this window, the list will show only the masked key.'
+                  )}
+                </p>
               </div>
               <div className='field'>
                 <span className='flabel'>{t('API keys')}</span>
                 <div className='full-key'>
                   <code id='fullKey'>{createdKey}</code>
-                  <button className={`btn btn-primary${copied ? ' is-copied' : ''}`} type='button' onClick={() => void copyCreated()}>
+                  <button
+                    className={`btn btn-primary${copied ? ' is-copied' : ''}`}
+                    type='button'
+                    onClick={() => void copyCreated()}
+                  >
                     {copied ? t('Copied') : t('Copy key')}
                   </button>
                 </div>
               </div>
               <dl className='success-summary'>
-                <div><dt>{t('Name')}</dt><dd>{form.name}</dd></div>
-                <div><dt>{t('Spending limit')}</dt><dd className='mono'>{form.unlimited ? t('Unlimited') : `$${Number(form.limit).toFixed(2)}`}</dd></div>
-                <div><dt>{t('Allowed capabilities')}</dt><dd>{form.scope.length ? t('{{count}} capabilities', { count: form.scope.length }) : t('All capabilities')}</dd></div>
-                <div><dt>{t('Expiration')}</dt><dd>{form.expiry === 'never' ? t('Never') : `${form.expiry === 'custom' ? form.date : utcDate(form.expiry === '30' ? 30 : 90)} UTC`}</dd></div>
+                <div>
+                  <dt>{t('Name')}</dt>
+                  <dd>{form.name}</dd>
+                </div>
+                <div>
+                  <dt>{t('Spending limit')}</dt>
+                  <dd className='mono'>
+                    {form.unlimited
+                      ? t('Unlimited')
+                      : `$${Number(form.limit).toFixed(2)}`}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t('Allowed capabilities')}</dt>
+                  <dd>
+                    {form.scope.length
+                      ? t('{{count}} capabilities', {
+                          count: form.scope.length,
+                        })
+                      : t('All capabilities')}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t('Expiration')}</dt>
+                  <dd>
+                    {form.expiry === 'never'
+                      ? t('Never')
+                      : `${form.expiry === 'custom' ? form.date : utcDate(form.expiry === '30' ? 30 : 90)} UTC`}
+                  </dd>
+                </div>
               </dl>
             </div>
             <div className='kd-foot'>
-              <button className='btn btn-primary' type='button' onClick={() => setMode('none')}>{t('Done')}</button>
+              <button
+                className='btn btn-primary'
+                type='button'
+                onClick={() => setMode('none')}
+              >
+                {t('Done')}
+              </button>
             </div>
           </div>
         ) : null}
@@ -735,15 +1174,41 @@ export function NoctoKeysPage() {
           <div className='modal kd confirm'>
             <div className='kd-head'>
               <h2>{t('Delete this key?')}</h2>
-              <button className='kd-close' type='button' aria-label={t('Close')} onClick={() => setMode('none')}>×</button>
+              <button
+                className='kd-close'
+                type='button'
+                aria-label={t('Close')}
+                onClick={() => setMode('none')}
+              >
+                ×
+              </button>
             </div>
             <div className='kd-body'>
-              <p className='delete-desc'>{t('After deleting “{{name}}”, all calls using this key will fail immediately. This cannot be undone.', { name: deleting.name })}</p>
-              <div className='kc-secret'><code>{deleting.key}</code></div>
+              <p className='delete-desc'>
+                {t(
+                  'After deleting “{{name}}”, all calls using this key will fail immediately. This cannot be undone.',
+                  { name: deleting.name }
+                )}
+              </p>
+              <div className='kc-secret'>
+                <code>{deleting.key}</code>
+              </div>
             </div>
             <div className='kd-foot'>
-              <button className='btn' type='button' onClick={() => setMode('none')}>{t('Cancel')}</button>
-              <button className='btn btn-danger confirm-delete' type='button' onClick={() => void confirmDelete()}>{t('Delete key')}</button>
+              <button
+                className='btn'
+                type='button'
+                onClick={() => setMode('none')}
+              >
+                {t('Cancel')}
+              </button>
+              <button
+                className='btn btn-danger confirm-delete'
+                type='button'
+                onClick={() => void confirmDelete()}
+              >
+                {t('Delete key')}
+              </button>
             </div>
           </div>
         ) : null}
