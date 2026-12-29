@@ -87,7 +87,7 @@ export function NoctoStatementsPage() {
       .then((res) => {
         if (cancelled) return
         if (!res.success) {
-          handleServerError(res, t('Failed to load statement'))
+          handleServerError({ ...res, message: res.message ? t(res.message) : res.message }, t('Failed to load statement'))
           setView(null)
           return
         }
@@ -168,7 +168,7 @@ export function NoctoStatementsPage() {
     files.forEach((file) => form.append('images', file))
     const res = await submitStatementDispute(month, form)
     if (!res.success) {
-      handleServerError(res, t('Failed to submit dispute'))
+      handleServerError({ ...res, message: res.message ? t(res.message) : res.message }, t('Failed to submit dispute'))
       return
     }
     dialogRef.current?.close()
