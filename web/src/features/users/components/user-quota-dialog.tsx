@@ -44,6 +44,7 @@ export function UserQuotaDialog(props: UserQuotaDialogProps) {
   const { t } = useTranslation()
   const [mode, setMode] = useState<QuotaAdjustMode>('add')
   const [amount, setAmount] = useState('')
+  const [reason, setReason] = useState('')
   const [loading, setLoading] = useState(false)
 
   const { meta: currencyMeta } = getCurrencyDisplay()
@@ -58,12 +59,12 @@ export function UserQuotaDialog(props: UserQuotaDialogProps) {
     const val = quotaValue
     switch (mode) {
       case 'add':
-        return `${t('Current quota')}: ${formatQuota(current)}  +${formatQuota(val)} = ${formatQuota(current + val)}`
+        return `${t('Current balance')}: ${formatQuota(current)}  +${formatQuota(val)} = ${formatQuota(current + val)}`
       case 'subtract':
-        return `${t('Current quota')}: ${formatQuota(current)}  -${formatQuota(val)} = ${formatQuota(current - val)}`
+        return `${t('Current balance')}: ${formatQuota(current)}  -${formatQuota(val)} = ${formatQuota(current - val)}`
       case 'override': {
         const overrideQuota = parseQuotaFromDollars(amountValue)
-        return `${t('Current quota')}: ${formatQuota(current)} → ${formatQuota(overrideQuota)}`
+        return `${t('Current balance')}: ${formatQuota(current)} → ${formatQuota(overrideQuota)}`
       }
       default:
         return ''
@@ -73,6 +74,10 @@ export function UserQuotaDialog(props: UserQuotaDialogProps) {
   const handleConfirm = async () => {
     if (!amount && mode !== 'override') return
     if (quotaValue <= 0 && mode !== 'override') return
+    if (!reason.trim()) {
+      toast.error(t('A reason is required to change a user balance'))
+      return
+    }
 
     setLoading(true)
     try {
@@ -83,18 +88,20 @@ export function UserQuotaDialog(props: UserQuotaDialogProps) {
         action: 'add_quota',
         mode,
         value: mode === 'override' ? value : Math.abs(value),
+        reason: reason.trim(),
       })
       if (result.success) {
-        toast.success(t('Quota adjusted successfully'))
+        toast.success(t('Balance adjusted successfully'))
         setAmount('')
+        setReason('')
         setMode('add')
         props.onOpenChange(false)
         props.onSuccess()
       } else {
-        handleServerError(result, t('Failed to adjust quota'))
+        handleServerError(result, t('Failed to adjust balance'))
       }
     } catch (e: unknown) {
-      handleServerError(e, t('Failed to adjust quota'))
+      handleServerError(e, t('Failed to adjust balance'))
     } finally {
       setLoading(false)
     }
@@ -102,6 +109,7 @@ export function UserQuotaDialog(props: UserQuotaDialogProps) {
 
   const handleCancel = () => {
     setAmount('')
+    setReason('')
     setMode('add')
     props.onOpenChange(false)
   }
@@ -114,7 +122,7 @@ export function UserQuotaDialog(props: UserQuotaDialogProps) {
     <Dialog
       open={props.open}
       onOpenChange={props.onOpenChange}
-      title={t('Adjust Quota')}
+      title={t('Adjust balance')}
       description={t('Select an operation mode and enter the amount')}
       contentHeight='auto'
       bodyClassName='space-y-4'
@@ -123,7 +131,7 @@ export function UserQuotaDialog(props: UserQuotaDialogProps) {
           <Button variant='outline' onClick={handleCancel}>
             {t('Cancel')}
           </Button>
-          <Button onClick={handleConfirm} disabled={loading}>
+          <Button onClick={handleConfirm} disabled={loading || !reason.trim()}>
             {loading ? t('Processing...') : t('Confirm')}
           </Button>
         </>
@@ -172,6 +180,15 @@ export function UserQuotaDialog(props: UserQuotaDialogProps) {
             onKeyDown={(e) => {
               if (e.key === 'Enter') handleConfirm()
             }}
+          />
+        </div>
+
+        <div className='space-y-2'>
+          <Label>{t('Reason')}</Label>
+          <Input
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder={t('Required reason for this balance change')}
           />
         </div>
       </div>

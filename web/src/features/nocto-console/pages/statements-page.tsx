@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { toIntlLocale } from '@/i18n/languages'
+import { getSelf } from '@/lib/api'
 import { handleServerError } from '@/lib/handle-server-error'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -70,6 +71,7 @@ export function NoctoStatementsPage() {
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as { month?: string }
   const user = useAuthStore((s) => s.auth.user)
+  const setUser = useAuthStore((s) => s.auth.setUser)
   const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
   const [months, setMonths] = useState<StatementMonth[]>([])
   const month = search.month || currentUtcMonth()
@@ -79,6 +81,7 @@ export function NoctoStatementsPage() {
   const [disputeType, setDisputeType] = useState('')
   const [description, setDescription] = useState('')
   const [contact, setContact] = useState(user?.email || '')
+  const [accountEmail, setAccountEmail] = useState(user?.email || '')
   const [requestIds, setRequestIds] = useState('')
   const [caps, setCaps] = useState<string[]>([])
   const [files, setFiles] = useState<File[]>([])
@@ -86,7 +89,7 @@ export function NoctoStatementsPage() {
 
   const monthOptions = useMemo(() => {
     const set = new Set(months.map((item) => item.month))
-    set.add(currentUtcMonth())
+    if (set.size === 0) set.add(currentUtcMonth())
     return [...set].sort()
   }, [months])
 
@@ -97,25 +100,36 @@ export function NoctoStatementsPage() {
   }, [])
 
   useEffect(() => {
+    if (user?.email) return
+    void getSelf().then((response) => {
+      const email = typeof response?.data?.email === 'string' ? response.data.email : ''
+      if (!email) return
+      setAccountEmail(email)
+      if (user) setUser({ ...user, email })
+    })
+  }, [setUser, user])
+
+  useEffect(() => {
     let cancelled = false
     void getStatement(month, i18n.language)
       .then((res) => {
         if (cancelled) return
         if (!res.success) {
-          handleServerError({ ...res, message: res.message ? t(res.message) : res.message }, t('Failed to load statement'))
           setView(null)
           return
         }
         setView(res.data)
       })
-      .catch((error) => handleServerError(error, t('Failed to load statement')))
+      .catch(() => {
+        if (!cancelled) setView(null)
+      })
       .finally(() => {
         if (!cancelled) setLoading(false)
       })
     return () => {
       cancelled = true
     }
-  }, [month, i18n.language, t])
+  }, [month, i18n.language])
 
   function changeMonth(next: string) {
     void navigate({ to: '/statements', search: { month: next } })
@@ -139,7 +153,7 @@ export function NoctoStatementsPage() {
     setFormError('')
     setDisputeType('')
     setDescription('')
-    setContact(user?.email || '')
+    setContact(accountEmail || user?.email || '')
     setRequestIds('')
     setCaps([])
     setFiles([])
@@ -321,9 +335,11 @@ export function NoctoStatementsPage() {
         ) : null}
       </div>
 
-      {loading || !view ? (
-        <p className='muted'>{t('Loading...')}</p>
-      ) : (
+      {loading ? <p className='muted'>{t('Loading...')}</p> : null}
+      {!loading && !view ? (
+        <p className='muted'>{t('No statement for this month')}</p>
+      ) : null}
+      {!loading && view ? (
         <>
           <div className={`st-summary${adjustment !== 0 ? ' six' : ''}`}>
             {[
@@ -549,6 +565,24 @@ export function NoctoStatementsPage() {
             </p>
           </section>
 
+          {(view.disputes || []).length > 0 ? (
+            <section className='st-disputes'>
+              <h2>{t('Dispute history')}</h2>
+              <ul>
+                {(view.disputes || []).map((dispute) => (
+                  <li key={dispute.ticket_no}>
+                    <span className='mono'>{dispute.ticket_no}</span>
+                    {' · '}
+                    {dispute.status === 'resolved' ? t('Resolved') : t('Open')}
+                    {' · '}
+                    {new Date(dispute.created_at * 1000).toISOString().replace('T', ' ').slice(0, 16)} UTC
+                    {dispute.resolution_note ? ` · ${dispute.resolution_note}` : ''}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
           <footer className='st-rules'>
             <strong>{t('Notes')}</strong>
             <div>
@@ -560,7 +594,7 @@ export function NoctoStatementsPage() {
             </div>
           </footer>
         </>
-      )}
+      ) : null}
 
       <dialog ref={dialogRef} className='dp-dialog' aria-labelledby='dpTitle'>
         <form className='dp-form' onSubmit={(event) => void onSubmitDispute(event)}>
@@ -602,6 +636,7 @@ export function NoctoStatementsPage() {
                 </select>
               </div>
             </div>
+            {(view?.items || []).length > 0 ? (
             <fieldset className='dp-field'>
               <legend className='dp-label' style={{ marginBottom: 6 }}>
                 {t('Affected capabilities')} <span className='dp-optional'>{t('(optional)')}</span>
@@ -628,6 +663,9 @@ export function NoctoStatementsPage() {
                 ))}
               </div>
             </fieldset>
+            ) : (
+              <p className='dp-help'>{t('No capability usage this month')}</p>
+            )}
             <div className='dp-field'>
               <label className='dp-label' htmlFor='dpDesc'>
                 {t('Description')} <span className='dp-required'>*</span>

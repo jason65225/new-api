@@ -37,8 +37,11 @@ func TestLanguageFromUserSetting(t *testing.T) {
 		{"zh-Hant-TW", LangZhTW},
 		{"zh", LangZhCN},
 		{"en", LangEn},
-		{"fr", LangEn},
-		{"ja", LangEn},
+		{"fr", LangFr},
+		{"ja", LangJa},
+		{"ru", LangRu},
+		{"vi", LangVi},
+		{"es", LangEs},
 	} {
 		c, _ := gin.CreateTestContext(httptest.NewRecorder())
 		c.Request = httptest.NewRequest("GET", "/v1/chat/completions", nil)
@@ -94,7 +97,7 @@ func TestBackendMessageLanguage(t *testing.T) {
 		{"nothing stated with a Chinese default", "zh-CN", "", "", chinese},
 		{"nothing stated with an English default", "en", "", "", english},
 		{"header wins over the default", "zh-CN", "", "en-US,en;q=0.9", english},
-		{"header in a language without a locale", "zh-CN", "", "fr-FR", english},
+		{"header in French", "zh-CN", "", "fr-FR", "Quota utilisateur insuffisant, quota restant : $0.10"},
 		{"saved language wins over the header", "", "zhTW", "en-US", "使用者額度不足，剩餘額度：$0.10"},
 		{"saved language", "zh-CN", "en", "", english},
 	} {
@@ -110,6 +113,18 @@ func TestBackendMessageLanguage(t *testing.T) {
 			}
 			assert.Equal(t, tc.want, T(c, MsgQuotaUserInsufficient, quota))
 		})
+	}
+}
+
+func TestSupportedLanguagesResolveRepresentativeKeys(t *testing.T) {
+	require.NoError(t, Init())
+	keys := []string{MsgTokenInvalid, MsgQuotaUserInsufficient, MsgStatementReadySubject}
+	for _, lang := range SupportedLanguages() {
+		for _, key := range keys {
+			text := Translate(lang, key, map[string]any{"Remaining": "$0.10", "Month": "2026-11", "SystemName": "Nocto"})
+			assert.NotEqual(t, key, text, "%s %s", lang, key)
+			assert.NotEmpty(t, text)
+		}
 	}
 }
 

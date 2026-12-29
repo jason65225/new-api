@@ -50,6 +50,13 @@ func SubmitStatementDispute(userID int, input DisputeSubmitInput) (*model.Billin
 	if month >= model.CurrentStatementMonth(now) {
 		return nil, common.NewMessage("The current month cannot be disputed")
 	}
+	existed, existErr := userExistedDuringStatementMonth(userID, end)
+	if existErr != nil {
+		return nil, existErr
+	}
+	if !existed {
+		return nil, gorm.ErrRecordNotFound
+	}
 	snap, err := model.GetStatementByUserMonth(userID, month)
 	if err != nil {
 		return nil, err

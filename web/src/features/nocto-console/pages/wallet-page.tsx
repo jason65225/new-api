@@ -900,6 +900,7 @@ export function NoctoWalletPage() {
             </span>
             <input
               type='date'
+              lang='en-CA'
               className='date-input'
               value={start}
               onChange={(event) => setStart(event.target.value)}
@@ -907,6 +908,7 @@ export function NoctoWalletPage() {
             <span className='date-sep'>→</span>
             <input
               type='date'
+              lang='en-CA'
               className='date-input'
               value={end}
               onChange={(event) => setEnd(event.target.value)}

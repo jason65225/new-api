@@ -39,6 +39,30 @@ type RedemptionsExportDialogProps = {
   onClose: () => void
 }
 
+function CopyCodeButton(props: { value: string }) {
+  const { t } = useTranslation()
+  const [copied, setCopied] = useState(false)
+  return (
+    <Button
+      type='button'
+      size='sm'
+      variant='outline'
+      onClick={() => {
+        void copyToClipboard(props.value).then((ok) => {
+          if (!ok) {
+            toast.error(t('Copy failed'))
+            return
+          }
+          setCopied(true)
+          toast.success(t('Copied'))
+        })
+      }}
+    >
+      {copied ? t('Copied') : t('Copy')}
+    </Button>
+  )
+}
+
 export function RedemptionsExportDialog(props: RedemptionsExportDialogProps) {
   const { t } = useTranslation()
   const id = useId()
@@ -117,18 +141,7 @@ export function RedemptionsExportDialog(props: RedemptionsExportDialogProps) {
         {props.data.keys.map((key) => (
           <div key={key} className='flex items-center justify-between gap-2'>
             <code className='text-xs break-all'>{key}</code>
-            <Button
-              type='button'
-              size='sm'
-              variant='outline'
-              onClick={() => {
-                void copyToClipboard(key).then((ok) => {
-                  toast.success(ok ? t('Copied') : t('Copy failed'))
-                })
-              }}
-            >
-              {t('Copy')}
-            </Button>
+            <CopyCodeButton value={key} />
           </div>
         ))}
       </div>

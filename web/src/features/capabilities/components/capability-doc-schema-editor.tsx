@@ -22,7 +22,6 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { NativeSelect } from '@/components/ui/native-select'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
@@ -99,38 +98,6 @@ function VisualDocSchemaForm(props: {
   const schema = props.schema
   return (
     <div className='grid gap-3'>
-      <Label>{t('Endpoint path')}</Label>
-      <Input
-        value={schema.endpoint}
-        onChange={(event) =>
-          props.onChange({ ...schema, endpoint: event.target.value })
-        }
-      />
-      <Label>{t('HTTP method')}</Label>
-      <NativeSelect
-        className='w-full'
-        value={schema.method}
-        onChange={(event) =>
-          props.onChange({ ...schema, method: event.target.value })
-        }
-      >
-        <option value='POST'>POST</option>
-        <option value='GET'>GET</option>
-      </NativeSelect>
-      <Label>{t('Execution Mode')}</Label>
-      <NativeSelect
-        className='w-full'
-        value={schema.execution_mode}
-        onChange={(event) =>
-          props.onChange({
-            ...schema,
-            execution_mode: event.target.value === 'async' ? 'async' : 'sync',
-          })
-        }
-      >
-        <option value='sync'>{t('Sync')}</option>
-        <option value='async'>{t('Async Task')}</option>
-      </NativeSelect>
       <Label>{t('Summary')}</Label>
       <Textarea
         value={schema.summary_i18n.en || schema.summary}

@@ -45,7 +45,23 @@ func GetStatement(c *gin.Context) {
 		return
 	}
 	attachStatementAccount(view, c.GetInt("id"))
-	common.ApiSuccess(c, presentStatement(view))
+	payload := presentStatement(view)
+	if snap, snapErr := model.GetStatementByUserMonth(c.GetInt("id"), c.Param("month")); snapErr == nil && snap != nil {
+		if disputes, disputeErr := model.ListDisputesForStatement(snap.ID); disputeErr == nil {
+			items := make([]gin.H, 0, len(disputes))
+			for _, dispute := range disputes {
+				items = append(items, gin.H{
+					"ticket_no":       dispute.TicketNo,
+					"status":          dispute.Status,
+					"created_at":      dispute.CreatedAt,
+					"resolved_at":     dispute.ResolvedAt,
+					"resolution_note": dispute.ResolutionNote,
+				})
+			}
+			payload["disputes"] = items
+		}
+	}
+	common.ApiSuccess(c, payload)
 }
 
 func ExportStatementCSV(c *gin.Context) {
@@ -260,6 +276,7 @@ func AdminResolveStatementDispute(c *gin.Context) {
 	model.RecordOperationAuditLog(c.GetInt("id"), c.GetInt("role"), "Resolved statement dispute", c.ClientIP(), "statement.dispute_resolve",
 		map[string]any{"dispute_id": id, "adjustment_usd": req.AdjustmentUSD, "success": success},
 		auditOperatorInfo(c), &model.AuditRequestInfo{Method: c.Request.Method, Route: c.FullPath(), Status: c.Writer.Status(), Success: success}, c)
+	markAuditLogged(c)
 	if err != nil {
 		common.ApiError(c, err)
 		return
@@ -323,6 +340,7 @@ func AdminSettleStatements(c *gin.Context) {
 	model.RecordOperationAuditLog(c.GetInt("id"), c.GetInt("role"), "Settled monthly statements", c.ClientIP(), "statement.settle",
 		map[string]any{"month": month, "created": created, "regenerate": regenerate, "success": success},
 		auditOperatorInfo(c), &model.AuditRequestInfo{Method: c.Request.Method, Route: c.FullPath(), Status: c.Writer.Status(), Success: success}, c)
+	markAuditLogged(c)
 	if err != nil {
 		common.ApiError(c, err)
 		return

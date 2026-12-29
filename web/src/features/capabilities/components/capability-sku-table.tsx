@@ -53,14 +53,14 @@ export function CapabilitySkuTable(props: CapabilitySkuTableProps) {
 
   return (
     <div className='grid gap-3'>
-      <Label>{t('SKU match key')}</Label>
+      <Label>{t('Tier parameter')}</Label>
       <Input
         value={props.matchKey}
         placeholder={t('resolution, quality, size, or tier')}
         onChange={(event) => props.onMatchKeyChange(event.target.value)}
       />
       <div className='flex items-center justify-between'>
-        <Label>{t('SKU Pricing')}</Label>
+        <Label>{t('Tier pricing')}</Label>
         <Button
           type='button'
           variant='outline'
@@ -77,12 +77,12 @@ export function CapabilitySkuTable(props: CapabilitySkuTableProps) {
             ])
           }
         >
-          {t('Add SKU')}
+          {t('Add tier')}
         </Button>
       </div>
       {props.rows.length === 0 ? (
         <p className='text-muted-foreground text-sm'>
-          {t('Leave the SKU table empty to use the base unit price')}
+          {t('Leave the tier table empty to use the base unit price')}
         </p>
       ) : (
         <Table>
@@ -90,7 +90,7 @@ export function CapabilitySkuTable(props: CapabilitySkuTableProps) {
             <TableRow>
               <TableHead>{t('Value')}</TableHead>
               <TableHead>{t('Label')}</TableHead>
-              <TableHead>{t('Price per unit')}</TableHead>
+              <TableHead>{t('Price (USD / unit)')}</TableHead>
               <TableHead>{t('Default')}</TableHead>
               <TableHead>{t('Actions')}</TableHead>
             </TableRow>

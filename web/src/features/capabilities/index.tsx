@@ -303,7 +303,7 @@ export function Capabilities() {
                               ) : skus.length > 0 ? (
                                 <div className='bill-cell'>
                                   <span className='bill-mode'>
-                                    {t('SKU tiers')}
+                                    {t('Tiered unit price')}
                                   </span>
                                   {skus.map((sku) => (
                                     <span className='bill-line' key={sku.value}>
