@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"fmt"
 	"io"
 	"net/http"
 	"strconv"
@@ -271,6 +272,7 @@ func attachStatementAccount(view *service.StatementView, userID int) {
 	}
 	view.AccountEmail = user.Email
 	view.UserID = userID
+	view.AccountPublicID = fmt.Sprintf("usr_%d", userID)
 }
 
 func presentStatement(view *service.StatementView) gin.H {

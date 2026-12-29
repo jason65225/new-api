@@ -79,7 +79,12 @@ type StatementView struct {
 	TopupCount      int                       `json:"topup_count"`
 	AccountName     string                    `json:"account_name,omitempty"`
 	AccountEmail    string                    `json:"account_email,omitempty"`
+	AccountPublicID string                    `json:"account_public_id,omitempty"`
 	UserID          int                       `json:"user_id,omitempty"`
+	Sample          bool                      `json:"sample,omitempty"`
+	SettledAt       string                    `json:"settled_at,omitempty"`
+	SnapshotAt      string                    `json:"snapshot_at,omitempty"`
+	TopupCaption    string                    `json:"topup_caption,omitempty"`
 }
 
 func quotaToUSD(quota int, quotaPerUnit float64) string {
@@ -144,6 +149,8 @@ func statementViewFromSnapshot(snap *model.MonthlyBillingStatement, lang string,
 		Ledger:          payload.Ledger,
 		TopupCount:      payload.TopupCount,
 		UserID:          snap.UserID,
+		SettledAt:       time.Unix(snap.PeriodEnd, 0).UTC().Format("2006-01-02 15:04") + " (UTC)",
+		SnapshotAt:      time.Unix(snap.ClosedAt, 0).UTC().Format("2006-01-02 15:04") + " (UTC)",
 	}
 	if snap.Status == model.StatementStatusDisputed {
 		if open, _ := model.GetOpenDisputeForStatement(snap.ID); open != nil {

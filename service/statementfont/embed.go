@@ -7,3 +7,8 @@ import _ "embed"
 //
 //go:embed NotoSansTC-Regular.ttf
 var Regular []byte
+
+// Mono is a Latin/number subset of JetBrains Mono (OFL) for statement figures and ids.
+//
+//go:embed JetBrainsMono-Regular.ttf
+var Mono []byte
