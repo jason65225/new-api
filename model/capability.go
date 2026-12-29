@@ -185,6 +185,9 @@ func (capability *Capability) Validate() error {
 	if capability.PricePerUnit < 0 || capability.InputPrice < 0 || capability.OutputPrice < 0 {
 		return errors.New("price fields must not be negative")
 	}
+	if !capability.IsFree && !capabilityHasExplicitPrice(capability) {
+		return errors.New("price must be greater than 0 unless the capability is free")
+	}
 	if capability.PricingTiers != "" {
 		tiers := map[string]float64{}
 		if err := common.UnmarshalJsonStr(capability.PricingTiers, &tiers); err != nil {
@@ -230,6 +233,23 @@ func (capability *Capability) Validate() error {
 		}
 	}
 	return nil
+}
+
+func capabilityHasExplicitPrice(capability *Capability) bool {
+	if capability.PricePerUnit > 0 || capability.InputPrice > 0 || capability.OutputPrice > 0 {
+		return true
+	}
+	for _, sku := range capability.SkuPriceList() {
+		if sku.PricePerUnit > 0 {
+			return true
+		}
+	}
+	for _, price := range capability.PricingTierMap() {
+		if price > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 func (capability *Capability) PricingTierMap() map[string]float64 {

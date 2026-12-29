@@ -63,6 +63,9 @@ func TestModerationForwardsChecksAndSanitizesResponse(t *testing.T) {
 	assert.Equal(t, ModelModeration, gotBody["model"])
 	assert.NotContains(t, recorder.Body.String(), "internal_video_id")
 	assert.Contains(t, recorder.Body.String(), `"flagged":false`)
+	assert.Contains(t, recorder.Body.String(), `"model":"moderation-multimodal"`)
+	assert.Contains(t, recorder.Body.String(), `"id":"modr-`)
+	assert.NotContains(t, recorder.Body.String(), "mod-1")
 }
 
 func TestImageEditPollsTaskAndReturnsOpenAIImage(t *testing.T) {

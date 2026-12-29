@@ -68,6 +68,15 @@ func SetRelayRouter(router *gin.Engine) {
 	{
 		playgroundRouter.POST("/chat/completions", controller.Playground)
 	}
+	accountRouter := router.Group("/v1")
+	accountRouter.Use(middleware.RouteTag("relay"))
+	accountRouter.Use(middleware.TokenAuth())
+	{
+		accountRouter.GET("/key", controller.GetPublicKey)
+		accountRouter.GET("/balance", controller.GetPublicBalance)
+		accountRouter.GET("/capabilities", controller.GetPublicCapabilityList)
+	}
+
 	relayV1Router := router.Group("/v1")
 	relayV1Router.Use(middleware.RouteTag("relay"))
 	relayV1Router.Use(middleware.SystemPerformanceCheck())
