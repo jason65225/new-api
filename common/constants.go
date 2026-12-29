@@ -276,8 +276,14 @@ const (
 )
 
 const (
-	TopUpStatusPending = "pending"
-	TopUpStatusSuccess = "success"
-	TopUpStatusFailed  = "failed"
-	TopUpStatusExpired = "expired"
+	TopUpStatusPending   = "pending"
+	TopUpStatusSuccess   = "success"
+	TopUpStatusFailed    = "failed"
+	TopUpStatusExpired   = "expired"
+	TopUpStatusCancelled = "cancelled"
 )
+
+// EpayPendingTopUpTTLSeconds is the pending Epay top-up lifetime.
+// KyrenPay's Epay-compatible docs do not state a shorter TTL, so Nocto
+// expires unpaid cashier orders after 30 minutes.
+const EpayPendingTopUpTTLSeconds int64 = 30 * 60

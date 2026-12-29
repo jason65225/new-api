@@ -433,6 +433,18 @@
 
 .nocto-console .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
 
+.nocto-console .ledger-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.nocto-console .ledger-actions .btn {
+  white-space: normal;
+  max-width: 100%;
+}
+
 .nocto-console .btn-danger {
   color: #fca5a5;
   border-color: rgba(239, 68, 68, 0.26);

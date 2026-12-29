@@ -258,7 +258,13 @@ export function BillingHistoryDialog({
                           <Label className='text-muted-foreground text-xs'>
                             {t('Amount')}
                           </Label>
-                          <div className='text-sm font-semibold'>
+                          <div
+                            className={`text-sm font-semibold${
+                              record.status === 'success'
+                                ? ''
+                                : ' text-muted-foreground'
+                            }`}
+                          >
                             {showTokens && record.credit_quota != null
                               ? formatQuotaWithCurrency(
                                   record.credit_quota,

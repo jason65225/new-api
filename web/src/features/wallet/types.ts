@@ -253,7 +253,12 @@ export interface UserWalletData {
 /**
  * Topup record status
  */
-export type TopupStatus = 'success' | 'pending' | 'expired'
+export type TopupStatus =
+  | 'success'
+  | 'pending'
+  | 'expired'
+  | 'failed'
+  | 'cancelled'
 
 /**
  * Topup billing record
@@ -273,6 +278,8 @@ export interface TopupRecord {
   trade_no: string
   /** Payment method type */
   payment_method: string
+  /** Payment provider, such as epay */
+  payment_provider?: string
   /** Creation timestamp */
   create_time: number
   /** Completion timestamp */

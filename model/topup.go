@@ -240,6 +240,122 @@ func FindTopUpByTradeNo(tradeNo string) (*TopUp, error) {
 	return &order, nil
 }
 
+func epayPendingTopUpCutoff() int64 {
+	return common.GetTimestamp() - common.EpayPendingTopUpTTLSeconds
+}
+
+func isStalePendingEpayTopUp(topUp *TopUp) bool {
+	if topUp == nil {
+		return false
+	}
+	if topUp.Status != common.TopUpStatusPending || topUp.PaymentProvider != PaymentProviderEpay {
+		return false
+	}
+	return topUp.CreateTime > 0 && topUp.CreateTime <= epayPendingTopUpCutoff()
+}
+
+func topUpTradeNoColumn() string {
+	if common.UsingMainDatabase(common.DatabaseTypePostgreSQL) {
+		return `"trade_no"`
+	}
+	return "`trade_no`"
+}
+
+// ExpireStalePendingEpayTopUps marks unpaid Epay orders older than the pending
+// lifetime as expired. userId 0 expires matching orders for every user.
+func ExpireStalePendingEpayTopUps(userId int) error {
+	query := DB.Model(&TopUp{}).
+		Where("status = ? AND payment_provider = ? AND create_time > 0 AND create_time <= ?",
+			common.TopUpStatusPending, PaymentProviderEpay, epayPendingTopUpCutoff())
+	if userId > 0 {
+		query = query.Where("user_id = ?", userId)
+	}
+	return query.Update("status", common.TopUpStatusExpired).Error
+}
+
+// RefreshTopUpExpiry loads the order and expires it when a pending Epay
+// cashier window has elapsed. Callers then see the stored status.
+func RefreshTopUpExpiry(tradeNo string) (*TopUp, error) {
+	order, err := FindTopUpByTradeNo(tradeNo)
+	if err != nil || order == nil {
+		return order, err
+	}
+	if !isStalePendingEpayTopUp(order) {
+		return order, nil
+	}
+
+	refCol := topUpTradeNoColumn()
+	err = DB.Transaction(func(tx *gorm.DB) error {
+		locked := &TopUp{}
+		if err := lockForUpdate(tx).Where(refCol+" = ?", tradeNo).First(locked).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return ErrTopUpNotFound
+			}
+			return err
+		}
+		if isStalePendingEpayTopUp(locked) {
+			locked.Status = common.TopUpStatusExpired
+			if err := tx.Save(locked).Error; err != nil {
+				return err
+			}
+		}
+		*order = *locked
+		return nil
+	})
+	if errors.Is(err, ErrTopUpNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return order, nil
+}
+
+// CancelUserPendingEpayTopUp cancels the caller's own pending Epay order.
+// Other users' orders and missing orders return ErrTopUpNotFound.
+func CancelUserPendingEpayTopUp(userId int, tradeNo string) error {
+	if tradeNo == "" {
+		return ErrTopUpNotFound
+	}
+
+	order, err := RefreshTopUpExpiry(tradeNo)
+	if err != nil {
+		return err
+	}
+	if order == nil || order.UserId != userId {
+		return ErrTopUpNotFound
+	}
+
+	refCol := topUpTradeNoColumn()
+	expiredNow := false
+	err = DB.Transaction(func(tx *gorm.DB) error {
+		topUp := &TopUp{}
+		if err := lockForUpdate(tx).Where(refCol+" = ?", tradeNo).First(topUp).Error; err != nil {
+			return ErrTopUpNotFound
+		}
+		if topUp.UserId != userId {
+			return ErrTopUpNotFound
+		}
+		if isStalePendingEpayTopUp(topUp) {
+			topUp.Status = common.TopUpStatusExpired
+			expiredNow = true
+			return tx.Save(topUp).Error
+		}
+		if topUp.Status != common.TopUpStatusPending || topUp.PaymentProvider != PaymentProviderEpay {
+			return ErrTopUpStatusInvalid
+		}
+		topUp.Status = common.TopUpStatusCancelled
+		return tx.Save(topUp).Error
+	})
+	if err != nil {
+		return err
+	}
+	if expiredNow {
+		return ErrTopUpStatusInvalid
+	}
+	return nil
+}
+
 func UpdatePendingTopUpStatus(tradeNo string, expectedPaymentProvider string, targetStatus string) error {
 	if tradeNo == "" {
 		return errors.New("payment order number not provided")
@@ -282,6 +398,7 @@ func RechargeEpay(tradeNo string, actualPaymentMethod string, callerIp string) (
 	}
 
 	var quotaToAdd int
+	var previousStatus string
 	topUp := &TopUp{}
 	err = DB.Transaction(func(tx *gorm.DB) error {
 		if err := lockForUpdate(tx).Where(refCol+" = ?", tradeNo).First(topUp).Error; err != nil {
@@ -294,9 +411,12 @@ func RechargeEpay(tradeNo string, actualPaymentMethod string, callerIp string) (
 			alreadyDone = true
 			return nil
 		}
-		if topUp.Status != common.TopUpStatusPending {
+		if topUp.Status != common.TopUpStatusPending &&
+			topUp.Status != common.TopUpStatusExpired &&
+			topUp.Status != common.TopUpStatusCancelled {
 			return ErrTopUpStatusInvalid
 		}
+		previousStatus = topUp.Status
 		if actualPaymentMethod != "" && topUp.PaymentMethod != actualPaymentMethod {
 			topUp.PaymentMethod = actualPaymentMethod
 		}
@@ -323,6 +443,9 @@ func RechargeEpay(tradeNo string, actualPaymentMethod string, callerIp string) (
 	}
 	syncCreditUserQuotaCache(topUp.UserId, quotaToAdd, common.LogText("epay topup"))
 
+	if previousStatus == common.TopUpStatusExpired || previousStatus == common.TopUpStatusCancelled {
+		common.SysLog(common.LogText("Epay late top-up credited trade_no=%s user_id=%d previous_status=%s quota_to_add=%d money=%.2f", topUp.TradeNo, topUp.UserId, previousStatus, quotaToAdd, topUp.Money))
+	}
 	common.SysLog(common.LogText("Epay top-up succeeded trade_no=%s user_id=%d quota_to_add=%d money=%.2f", topUp.TradeNo, topUp.UserId, quotaToAdd, topUp.Money))
 	RecordTopupLog(topUp.UserId, common.NewMessage("Online top-up succeeded, amount added: {{quota}}, payment amount: {{amount}}", map[string]any{"quota": logger.FormatQuota(quotaToAdd), "amount": fmt.Sprintf("%f", topUp.Money)}), callerIp, topUp.PaymentMethod, PaymentProviderEpay, quotaToAdd)
 	return false, nil
@@ -407,6 +530,10 @@ func topUpQueryCutoff() int64 {
 }
 
 func GetUserTopUps(userId int, pageInfo *common.PageInfo) (topups []*TopUp, total int64, err error) {
+	if err = ExpireStalePendingEpayTopUps(userId); err != nil {
+		return nil, 0, err
+	}
+
 	// Start transaction
 	tx := DB.Begin()
 	if tx.Error != nil {
@@ -444,6 +571,10 @@ func GetUserTopUps(userId int, pageInfo *common.PageInfo) (topups []*TopUp, tota
 
 // GetAllTopUps 获取全平台的充值记录（管理员使用，不限制时间窗口）
 func GetAllTopUps(pageInfo *common.PageInfo) (topups []*TopUp, total int64, err error) {
+	if err = ExpireStalePendingEpayTopUps(0); err != nil {
+		return nil, 0, err
+	}
+
 	tx := DB.Begin()
 	if tx.Error != nil {
 		return nil, 0, tx.Error
@@ -477,6 +608,10 @@ const searchTopUpCountHardLimit = 10000
 
 // SearchUserTopUps 按订单号搜索某用户的充值记录
 func SearchUserTopUps(userId int, keyword string, pageInfo *common.PageInfo) (topups []*TopUp, total int64, err error) {
+	if err = ExpireStalePendingEpayTopUps(userId); err != nil {
+		return nil, 0, err
+	}
+
 	tx := DB.Begin()
 	if tx.Error != nil {
 		return nil, 0, tx.Error
@@ -517,6 +652,10 @@ func SearchUserTopUps(userId int, keyword string, pageInfo *common.PageInfo) (to
 
 // SearchAllTopUps 按订单号搜索全平台充值记录（管理员使用，不限制时间窗口）
 func SearchAllTopUps(keyword string, pageInfo *common.PageInfo) (topups []*TopUp, total int64, err error) {
+	if err = ExpireStalePendingEpayTopUps(0); err != nil {
+		return nil, 0, err
+	}
+
 	tx := DB.Begin()
 	if tx.Error != nil {
 		return nil, 0, tx.Error
