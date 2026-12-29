@@ -41,11 +41,7 @@ import { DocsParameterTable } from './components/docs-parameter-table'
 import { usePublicCapabilities } from './hooks/use-public-capabilities'
 import { usePublicApiBaseUrl } from './lib/api-base-url'
 import { capabilityPriceSummary } from './lib/billing'
-import {
-  accountGetCurl,
-  jsonPostCurl,
-  videoWatermarkRequest,
-} from './lib/public-examples'
+import { accountGetCurl } from './lib/public-examples'
 import {
   capabilityDisplayDescription,
   capabilityDisplayName,
@@ -54,6 +50,7 @@ import {
 } from './lib/catalog'
 import { resolveCapabilityDocSchema } from './lib/doc-fallback'
 import { localizedCapabilityText } from './lib/locale'
+import { sanitizePublicText } from './lib/sanitize'
 
 type ApiDocsViewProps = {
   capabilityId?: string
@@ -68,17 +65,61 @@ const GUIDE_SECTIONS = [
 ] as const
 
 const ERROR_CODE_ROWS = [
-  { code: 'invalid_api_key', status: '401' },
-  { code: 'insufficient_balance', status: '402' },
-  { code: 'key_limit_exceeded', status: '402' },
-  { code: 'capability_not_allowed', status: '403' },
-  { code: 'capability_not_found', status: '404' },
-  { code: 'task_not_found', status: '404' },
-  { code: 'invalid_request_error', status: '400' },
-  { code: 'image_fetch_failed', status: '400' },
-  { code: 'moderation_failed', status: '502' },
-  { code: 'service_unavailable', status: '502 / 503' },
-  { code: 'rate_limit_exceeded', status: '429' },
+  {
+    code: 'invalid_api_key',
+    status: '401',
+    meaning: 'The API key is missing or invalid. Create a new key and retry.',
+  },
+  {
+    code: 'insufficient_balance',
+    status: '402',
+    meaning: 'The account balance is too low. Top up, then retry.',
+  },
+  {
+    code: 'key_limit_exceeded',
+    status: '402',
+    meaning: 'This key has reached its spending limit. Raise the limit or use another key.',
+  },
+  {
+    code: 'capability_not_allowed',
+    status: '403',
+    meaning: 'This key cannot call that capability. Allow it on the key, then retry.',
+  },
+  {
+    code: 'capability_not_found',
+    status: '404',
+    meaning: 'The capability ID is unknown. Check GET /v1/capabilities.',
+  },
+  {
+    code: 'task_not_found',
+    status: '404',
+    meaning: 'The task ID is unknown or expired. Submit the task again.',
+  },
+  {
+    code: 'invalid_request_error',
+    status: '400',
+    meaning: 'A required parameter is missing or invalid. Fix the request body.',
+  },
+  {
+    code: 'image_fetch_failed',
+    status: '400',
+    meaning: 'The image URL could not be fetched. Use a public URL or upload the file.',
+  },
+  {
+    code: 'moderation_failed',
+    status: '502',
+    meaning: 'Moderation could not finish. Retry later.',
+  },
+  {
+    code: 'service_unavailable',
+    status: '502 / 503',
+    meaning: 'The service is temporarily unavailable. Retry with backoff.',
+  },
+  {
+    code: 'rate_limit_exceeded',
+    status: '429',
+    meaning: 'Too many requests. Wait, then retry with backoff.',
+  },
 ] as const
 
 const TOOL_SECTIONS = [
@@ -433,12 +474,16 @@ export function ApiDocsView(props: ApiDocsViewProps) {
                 schema={resolveCapabilityDocSchema(activeCapability)}
                 publicId={activeCapability.public_id}
                 baseUrl={apiBaseUrl}
+                capability={activeCapability}
               />
             </>
           ) : (
             <CommonDocSection
               id={activeId}
               apiBaseUrl={apiBaseUrl}
+              capabilityId={
+                capabilities.find((item) => item.is_async)?.public_id
+              }
               onSelect={selectDoc}
             />
           )}
@@ -529,10 +574,13 @@ function CapabilityNotes(props: {
   apiBaseUrl: string
   onSelect: (id: string) => void
 }) {
-  const notes = localizedCapabilityText(
-    props.schema.notes_i18n,
-    props.language,
-    props.schema.notes
+  const notes = sanitizePublicText(
+    localizedCapabilityText(
+      props.schema.notes_i18n,
+      props.language,
+      props.schema.notes
+    ),
+    props.language
   ).trim()
   const showAsyncGuide = isAsyncVideoCapability(props.capability, props.schema)
   if (!notes && !showAsyncGuide) return null
@@ -559,22 +607,13 @@ function CapabilityNotes(props: {
   )
 }
 
-function AsyncTaskPollingDoc(props: { apiBaseUrl: string }) {
+function AsyncTaskPollingDoc(props: {
+  apiBaseUrl: string
+  capabilityId?: string
+  onSelect: (id: string) => void
+}) {
   const { t } = useTranslation()
   const hours = useResultRetentionHours()
-  const submitCurl = jsonPostCurl(
-    props.apiBaseUrl,
-    '/v1/videos',
-    videoWatermarkRequest('YOUR_CAPABILITY_ID')
-  )
-  const pollCurl = accountGetCurl(
-    props.apiBaseUrl,
-    '/v1/videos/task_YOUR_TASK_ID'
-  )
-  const downloadCurl = `${accountGetCurl(
-    props.apiBaseUrl,
-    '/v1/videos/task_YOUR_TASK_ID/content'
-  )} \\\n  --output result.mp4`
   return (
     <article className='nocto-docs-article'>
       <h2>{t('Async Task Polling')}</h2>
@@ -589,21 +628,30 @@ function AsyncTaskPollingDoc(props: { apiBaseUrl: string }) {
           'POST /v1/videos returns a task object such as { id: "task_...", status: "queued", ... }.'
         )}
       </p>
-      <DocsExampleBlock code={submitCurl} />
       <h3>{t('2. Poll task status')}</h3>
       <p>
         {t(
           'GET /v1/videos/{id} with Authorization: Bearer YOUR_API_KEY every 5-10 seconds until status is completed or failed. progress is 0-100. seconds is returned as a string. url is a relative path /v1/videos/{id}/content.'
         )}
       </p>
-      <DocsExampleBlock code={pollCurl} />
       <h3>{t('3. Download the result')}</h3>
       <p>
         {t(
           'GET /v1/videos/{id}/content with Authorization: Bearer YOUR_API_KEY streams the result file.'
         )}
       </p>
-      <DocsExampleBlock code={downloadCurl} />
+      {props.capabilityId ? (
+        <p>
+          <button
+            type='button'
+            className='nocto-docs-inline-link'
+            onClick={() => props.onSelect(props.capabilityId || '')}
+          >
+            {t('Open a capability page for a runnable paid example.')}
+          </button>
+        </p>
+      ) : null}
+      <FreeAccountExample apiBaseUrl={props.apiBaseUrl} path='/v1/key' />
       <div className='nocto-docs-retention-section'>
         <ResultRetentionNotice hours={hours} />
       </div>
@@ -618,7 +666,7 @@ function CapabilityPricingBlock(props: { capability: PublicCapability }) {
   const multiSku = price.skuLines.length > 1
   return (
     <section className='nocto-docs-pricing'>
-      <h3>{multiSku ? t('Billing & SKU mapping') : t('Billing notes')}</h3>
+      <h3>{multiSku ? t('Pricing tiers') : t('Billing notes')}</h3>
       {price.status === 'free' ? <p>{t('Capability free')}</p> : null}
       {price.status === 'tbd' ? <p>{t('Price TBD')}</p> : null}
       {price.status === 'priced' && !multiSku ? (
@@ -631,7 +679,7 @@ function CapabilityPricingBlock(props: { capability: PublicCapability }) {
       {multiSku ? (
         <>
           <p>
-            {t('Match SKUs with the {{key}} request parameter.', {
+            {t('Tier is selected by the {{key}} parameter.', {
               key: price.skuMatchKey || 'resolution',
             })}
           </p>
@@ -645,7 +693,7 @@ function CapabilityPricingBlock(props: { capability: PublicCapability }) {
                 </strong>
                 {sku.isDefault ||
                 (!price.skuLines.some((item) => item.isDefault) &&
-                  sku.value === '480p') ? (
+                  sku.value === price.skuLines[0]?.value) ? (
                   <span className='nocto-docs-sku-default'>{t('Default')}</span>
                 ) : null}
               </div>
@@ -653,9 +701,7 @@ function CapabilityPricingBlock(props: { capability: PublicCapability }) {
           </div>
         </>
       ) : null}
-      {props.capability.billing_mode === 'per_second' ? (
-        <p>{videoMinuteCostNote(props.capability, price, t)}</p>
-      ) : null}
+      <p>{capabilityCostNote(props.capability, price, t)}</p>
       <p>
         {t(
           'Usage is reserved when a task is submitted. Failed tasks are refunded.'
@@ -668,6 +714,7 @@ function CapabilityPricingBlock(props: { capability: PublicCapability }) {
 function CommonDocSection(props: {
   id: string
   apiBaseUrl: string
+  capabilityId?: string
   onSelect: (id: string) => void
 }) {
   const { t } = useTranslation()
@@ -688,7 +735,13 @@ function CommonDocSection(props: {
     return <ExploreCapabilitiesDoc apiBaseUrl={props.apiBaseUrl} />
   }
   if (props.id === 'async-task-polling') {
-    return <AsyncTaskPollingDoc apiBaseUrl={props.apiBaseUrl} />
+    return (
+      <AsyncTaskPollingDoc
+        apiBaseUrl={props.apiBaseUrl}
+        capabilityId={props.capabilityId}
+        onSelect={props.onSelect}
+      />
+    )
   }
   if (props.id === 'error-codes') {
     return (
@@ -717,6 +770,7 @@ function CommonDocSection(props: {
               <tr>
                 <th>{t('Error code')}</th>
                 <th>{t('HTTP status')}</th>
+                <th>{t('What to do')}</th>
               </tr>
             </thead>
             <tbody>
@@ -726,6 +780,7 @@ function CommonDocSection(props: {
                     <code>{row.code}</code>
                   </td>
                   <td>{row.status}</td>
+                  <td>{t(row.meaning)}</td>
                 </tr>
               ))}
             </tbody>
@@ -733,7 +788,7 @@ function CommonDocSection(props: {
         </div>
         <p>
           {t(
-            'Capability calls use the model request rate limit when an administrator enables it. The default is off, with a 1-minute window, unlimited total requests when the count is 0, and 1000 successful requests. Group overrides can replace those values. Public catalog and dashboard APIs use a separate IP limit of 360 requests per 180 seconds.'
+            'Capability calls use the request rate limit when an administrator enables it. The default is off, with a 1-minute window, unlimited total requests when the count is 0, and 1000 successful requests. Group overrides can replace those values. Public catalog and dashboard APIs use a separate IP limit of 360 requests per 180 seconds.'
           )}
         </p>
         <p>
@@ -1035,21 +1090,45 @@ function DocsGlossary() {
   )
 }
 
-function videoMinuteCostNote(
+function capabilityCostNote(
   capability: PublicCapability,
   price: ReturnType<typeof capabilityPriceSummary>,
   t: (key: string, options?: Record<string, unknown>) => string
 ): string {
-  const sku480 = price.skuLines.find((sku) => sku.value === '480p')
-  const unitPrice = sku480?.price || capability.price_per_unit
+  if (price.status === 'free') return t('Capability free')
+  const defaultTier =
+    price.skuLines.find((sku) => sku.isDefault) || price.skuLines[0]
+  const unitPrice = defaultTier?.price || capability.price_per_unit
+  if (capability.billing_mode === 'per_call' || capability.category !== 'video') {
+    if (capability.category === 'audio' && capability.billing_mode === 'per_second') {
+      if (unitPrice > 0) {
+        return t('About {{amount}} per minute of audio.', {
+          amount: formatBillingCurrencyFromUSD(unitPrice * 60),
+        })
+      }
+      return t('Audio cost is the per-second unit price multiplied by 60.')
+    }
+    if (unitPrice > 0) {
+      return t('Per-call price: {{amount}}.', {
+        amount: formatBillingCurrencyFromUSD(unitPrice),
+      })
+    }
+    return t('Price TBD')
+  }
+  const resolution = defaultTier?.value
+  if (unitPrice > 0 && resolution) {
+    return t('A 1-minute {{resolution}} video costs about {{amount}}.', {
+      resolution,
+      amount: formatBillingCurrencyFromUSD(unitPrice * 60),
+    })
+  }
   if (unitPrice > 0) {
-    return t(
-      'A 1-minute 480p video costs about {{amount}} at the published unit price.',
-      { amount: formatBillingCurrencyFromUSD(unitPrice * 60) }
-    )
+    return t('A 1-minute video costs about {{amount}}.', {
+      amount: formatBillingCurrencyFromUSD(unitPrice * 60),
+    })
   }
   return t(
-    'A 1-minute 480p video costs the 480p unit price multiplied by 60 seconds.'
+    'A 1-minute video costs the default tier unit price multiplied by 60 seconds.'
   )
 }
 

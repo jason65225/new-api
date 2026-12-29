@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
+import type { MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
@@ -39,6 +40,11 @@ export function CapabilityCard(props: CapabilityCardProps) {
   const name = capabilityDisplayName(props.capability, language)
   const description = capabilityDisplayDescription(props.capability, language)
 
+  const stopCardNavigation = (event: MouseEvent) => {
+    event.preventDefault()
+    event.stopPropagation()
+  }
+
   return (
     <article className='nocto-cap-card'>
       <Link
@@ -51,37 +57,33 @@ export function CapabilityCard(props: CapabilityCardProps) {
         <div className='nocto-cap-card-body'>
           <h2>{name}</h2>
           <p>{description}</p>
+          <div className='nocto-cap-id-row'>
+            <code className='nocto-cap-id'>{props.capability.public_id}</code>
+            <span
+              onClick={stopCardNavigation}
+              onKeyDown={(event) => event.stopPropagation()}
+            >
+              <CopyButton
+                value={props.capability.public_id}
+                size='sm'
+                variant='outline'
+                className='nocto-copy-btn'
+                notify
+                successMessage={t('Copied')}
+                aria-label={t('Copy')}
+              >
+                {t('Copy')}
+              </CopyButton>
+            </span>
+          </div>
+          <div className='nocto-cap-actions'>
+            <span className='nocto-cap-badge'>
+              {capabilityCardPriceLabel(props.capability, t)}
+            </span>
+            <span className='nocto-cap-primary'>{t('API Docs')}</span>
+          </div>
         </div>
       </Link>
-      <div className='nocto-cap-card-body nocto-cap-card-meta'>
-        <div className='nocto-cap-id-row'>
-          <code className='nocto-cap-id'>{props.capability.public_id}</code>
-          <CopyButton
-            value={props.capability.public_id}
-            size='sm'
-            variant='outline'
-            className='nocto-copy-btn'
-            notify
-            successMessage={t('Copied')}
-            aria-label={t('Copy')}
-          >
-            {t('Copy')}
-          </CopyButton>
-        </div>
-        <div className='nocto-cap-actions'>
-          <span className='nocto-cap-badge'>
-            {capabilityCardPriceLabel(props.capability, t)}
-          </span>
-          <Link
-            to='/docs'
-            search={{ capability: props.capability.public_id }}
-            hash={props.capability.public_id}
-            className='nocto-cap-primary'
-          >
-            {t('API Docs')}
-          </Link>
-        </div>
-      </div>
     </article>
   )
 }

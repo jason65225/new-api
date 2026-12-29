@@ -26,6 +26,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { isHttpUrl, isLikelyHtml } from '@/lib/content-format'
 import { requireServerSuccess } from '@/lib/server-error-message'
 
+import { useNoctoPageTitle } from '@/features/home/nocto/use-nocto-page-title'
+
 import { getAboutContent } from './api'
 
 function EmptyAboutState() {
@@ -115,6 +117,7 @@ function EmptyAboutState() {
 
 export function About() {
   const { t } = useTranslation()
+  useNoctoPageTitle(t('About'))
   const { data, isLoading } = useQuery({
     queryKey: ['about-content'],
     queryFn: async () => requireServerSuccess(await getAboutContent()),

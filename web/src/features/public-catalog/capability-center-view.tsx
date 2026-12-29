@@ -47,7 +47,7 @@ export function CapabilityCenterView(props: CapabilityCenterViewProps) {
   const [query, setQuery] = useState('')
   const category = props.category ?? 'all'
   const language = i18n.resolvedLanguage || i18n.language
-  useNoctoPageTitle(t('Capabilities'))
+  useNoctoPageTitle(t('Capability'))
   const categories = useMemo(
     () => uniqueCapabilityCategories(capabilities),
     [capabilities]
@@ -85,7 +85,8 @@ export function CapabilityCenterView(props: CapabilityCenterViewProps) {
         title={t('Explore Nocto')}
         accent={t('Capability keyword')}
         description={t(
-          'Browse enabled multimodal AI capabilities, public IDs, billing units, and integration docs. One API key calls them all.'
+          'Browse enabled multimodal AI capabilities, public IDs, billing units, and integration docs. One key calls them all.'
+
         )}
         metrics={[
           {

@@ -18,7 +18,16 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import type { ReactNode } from 'react'
 
-import { homepageCodeSample } from '@/features/public-catalog/lib/public-examples'
+import type { PublicCapability } from '@/features/capabilities/types'
+import {
+  capabilityCodeSample,
+  capabilityRequestExample,
+} from '@/features/public-catalog/lib/code-samples'
+import { resolveCapabilityDocSchema } from '@/features/public-catalog/lib/doc-fallback'
+import {
+  cliRunSample,
+  homepageCodeSample,
+} from '@/features/public-catalog/lib/public-examples'
 
 export type CodeLang = 'curl' | 'python' | 'node' | 'cli'
 export type EndpointId = 'video' | 'moderation'
@@ -33,9 +42,34 @@ export const CODE_LANGS: { id: CodeLang; label: string }[] = [
 export function codeSample(
   lang: CodeLang,
   endpoint: EndpointId,
-  baseUrl: string
+  baseUrl: string,
+  capability?: PublicCapability,
+  language?: string
 ): string {
-  return homepageCodeSample(lang, endpoint, baseUrl)
+  if (capability) {
+    const schema = resolveCapabilityDocSchema(capability)
+    if (lang === 'cli') {
+      return cliRunSample(
+        capability.public_id,
+        capabilityRequestExample(
+          schema,
+          capability.public_id,
+          capability,
+          language
+        ),
+        baseUrl
+      )
+    }
+    return capabilityCodeSample(
+      lang,
+      schema,
+      capability.public_id,
+      baseUrl,
+      capability,
+      language
+    )
+  }
+  return homepageCodeSample(lang, endpoint, baseUrl, language)
 }
 
 export function highlightLine(line: string): ReactNode {

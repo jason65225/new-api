@@ -19,6 +19,8 @@ For commercial licensing, please contact support@quantumnous.com
 import { Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 
+import { usePublicCapabilities } from '@/features/public-catalog/hooks/use-public-capabilities'
+import { capabilityCardPriceLabel } from '@/features/public-catalog/lib/billing'
 import { usePublicApiBaseUrl } from '@/features/public-catalog/lib/api-base-url'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -32,6 +34,7 @@ import {
 import { B2_IMAGES } from './b2-images'
 import { ICON_ORANGE, ICON_WHITE } from './brand-paths'
 import { NoctoContainer } from './nocto-container'
+import { useNoctoPageTitle } from './use-nocto-page-title'
 import { useNoctoCopy } from './nocto-copy'
 import { NOCTO_HOME_CSS } from './nocto-css'
 import { NoctoFooter } from './nocto-footer'
@@ -57,8 +60,10 @@ function endpointPath(endpoint: EndpointId): string {
 
 export function NoctoHome() {
   const copy = useNoctoCopy()
+  useNoctoPageTitle(copy.ui.navCaps)
   const user = useAuthStore((s) => s.auth.user)
   const apiBaseUrl = usePublicApiBaseUrl()
+  const capabilitiesQuery = usePublicCapabilities()
   const apiV1Url = `${apiBaseUrl}/v1`
   const heroSectionRef = useRef<HTMLElement | null>(null)
   const heroRailRef = useRef<HTMLDivElement | null>(null)
@@ -184,7 +189,23 @@ export function NoctoHome() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
-  const code = codeSample(codeLang, endpoint, apiBaseUrl)
+  const liveCapability = (capabilitiesQuery.data || []).find((item) =>
+    endpoint === 'moderation'
+      ? item.public_id === 'moderation-multimodal' ||
+        item.category === 'moderation'
+      : item.public_id === 'video-watermark-remove' ||
+        item.endpoint_path === '/v1/videos'
+  )
+  const code = codeSample(
+    codeLang,
+    endpoint,
+    apiBaseUrl,
+    liveCapability,
+    copy.locale
+  )
+  const examplePrice = liveCapability
+    ? capabilityCardPriceLabel(liveCapability, copy.t)
+    : ''
   const codeLines = code.split('\n').map((line, lineNo) => ({
     id: `code-line-${lineNo + 1}`,
     line,
@@ -1620,6 +1641,20 @@ export function NoctoHome() {
                     ))}
                   </pre>
                 </div>
+                {examplePrice ? (
+                  <p
+                    style={{
+                      margin: 0,
+                      padding: '0 18px 12px',
+                      color: '#FFD2B0',
+                      fontSize: 12.5,
+                    }}
+                  >
+                    {copy.t('This example is billed: {{price}}', {
+                      price: examplePrice,
+                    })}
+                  </p>
+                ) : null}
                 <div
                   style={{
                     display: 'flex',

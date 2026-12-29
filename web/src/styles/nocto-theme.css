@@ -1842,14 +1842,22 @@ For commercial licensing, please contact support@quantumnous.com
 }
 
 .nocto-docs-example-wrap {
-  position: relative;
+  display: grid;
+  gap: 0;
 }
 
-.nocto-docs-example-wrap .nocto-copy-btn {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 1;
+.nocto-docs-example-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 10px;
+  background: rgba(8, 10, 14, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+}
+
+.nocto-docs-example-wrap .nocto-docs-example {
+  border-radius: 0 0 14px 14px;
 }
 
 .nocto-docs-glossary dl {

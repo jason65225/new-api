@@ -35,6 +35,7 @@ import '@/lib/dayjs'
 import { initializeFrontendCache } from '@/lib/frontend-cache'
 import { createAppQueryClient } from '@/lib/query-client'
 import { readCachedStatus, statusQueryOptions } from '@/lib/status-query'
+import { getNoctoRouteTitle } from '@/features/home/nocto/use-nocto-page-title'
 
 import { DirectionProvider } from './context/direction-provider'
 import { FontProvider } from './context/font-provider'
@@ -82,7 +83,9 @@ if (!rootElement) {
     let configuredName = DEFAULT_SYSTEM_NAME
     const apply = (name: string) => {
       configuredName = name
-      const title = localizedSystemName(name, i18n.resolvedLanguage || i18n.language)
+      const title =
+        getNoctoRouteTitle() ||
+        localizedSystemName(name, i18n.resolvedLanguage || i18n.language)
       document.title = title
       const metaTitle = document.querySelector(
         'meta[name="title"]'

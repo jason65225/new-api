@@ -28,17 +28,19 @@ export function DocsExampleBlock(props: DocsExampleBlockProps) {
   const { t } = useTranslation()
   return (
     <div className='nocto-docs-example-wrap'>
-      <CopyButton
-        value={props.code}
-        size='sm'
-        variant='outline'
-        className='nocto-copy-btn'
-        notify
-        successMessage={t('Copied')}
-        aria-label={t('Copy')}
-      >
-        {t('Copy')}
-      </CopyButton>
+      <div className='nocto-docs-example-toolbar'>
+        <CopyButton
+          value={props.code}
+          size='sm'
+          variant='outline'
+          className='nocto-copy-btn'
+          notify
+          successMessage={t('Copied')}
+          aria-label={t('Copy')}
+        >
+          {t('Copy')}
+        </CopyButton>
+      </div>
       <pre className='nocto-docs-example'>
         <code>{props.code}</code>
       </pre>

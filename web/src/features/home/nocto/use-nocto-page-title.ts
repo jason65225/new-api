@@ -19,15 +19,26 @@ For commercial licensing, please contact support@quantumnous.com
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
+let routeTitle: string | null = null
+
+export function getNoctoRouteTitle(): string | null {
+  return routeTitle
+}
+
+export function setNoctoRouteTitle(title: string | null) {
+  routeTitle = title
+  if (title) document.title = title
+}
+
 export function useNoctoPageTitle(pageTitle: string) {
   const { i18n } = useTranslation()
   const language = i18n.resolvedLanguage || i18n.language
 
   useEffect(() => {
-    const previous = document.title
-    document.title = `${pageTitle} — Nocto`
+    const next = `${pageTitle} — Nocto`
+    setNoctoRouteTitle(next)
     return () => {
-      document.title = previous
+      if (getNoctoRouteTitle() === next) setNoctoRouteTitle(null)
     }
   }, [pageTitle, language])
 }

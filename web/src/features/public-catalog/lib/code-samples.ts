@@ -17,27 +17,36 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import type { CapabilityDocSchema } from '@/features/capabilities/lib/doc-schema'
+import type { PublicCapability } from '@/features/capabilities/types'
 
+import { parseSkuPrices } from './billing'
 import {
-  DEFAULT_VIDEO_RESOLUTION,
   PUBLIC_API_KEY_PLACEHOLDER,
   SAMPLE_IMAGE_URL,
   SAMPLE_VIDEO_URL,
+  defaultResolutionForCapability,
   imageWatermarkRequest,
+  localizedExampleText,
   pythonJsonLiteral,
   sampleFileForField,
-  videoWatermarkRequest,
 } from './public-examples'
 
 export type DocsCodeLang = 'curl' | 'python' | 'node' | 'go' | 'java'
 
 export function capabilityRequestExample(
   schema: CapabilityDocSchema,
-  publicId: string
+  publicId: string,
+  capability?: PublicCapability,
+  language?: string
 ): Record<string, unknown> {
   const parsed = parseExampleObject(schema.example_request)
   if (parsed) {
-    return normalizeCapabilityExample({ ...parsed, model: publicId }, schema)
+    return normalizeCapabilityExample(
+      { ...parsed, model: publicId },
+      schema,
+      capability,
+      language
+    )
   }
   const body: Record<string, unknown> = { model: publicId }
   for (const parameter of schema.parameters) {
@@ -55,18 +64,31 @@ export function capabilityRequestExample(
       continue
     }
     if (parameter.name === 'resolution') {
-      body.resolution = DEFAULT_VIDEO_RESOLUTION
+      const resolution = defaultResolutionForCapability({
+        publicId,
+        category: capability?.category,
+        endpoint: schema.endpoint,
+        resolutions: capabilityResolutions(capability),
+        defaultResolution: capabilityDefaultResolution(capability),
+      })
+      if (resolution) body.resolution = resolution
       continue
     }
     if (parameter.name === 'messages') {
-      body.messages = [{ role: 'user', content: 'Hello from Nocto' }]
+      body.messages = [
+        { role: 'user', content: localizedExampleText(language, 'hello') },
+      ]
+      continue
+    }
+    if (parameter.name === 'input') {
+      body.input = localizedExampleText(language, 'weather')
       continue
     }
     if (parameter.required) {
       body[parameter.name] = placeholderFor(parameter.name)
     }
   }
-  return normalizeCapabilityExample(body, schema)
+  return normalizeCapabilityExample(body, schema, capability, language)
 }
 
 export function capabilityRequiresMultipart(
@@ -96,7 +118,9 @@ export function capabilityCodeSample(
   lang: DocsCodeLang,
   schema: CapabilityDocSchema,
   publicId: string,
-  baseUrl: string
+  baseUrl: string,
+  capability?: PublicCapability,
+  language?: string
 ): string {
   const path = schema.endpoint.startsWith('/')
     ? schema.endpoint
@@ -104,9 +128,17 @@ export function capabilityCodeSample(
   const url = `${baseUrl}${path}`
   const method = (schema.method || 'POST').toUpperCase()
   if (capabilityRequiresMultipart(schema)) {
-    return multipartCodeSample(lang, schema, publicId, url, method)
+    return multipartCodeSample(
+      lang,
+      schema,
+      publicId,
+      url,
+      method,
+      capability,
+      language
+    )
   }
-  const body = capabilityRequestExample(schema, publicId)
+  const body = capabilityRequestExample(schema, publicId, capability, language)
   const json = JSON.stringify(body, null, 2)
 
   if (lang === 'python') {
@@ -215,10 +247,12 @@ function multipartFileParams(schema: CapabilityDocSchema): string[] {
 
 function multipartFormFields(
   schema: CapabilityDocSchema,
-  publicId: string
+  publicId: string,
+  capability?: PublicCapability,
+  language?: string
 ): Array<[string, string]> {
   const fileNames = new Set(multipartFileParams(schema))
-  const body = capabilityRequestExample(schema, publicId)
+  const body = capabilityRequestExample(schema, publicId, capability, language)
   const fields: Array<[string, string]> = []
   for (const [name, value] of Object.entries(body)) {
     if (fileNames.has(name)) continue
@@ -248,9 +282,11 @@ function multipartCodeSample(
   schema: CapabilityDocSchema,
   publicId: string,
   url: string,
-  method: string
+  method: string,
+  capability?: PublicCapability,
+  language?: string
 ): string {
-  const fields = multipartFormFields(schema, publicId)
+  const fields = multipartFormFields(schema, publicId, capability, language)
   const fileParams = multipartFileParams(schema)
   const sampleFor = (name: string) => sampleFileForField(name, schema.endpoint)
 
@@ -418,11 +454,85 @@ function multipartCodeSample(
   ].join('\n')
 }
 
+function capabilityResolutions(capability?: PublicCapability): string[] {
+  if (!capability) return []
+  const skuPrices = parseSkuPrices(capability.sku_prices)
+  if (skuPrices.length > 0) return skuPrices.map((sku) => sku.value)
+  return (capability.tiers || []).map((tier) => tier.value).filter(Boolean)
+}
+
+function capabilityDefaultResolution(
+  capability?: PublicCapability
+): string | undefined {
+  if (!capability) return undefined
+  const skuPrices = parseSkuPrices(capability.sku_prices)
+  return skuPrices.find((sku) => sku.is_default)?.value
+}
+
+function liftPromptFields(next: Record<string, unknown>) {
+  if (typeof next.prompt !== 'string') return
+  const prompt = next.prompt.trim()
+  if (prompt.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(prompt) as unknown
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        for (const [key, value] of Object.entries(
+          parsed as Record<string, unknown>
+        )) {
+          if (next[key] == null) next[key] = value
+        }
+      }
+    } catch {
+      // Keep going and drop the legacy prompt field below.
+    }
+  } else if (prompt.startsWith('http://') || prompt.startsWith('https://')) {
+    if (next.video_url == null) next.video_url = prompt
+  }
+  delete next.prompt
+}
+
+function normalizeExampleText(value: unknown, language?: string): unknown {
+  if (typeof value === 'string') {
+    if (
+      value === 'Hello from Nocto' ||
+      value === '你好，欢迎使用 Nocto。' ||
+      value === '你好，歡迎使用 Nocto。'
+    ) {
+      return localizedExampleText(language, 'hello')
+    }
+    if (
+      value === '今天天气不错' ||
+      value === '今天天氣不錯' ||
+      value === 'example' ||
+      value === 'The weather is nice today.'
+    ) {
+      return localizedExampleText(language, 'weather')
+    }
+    return value
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => normalizeExampleText(item, language))
+  }
+  if (value && typeof value === 'object') {
+    const next: Record<string, unknown> = {}
+    for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+      next[key] = normalizeExampleText(item, language)
+    }
+    return next
+  }
+  return value
+}
+
 function normalizeCapabilityExample(
   body: Record<string, unknown>,
-  schema: CapabilityDocSchema
+  schema: CapabilityDocSchema,
+  capability?: PublicCapability,
+  language?: string
 ): Record<string, unknown> {
-  const next = { ...body }
+  const next = normalizeExampleText({ ...body }, language) as Record<
+    string,
+    unknown
+  >
   const endpoint = (schema.endpoint || '').trim()
   if (endpoint === '/v1/videos' || endpoint.startsWith('/v1/videos/')) {
     if (typeof next.sku === 'string' && next.resolution == null) {
@@ -437,16 +547,27 @@ function normalizeCapabilityExample(
       }
     }
     delete next.input
-    if (next.video_url == null && typeof next.prompt === 'string') {
-      const prompt = next.prompt.trim()
-      if (prompt.startsWith('http://') || prompt.startsWith('https://')) {
-        next.video_url = prompt
-        delete next.prompt
+    liftPromptFields(next)
+    const resolution = defaultResolutionForCapability({
+      publicId: String(next.model || capability?.public_id || ''),
+      category: capability?.category,
+      endpoint,
+      resolutions: capabilityResolutions(capability),
+      defaultResolution: capabilityDefaultResolution(capability),
+    })
+    if (resolution) {
+      const supported = capabilityResolutions(capability)
+      if (
+        typeof next.resolution !== 'string' ||
+        (supported.length > 0 && !supported.includes(next.resolution))
+      ) {
+        next.resolution = resolution
       }
+    } else {
+      delete next.resolution
     }
-    if (next.resolution == null) next.resolution = DEFAULT_VIDEO_RESOLUTION
-    if (next.video_url == null && next.prompt == null) {
-      Object.assign(next, videoWatermarkRequest(String(next.model || '')))
+    if (next.video_url == null) {
+      next.video_url = SAMPLE_VIDEO_URL
     }
   }
   if (endpoint === '/v1/images/edits' || endpoint.includes('watermark')) {
@@ -457,6 +578,9 @@ function normalizeCapabilityExample(
         Object.assign(next, imageWatermarkRequest(String(next.model || '')))
       }
     }
+  }
+  if (endpoint === '/v1/moderations' && typeof next.input === 'string') {
+    next.input = localizedExampleText(language, 'weather')
   }
   return next
 }

@@ -28,6 +28,8 @@ export const VIDEO_WATERMARK_CAPABILITY_ID = 'video-watermark-remove'
 export const IMAGE_WATERMARK_CAPABILITY_ID = 'image-watermark-remove'
 export const MODERATION_CAPABILITY_ID = 'moderation-multimodal'
 
+const RESOLUTION_ORDER = ['480p', '720p', '1080p', '1440p', '2160p']
+
 export function trimApiBaseUrl(baseUrl: string): string {
   return baseUrl.replace(/\/+$/, '')
 }
@@ -51,11 +53,93 @@ export function imageWatermarkRequest(
   }
 }
 
-export function moderationRequest(): Record<string, unknown> {
+export function localizedExampleText(
+  language: string | undefined,
+  kind: 'hello' | 'weather'
+): string {
+  const locale = (language || 'en').toLowerCase()
+  if (kind === 'hello') {
+    if (locale.startsWith('zh-tw') || locale === 'zhtw' || locale === 'zh-hant') {
+      return '你好，歡迎使用 Nocto。'
+    }
+    if (locale.startsWith('zh')) return '你好，欢迎使用 Nocto。'
+    return 'Hello from Nocto'
+  }
+  if (locale.startsWith('zh-tw') || locale === 'zhtw' || locale === 'zh-hant') {
+    return '今天天氣不錯'
+  }
+  if (locale.startsWith('zh')) return '今天天气不错'
+  return 'The weather is nice today.'
+}
+
+export function moderationRequest(
+  language?: string
+): Record<string, unknown> {
   return {
     model: MODERATION_CAPABILITY_ID,
-    input: SAMPLE_IMAGE_URL,
+    input: localizedExampleText(language, 'weather'),
   }
+}
+
+export function supportedResolutions(values: string[]): string[] {
+  const unique = [...new Set(values.map((value) => value.trim()).filter(Boolean))]
+  return unique.sort((left, right) => {
+    const leftIndex = RESOLUTION_ORDER.indexOf(left)
+    const rightIndex = RESOLUTION_ORDER.indexOf(right)
+    if (leftIndex === -1 && rightIndex === -1) return left.localeCompare(right)
+    if (leftIndex === -1) return 1
+    if (rightIndex === -1) return -1
+    return leftIndex - rightIndex
+  })
+}
+
+export function defaultResolutionForCapability(options: {
+  publicId: string
+  category?: string
+  endpoint?: string
+  resolutions: string[]
+  defaultResolution?: string
+}): string | null {
+  const publicId = options.publicId.toLowerCase()
+  const endpoint = (options.endpoint || '').toLowerCase()
+  const category = (options.category || '').toLowerCase()
+  if (
+    publicId.includes('subtitle') ||
+    category === 'audio' ||
+    endpoint.includes('/audio/')
+  ) {
+    return null
+  }
+  const resolutions = supportedResolutions(options.resolutions)
+  if (resolutions.length > 0) {
+    if (
+      options.defaultResolution &&
+      resolutions.includes(options.defaultResolution)
+    ) {
+      return options.defaultResolution
+    }
+    if (resolutions.includes(DEFAULT_VIDEO_RESOLUTION)) {
+      return DEFAULT_VIDEO_RESOLUTION
+    }
+    return resolutions[0]
+  }
+  if (publicId.includes('upscale')) return '1080p'
+  if (endpoint === '/v1/videos' || endpoint.startsWith('/v1/videos/')) {
+    return DEFAULT_VIDEO_RESOLUTION
+  }
+  return null
+}
+
+export function cliRunSample(
+  capabilityId: string,
+  body: Record<string, unknown>,
+  baseUrl: string
+): string {
+  return [
+    `export NOCTO_BASE_URL=${trimApiBaseUrl(baseUrl)}`,
+    `export NOCTO_API_KEY=${PUBLIC_API_KEY_PLACEHOLDER}`,
+    `nocto run ${capabilityId} --data '${JSON.stringify(body)}'`,
+  ].join('\n')
 }
 
 export function accountGetCurl(baseUrl: string, path: string): string {
@@ -113,11 +197,12 @@ export function pythonJsonLiteral(value: unknown, indent = 0): string {
 export function homepageCodeSample(
   lang: 'curl' | 'python' | 'node' | 'cli',
   endpoint: 'video' | 'moderation',
-  baseUrl: string
+  baseUrl: string,
+  language?: string
 ): string {
   const root = trimApiBaseUrl(baseUrl)
   if (endpoint === 'moderation') {
-    return homepageModerationSample(lang, root)
+    return homepageModerationSample(lang, root, language)
   }
   return homepageVideoSample(lang, root)
 }
@@ -128,12 +213,7 @@ function homepageVideoSample(
 ): string {
   const body = videoWatermarkRequest()
   if (lang === 'cli') {
-    return [
-      'nocto run video-watermark-remove \\',
-      `  --base-url ${baseUrl} \\`,
-      `  --api-key ${PUBLIC_API_KEY_PLACEHOLDER} \\`,
-      `  --data '${JSON.stringify(body)}'`,
-    ].join('\n')
+    return cliRunSample(VIDEO_WATERMARK_CAPABILITY_ID, body, baseUrl)
   }
   if (lang === 'python') {
     return [
@@ -168,16 +248,12 @@ function homepageVideoSample(
 
 function homepageModerationSample(
   lang: 'curl' | 'python' | 'node' | 'cli',
-  baseUrl: string
+  baseUrl: string,
+  language?: string
 ): string {
-  const body = moderationRequest()
+  const body = moderationRequest(language)
   if (lang === 'cli') {
-    return [
-      'nocto run moderation-multimodal \\',
-      `  --base-url ${baseUrl} \\`,
-      `  --api-key ${PUBLIC_API_KEY_PLACEHOLDER} \\`,
-      `  --data '${JSON.stringify(body)}'`,
-    ].join('\n')
+    return cliRunSample(MODERATION_CAPABILITY_ID, body, baseUrl)
   }
   if (lang === 'python') {
     return [

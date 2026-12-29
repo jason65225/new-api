@@ -27,14 +27,13 @@ export type NoctoLocaleId =
   | 'vi'
 type LocaleId = NoctoLocaleId
 type L6 = Record<NoctoLocaleId, string>
-type EndpointId = 'video' | 'moderation' | 'llm'
+type EndpointId = 'video' | 'moderation'
 export type V19Id =
   | 'moderation'
   | 'watermark'
   | 'upscale'
   | 'subtitle'
   | 'voice'
-  | 'llm'
 type V19Text = { name: string; sum: string }
 
 export interface SlideCopy {
@@ -126,7 +125,7 @@ export const UI: Record<LocaleId, UiCopy> = {
     login: '登录',
     start: '立即接入',
     consoleCta: '进入控制台',
-    heroPrimary: '获取 API Key',
+    heroPrimary: '获取密钥',
     heroSecondary: '查看接口文档',
     auto: '自动轮播',
     paused: '已暂停',
@@ -160,7 +159,7 @@ export const UI: Record<LocaleId, UiCopy> = {
     login: '登入',
     start: '立即接入',
     consoleCta: '進入控制台',
-    heroPrimary: '取得 API Key',
+    heroPrimary: '取得金鑰',
     heroSecondary: '查看介面文件',
     auto: '自動輪播',
     paused: '已暫停',
@@ -194,7 +193,7 @@ export const UI: Record<LocaleId, UiCopy> = {
     login: 'Log in',
     start: 'Get Started',
     consoleCta: 'Enter console',
-    heroPrimary: 'Get API Key',
+    heroPrimary: 'Get API key',
     heroSecondary: 'View API docs',
     auto: 'Auto',
     paused: 'Paused',
@@ -217,7 +216,7 @@ export const UI: Record<LocaleId, UiCopy> = {
     stepsTitle: 'Live in three steps',
     ctaTitle: 'Start building on Nocto',
     ctaDesc:
-      'Create an API key and connect media processing and multimodal moderation through one gateway.',
+      'Create a key and connect media processing and multimodal moderation through one gateway.',
     ctaBtn: 'Get Started',
     langNote:
       'Available in 繁體中文 · English · Español · Français · Русский · 日本語 · Tiếng Việt',
@@ -264,7 +263,7 @@ export const UI: Record<LocaleId, UiCopy> = {
     login: 'Войти',
     start: 'Начать',
     consoleCta: 'Открыть консоль',
-    heroPrimary: 'Получить API Key',
+    heroPrimary: 'Получить ключ',
     heroSecondary: 'Документация API',
     auto: 'Авто',
     paused: 'Пауза',
@@ -335,7 +334,7 @@ export const UI: Record<LocaleId, UiCopy> = {
     login: 'Đăng nhập',
     start: 'Bắt đầu ngay',
     consoleCta: 'Vào bảng điều khiển',
-    heroPrimary: 'Lấy API Key',
+    heroPrimary: 'Lấy khóa API',
     heroSecondary: 'Xem tài liệu API',
     auto: 'Tự động',
     paused: 'Đã tạm dừng',
@@ -358,7 +357,7 @@ export const UI: Record<LocaleId, UiCopy> = {
     stepsTitle: 'Bắt đầu trong 3 bước',
     ctaTitle: 'Kết nối Nocto ngay',
     ctaDesc:
-      'Tạo API Key và đưa xử lý media cùng kiểm duyệt đa phương thức vào một cổng.',
+      'Tạo khóa và đưa xử lý media cùng kiểm duyệt đa phương thức vào một cổng.',
     ctaBtn: 'Bắt đầu ngay',
     langNote:
       'Hỗ trợ 繁體中文 · English · Español · Français · Русский · 日本語 · Tiếng Việt',
@@ -370,7 +369,7 @@ export const UI: Record<LocaleId, UiCopy> = {
     login: 'Entrar',
     start: 'Empezar',
     consoleCta: 'Abrir consola',
-    heroPrimary: 'Obtener API Key',
+    heroPrimary: 'Obtener clave API',
     heroSecondary: 'Ver docs API',
     auto: 'Auto',
     paused: 'Pausa',
@@ -393,7 +392,7 @@ export const UI: Record<LocaleId, UiCopy> = {
     stepsTitle: 'Listo en tres pasos',
     ctaTitle: 'Empieza a construir con Nocto',
     ctaDesc:
-      'Crea una API Key y conecta medios y moderación multimodal en una pasarela.',
+      'Crea una clave y conecta medios y moderación multimodal en una pasarela.',
     ctaBtn: 'Empezar',
     langNote:
       'Disponible en 繁體中文 · English · Español · Français · Русский · 日本語 · Tiếng Việt',
@@ -632,16 +631,6 @@ export const EP_T: Record<EndpointId, L6> = {
     ja: 'マルチモーダル審査',
     vi: 'Kiểm duyệt đa phương thức',
   },
-  llm: {
-    'zh-Hans': '特色对话模型',
-    'zh-Hant': '特色對話模型',
-    en: 'Chat LLM',
-    es: 'LLM de chat',
-    fr: 'LLM conversationnel',
-    ru: 'Диалоговая LLM',
-    ja: '対話型 LLM',
-    vi: 'LLM hội thoại',
-  },
 }
 
 export const CTRL_T: Record<
@@ -757,7 +746,7 @@ export const V11: Record<LocaleId, V11Copy> = {
     b5Link: '閱讀接入指南 →',
     steps: [
       {
-        title: '建立 API Key',
+        title: '建立金鑰',
         detail: '註冊後在控制台建立金鑰，按業務配置可用能力與額度。',
       },
       {
@@ -872,7 +861,7 @@ export const V11: Record<LocaleId, V11Copy> = {
     b5Link: 'Read the integration guide →',
     steps: [
       {
-        title: 'Create an API key',
+        title: 'Create a key',
         detail:
           'Sign up and create a key in the console, then configure capabilities and quota per business.',
       },
@@ -1346,7 +1335,7 @@ export const V11: Record<LocaleId, V11Copy> = {
     b5Link: 'Đọc hướng dẫn tích hợp →',
     steps: [
       {
-        title: 'Tạo API Key',
+        title: 'Tạo khóa',
         detail:
           'Đăng ký và tạo key trong bảng điều khiển, cấu hình năng lực và hạn mức theo nghiệp vụ.',
       },
@@ -1464,7 +1453,7 @@ export const V11: Record<LocaleId, V11Copy> = {
     b5Link: 'Leer la guía de integración →',
     steps: [
       {
-        title: 'Crear una API Key',
+        title: 'Crear una clave',
         detail:
           'Regístrate y crea una clave en la consola; configura capacidades y cuota.',
       },
@@ -1557,7 +1546,6 @@ export const V19_T: Record<
         sum: 'ASR 提取 · 多語翻譯 · 成片壓制',
       },
       voice: { name: '音訊轉寫', sum: '語音識別 ASR · 字幕產生' },
-      llm: { name: '特色對話模型', sum: '特色對話路由 · OpenAI 相容 · 高可用' },
     },
     sub: ['今晚的風很輕。', '我們在橋上等你。', '訊號已經接通。'],
   },
@@ -1581,10 +1569,6 @@ export const V19_T: Record<
         sum: 'ASR · Translation · Burn-in',
       },
       voice: { name: 'Audio transcription', sum: 'ASR · Subtitles' },
-      llm: {
-        name: 'LLM Unified Routing',
-        sum: 'Multi-model · OpenAI-compatible · HA',
-      },
     },
     sub: [
       'The night wind is soft.',
@@ -1612,10 +1596,6 @@ export const V19_T: Record<
         sum: 'ASR · Traduction · Incrustation',
       },
       voice: { name: 'Transcription audio', sum: 'ASR · Sous-titres' },
-      llm: {
-        name: 'Routage LLM unifié',
-        sum: 'Multi-modèles · Compatible OpenAI · HA',
-      },
     },
     sub: [
       'Le vent du soir est doux.',
@@ -1646,10 +1626,6 @@ export const V19_T: Record<
         name: 'Расшифровка аудио',
         sum: 'ASR · Субтитры',
       },
-      llm: {
-        name: 'Единая маршрутизация LLM',
-        sum: 'Мультимодель · Совместимо с OpenAI · HA',
-      },
     },
     sub: [
       'Вечерний ветер тих.',
@@ -1677,10 +1653,6 @@ export const V19_T: Record<
         sum: 'ASR 抽出 · 多言語翻訳 · 焼き込み',
       },
       voice: { name: '音声文字起こし', sum: 'ASR · 字幕生成' },
-      llm: {
-        name: 'LLM 統合ルーティング',
-        sum: 'マルチモデル · OpenAI 互換 · 高可用性',
-      },
     },
     sub: ['夜風がやさしい。', '橋の上で待っている。', '信号がつながりました。'],
   },
@@ -1706,10 +1678,6 @@ export const V19_T: Record<
       voice: {
         name: 'Phiên âm âm thanh',
         sum: 'ASR · Phụ đề',
-      },
-      llm: {
-        name: 'Định tuyến LLM thống nhất',
-        sum: 'Đa mô hình · Tương thích OpenAI · HA',
       },
     },
     sub: [
@@ -1738,10 +1706,6 @@ export const V19_T: Record<
         sum: 'ASR · Traducción · Incrustado',
       },
       voice: { name: 'Transcripción de audio', sum: 'ASR · Subtítulos' },
-      llm: {
-        name: 'Enrutado LLM unificado',
-        sum: 'Multimodelo · Compatible con OpenAI · HA',
-      },
     },
     sub: [
       'El viento de la noche es suave.',

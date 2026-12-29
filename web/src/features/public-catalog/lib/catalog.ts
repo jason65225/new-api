@@ -28,6 +28,7 @@ export const CATEGORY_LABEL_KEYS: Record<string, string> = {
   image: 'Image',
   audio: 'Audio',
   digital_human: 'Digital human',
+  other: 'Other',
 }
 
 const HOMEPAGE_CATEGORY_ALIASES: Record<
@@ -57,7 +58,8 @@ export function capabilityDisplayName(
       capability.name_i18n,
       language,
       capability.name || capability.public_id
-    )
+    ),
+    language
   )
 }
 
@@ -70,7 +72,8 @@ export function capabilityDisplayDescription(
       capability.description_i18n,
       language,
       capability.description
-    )
+    ),
+    language
   )
 }
 
