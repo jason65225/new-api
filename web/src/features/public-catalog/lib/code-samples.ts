@@ -408,18 +408,6 @@ function multipartCodeSample(
   }
 
   if (lang === 'java') {
-    const fieldParts = fields
-      .map(
-        ([name, value]) =>
-          `        + "--" + boundary + "\\r\\n"\n        + "Content-Disposition: form-data; name=\\"${name}\\"\\r\\n\\r\\n"\n        + ${JSON.stringify(value)} + "\\r\\n"`
-      )
-      .join('\n')
-    const fileParts = fileParams
-      .map((name) => {
-        const sample = sampleFor(name)
-        return `        + "--" + boundary + "\\r\\n"\n        + "Content-Disposition: form-data; name=\\"${name}\\"; filename=\\"${sample.fileName}\\"\\r\\n"\n        + "Content-Type: application/octet-stream\\r\\n\\r\\n"\n        + "${sample.blobHint}\\r\\n"`
-      })
-      .join('\n')
     const fileReads = fileParams
       .map((name) => {
         const sample = sampleFor(name)

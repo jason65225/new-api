@@ -23,9 +23,9 @@ import { useStatus } from '@/hooks/use-status'
 
 function statusValue(status: unknown, key: string): unknown {
   const root = status as { data?: Record<string, unknown> } | Record<string, unknown> | null
-  const data =
+  const data: Record<string, unknown> | null =
     root && typeof root === 'object' && 'data' in root && root.data
-      ? root.data
+      ? (root.data as Record<string, unknown>)
       : (root as Record<string, unknown> | null)
   return data?.[key]
 }

@@ -130,23 +130,25 @@ export function NoctoAuthScene() {
     const stage = stageRef.current
     const tilt = tiltRef.current
     if (!stage || !tilt) return
+    const stageEl = stage
+    const tiltEl = tilt
 
     function onMove(event: MouseEvent) {
-      const rect = stage.getBoundingClientRect()
+      const rect = stageEl.getBoundingClientRect()
       const x = (event.clientX - rect.left) / rect.width - 0.5
       const y = (event.clientY - rect.top) / rect.height - 0.5
-      tilt.style.animation = 'none'
-      tilt.style.transform = `rotateY(${x * 6}deg) rotateX(${-y * 6}deg) translate3d(${x * 6}px, ${y * 6}px, 0)`
+      tiltEl.style.animation = 'none'
+      tiltEl.style.transform = `rotateY(${x * 6}deg) rotateX(${-y * 6}deg) translate3d(${x * 6}px, ${y * 6}px, 0)`
     }
     function onLeave() {
-      tilt.style.transform = ''
-      tilt.style.animation = ''
+      tiltEl.style.transform = ''
+      tiltEl.style.animation = ''
     }
-    stage.addEventListener('mousemove', onMove)
-    stage.addEventListener('mouseleave', onLeave)
+    stageEl.addEventListener('mousemove', onMove)
+    stageEl.addEventListener('mouseleave', onLeave)
     return () => {
-      stage.removeEventListener('mousemove', onMove)
-      stage.removeEventListener('mouseleave', onLeave)
+      stageEl.removeEventListener('mousemove', onMove)
+      stageEl.removeEventListener('mouseleave', onLeave)
     }
   }, [])
 
