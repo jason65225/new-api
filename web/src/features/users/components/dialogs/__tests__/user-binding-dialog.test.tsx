@@ -94,7 +94,7 @@ const verificationMethods = {
 
 // Every unbind is gated by the shared step-up ceremony mounted in UsersProvider.
 async function completeUnbindVerification() {
-  const code = await screen.findByLabelText('Authenticator code or backup code')
+  const code = await screen.findByLabelText('Authenticator code')
   fireEvent.change(code, { target: { value: '123456' } })
   fireEvent.click(screen.getByRole('button', { name: 'Verify' }))
 }

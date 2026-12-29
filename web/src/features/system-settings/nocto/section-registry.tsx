@@ -35,6 +35,7 @@ export type NoctoSettings = SiteSettings & {
   NoctoAnnouncementEnabled: string
   NoctoAnnouncementText: string
   NoctoAnnouncementLink: string
+  NoctoUserAccessTokensEnabled: string
 }
 
 const NOCTO_SECTIONS = [
@@ -185,6 +186,26 @@ const NOCTO_SECTIONS = [
           NoctoAnnouncementEnabled: settings.NoctoAnnouncementEnabled,
           NoctoAnnouncementText: settings.NoctoAnnouncementText,
           NoctoAnnouncementLink: settings.NoctoAnnouncementLink,
+        }}
+      />
+    ),
+  },
+  {
+    id: 'access-tokens',
+    titleKey: 'User access tokens',
+    build: (settings: NoctoSettings) => (
+      <NoctoSettingsSection
+        title='User access tokens'
+        intro='When this is off, users cannot see or create dashboard access tokens. Existing tokens keep working until they expire or are revoked.'
+        fields={[
+          {
+            key: 'NoctoUserAccessTokensEnabled',
+            label: 'Allow users to manage access tokens',
+            type: 'switch',
+          },
+        ]}
+        values={{
+          NoctoUserAccessTokensEnabled: settings.NoctoUserAccessTokensEnabled,
         }}
       />
     ),

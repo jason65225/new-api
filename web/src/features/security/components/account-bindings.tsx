@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Mail, Shield, Send, Link2, Unlink } from 'lucide-react'
+import { Mail, Shield, Send } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -28,8 +28,6 @@ import {
   IconDiscord,
 } from '@/assets/brand-icons'
 import { ConfirmDialog } from '@/components/confirm-dialog'
-import { StatusBadge } from '@/components/status-badge'
-import { Button } from '@/components/ui/button'
 import { createOAuthAuthorization } from '@/features/auth/api'
 import {
   openOAuthPopup,
@@ -76,6 +74,30 @@ type PreparedOAuthBinding = AccountSecurityResult & {
   provider: string
   state: string
   url: string
+}
+
+function BindingIcon(props: { id: string }) {
+  if (props.id === 'email') {
+    return (
+      <svg viewBox='0 0 24 24'>
+        <rect x='3' y='5' width='18' height='14' rx='2' />
+        <path d='m3 7 9 6 9-6' />
+      </svg>
+    )
+  }
+  if (props.id === 'github') {
+    return (
+      <svg viewBox='0 0 24 24'>
+        <path d='m8 7-5 5 5 5m8-10 5 5-5 5' />
+      </svg>
+    )
+  }
+  return (
+    <svg viewBox='0 0 24 24'>
+      <circle cx='12' cy='12' r='9' />
+      <path d='M3 12h18M12 3c3 3 4 6 4 9s-1 6-4 9c-3-3-4-6-4-9s1-6 4-9' />
+    </svg>
+  )
 }
 
 export function AccountBindings({ profile, onUpdate }: AccountBindingsProps) {
@@ -317,10 +339,7 @@ export function AccountBindings({ profile, onUpdate }: AccountBindingsProps) {
 
   return (
     <>
-      <ul
-        aria-label={t('Account Bindings')}
-        className='grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3'
-      >
+      <ul aria-label={t('Account Bindings')}>
         {bindings.map((binding) => {
           let actionLabel = t('Bind')
           if (binding.isBound && binding.id === 'email') {
@@ -328,48 +347,39 @@ export function AccountBindings({ profile, onUpdate }: AccountBindingsProps) {
           } else if (binding.isBound) {
             actionLabel = t('Bound')
           }
+          const emailHint =
+            binding.id === 'email' && binding.isBound
+              ? ` · ${t('Codes are sent to both the new and current email')}`
+              : ''
 
           return (
             <li
               key={binding.id}
-              className='flex min-w-0 items-center justify-between gap-2 rounded-lg border px-2.5 py-2'
+              className='sec-row'
+              id={binding.id === 'email' ? 'sec-email' : undefined}
             >
-              <div className='flex min-w-0 items-center gap-2'>
-                <div className='bg-muted shrink-0 rounded-md p-1.5'>
-                  <binding.icon className='h-4 w-4' />
-                </div>
-                <div className='min-w-0'>
-                  <div className='flex items-center gap-1.5'>
-                    <p
-                      className='truncate text-sm font-medium'
-                      title={binding.label}
-                    >
-                      {binding.label}
-                    </p>
-                    {binding.isBound && (
-                      <StatusBadge
-                        label={t('Bound')}
-                        variant='success'
-                        copyable={false}
-                      />
-                    )}
-                  </div>
-                  <p className='text-muted-foreground truncate text-xs'>
-                    {binding.value || t('Not bound')}
-                  </p>
+              <span className='ico' aria-hidden='true'>
+                <BindingIcon id={binding.id} />
+              </span>
+              <div className='grow'>
+                <div className='rtitle'>{binding.label}</div>
+                <div className='rdesc'>
+                  {binding.value || t('Not bound')}
+                  {emailHint}
                 </div>
               </div>
-              <Button
-                variant='outline'
-                size='sm'
-                className='h-7 shrink-0 px-2.5 text-xs'
-                onClick={binding.onBind}
-                disabled={
-                  bindingsLocked || (binding.isBound && binding.id !== 'email')
-                }
-              >
-                {actionLabel}
-              </Button>
+              {binding.isBound && binding.id !== 'email' ? (
+                <span className='badge b-green'>{t('Bound')}</span>
+              ) : (
+                <button
+                  className='btn btn-sm'
+                  type='button'
+                  onClick={binding.onBind}
+                  disabled={bindingsLocked}
+                >
+                  {actionLabel}
+                </button>
+              )}
             </li>
           )
         })}
@@ -377,58 +387,39 @@ export function AccountBindings({ profile, onUpdate }: AccountBindingsProps) {
           const binding = customBindingsByProviderId.get(provider.id)
           const isBound = !!binding
           return (
-            <li
-              key={provider.id}
-              className='flex min-w-0 items-center justify-between gap-2 rounded-lg border px-2.5 py-2'
-            >
-              <div className='flex min-w-0 items-center gap-2'>
-                <div className='bg-muted shrink-0 rounded-md p-1.5'>
-                  <Link2 className='h-4 w-4' />
-                </div>
-                <div className='min-w-0'>
-                  <div className='flex items-center gap-1.5'>
-                    <p
-                      className='truncate text-sm font-medium'
-                      title={provider.name}
-                    >
-                      {provider.name}
-                    </p>
-                    {isBound && (
-                      <StatusBadge
-                        label={t('Bound')}
-                        variant='success'
-                        copyable={false}
-                      />
-                    )}
-                  </div>
-                  <p className='text-muted-foreground truncate text-xs'>
-                    {isBound
-                      ? binding?.provider_user_id || t('Bound')
-                      : t('Not bound')}
-                  </p>
+            <li key={provider.id} className='sec-row'>
+              <span className='ico' aria-hidden='true'>
+                <svg viewBox='0 0 24 24'>
+                  <circle cx='12' cy='12' r='9' />
+                  <path d='M3 12h18M12 3c3 3 4 6 4 9s-1 6-4 9c-3-3-4-6-4-9s1-6 4-9' />
+                </svg>
+              </span>
+              <div className='grow'>
+                <div className='rtitle'>{provider.name}</div>
+                <div className='rdesc'>
+                  {isBound
+                    ? binding?.provider_user_id || t('Bound')
+                    : t('Not bound')}
                 </div>
               </div>
               {isBound ? (
-                <Button
-                  variant='ghost'
-                  size='sm'
-                  className='text-destructive h-7 shrink-0 px-2.5 text-xs'
+                <button
+                  className='btn btn-sm'
+                  type='button'
                   onClick={() => setUnbindTarget(binding)}
                   disabled={bindingsLocked}
                 >
-                  <Unlink className='mr-1 h-3 w-3' />
                   {t('Unbind')}
-                </Button>
+                </button>
               ) : (
-                <Button
-                  variant='outline'
-                  size='sm'
-                  className='h-7 shrink-0 px-2.5 text-xs'
+                <button
+                  className='btn btn-sm'
+                  type='button'
                   onClick={() => void handleBindCustomOAuth(provider)}
                   disabled={bindingsLocked}
                 >
                   {t('Bind')}
-                </Button>
+                </button>
               )}
             </li>
           )

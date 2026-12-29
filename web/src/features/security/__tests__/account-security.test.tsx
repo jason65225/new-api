@@ -88,7 +88,7 @@ it('requires verification after username confirmation and cancels without deleti
   await user.click(screen.getByRole('button', { name: 'Delete Account' }))
   expect(
     await screen.findByRole('textbox', {
-      name: 'Authenticator code or backup code',
+      name: 'Authenticator code',
     })
   ).toBeVisible()
   expect(remove).not.toHaveBeenCalled()
@@ -176,16 +176,18 @@ it.each(['2fa', 'passkey'])(
       'true'
     )
     if (method === '2fa') {
-      await user.click(screen.getByRole('tab', { name: 'Authenticator code' }))
+      await user.click(screen.getByRole('tab', { name: 'Authenticator' }))
       await user.type(
         screen.getByRole('textbox', {
-          name: 'Authenticator code or backup code',
+          name: 'Authenticator code',
         }),
         '123456'
       )
     }
-    expect(remove).not.toHaveBeenCalled()
-    await user.click(screen.getByRole('button', { name: 'Verify' }))
+    if (method !== '2fa') {
+      expect(remove).not.toHaveBeenCalled()
+      await user.click(screen.getByRole('button', { name: 'Verify' }))
+    }
     await waitFor(() =>
       expect(navigate).toHaveBeenCalledWith({ to: '/sign-in' })
     )
@@ -346,7 +348,7 @@ it('disables 2FA through a Passkey proof without asking for an authenticator cod
     'true'
   )
   expect(
-    screen.queryByLabelText('Authenticator code or backup code')
+    screen.queryByLabelText('Authenticator code')
   ).not.toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Verify' }))
   await waitFor(() => expect(success).toHaveBeenCalledTimes(1))
@@ -404,11 +406,7 @@ it('regenerates backup codes through scoped verification and keeps the result vi
     name: 'Authenticator code',
   })
   expect(input).toHaveAttribute('maxlength', '6')
-  expect(
-    screen.queryByLabelText('Authenticator code or backup code')
-  ).not.toBeInTheDocument()
   await user.type(input, '123456')
-  await user.click(screen.getByRole('button', { name: 'Verify' }))
   expect(await screen.findByText('ABCD-1234')).toBeVisible()
   expect(
     screen.getByRole('button', { name: 'Copy all backup codes' })
@@ -694,12 +692,11 @@ it('sets a first password after verifying an existing factor without asking for 
   )
   await user.click(screen.getByRole('button', { name: 'Set Password' }))
   await user.type(
-    await screen.findByLabelText('Authenticator code or backup code', {
+    await screen.findByLabelText('Authenticator code', {
       selector: 'input',
     }),
     '123456'
   )
-  await user.click(screen.getByRole('button', { name: 'Verify' }))
   await waitFor(() => expect(put).toHaveBeenCalledTimes(1))
   expect(post).toHaveBeenCalledTimes(1)
   expect(put.mock.calls[0][1]).toEqual({

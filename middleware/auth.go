@@ -527,6 +527,7 @@ func TokenAuthReadOnly() func(c *gin.Context) {
 		c.Set("id", token.UserId)
 		c.Set("token_id", token.Id)
 		c.Set("token_key", token.Key)
+		model.TouchTokenAccessedTime(token)
 		c.Next()
 	}
 }
@@ -653,6 +654,7 @@ func TokenAuth() func(c *gin.Context) {
 		if err != nil {
 			return
 		}
+		model.TouchTokenAccessedTime(token)
 		c.Next()
 	}
 }

@@ -96,10 +96,9 @@ function renderInProvider(children: React.ReactNode) {
 
 async function completeTwoFactorVerification() {
   await userEvent.type(
-    await screen.findByLabelText('Authenticator code or backup code'),
+    await screen.findByLabelText('Authenticator code'),
     '123456'
   )
-  await userEvent.click(screen.getByRole('button', { name: 'Verify' }))
 }
 
 afterEach(() => {
@@ -120,7 +119,7 @@ it('deleting a user sends the request only with a single-use proof for that user
     </>
   )
   await userEvent.click(await screen.findByRole('button', { name: 'Delete' }))
-  await screen.findByLabelText('Authenticator code or backup code')
+  await screen.findByLabelText('Authenticator code')
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   expect(del).not.toHaveBeenCalled()
   await completeTwoFactorVerification()
@@ -153,7 +152,7 @@ it('cancelling verification leaves the user untouched and returns to the confirm
     </>
   )
   await userEvent.click(await screen.findByRole('button', { name: 'Delete' }))
-  await screen.findByLabelText('Authenticator code or backup code')
+  await screen.findByLabelText('Authenticator code')
   await userEvent.keyboard('{Escape}')
   await screen.findByRole('alertdialog')
   expect(del).not.toHaveBeenCalled()

@@ -168,12 +168,11 @@ it('lets a pending login switch from Passkey to 2FA without using authenticated 
     'true'
   )
   expect(result).not.toHaveBeenCalled()
-  await user.click(screen.getByRole('tab', { name: 'Authenticator code' }))
+  await user.click(screen.getByRole('tab', { name: 'Authenticator' }))
   await user.type(
-    screen.getByLabelText('Authenticator code or backup code'),
+    screen.getByLabelText('Authenticator code'),
     '123456'
   )
-  await user.click(screen.getByRole('button', { name: 'Verify' }))
   await waitFor(() => expect(result).toHaveBeenCalledExactlyOnceWith(bundle))
   expect(post).toHaveBeenCalledExactlyOnceWith(
     '/api/user/login/verify',
@@ -279,11 +278,10 @@ it('keeps the requested channel context fixed while verification is open', async
   render(<Harness operation={operation} onResult={result} />)
   await user.click(screen.getByText('Protected action'))
   await user.type(
-    await screen.findByLabelText('Authenticator code or backup code'),
+    await screen.findByLabelText('Authenticator code'),
     '123456'
   )
   operation.context.channel_id = 456
-  await user.click(screen.getByRole('button', { name: 'Verify' }))
   await waitFor(() => expect(result).toHaveBeenCalledTimes(1))
   expect(post).toHaveBeenCalledWith(
     '/api/verify',

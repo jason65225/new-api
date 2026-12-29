@@ -80,11 +80,11 @@ email.security_event.login_unlinked: "已解绑登录账号"
 email.security_event.wechat_linked: "已绑定微信账号"
 
 # Low-quota notices
-notify.quota_low_title: "您的额度即将用尽"
-notify.subscription_quota_low_title: "您的订阅额度即将用尽"
-notify.quota_low_bark: "{{.Prompt}}，剩余额度：{{.Quota}}，请及时充值"
-notify.quota_low_gotify: "{{.Prompt}}，当前剩余额度为 {{.Quota}}，请及时充值。"
-notify.quota_low_email: "{{.Prompt}}，当前剩余额度为 {{.Quota}}，为了不影响您的使用，请及时充值。<br/>充值链接：<a href='{{.Link}}'>{{.Link}}</a>"
+notify.quota_low_title: "您的余额即将不足"
+notify.subscription_quota_low_title: "您的订阅余额即将不足"
+notify.quota_low_bark: "{{.Prompt}}，剩余余额：{{.Quota}}，请及时充值"
+notify.quota_low_gotify: "{{.Prompt}}，当前剩余余额为 {{.Quota}}，请及时充值。"
+notify.quota_low_email: "{{.Prompt}}，当前剩余余额为 {{.Quota}}，为了不影响您的使用，请及时充值。<br/>充值链接：<a href='{{.Link}}'>{{.Link}}</a>"
 
 # Channel notices sent to administrators who receive them and to model update watchers
 channel.notify_disabled_subject: "通道「{{.Name}}」（#{{.Id}}）已被禁用"

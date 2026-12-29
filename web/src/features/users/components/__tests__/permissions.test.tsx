@@ -150,10 +150,9 @@ it.each([undefined, true])(
     // The permission matrix changed, so the save waits for verification.
     expect(put).not.toHaveBeenCalled()
     await userEvent.type(
-      await screen.findByLabelText('Authenticator code or backup code'),
+      await screen.findByLabelText('Authenticator code'),
       '123456'
     )
-    await userEvent.click(screen.getByRole('button', { name: 'Verify' }))
     await waitFor(() =>
       expect(put).toHaveBeenCalledWith(
         '/api/user/',

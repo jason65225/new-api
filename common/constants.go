@@ -134,7 +134,8 @@ var ChannelDisableThreshold = 5.0
 var AutomaticDisableChannelEnabled = false
 var AutomaticEnableChannelEnabled = false
 var QuotaRemindEnabled = true
-var QuotaRemindThreshold = 1000
+var QuotaRemindThreshold = 2500000 // $5.00 at 500,000 quota per USD
+var NoctoUserAccessTokensEnabled = false
 
 // PreConsumedQuota is retained for old option clients; token reservations now
 // use quota_setting.pre_consume_multiplier and the estimated input cost.

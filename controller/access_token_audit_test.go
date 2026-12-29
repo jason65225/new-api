@@ -45,6 +45,8 @@ func setupAccessTokenAudit(t *testing.T) (*model.User, string) {
 	common.SetDatabaseTypes(common.DatabaseTypeSQLite, common.DatabaseTypeSQLite)
 	require.NoError(t, model.EnsureLegacyAccessTokenRetireAt(time.Now().Unix()))
 	common.RedisEnabled = false
+	previousAccessTokens := common.NoctoUserAccessTokensEnabled
+	common.NoctoUserAccessTokensEnabled = true
 	previousMaster := common.IsMasterNode
 	common.IsMasterNode = true
 	require.NoError(t, authz.Init(db))
@@ -53,6 +55,7 @@ func setupAccessTokenAudit(t *testing.T) (*model.User, string) {
 		common.IsMasterNode = previousMaster
 		common.SetDatabaseTypes(previousMain, previousLog)
 		common.RedisEnabled = previousRedis
+		common.NoctoUserAccessTokensEnabled = previousAccessTokens
 	})
 	token := "legacy-opaque-token"
 	user := &model.User{Username: "audit-owner", Password: "placeholder", Role: common.RoleAdminUser, Status: common.UserStatusEnabled, Group: "default", AccessToken: &token, AuthVersion: 1, AffCode: "audit-owner"}
