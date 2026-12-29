@@ -311,9 +311,9 @@ export function NoctoLogsPage() {
         </select>
         <div className='date-range-wrap'>
           <span style={{ fontSize: 12, color: 'var(--text-3)' }}>{t('Date')}</span>
-          <input type='date' className='date-input' value={start} onChange={(event) => writeSearch({ capability, token, status, request_id: requestId, start: event.target.value, end }, false)} />
+          <input type='date' lang='en-CA' className='date-input' value={start} onChange={(event) => writeSearch({ capability, token, status, request_id: requestId, start: event.target.value, end }, false)} />
           <span className='date-sep'>→</span>
-          <input type='date' className='date-input' value={end} onChange={(event) => writeSearch({ capability, token, status, request_id: requestId, start, end: event.target.value }, false)} />
+          <input type='date' lang='en-CA' className='date-input' value={end} onChange={(event) => writeSearch({ capability, token, status, request_id: requestId, start, end: event.target.value }, false)} />
         </div>
         <button className={`date-preset${preset === '7' ? ' active' : ''}`} type='button' onClick={() => applyPreset('7')}>
           {t('Last 7 days')}

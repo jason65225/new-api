@@ -415,27 +415,33 @@ export function SignUpForm({
                 </FormItem>
               )}
             />
-            <div className='code-row'>
-              <input
-                className='input'
-                placeholder={t('Verification code')}
-                value={verificationCode}
-                onChange={(e) => setVerificationCode(e.target.value)}
-              />
-              <button
-                className='btn-code'
-                type='button'
-                disabled={
-                  isLoading ||
-                  isSendingCode ||
-                  isActive ||
-                  !emailValue ||
-                  !turnstileReady
-                }
-                onClick={() => void sendCode(emailValue || '')}
-              >
-                {verificationCodeAction}
-              </button>
+            <div className='field'>
+              <FormLabel htmlFor='signup-verification-code'>
+                {t('Verification code')}
+              </FormLabel>
+              <div className='code-row'>
+                <input
+                  id='signup-verification-code'
+                  className='input'
+                  placeholder={t('Verification code')}
+                  value={verificationCode}
+                  onChange={(e) => setVerificationCode(e.target.value)}
+                />
+                <button
+                  className='btn-code'
+                  type='button'
+                  disabled={
+                    isLoading ||
+                    isSendingCode ||
+                    isActive ||
+                    !emailValue ||
+                    !turnstileReady
+                  }
+                  onClick={() => void sendCode(emailValue || '')}
+                >
+                  {verificationCodeAction}
+                </button>
+              </div>
             </div>
           </>
         )}

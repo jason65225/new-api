@@ -186,7 +186,7 @@ const SECTION_META: Record<DashboardSectionId, { titleKey: string }> = {
     titleKey: 'Overview',
   },
   models: {
-    titleKey: 'Model Call Analytics',
+    titleKey: 'Capability Call Analytics',
   },
   flow: {
     titleKey: 'Flow',

@@ -20,6 +20,11 @@ const (
 	LangZhCN    = "zh-CN"
 	LangZhTW    = "zh-TW"
 	LangEn      = "en"
+	LangFr      = "fr"
+	LangRu      = "ru"
+	LangJa      = "ja"
+	LangVi      = "vi"
+	LangEs      = "es"
 	DefaultLang = LangEn // Fallback to English if language not supported
 )
 
@@ -41,7 +46,11 @@ func Init() error {
 		bundle.RegisterUnmarshalFunc("yaml", yaml.Unmarshal)
 
 		// Load embedded translation files
-		files := []string{"locales/zh-CN.yaml", "locales/zh-TW.yaml", "locales/en.yaml"}
+		files := []string{
+			"locales/zh-CN.yaml", "locales/zh-TW.yaml", "locales/en.yaml",
+			"locales/fr.yaml", "locales/ru.yaml", "locales/ja.yaml",
+			"locales/vi.yaml", "locales/es.yaml",
+		}
 		for _, file := range files {
 			_, err := bundle.LoadMessageFileFS(localeFS, file)
 			if err != nil {
@@ -54,6 +63,11 @@ func Init() error {
 		localizers[LangZhCN] = i18n.NewLocalizer(bundle, LangZhCN)
 		localizers[LangZhTW] = i18n.NewLocalizer(bundle, LangZhTW)
 		localizers[LangEn] = i18n.NewLocalizer(bundle, LangEn)
+		localizers[LangFr] = i18n.NewLocalizer(bundle, LangFr)
+		localizers[LangRu] = i18n.NewLocalizer(bundle, LangRu)
+		localizers[LangJa] = i18n.NewLocalizer(bundle, LangJa)
+		localizers[LangVi] = i18n.NewLocalizer(bundle, LangVi)
+		localizers[LangEs] = i18n.NewLocalizer(bundle, LangEs)
 
 		// Set the TranslateMessage function in common package
 		common.TranslateMessage = T
@@ -200,6 +214,16 @@ func normalizeLang(lang string) string {
 		return LangZhCN
 	case strings.HasPrefix(lang, "en"):
 		return LangEn
+	case lang == "fr" || strings.HasPrefix(lang, "fr-"):
+		return LangFr
+	case lang == "ru" || strings.HasPrefix(lang, "ru-"):
+		return LangRu
+	case lang == "ja" || strings.HasPrefix(lang, "ja-"):
+		return LangJa
+	case lang == "vi" || strings.HasPrefix(lang, "vi-"):
+		return LangVi
+	case lang == "es" || strings.HasPrefix(lang, "es-"):
+		return LangEs
 	default:
 		return DefaultLang
 	}
@@ -207,7 +231,7 @@ func normalizeLang(lang string) string {
 
 // SupportedLanguages returns a list of supported language codes
 func SupportedLanguages() []string {
-	return []string{LangZhCN, LangZhTW, LangEn}
+	return []string{LangZhCN, LangZhTW, LangEn, LangFr, LangRu, LangJa, LangVi, LangEs}
 }
 
 // IsSupported checks if a language code is supported

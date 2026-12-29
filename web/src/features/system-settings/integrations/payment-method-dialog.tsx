@@ -36,6 +36,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
 
 const createPaymentMethodDialogSchema = (t: (key: string) => string) =>
   z.object({
@@ -74,6 +75,20 @@ const PAYMENT_TYPE_ICON_NAMES: Record<string, string> = {
 }
 
 const getDefaultIconName = (type: string) => PAYMENT_TYPE_ICON_NAMES[type] ?? ''
+
+const PAYMENT_ICON_OPTIONS = [
+  { value: 'SiAlipay', label: 'Alipay' },
+  { value: 'SiWechat', label: 'WeChat Pay' },
+  { value: 'SiStripe', label: 'Stripe' },
+  { value: 'LuCreditCard', label: 'Credit card' },
+  { value: 'LuWallet', label: 'Wallet' },
+  { value: 'LuBanknote', label: 'Bank transfer' },
+] as const
+
+function paymentIconLabel(iconName: string, t: (key: string) => string) {
+  const found = PAYMENT_ICON_OPTIONS.find((item) => item.value === iconName)
+  return found ? t(found.label) : iconName
+}
 
 export function PaymentMethodDialog({
   open,
@@ -265,24 +280,29 @@ export function PaymentMethodDialog({
                 <FormLabel>{t('Icon')}</FormLabel>
                 <FormControl>
                   <div className='flex items-center gap-2'>
-                    <Input
-                      placeholder={t('e.g., SiAlipay')}
-                      {...field}
+                    <NativeSelect
                       className='flex-1'
-                    />
+                      value={field.value || ''}
+                      onChange={field.onChange}
+                    >
+                      <option value=''>{t('Select an icon')}</option>
+                      {PAYMENT_ICON_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {t(option.label)}
+                        </option>
+                      ))}
+                    </NativeSelect>
                     {iconValue && (
                       <ReactIconByName
                         name={iconValue}
                         className='text-muted-foreground size-5 shrink-0'
-                        title={iconValue}
+                        title={paymentIconLabel(iconValue, t)}
                       />
                     )}
                   </div>
                 </FormControl>
                 <FormDescription>
-                  {t(
-                    'Enter a react-icons component name. Invalid names show no icon.'
-                  )}
+                  {t('Choose the icon shown next to this payment method.')}
                 </FormDescription>
                 <FormMessage />
               </FormItem>

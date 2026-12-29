@@ -47,6 +47,7 @@ export const USER_NAV = [
   { to: '/usage-logs', label: 'Usage Logs', icon: IconLogs },
   { to: '/statements', label: 'Statements', icon: IconStatement },
   { to: '/profile', label: 'Settings', icon: IconSettings },
+  { to: '/security', label: 'Security', icon: IconAdmin },
 ] as const
 
 export const ADMIN_GROUPS = [
@@ -81,12 +82,32 @@ export const ADMIN_GROUPS = [
     label: 'System & security',
     items: [
       { to: '/system-settings/nocto', label: 'System Settings', icon: IconSettings, minRole: ROLE.SUPER_ADMIN },
-      { to: '/security', label: 'Security & Access', icon: IconAdmin },
       { to: '/request-processing', label: 'Request processing', icon: IconSystem, minRole: ROLE.SUPER_ADMIN },
       { to: '/system-info', label: 'System Info', icon: IconSystem, minRole: ROLE.SUPER_ADMIN },
     ],
   },
 ] as const
+
+export function navPathMatches(pathname: string, to: string): boolean {
+  if (pathname === to) return true
+  if (to === '/') return false
+  if (to === '/system-settings/nocto' && pathname.startsWith('/system-settings/')) {
+    return true
+  }
+  return pathname.startsWith(`${to}/`)
+}
+
+export function longestMatchingNavPath(
+  pathname: string,
+  paths: readonly string[]
+): string | null {
+  let best: string | null = null
+  for (const to of paths) {
+    if (!navPathMatches(pathname, to)) continue
+    if (best === null || to.length > best.length) best = to
+  }
+  return best
+}
 
 export function adminGroupsForRole(role: number) {
   if (role < ROLE.ADMIN) return []

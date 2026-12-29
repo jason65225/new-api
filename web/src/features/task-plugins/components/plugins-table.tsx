@@ -299,8 +299,13 @@ export function PluginsTable(props: PluginsTableProps) {
       },
       {
         id: 'models',
-        header: t('Models'),
+        header: t('Capabilities'),
         cell: ({ row }) => row.original.meta.models?.length ?? 0,
+      },
+      {
+        id: 'usage',
+        header: t('Channels'),
+        cell: ({ row }) => row.original.channel_count ?? 0,
       },
       {
         id: 'enabled',

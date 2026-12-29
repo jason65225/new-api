@@ -38,11 +38,34 @@ export function LegalConsent({
   className,
 }: LegalConsentProps) {
   const { t } = useTranslation()
-  const hasUserAgreement = Boolean(status?.user_agreement_enabled)
-  const hasPrivacyPolicy = Boolean(status?.privacy_policy_enabled)
+  const hasUserAgreement = true
+  const hasPrivacyPolicy = true
+  const consentRequired =
+    Boolean(status?.user_agreement_enabled) ||
+    Boolean(status?.privacy_policy_enabled)
 
-  if (!hasUserAgreement && !hasPrivacyPolicy) {
-    return null
+  if (!consentRequired) {
+    return (
+      <p className={cn('text-muted-foreground text-xs leading-5', className)}>
+        <a
+          href='/user-agreement'
+          target='_blank'
+          rel='noopener noreferrer'
+          className='text-primary hover:underline'
+        >
+          {t('Terms of Service')}
+        </a>
+        {` ${t('and')} `}
+        <a
+          href='/privacy-policy'
+          target='_blank'
+          rel='noopener noreferrer'
+          className='text-primary hover:underline'
+        >
+          {t('Privacy Policy')}
+        </a>
+      </p>
+    )
   }
 
   const handleChange = (value: boolean) => {
@@ -75,7 +98,7 @@ export function LegalConsent({
               rel='noopener noreferrer'
               className='text-primary hover:underline'
             >
-              {t('User Agreement')}
+              {t('Terms of Service')}
             </a>
           )}
           {hasUserAgreement && hasPrivacyPolicy && ` ${t('and')} `}

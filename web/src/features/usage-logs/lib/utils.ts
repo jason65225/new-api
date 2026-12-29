@@ -82,14 +82,16 @@ export function isPerCallBilling(modelPrice?: number): boolean {
 }
 
 /**
- * Get default time range (today 00:00:00 to now + 1 hour)
+ * Get default time range: last 7 UTC days through now.
  */
 export function getDefaultTimeRange(): { start: Date; end: Date } {
   const now = new Date()
-  const start = new Date(now)
-  start.setHours(0, 0, 0, 0)
-  const end = new Date(now.getTime() + 3600 * 1000) // +1 hour
-
+  const end = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 23, 59, 59, 999)
+  )
+  const start = new Date(end)
+  start.setUTCDate(start.getUTCDate() - 6)
+  start.setUTCHours(0, 0, 0, 0)
   return { start, end }
 }
 

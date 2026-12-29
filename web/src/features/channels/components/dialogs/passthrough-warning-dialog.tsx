@@ -103,6 +103,11 @@ export function PassthroughWarningDialog(props: PassthroughWarningDialogProps) {
               )}
             </p>
           )}
+          <p>
+            {t(
+              'Passthrough may expose upstream data and bypasses Nocto sanitization.'
+            )}
+          </p>
           <p className='text-foreground font-medium'>
             {t('Make sure you understand these effects before enabling.')}
           </p>

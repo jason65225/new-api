@@ -4,6 +4,7 @@ import (
 	"errors"
 	"maps"
 	"net/http"
+	"strings"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/logger"
@@ -31,6 +32,8 @@ func manageUserQuota(c *gin.Context, req ManageRequest) {
 		params["method"] = c.Request.Method
 		params["route"] = c.FullPath()
 	}
+	reason := strings.TrimSpace(req.Reason)
+	params["reason"] = reason
 	success := false
 	defer func() {
 		content := auditContentEN(action, params)
@@ -44,8 +47,13 @@ func manageUserQuota(c *gin.Context, req ManageRequest) {
 			}, c)
 		markAuditLogged(c)
 	}()
+	if reason == "" {
+		params["failure_reason"] = "reason_required"
+		common.ApiErrorT(c, "A reason is required to change a user balance")
+		return
+	}
 
-	adjustment, err := model.AdjustUserQuota(req.Id, c.GetInt("role"), req.Mode, req.Value)
+	adjustment, err := model.AdjustUserQuota(req.Id, c.GetInt("role"), req.Mode, req.Value, reason)
 	if err != nil {
 		switch {
 		case errors.Is(err, model.ErrInvalidUserQuotaAdjustment):

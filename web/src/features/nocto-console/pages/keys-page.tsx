@@ -964,6 +964,7 @@ export function NoctoKeysPage() {
                     <input
                       className='input mono'
                       type='date'
+                      lang='en-CA'
                       min={new Date().toISOString().slice(0, 10)}
                       value={form.date}
                       onChange={(event) =>
