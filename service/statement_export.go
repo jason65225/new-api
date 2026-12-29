@@ -10,6 +10,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/service/statementfont"
+	"github.com/QuantumNous/new-api/service/statementlogo"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 	"github.com/go-pdf/fpdf"
 )
@@ -191,6 +192,7 @@ func ExportStatementPDF(view *StatementView, lang string) ([]byte, error) {
 	pdf.SetAutoPageBreak(false, 20)
 	pdf.AddUTF8FontFromBytes("noto", "", statementfont.Regular)
 	pdf.AddUTF8FontFromBytes("noto", "B", statementfont.Regular)
+	registerStatementLogos(pdf)
 
 	pdf.AddPage()
 	drawPDFHeader(pdf, view, copy, statementPDFLang(lang) == "zh-TW")
@@ -214,19 +216,65 @@ func ExportStatementPDF(view *StatementView, lang string) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+func pxToMM(px float64) float64 {
+	return px * 25.4 / 96
+}
+
+func registerStatementLogos(pdf *fpdf.Fpdf) {
+	opt := fpdf.ImageOptions{ImageType: "PNG"}
+	pdf.RegisterImageOptionsReader("nocto-mark", opt, bytes.NewReader(statementlogo.Mark))
+	pdf.RegisterImageOptionsReader("nocto-wordmark", opt, bytes.NewReader(statementlogo.Wordmark))
+	pdf.RegisterImageOptionsReader("nocto-horizontal", opt, bytes.NewReader(statementlogo.Horizontal))
+}
+
+func drawPDFLockup(pdf *fpdf.Fpdf, zh bool, compact bool) float64 {
+	x := 14.0
+	y := pdf.GetY()
+	mark := 31.0
+	wordW, wordH := 71.0, 18.0
+	overlap := 9.0
+	gap := 6.0
+	dividerH := 11.0
+	nameSize := 10.5
+	horizH := 31.0
+	if compact {
+		mark = 20
+		wordW, wordH = 46, 11
+		dividerH = 8
+		nameSize = 8
+		horizH = 20
+	}
+	opt := fpdf.ImageOptions{ImageType: "PNG"}
+	if zh {
+		pdf.ImageOptions("nocto-mark", x, y, pxToMM(mark), pxToMM(mark), false, opt, 0, "")
+		wordX := x + pxToMM(mark) - pxToMM(overlap)
+		wordY := y + (pxToMM(mark)-pxToMM(wordH))/2
+		pdf.ImageOptions("nocto-wordmark", wordX, wordY, pxToMM(wordW), pxToMM(wordH), false, opt, 0, "")
+		divX := wordX + pxToMM(wordW) + pxToMM(gap)
+		divY := y + (pxToMM(mark)-pxToMM(dividerH))/2
+		pdf.SetDrawColor(11, 13, 15)
+		pdf.SetLineWidth(0.2)
+		pdf.Line(divX, divY, divX, divY+pxToMM(dividerH))
+		pdf.SetTextColor(11, 13, 15)
+		pdf.SetFont("noto", "", nameSize)
+		pdf.SetXY(divX+pxToMM(gap), y+(pxToMM(mark)-pxToMM(14))/2)
+		if compact {
+			pdf.SetXY(divX+pxToMM(4), y+(pxToMM(mark)-pxToMM(11))/2)
+		}
+		pdf.CellFormat(16, pxToMM(mark), "靈梟", "", 0, "L", false, 0, "")
+		return pxToMM(mark)
+	}
+	horizW := horizH * 1327 / 496
+	pdf.ImageOptions("nocto-horizontal", x, y, pxToMM(horizW), pxToMM(horizH), false, opt, 0, "")
+	return pxToMM(horizH)
+}
+
 func drawPDFHeader(pdf *fpdf.Fpdf, view *StatementView, copy map[string]string, zh bool) {
 	pdf.SetTextColor(11, 13, 15)
-	pdf.SetFont("noto", "B", 14)
-	if zh {
-		pdf.CellFormat(18, 8, "NOCTO", "", 0, "L", false, 0, "")
-		pdf.SetFont("noto", "", 12)
-		pdf.CellFormat(4, 8, "|", "", 0, "C", false, 0, "")
-		pdf.CellFormat(16, 8, "靈梟", "", 0, "L", false, 0, "")
-	} else {
-		pdf.CellFormat(40, 8, "NOCTO", "", 0, "L", false, 0, "")
-	}
-	pdf.Ln(10)
+	lockupH := drawPDFLockup(pdf, zh, false)
+	pdf.SetY(pdf.GetY() + lockupH + 1.2)
 	pdf.SetDrawColor(11, 13, 15)
+	pdf.SetLineWidth(0.3)
 	pdf.Line(14, pdf.GetY(), 196, pdf.GetY())
 	pdf.Ln(4)
 	pdf.SetFont("noto", "B", 22)
@@ -425,14 +473,13 @@ func drawPDFDailyChart(pdf *fpdf.Fpdf, view *StatementView, copy map[string]stri
 }
 
 func drawPDFContinue(pdf *fpdf.Fpdf, view *StatementView, copy map[string]string, zh bool) {
-	pdf.SetFont("noto", "B", 11)
-	if zh {
-		pdf.CellFormat(40, 7, "NOCTO | 靈梟", "", 0, "L", false, 0, "")
-	} else {
-		pdf.CellFormat(40, 7, "NOCTO", "", 0, "L", false, 0, "")
-	}
+	lockupH := drawPDFLockup(pdf, zh, true)
 	pdf.SetFont("noto", "", 9)
-	pdf.CellFormat(0, 7, copy["title"]+" · "+view.Month, "", 1, "R", false, 0, "")
+	pdf.SetTextColor(85, 90, 94)
+	pdf.SetXY(110, pdf.GetY()+(lockupH-5)/2)
+	pdf.CellFormat(86, 5, copy["title"]+" · "+view.Month, "", 0, "R", false, 0, "")
+	pdf.SetY(pdf.GetY() + lockupH + 1.0)
+	pdf.SetDrawColor(11, 13, 15)
 	pdf.Line(14, pdf.GetY(), 196, pdf.GetY())
 	pdf.Ln(4)
 }
