@@ -74,7 +74,11 @@ export async function requestPaymentAmount(
     calculator = calculators.waffoPancake
   }
 
-  const response = await calculator({ amount: topupAmount })
+  const request: AmountRequest = { amount: topupAmount }
+  if (calculator === calculators.regular) {
+    request.payment_method = paymentType
+  }
+  const response = await calculator(request)
   const amount = Number(response.data)
   if (!isApiSuccess(response) || !Number.isFinite(amount) || amount <= 0) {
     throw createServerError(response, i18next.t('Payment request failed'))

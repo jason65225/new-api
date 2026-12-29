@@ -174,6 +174,14 @@ export function getLowestTopupAmount(info: TopupInfo | null): number {
   return getMinTopupAmount(info)
 }
 
+export function isEpayUsdPayMethod(
+  info: TopupInfo | null | undefined,
+  paymentType: string | undefined
+): boolean {
+  if (!info || !paymentType) return false
+  return (info.epay_usd_pay_methods ?? []).includes(paymentType)
+}
+
 export function getDefaultPaymentType(
   info: TopupInfo | null,
   amount?: number

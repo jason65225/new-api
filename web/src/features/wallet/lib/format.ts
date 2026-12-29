@@ -63,6 +63,12 @@ export function formatCurrency(amount: number | string): string {
   }).format(numeric)
 }
 
+export function formatPayAmount(amount: number | string, usd: boolean): string {
+  const formatted = formatCurrency(amount)
+  if (!usd || formatted === '-') return formatted
+  return `$${formatted}`
+}
+
 /**
  * Get discount label for display (e.g., "20% OFF")
  */

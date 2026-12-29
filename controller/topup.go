@@ -124,6 +124,7 @@ func GetTopUpInfo(c *gin.Context) {
 		}(),
 		"creem_products":          setting.CreemProducts,
 		"pay_methods":             payMethods,
+		"epay_usd_pay_methods":    slices.Clone(operation_setting.EpayUsdPayMethods),
 		"min_topup":               minimumTopUp(operation_setting.MinTopUp),
 		"stripe_min_topup":        stripeMin,
 		"waffo_min_topup":         setting.WaffoMinTopUp,
@@ -141,7 +142,68 @@ type EpayRequest struct {
 }
 
 type AmountRequest struct {
-	Amount int64 `json:"amount"`
+	Amount        int64  `json:"amount"`
+	PaymentMethod string `json:"payment_method"`
+}
+
+func purchaseEpay(client *epay.Client, args *epay.PurchaseArgs, moneyType string) (string, map[string]string, error) {
+	uri, params, err := client.Purchase(args)
+	if err != nil || moneyType == "" {
+		return uri, params, err
+	}
+	delete(params, "sign")
+	delete(params, "sign_type")
+	params["money_type"] = moneyType
+	signed, err := client.SignParams(params)
+	if err != nil {
+		return "", nil, err
+	}
+	return uri, signed, nil
+}
+
+func epayOrderMoneyType(order *model.TopUp) string {
+	if order != nil && strings.EqualFold(order.MoneyType, "USD") {
+		return "USD"
+	}
+	return "CNY"
+}
+
+func epayNotifyMatchesOrder(c *gin.Context, params map[string]string, verifyInfo *epay.VerifyRes) bool {
+	order, err := model.FindTopUpByTradeNo(verifyInfo.ServiceTradeNo)
+	if err != nil {
+		logger.LogError(c.Request.Context(), common.LogText("Epay callback order lookup failed trade_no=%s error=%q", verifyInfo.ServiceTradeNo, err.Error()))
+		return false
+	}
+	if order == nil {
+		return true
+	}
+	if order.Status == common.TopUpStatusSuccess {
+		return true
+	}
+
+	receivedMoney := strings.TrimSpace(verifyInfo.Money)
+	if receivedMoney == "" {
+		receivedMoney = strings.TrimSpace(params["money"])
+	}
+	received, parseErr := decimal.NewFromString(receivedMoney)
+	expected := decimal.NewFromFloat(order.Money)
+	callbackType := strings.TrimSpace(params["type"])
+	if callbackType == "" {
+		callbackType = strings.TrimSpace(verifyInfo.Type)
+	}
+	callbackMoneyType := strings.TrimSpace(params["money_type"])
+	mismatch := parseErr != nil || received.Sub(expected).Abs().GreaterThan(decimal.NewFromFloat(0.01))
+	if !mismatch && callbackType != "" && order.PaymentMethod != "" && !strings.EqualFold(callbackType, order.PaymentMethod) {
+		mismatch = true
+	}
+	if !mismatch && callbackMoneyType != "" && !strings.EqualFold(callbackMoneyType, epayOrderMoneyType(order)) {
+		mismatch = true
+	}
+	if mismatch {
+		logger.LogError(c.Request.Context(), common.LogText("Epay callback amount mismatch trade_no=%s expected=%.2f received=%s type=%s money_type=%s", verifyInfo.ServiceTradeNo, order.Money, receivedMoney, callbackType, callbackMoneyType))
+		return false
+	}
+	return true
 }
 
 func GetEpayClient() *epay.Client {
@@ -359,7 +421,13 @@ func RequestEpay(c *gin.Context) {
 		paymentError(c, common.NewMessage("Failed to get the user group"))
 		return
 	}
-	payMoney := quantity.payMoney(operation_setting.Price, group)
+	unitPrice := operation_setting.Price
+	moneyType := ""
+	if operation_setting.ContainsEpayUsdPayMethod(req.PaymentMethod) {
+		unitPrice = 1
+		moneyType = "USD"
+	}
+	payMoney := quantity.payMoney(unitPrice, group)
 	if payMoney < 0.01 {
 		paymentError(c, common.NewMessage("Payment amount is too low"))
 		return
@@ -380,7 +448,7 @@ func RequestEpay(c *gin.Context) {
 		paymentError(c, common.NewMessage("Payment information has not been configured by administrator"))
 		return
 	}
-	uri, params, err := client.Purchase(&epay.PurchaseArgs{
+	uri, params, err := purchaseEpay(client, &epay.PurchaseArgs{
 		Type:           req.PaymentMethod,
 		ServiceTradeNo: tradeNo,
 		Name:           fmt.Sprintf("TUC%d", req.Amount),
@@ -388,7 +456,7 @@ func RequestEpay(c *gin.Context) {
 		Device:         epay.PC,
 		NotifyUrl:      notifyUrl,
 		ReturnUrl:      returnUrl,
-	})
+	}, moneyType)
 	if err != nil {
 		logger.LogError(c.Request.Context(), common.LogText("Epay failed to start payment user_id=%d trade_no=%s payment_method=%s amount=%d error=%q", id, tradeNo, req.PaymentMethod, req.Amount, err.Error()))
 		paymentError(c, common.NewMessage("Failed to start payment"))
@@ -397,6 +465,7 @@ func RequestEpay(c *gin.Context) {
 	topUp := &model.TopUp{
 		UserId:          id,
 		Money:           payMoney,
+		MoneyType:       moneyType,
 		TradeNo:         tradeNo,
 		PaymentMethod:   req.PaymentMethod,
 		PaymentProvider: model.PaymentProviderEpay,
@@ -525,6 +594,12 @@ func EpayNotify(c *gin.Context) {
 		// 数据库行锁 + 事务内状态校验保证（多实例部署下同样安全）。
 		LockOrder(verifyInfo.ServiceTradeNo)
 		defer UnlockOrder(verifyInfo.ServiceTradeNo)
+		if !epayNotifyMatchesOrder(c, params, verifyInfo) {
+			if _, writeErr := c.Writer.Write([]byte("fail")); writeErr != nil {
+				logger.LogError(c.Request.Context(), common.LogText("Epay webhook failed to write response trade_no=%s client_ip=%s error=%q", verifyInfo.ServiceTradeNo, c.ClientIP(), writeErr.Error()))
+			}
+			return
+		}
 		alreadyDone, err := model.RechargeEpay(verifyInfo.ServiceTradeNo, verifyInfo.Type, c.ClientIP())
 		if err != nil {
 			switch {
@@ -577,7 +652,11 @@ func RequestAmount(c *gin.Context) {
 		paymentError(c, common.NewMessage("Failed to get the user group"))
 		return
 	}
-	payMoney := quantity.payMoney(operation_setting.Price, group)
+	unitPrice := operation_setting.Price
+	if req.PaymentMethod != "" && operation_setting.ContainsEpayUsdPayMethod(req.PaymentMethod) {
+		unitPrice = 1
+	}
+	payMoney := quantity.payMoney(unitPrice, group)
 	if payMoney < 0.01 {
 		paymentError(c, common.NewMessage("Payment amount is too low"))
 		return
