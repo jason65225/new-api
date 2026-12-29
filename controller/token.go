@@ -203,7 +203,7 @@ func GetTokenKey(c *gin.Context) {
 	params["id"], params["name"] = token.Id, token.Name
 	common.SetContextKey(c, constant.ContextKeyTokenAuditSucceeded, true)
 	common.ApiSuccess(c, gin.H{
-		"key": token.GetFullKey(),
+		"key": token.GetMaskedKey(),
 	})
 }
 
@@ -374,6 +374,10 @@ func AddToken(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"success": true,
 		"message": "",
+		"data": gin.H{
+			"id":  cleanToken.Id,
+			"key": cleanToken.GetFullKey(),
+		},
 	})
 }
 
@@ -565,7 +569,7 @@ func GetTokenKeysBatch(c *gin.Context) {
 	keysMap := make(map[int]string)
 	returnedIDs := make([]int, 0, len(tokens))
 	for _, t := range tokens {
-		keysMap[t.Id] = t.GetFullKey()
+		keysMap[t.Id] = t.GetMaskedKey()
 		returnedIDs = append(returnedIDs, t.Id)
 	}
 	params["count"] = len(tokens)

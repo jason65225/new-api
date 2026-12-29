@@ -21,7 +21,6 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-import { usePasskeyManagement } from '@/features/auth/passkey/hooks/use-passkey-management'
 import { updateStatementEmailEnabled } from '@/features/nocto-console/api/statements'
 import { updateUserLanguage, updateUserProfile } from '@/features/profile/api'
 import { useProfile } from '@/features/profile/hooks'
@@ -39,7 +38,6 @@ export function NoctoSettingsPage() {
   const { profile, refreshProfile } = useProfile()
   const { status } = useStatus()
   const user = useAuthStore((s) => s.auth.user)
-  const passkeys = usePasskeyManagement()
   const twoFA = useTwoFA()
   const [displayName, setDisplayName] = useState('')
   const [email, setEmail] = useState('')
@@ -56,7 +54,8 @@ export function NoctoSettingsPage() {
 
   useEffect(() => {
     if (!profile) return
-    setDisplayName(profile.display_name || '')
+    const shown = profile.display_name === 'Root User' ? profile.username : profile.display_name
+    setDisplayName(shown || profile.username || '')
     setEmail(profile.email || '')
     try {
       const setting = typeof profile.setting === 'string' ? JSON.parse(profile.setting) : profile.setting
@@ -99,6 +98,16 @@ export function NoctoSettingsPage() {
     toast.success(t('Password updated'))
     setCurrentPassword('')
     setNextPassword('')
+  }
+
+  if (!profile) {
+    return (
+      <div className='card' aria-busy='true'>
+        <div className='skeleton-line' />
+        <div className='skeleton-line' />
+        <div className='skeleton-line' />
+      </div>
+    )
   }
 
   return (
@@ -167,7 +176,7 @@ export function NoctoSettingsPage() {
               {t('Email me when a monthly statement is ready')}
             </label>
           </div>
-          <button className='btn btn-primary' type='button' onClick={() => void saveProfile()}>
+          <button className='btn btn-primary' type='button' disabled={!profile} onClick={() => void saveProfile()}>
             {t('Save changes')}
           </button>
         </div>
@@ -180,7 +189,7 @@ export function NoctoSettingsPage() {
               <div>
                 <div style={{ fontWeight: 600 }}>GitHub</div>
                 <div className='card-sub'>
-                  {profile?.github_id ? t('Bound') : t('Not bound')}
+                  {profile?.github_id ? t('GitHub sign-in is connected') : t('GitHub sign-in is not connected')}
                 </div>
               </div>
               <span className={`badge ${profile?.github_id ? 'b-green' : 'b-slate'}`}>
@@ -201,18 +210,14 @@ export function NoctoSettingsPage() {
             {passkeyEnabled ? (
               <div className='oauth-row' style={{ marginBottom: 0 }}>
                 <div>
-                  <div style={{ fontWeight: 600 }}>{t('Passkey')}</div>
+                  <div style={{ fontWeight: 600 }}>{t('Passkey sign-in')}</div>
                   <div className='card-sub'>
-                    {t('Use Touch ID or device biometrics to sign in securely')}
+                    {t('Register a passkey to sign in with this device')}
                   </div>
                 </div>
-                <button
-                  className='btn btn-sm'
-                  type='button'
-                  onClick={() => void passkeys.register()}
-                >
+                <Link to='/security' className='btn btn-sm'>
                   {t('Add Passkey')}
-                </button>
+                </Link>
               </div>
             ) : null}
           </div>

@@ -24,6 +24,9 @@ import { NoctoLogsPage } from '@/features/nocto-console/pages/logs-page'
 const usageLogsSearchSchema = z.object({
   month: z.string().optional().catch(undefined),
   capability: z.string().optional().catch(undefined),
+  token: z.string().optional().catch(undefined),
+  status: z.string().optional().catch(undefined),
+  request_id: z.string().optional().catch(undefined),
   start: z.string().optional().catch(undefined),
   end: z.string().optional().catch(undefined),
 })

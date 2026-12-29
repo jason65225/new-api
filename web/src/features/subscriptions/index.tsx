@@ -60,7 +60,8 @@ function SubscriptionsContent() {
                 <AlertDescription>
                   {t(
                     'Subscription plan creation and changes are locked until the administrator confirms compliance terms in Payment Gateway settings.'
-                  )}
+                  )}{' '}
+                  <a href='/system-settings/billing/payment'>{t('Open payment settings')}</a>
                 </AlertDescription>
               </Alert>
             ) : null}
