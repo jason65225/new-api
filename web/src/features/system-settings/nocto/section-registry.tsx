@@ -128,12 +128,14 @@ const NOCTO_SECTIONS = [
             key: 'NoctoWalletTopupPresets',
             label: 'Preset top-up amounts',
             placeholder: '10,50,100,500',
-            description: 'Comma-separated USD amounts shown on the wallet page.',
+            description:
+              'Comma-separated USD amounts shown on the wallet page. Decimals up to 2 places are allowed, for example 0.5.',
           },
           {
             key: 'NoctoWalletMinTopup',
             label: 'Minimum top-up amount',
-            placeholder: '5',
+            placeholder: '0.10',
+            description: 'USD amount with at most 2 decimal places, for example 0.10.',
           },
         ]}
         values={{

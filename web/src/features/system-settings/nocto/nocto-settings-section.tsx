@@ -19,6 +19,8 @@ For commercial licensing, please contact support@quantumnous.com
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { toast } from 'sonner'
+
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -27,6 +29,28 @@ import { Textarea } from '@/components/ui/textarea'
 
 import { SettingsSection } from '../components/settings-section'
 import { useUpdateOption } from '../hooks/use-update-option'
+
+function isUsdAmount(value: string): boolean {
+  return /^\d+(?:\.\d{1,2})?$/.test(value.trim()) && Number(value) > 0
+}
+
+function validateNoctoWalletField(key: string, value: string): string | null {
+  if (key === 'NoctoWalletMinTopup') {
+    return isUsdAmount(value)
+      ? null
+      : 'Minimum top-up amount must be a USD value with at most 2 decimal places'
+  }
+  if (key === 'NoctoWalletTopupPresets') {
+    const parts = value
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean)
+    if (parts.length === 0 || parts.some((item) => !isUsdAmount(item))) {
+      return 'Preset top-up amounts must be USD values with at most 2 decimal places'
+    }
+  }
+  return null
+}
 
 export type NoctoSettingField = {
   key: string
@@ -56,6 +80,11 @@ export function NoctoSettingsSection(props: NoctoSettingsSectionProps) {
     for (const field of props.fields) {
       const next = draft[field.key] ?? ''
       if (next === (props.values[field.key] ?? '')) continue
+      const invalid = validateNoctoWalletField(field.key, next)
+      if (invalid) {
+        toast.error(t(invalid))
+        return
+      }
       await updateOption.mutateAsync({ key: field.key, value: next })
     }
   }
