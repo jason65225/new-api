@@ -128,6 +128,11 @@ func settleQuota(delta int64, token *SettlementToken, walletID int, subscription
 			if err := cacheDecrUserQuota(walletID, delta); err != nil {
 				common.SysError(common.LogText("failed to sync settlement for user %d: %s", walletID, err))
 			}
+			eventType := LedgerEventConsume
+			if delta < 0 {
+				eventType = LedgerEventReserveRelease
+			}
+			RecordWalletLedgerAfterChange(walletID, -int(delta), WalletLedgerMeta{EventType: eventType})
 		} else if err := settlementTransaction(subscription); err != nil {
 			return err
 		}
@@ -172,6 +177,13 @@ func settleQuota(delta int64, token *SettlementToken, walletID int, subscription
 			return nil
 		})
 		if err == nil {
+			if subscription == nil && walletID > 0 {
+				eventType := LedgerEventConsume
+				if delta < 0 {
+					eventType = LedgerEventReserveRelease
+				}
+				RecordWalletLedgerAfterChange(walletID, -int(delta), WalletLedgerMeta{EventType: eventType})
+			}
 			break
 		}
 		// The relay normally calls Settle just once. Retry a failed token

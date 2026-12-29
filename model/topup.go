@@ -161,8 +161,17 @@ func ValidateTopUpQuotaCapacity(userId int, creditedQuota int) error {
 // Keeping the predicate and increment in one UPDATE prevents two
 // concurrent callbacks from both passing a separate read/check.
 func creditTopUpQuota(tx *gorm.DB, userId int, creditedQuota int, updates map[string]any) error {
+	return creditTopUpQuotaEvent(tx, userId, creditedQuota, updates, LedgerEventTopup, "topup")
+}
+
+func creditTopUpQuotaEvent(tx *gorm.DB, userId int, creditedQuota int, updates map[string]any, eventType, refType string) error {
 	maxCurrentQuota, err := topUpQuotaMaxCurrent(creditedQuota)
 	if err != nil {
+		return err
+	}
+
+	var before User
+	if err := tx.Select("quota").Where("id = ?", userId).First(&before).Error; err != nil {
 		return err
 	}
 
@@ -177,6 +186,7 @@ func creditTopUpQuota(tx *gorm.DB, userId int, creditedQuota int, updates map[st
 		return result.Error
 	}
 	if result.RowsAffected == 1 {
+		RecordWalletLedgerTx(tx, userId, creditedQuota, before.Quota, WalletLedgerMeta{EventType: eventType, RefType: refType})
 		return nil
 	}
 

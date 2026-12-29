@@ -388,9 +388,17 @@ func migrateDB() error {
 		&UserAccessToken{},
 		&Capability{},
 		&MediaAsset{},
+		&WalletLedger{},
+		&MonthlyBillingStatement{},
+		&BillingStatementDispute{},
+		&BillingStatementAttachment{},
+		&StatementTicketSeq{},
 	)
 	if err != nil {
 		return err
+	}
+	if baselineErr := EnsureWalletBaselines(); baselineErr != nil {
+		common.SysError(common.LogText("failed to record wallet baselines: %s", baselineErr.Error()))
 	}
 	if err := SeedCapabilitiesIfEmpty(); err != nil {
 		return err

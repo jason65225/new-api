@@ -100,10 +100,15 @@ func userCheckinWithTransaction(checkin *Checkin, userId int, quotaAwarded int) 
 		}
 
 		// 步骤2: 在事务中增加用户额度
+		var before User
+		if err := tx.Select("quota").Where("id = ?", userId).First(&before).Error; err != nil {
+			return common.NewMessage("Check-in failed: quota update error")
+		}
 		if err := tx.Model(&User{}).Where("id = ?", userId).
 			Update("quota", gorm.Expr("quota + ?", quotaAwarded)).Error; err != nil {
 			return common.NewMessage("Check-in failed: quota update error")
 		}
+		RecordWalletLedgerTx(tx, userId, quotaAwarded, before.Quota, WalletLedgerMeta{EventType: LedgerEventCheckinReward, RefType: "checkin"})
 
 		return nil
 	})
@@ -131,7 +136,7 @@ func userCheckinWithoutTransaction(checkin *Checkin, userId int, quotaAwarded in
 
 	// 步骤2: 增加用户额度
 	// 使用 db=true 强制直接写入数据库，不使用批量更新
-	if err := IncreaseUserQuota(userId, quotaAwarded, true); err != nil {
+	if err := IncreaseUserQuotaWithMeta(userId, quotaAwarded, true, WalletLedgerMeta{EventType: LedgerEventCheckinReward, RefType: "checkin"}); err != nil {
 		// 如果增加额度失败，需要回滚签到记录
 		DB.Delete(checkin)
 		return nil, common.NewMessage("Check-in failed: quota update error")

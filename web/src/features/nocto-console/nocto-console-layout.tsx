@@ -40,6 +40,7 @@ import {
   IconDashboard,
   IconKeys,
   IconLogs,
+  IconStatement,
   IconMedia,
   IconOverview,
   IconPlugins,
@@ -57,6 +58,7 @@ const USER_NAV = [
   { to: '/keys', label: 'API Keys', icon: IconKeys },
   { to: '/wallet', label: 'Wallet & Recharge', icon: IconWallet },
   { to: '/usage-logs', label: 'Usage Logs', icon: IconLogs },
+  { to: '/statements', label: 'Statements', icon: IconStatement },
   { to: '/profile', label: 'Settings', icon: IconSettings },
 ] as const
 
@@ -76,6 +78,7 @@ const ADMIN_GROUPS = [
       { to: '/users', label: 'User management', icon: IconUsers },
       { to: '/redemption-codes', label: 'Redemption Codes', icon: IconRedeem },
       { to: '/subscriptions', label: 'Subscription management', icon: IconSubscriptions },
+      { to: '/statement-disputes', label: 'Statement disputes', icon: IconStatement },
     ],
   },
   {
@@ -106,6 +109,8 @@ const USER_PATHS = new Set([
   '/wallet',
   '/usage-logs',
   '/usage-logs/',
+  '/statements',
+  '/statements/',
   '/profile',
 ])
 
@@ -113,6 +118,7 @@ function crumbForPath(pathname: string, t: (key: string) => string): string {
   if (pathname.startsWith('/keys')) return t('API Keys')
   if (pathname.startsWith('/wallet')) return t('Wallet & Recharge')
   if (pathname === '/usage-logs' || pathname === '/usage-logs/') return t('Usage Logs')
+  if (pathname.startsWith('/statements')) return t('Statements')
   if (pathname.startsWith('/profile')) return t('Settings')
   if (pathname.startsWith('/dashboard') && USER_PATHS.has(pathname)) {
     return t('Overview')

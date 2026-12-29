@@ -101,3 +101,16 @@ channel.upstream_update_failed_channels: "Failed channel IDs (showing {{.Shown}}
 channel.upstream_update_more_omitted: " ({{.Count}} more omitted)"
 
 channel.notify_scheduled_subject: "Channel \"{{.Name}}\" (#{{.Id}}) plugin notification"
+
+statement.ready_subject: "{{.SystemName}} statement for {{.Month}} is ready"
+statement.ready_intro: "Your {{.Month}} monthly statement is ready."
+statement.ready_spend: "Spend"
+statement.ready_refund: "Refunds"
+statement.ready_closing: "Closing balance"
+statement.ready_dispute: "You can submit a dispute within 15 days of settlement."
+statement.ready_link: "Open statement"
+statement.dispute_received_subject: "{{.SystemName}} dispute {{.Ticket}} received"
+statement.dispute_received_body: "We received dispute {{.Ticket}} for {{.Month}}."
+statement.dispute_received_followup: "We will reply by email within 2 business days."
+statement.dispute_resolved_subject: "{{.SystemName}} dispute {{.Ticket}} resolved"
+statement.dispute_resolved_body: "Dispute {{.Ticket}} for {{.Month}} has been resolved."

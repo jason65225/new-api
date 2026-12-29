@@ -124,3 +124,18 @@ const (
 	MsgChannelUpstreamUpdateFailedChannels  = "channel.upstream_update_failed_channels"
 	MsgChannelUpstreamUpdateMoreOmitted     = "channel.upstream_update_more_omitted"
 )
+
+const (
+	MsgStatementReadySubject            = "statement.ready_subject"
+	MsgStatementReadyIntro              = "statement.ready_intro"
+	MsgStatementReadySpend              = "statement.ready_spend"
+	MsgStatementReadyRefund             = "statement.ready_refund"
+	MsgStatementReadyClosing            = "statement.ready_closing"
+	MsgStatementReadyDispute            = "statement.ready_dispute"
+	MsgStatementReadyLink               = "statement.ready_link"
+	MsgStatementDisputeReceivedSubject  = "statement.dispute_received_subject"
+	MsgStatementDisputeReceivedBody     = "statement.dispute_received_body"
+	MsgStatementDisputeReceivedFollowup = "statement.dispute_received_followup"
+	MsgStatementDisputeResolvedSubject  = "statement.dispute_resolved_subject"
+	MsgStatementDisputeResolvedBody     = "statement.dispute_resolved_body"
+)

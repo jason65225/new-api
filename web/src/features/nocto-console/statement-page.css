@@ -1,0 +1,158 @@
+/* Monthly statement page — matches the approved prototype. */
+.nocto-console .st-title { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.nocto-console .st-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.nocto-console .st-actions .btn { min-height:38px; }
+.nocto-console .st-csv { color:#FFB48A; border-color:rgba(255,107,26,.42); background:linear-gradient(135deg,rgba(255,107,26,.16),rgba(255,107,26,.05)); }
+.nocto-console .st-csv:hover { background:linear-gradient(135deg,rgba(255,107,26,.23),rgba(255,107,26,.08)); border-color:rgba(255,107,26,.6); }
+.nocto-console .st-pdf { color:#FFB48A; border-color:rgba(255,107,26,.42); background:linear-gradient(135deg,rgba(255,107,26,.16),rgba(255,107,26,.05)); }
+.nocto-console .st-pdf:hover { background:linear-gradient(135deg,rgba(255,107,26,.23),rgba(255,107,26,.08)); border-color:rgba(255,107,26,.6); }
+.nocto-console .st-period { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:12px 14px; margin-bottom:16px; border:1px solid var(--border); border-radius:var(--radius); background:rgba(17,20,27,.65); }
+.nocto-console .st-period-left { display:flex; align-items:center; gap:12px; flex-wrap:wrap; min-width:0; }
+.nocto-console .st-month { display:inline-flex; align-items:center; gap:3px; padding:3px; border:1px solid var(--border-strong); border-radius:9px; background:rgba(11,13,18,.85); }
+.nocto-console .st-month button { width:30px; height:32px; flex:0 0 30px; border:0; border-radius:6px; background:transparent; color:var(--text); font-size:20px; line-height:1; cursor:pointer; }
+.nocto-console .st-month button:hover:not(:disabled) { background:rgba(255,255,255,.06); }
+.nocto-console .st-month button:disabled { color:#4b5563; cursor:not-allowed; }
+.nocto-console .st-month select { width:174px; min-width:0; appearance:none; -webkit-appearance:none; border:0; background-color:transparent; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239CA3AF' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 10px center; padding:6px 30px 6px 10px; color:var(--text); font:600 14px var(--sans); cursor:pointer; color-scheme:dark; }
+.nocto-console .st-month option { background:#141822; color:#fff; }
+.nocto-console .st-status { white-space:normal; max-width:100%; }
+.nocto-console .st-status .badge-dot { flex-shrink:0; }
+.nocto-console .st-meta { display:flex; flex-direction:column; align-items:flex-end; gap:2px; font-size:12px; color:var(--text-2); text-align:right; }
+.nocto-console .st-meta span:last-child { color:var(--text-3); font-size:11.5px; }
+.nocto-console .st-summary { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; }
+.nocto-console .st-summary .kpi-card { padding:16px; min-width:0; }
+.nocto-console .st-summary .kpi-label { align-items:flex-start; gap:8px; margin-bottom:10px; min-height:19px; }
+.nocto-console .st-op { color:var(--text-3); font-family:var(--mono); font-size:14px; }
+.nocto-console .st-summary .kpi-val { font-size:23px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.nocto-console .st-summary .kpi-foot { margin-top:8px; line-height:1.45; font-size:11.5px; color:var(--text-2); }
+.nocto-console .st-final { background:linear-gradient(155deg,rgba(255,107,26,.11),rgba(20,24,33,.96) 70%); border-color:rgba(255,107,26,.3); }
+.nocto-console .st-equation { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:6px 10px; padding:10px 3px 16px; color:var(--text-2); font-size:11.5px; }
+.nocto-console .st-equation b { font-family:var(--mono); font-weight:500; color:var(--text); }
+.nocto-console .st-equation .st-sign { color:var(--text-3); }
+.nocto-console .st-daily { padding:16px 20px 12px; margin-bottom:16px; }
+.nocto-console .st-daily-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+.nocto-console .st-daily-info { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+.nocto-console .st-bars { display:flex; align-items:flex-end; gap:5px; height:58px; margin-top:12px; border-bottom:1px solid var(--border); }
+.nocto-console .st-bar { flex:1; min-width:0; border-radius:3px 3px 0 0; background:linear-gradient(180deg,rgba(255,138,76,.72),rgba(255,107,26,.18)); }
+.nocto-console .st-bar:hover { background:rgba(255,138,76,.9); }
+.nocto-console .st-bar.future { height:3px !important; background:rgba(255,255,255,.08); }
+.nocto-console .st-axis { display:flex; gap:5px; margin-top:5px; }
+.nocto-console .st-axis span { flex:1; min-width:0; display:flex; justify-content:center; font:10px var(--mono); color:var(--text-3); white-space:nowrap; }
+.nocto-console .st-detail { padding:18px 16px 12px; }
+.nocto-console .st-detail .card-head { padding:0 4px; margin-bottom:14px; }
+.nocto-console .st-table { table-layout:fixed; font-size:12.5px; }
+.nocto-console .st-table th { padding:11px 9px; white-space:normal; line-height:1.4; vertical-align:middle; }
+.nocto-console .st-table td { padding:12px 9px; overflow-wrap:anywhere; }
+.nocto-console .st-table .num { text-align:right; font-variant-numeric:tabular-nums; }
+.nocto-console .st-table .money { font-family:var(--mono); font-size:12px; white-space:nowrap; overflow-wrap:normal; }
+.nocto-console .st-cap-name { font-weight:600; color:var(--text); line-height:1.4; }
+.nocto-console .st-cap-id { display:block; margin-top:3px; color:var(--text-2); font:11px/1.4 var(--mono); overflow-wrap:anywhere; }
+.nocto-console .st-small { display:block; color:var(--text-2); font-size:11px; line-height:1.45; margin-top:3px; font-family:var(--sans); white-space:normal; overflow-wrap:normal; }
+.nocto-console .st-ok { color:#34D399; } .nocto-console .st-fail { color:#F87171; } .nocto-console .st-zero { color:var(--text-3); }
+.nocto-console .st-link { color:#FFA776; text-decoration:none; white-space:nowrap; font-size:12px; font-weight:500; }
+.nocto-console .st-link:hover { color:#FFC09F; text-decoration:underline; }
+.nocto-console .st-table .action { text-align:right; }
+.nocto-console .st-table tfoot td { background:rgba(255,255,255,.025); border-top:1px solid var(--border-strong); font-weight:600; }
+.nocto-console .st-table tfoot .st-total-label { color:#fff; }
+.nocto-console .st-net { color:#fff; font-weight:600; }
+.nocto-console .st-table-note { padding:10px 4px 0; color:var(--text-2); font-size:11.5px; line-height:1.6; }
+.nocto-console .st-rules { display:grid; grid-template-columns:100px 1fr; gap:14px; margin-top:18px; padding:16px 2px 0; border-top:1px solid var(--border); color:var(--text-2); font-size:12px; line-height:1.75; }
+.nocto-console .st-rules strong { color:var(--text); font-weight:600; }
+.nocto-console .st-rules ul { padding-left:16px; }
+.nocto-console .m-label { display:none; }
+.nocto-console .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
+.nocto-console .st-period { row-gap:10px; }
+.nocto-console .dp-row { flex:0 0 100%; width:100%; min-width:0; display:flex; align-items:center; gap:6px 12px; flex-wrap:wrap; border-top:1px solid var(--border); padding-top:9px; font-size:12px; color:var(--text-2); }
+.nocto-console .dp-entry { display:inline-flex; align-items:center; gap:6px; background:transparent; border:0; padding:2px 0; color:var(--text-2); font:500 12.5px/1.5 var(--sans); cursor:pointer; text-decoration:underline; text-decoration-color:rgba(255,255,255,.25); text-underline-offset:3px; white-space:normal; text-align:left; }
+.nocto-console .dp-entry:hover:not(:disabled) { color:var(--text); text-decoration-color:currentColor; }
+.nocto-console .dp-entry:disabled { color:var(--text-3); cursor:not-allowed; text-decoration:none; }
+.nocto-console .dp-help { display:inline; overflow-wrap:anywhere; }
+.nocto-console .dp-ticket { font-family:var(--mono); font-size:11px; font-weight:500; overflow-wrap:anywhere; }
+.nocto-console .st-status.b-violet .badge-dot { background:var(--violet); }
+.nocto-console dialog.dp-dialog { width:min(640px,calc(100vw - 32px)); max-width:none; max-height:calc(100% - 80px); margin:48px auto 0; inset:48px 0 auto 0; padding:0; border:1px solid var(--border-strong); border-radius:14px; background:linear-gradient(160deg,#171C27,#11141B); color:var(--text); box-shadow:0 24px 64px rgba(0,0,0,.55); overflow:hidden; }
+.nocto-console dialog.dp-dialog[open] { display:flex; flex-direction:column; }
+.nocto-console dialog.dp-dialog::backdrop { background:rgba(0,0,0,.68); backdrop-filter:blur(2px); }
+.nocto-console .dp-form { display:flex; flex-direction:column; min-height:0; min-width:0; max-height:inherit; flex:1; }
+.nocto-console .dp-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:18px 22px 14px; border-bottom:1px solid var(--border); flex-shrink:0; }
+.nocto-console .dp-head h2 { font-size:17px; line-height:1.4; color:#fff; overflow-wrap:anywhere; }
+.nocto-console .dp-head p { font-size:12px; color:var(--text-2); margin-top:4px; }
+.nocto-console .dp-close { width:30px; height:30px; flex:0 0 30px; border:1px solid var(--border); border-radius:8px; background:transparent; color:var(--text-2); font-size:18px; cursor:pointer; }
+.nocto-console .dp-body { padding:16px 22px; display:grid; gap:14px; overflow-y:auto; min-height:0; }
+.nocto-console .dp-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; }
+.nocto-console .dp-field { display:flex; flex-direction:column; gap:6px; min-width:0; border:0; padding:0; margin:0; }
+.nocto-console .dp-label { font-size:12.5px; font-weight:600; color:var(--text); line-height:1.4; padding:0; }
+.nocto-console .dp-optional { font-weight:400; color:var(--text-2); }
+.nocto-console .dp-required { color:#FFA776; }
+.nocto-console .dp-control { width:100%; min-width:0; background:rgba(11,13,18,.85); border:1px solid var(--border-strong); border-radius:9px; padding:8px 11px; color:var(--text); font:13px/1.5 var(--sans); color-scheme:dark; }
+.nocto-console .dp-control:focus { outline:none; border-color:rgba(255,107,26,.65); }
+.nocto-console .dp-control[readonly] { color:var(--text-2); background:rgba(255,255,255,.03); }
+.nocto-console textarea.dp-control { resize:vertical; min-height:80px; }
+.nocto-console select.dp-control { appearance:none; -webkit-appearance:none; padding-right:32px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239CA3AF' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; background-size:14px 14px; }
+.nocto-console .dp-caps { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.nocto-console .dp-cap { display:flex; align-items:flex-start; gap:8px; padding:7px 9px; border:1px solid var(--border); border-radius:8px; background:rgba(11,13,18,.45); cursor:pointer; min-width:0; font-size:12px; line-height:1.4; }
+.nocto-console .dp-cap:has(input:checked) { border-color:rgba(255,107,26,.45); background:rgba(255,107,26,.08); }
+.nocto-console .dp-cap input { accent-color:var(--orange); margin:2px 0 0; flex-shrink:0; }
+.nocto-console .dp-cap span { min-width:0; overflow-wrap:anywhere; }
+.nocto-console .dp-cap small { display:block; font:10.5px/1.4 var(--mono); color:var(--text-2); overflow-wrap:anywhere; }
+.nocto-console .dp-hint { font-size:11.5px; line-height:1.5; color:var(--text-2); overflow-wrap:anywhere; }
+.nocto-console .dp-attach { display:grid; gap:8px; }
+.nocto-console .dp-file { display:flex; align-items:center; gap:10px; flex-wrap:wrap; min-width:0; }
+.nocto-console .dp-upload { display:inline-flex; align-items:center; justify-content:center; align-self:flex-start; max-width:100%; padding:7px 12px; border:1px dashed var(--border-strong); border-radius:8px; color:var(--text); background:rgba(255,255,255,.03); font-size:12px; cursor:pointer; }
+.nocto-console .dp-upload:focus-within { outline:2px solid rgba(255,138,76,.8); outline-offset:2px; }
+.nocto-console .dp-upload input { position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; }
+.nocto-console .dp-error { display:none; color:#F87171; font-size:12px; line-height:1.5; }
+.nocto-console .dp-error.show { display:block; }
+.nocto-console .dp-control[aria-invalid="true"] { border-color:#EF4444; }
+.nocto-console .dp-foot { display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap; padding:13px 22px 16px; border-top:1px solid var(--border); flex-shrink:0; }
+.nocto-console .dp-foot .btn { white-space:normal; max-width:100%; }
+@media (max-width:1024px) {
+  .nocto-console .st-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .nocto-console .st-summary .st-final { grid-column:1/-1; }
+  .nocto-console .st-detail .table-wrap { overflow-x:auto; }
+  .nocto-console .st-table { min-width:1000px; }
+}
+@media (max-width:700px) {
+  .nocto-console .st-page .page-head { align-items:flex-start; flex-direction:column; margin-bottom:16px; }
+  .nocto-console .st-page .page-title { overflow-wrap:anywhere; }
+  .nocto-console .st-actions { width:100%; display:grid; grid-template-columns:1fr; gap:8px; }
+  .nocto-console .st-actions .btn { width:100%; white-space:normal; flex-shrink:1; }
+  .nocto-console .st-period { padding:12px; align-items:stretch; }
+  .nocto-console .st-period-left { width:100%; gap:10px; }
+  .nocto-console .st-month { width:100%; justify-content:space-between; }
+  .nocto-console .st-month select { flex:1; width:100%; text-align:center; }
+  .nocto-console .st-meta { align-items:flex-start; text-align:left; }
+  .nocto-console .st-summary { grid-template-columns:1fr; gap:0; border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; background:linear-gradient(160deg,rgba(22,27,38,.9),rgba(16,20,28,.96)); }
+  .nocto-console .st-summary .kpi-card { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:2px 10px; padding:11px 13px; border:0; border-bottom:1px solid var(--border); border-radius:0; background:none; }
+  .nocto-console .st-summary .kpi-card:last-child { border-bottom:0; }
+  .nocto-console .st-summary .kpi-label { margin:0; min-height:0; justify-content:flex-start; gap:6px; }
+  .nocto-console .st-summary .kpi-val { font-size:18px; text-align:right; }
+  .nocto-console .st-summary .kpi-foot { grid-column:1/-1; margin:0; }
+  .nocto-console .st-op { display:none; }
+  .nocto-console .st-equation { justify-content:flex-start; display:block; padding:10px 2px 14px; }
+  .nocto-console .st-eq-values { display:block; margin-top:3px; line-height:1.8; }
+  .nocto-console .st-daily { padding:14px 12px 10px; }
+  .nocto-console .st-bars, .nocto-console .st-axis { gap:3px; }
+  .nocto-console .st-detail { padding:14px 10px 12px; }
+  .nocto-console .st-detail .card-head { display:block; }
+  .nocto-console .st-detail .card-sub { margin-top:3px; }
+  .nocto-console .st-detail .table-wrap { overflow:visible; border:0; background:none; }
+  .nocto-console .st-table, .nocto-console .st-table tbody, .nocto-console .st-table tfoot { display:block; width:100%; min-width:0; table-layout:auto; }
+  .nocto-console .st-table colgroup, .nocto-console .st-table thead { display:none; }
+  .nocto-console .st-table tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 12px; padding:13px; margin-bottom:10px; border:1px solid var(--border); border-radius:12px; background:rgba(12,15,21,.55); }
+  .nocto-console .st-table tfoot tr { margin-bottom:0; }
+  .nocto-console .st-table tbody tr:hover td, .nocto-console .st-table td { display:block; padding:0; border:0; background:none; min-width:0; }
+  .nocto-console .st-table td.num, .nocto-console .st-table td.action { text-align:left; }
+  .nocto-console .st-table td.c-cap, .nocto-console .st-table td.c-action { grid-column:1/-1; }
+  .nocto-console .st-table td.c-action { padding-top:9px; border-top:1px solid var(--border); }
+  .nocto-console .st-table td.c-action a { display:flex; justify-content:flex-end; }
+  .nocto-console .st-table tfoot td.c-action { display:none; }
+  .nocto-console .m-label { display:block; color:var(--text-2); font:400 11px/1.4 var(--sans); margin-bottom:3px; white-space:normal; }
+  .nocto-console .st-rules { grid-template-columns:1fr; gap:6px; }
+  .nocto-console .dp-row { align-items:flex-start; flex-direction:column; gap:5px; }
+  .nocto-console .dp-head { padding:16px; }
+  .nocto-console dialog.dp-dialog { width:100%; height:min(844px,100dvh); max-height:100dvh; inset:0 0 auto 0; margin:0; border:0; border-radius:0; }
+  .nocto-console dialog.dp-dialog.dp-fill { height:100dvh; }
+  .nocto-console .dp-body { padding:14px 16px; flex:1; gap:13px; }
+  .nocto-console .dp-grid, .nocto-console .dp-caps { grid-template-columns:minmax(0,1fr); }
+  .nocto-console .dp-foot { padding:12px 16px calc(12px + env(safe-area-inset-bottom)); display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.5fr); }
+  .nocto-console .dp-foot .btn { width:100%; padding:9px 8px; }
+}

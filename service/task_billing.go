@@ -116,6 +116,24 @@ func taskIsSubscription(task *model.Task) bool {
 	return task.PrivateData.BillingSource == BillingSourceSubscription && task.PrivateData.SubscriptionId > 0
 }
 
+func taskCapabilityID(task *model.Task) string {
+	if task == nil {
+		return ""
+	}
+	if task.PrivateData.BillingContext != nil && task.PrivateData.BillingContext.CapabilityBilling != nil {
+		if id := strings.TrimSpace(task.PrivateData.BillingContext.CapabilityBilling.PublicID); id != "" {
+			return id
+		}
+	}
+	if id := strings.TrimSpace(task.Properties.OriginModelName); id != "" {
+		return id
+	}
+	if task.PrivateData.BillingContext != nil {
+		return strings.TrimSpace(task.PrivateData.BillingContext.OriginModelName)
+	}
+	return ""
+}
+
 // taskAdjustFunding 调整任务的资金来源（钱包或订阅），delta > 0 表示扣费，delta < 0 表示退还。
 func taskAdjustFunding(task *model.Task, delta int) error {
 	if taskIsSubscription(task) {
@@ -123,9 +141,9 @@ func taskAdjustFunding(task *model.Task, delta int) error {
 		return err
 	}
 	if delta > 0 {
-		return model.DecreaseUserQuota(task.UserId, delta, false)
+		return model.DecreaseUserQuotaWithMeta(task.UserId, delta, false, model.WalletLedgerMeta{EventType: model.LedgerEventConsume, TaskID: task.TaskID, CapabilityID: taskCapabilityID(task)})
 	}
-	return model.IncreaseUserQuota(task.UserId, -delta, false)
+	return model.IncreaseUserQuotaWithMeta(task.UserId, -delta, false, model.WalletLedgerMeta{EventType: model.LedgerEventRefund, TaskID: task.TaskID, CapabilityID: taskCapabilityID(task)})
 }
 
 // taskAdjustTokenQuota 调整任务的令牌额度，delta > 0 表示扣费，delta < 0 表示退还。

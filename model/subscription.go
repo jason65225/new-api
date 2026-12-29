@@ -824,6 +824,7 @@ func PurchaseSubscriptionWithBalance(userId int, planId int) error {
 				Update("quota", gorm.Expr("quota - ?", requiredQuota)).Error; err != nil {
 				return err
 			}
+			RecordWalletLedgerTx(tx, userId, -requiredQuota, user.Quota, WalletLedgerMeta{EventType: LedgerEventSubscription, RefType: "subscription"})
 		}
 
 		subscription, err := CreateUserSubscriptionFromPlanTx(tx, userId, plan, PaymentMethodBalance)
