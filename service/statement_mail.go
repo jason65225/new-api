@@ -89,7 +89,7 @@ func SendDisputeReceivedEmail(userID int, ticket, month, contact string) {
 	}
 }
 
-func SendDisputeResolvedEmail(userID int, ticket, month, note, contact string) {
+func SendDisputeResolvedEmail(userID int, ticket, month, note, contact, adjustmentUSD string) {
 	email := strings.TrimSpace(contact)
 	if email == "" {
 		user, err := model.GetUserById(userID, false)
@@ -103,9 +103,14 @@ func SendDisputeResolvedEmail(userID int, ticket, month, note, contact string) {
 	}
 	lang := statementMailLang(userID)
 	subject := i18n.Translate(lang, i18n.MsgStatementDisputeResolvedSubject, map[string]any{"Ticket": ticket, "SystemName": common.SystemName})
-	body := fmt.Sprintf("<p>%s</p><p>%s</p><p><a href=\"%s\">%s</a></p>",
+	body := fmt.Sprintf("<p>%s</p><p>%s</p>",
 		html.EscapeString(i18n.Translate(lang, i18n.MsgStatementDisputeResolvedBody, map[string]any{"Ticket": ticket, "Month": month})),
 		html.EscapeString(note),
+	)
+	if strings.TrimSpace(adjustmentUSD) != "" {
+		body += "<p>" + html.EscapeString(i18n.Translate(lang, i18n.MsgStatementDisputeResolvedAdjustment, map[string]any{"Amount": adjustmentUSD})) + "</p>"
+	}
+	body += fmt.Sprintf("<p><a href=\"%s\">%s</a></p>",
 		html.EscapeString(statementConsoleURL(month)),
 		html.EscapeString(i18n.Translate(lang, i18n.MsgStatementReadyLink)),
 	)

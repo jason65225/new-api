@@ -115,3 +115,4 @@ statement.dispute_received_body: "我們已收到 {{.Month}} 的異議 {{.Ticket
 statement.dispute_received_followup: "我們將在 2 個工作日內透過郵件回覆。"
 statement.dispute_resolved_subject: "{{.SystemName}} 異議 {{.Ticket}} 已處理"
 statement.dispute_resolved_body: "{{.Month}} 的異議 {{.Ticket}} 已處理完成。"
+statement.dispute_resolved_adjustment: "錢包調整：{{.Amount}} USD。該變動記入目前月份，不會改寫已結算對帳單。"
