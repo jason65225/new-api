@@ -282,7 +282,7 @@ func TestRechargeEpayRejectsForeignAndNonPendingOrders(t *testing.T) {
 	})
 
 	t.Run("order that is not pending", func(t *testing.T) {
-		order := createEpayTestOrder(t, user.Id, "EPAYTESTEXPIRED", PaymentProviderEpay, common.TopUpStatusExpired)
+		order := createEpayTestOrder(t, user.Id, "EPAYTESTFAILED", PaymentProviderEpay, common.TopUpStatusFailed)
 		_, err := RechargeEpay(order.TradeNo, "alipay", "127.0.0.1")
 		assert.ErrorIs(t, err, ErrTopUpStatusInvalid)
 		assert.Equal(t, 7, getUserQuotaForPaymentGuardTest(t, user.Id))

@@ -644,7 +644,7 @@ func GetTopUpCashier(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "not found"})
 		return
 	}
-	order, err := model.FindTopUpByTradeNo(tradeNo)
+	order, err := model.RefreshTopUpExpiry(tradeNo)
 	if err != nil {
 		common.ApiError(c, err)
 		return
@@ -692,7 +692,7 @@ func GetTopUpStatus(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "not found"})
 		return
 	}
-	order, err := model.FindTopUpByTradeNo(tradeNo)
+	order, err := model.RefreshTopUpExpiry(tradeNo)
 	if err != nil {
 		common.ApiError(c, err)
 		return
@@ -711,6 +711,37 @@ func GetTopUpStatus(c *gin.Context) {
 		"amount":   order.Money,
 		"currency": currency,
 	})
+}
+
+type CancelTopUpRequest struct {
+	TradeNo string `json:"trade_no"`
+}
+
+func CancelTopUp(c *gin.Context) {
+	var req CancelTopUpRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		req.TradeNo = strings.TrimSpace(c.Query("trade_no"))
+	}
+	tradeNo := strings.TrimSpace(req.TradeNo)
+	if tradeNo == "" {
+		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "not found"})
+		return
+	}
+
+	err := model.CancelUserPendingEpayTopUp(c.GetInt("id"), tradeNo)
+	if err != nil {
+		if errors.Is(err, model.ErrTopUpNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "not found"})
+			return
+		}
+		if errors.Is(err, model.ErrTopUpStatusInvalid) {
+			common.ApiErrorT(c, "This order is no longer pending payment")
+			return
+		}
+		common.ApiError(c, err)
+		return
+	}
+	common.ApiSuccess(c, gin.H{"trade_no": tradeNo, "status": common.TopUpStatusCancelled})
 }
 
 func RequestAmount(c *gin.Context) {
