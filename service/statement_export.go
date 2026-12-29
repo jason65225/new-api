@@ -193,5 +193,15 @@ func siteDomain() string {
 }
 
 func moneyUSD(quota int, unit float64) string {
+	if quota < 0 {
+		return "−$" + StatementUSD(-quota, unit)
+	}
 	return "$" + StatementUSD(quota, unit)
+}
+
+func signedMoneyUSD(quota int, unit float64) string {
+	if quota > 0 {
+		return "+" + moneyUSD(quota, unit)
+	}
+	return moneyUSD(quota, unit)
 }

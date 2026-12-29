@@ -80,8 +80,12 @@ func drawPDFLockup(pdf *fpdf.Fpdf, zh bool, compact bool) float64 {
 	}
 	markW := markH * 158 / 214
 	wordW := wordH * 508 / 111
+	markGap := pxToMM(7)
+	if compact {
+		markGap = pxToMM(6)
+	}
 	pdf.ImageOptions("nocto-mark", x, y, markW, markH, false, opt, 0, "")
-	wordX := x + markW + gap
+	wordX := x + markW + markGap
 	wordY := y + (markH-wordH)/2
 	pdf.ImageOptions("nocto-wordmark", wordX, wordY, wordW, wordH, false, opt, 0, "")
 	divX := wordX + wordW + gap
@@ -425,12 +429,9 @@ func drawPDFCaps(pdf *fpdf.Fpdf, view *StatementView, copy map[string]string) {
 				pdf.SetFont("mono", "B", 7.4)
 			}
 			if i == 2 {
-				pdf.SetFont("mono", "", 7.4)
-				pdf.CellFormat(widths[i+1]-1.2, 4, formatQty(item.BilledQuantity)+" "+unit, "", 1, "R", false, 0, "")
-				pdf.SetX(x)
-				pdf.SetFont("mono", "", 6.2)
+				drawMixedCell(pdf, x, rowY+1.6, widths[i+1]-1.2, 4, formatQty(item.BilledQuantity)+" "+unit, "R", "", 7.4)
 				pdf.SetTextColor(107, 112, 117)
-				pdf.CellFormat(widths[i+1]-1.2, 3.2, qtySubline(item, unit), "", 0, "R", false, 0, "")
+				drawMixedCell(pdf, x, rowY+5.4, widths[i+1]-1.2, 3.2, qtySubline(item, unit), "R", "", 6.2)
 			} else {
 				pdf.CellFormat(widths[i+1]-1.2, 5, v, "", 0, "R", false, 0, "")
 			}
@@ -461,11 +462,11 @@ func drawPDFCaps(pdf *fpdf.Fpdf, view *StatementView, copy map[string]string) {
 		pdf.CellFormat(widths[i+1]-1.2, 5, v, "", 0, "R", false, 0, "")
 		x += widths[i+1]
 	}
-	pdf.SetXY(x, rowY+0.8)
-	pdf.CellFormat(widths[3]-1.2, 4, formatQty(seconds)+" "+copy["second"], "", 1, "R", false, 0, "")
-	pdf.SetX(x)
-	pdf.CellFormat(widths[3]-1.2, 3.6, formatQty(count)+" "+copy["call"], "", 0, "R", false, 0, "")
+	drawMixedCell(pdf, x, rowY+0.8, widths[3]-1.2, 4, formatQty(seconds)+" "+copy["second"], "R", "B", 7.4)
+	drawMixedCell(pdf, x, rowY+4.6, widths[3]-1.2, 3.6, formatQty(count)+" "+copy["call"], "R", "B", 7.4)
 	x += widths[3]
+	pdf.SetFont("mono", "B", 7.4)
+	pdf.SetTextColor(11, 13, 15)
 	money := []string{
 		moneyUSD(view.ConsumeQuota, view.QuotaPerUnit),
 		moneyUSD(view.RefundQuota, view.QuotaPerUnit),
@@ -650,11 +651,7 @@ func drawPDFLedger(pdf *fpdf.Fpdf, view *StatementView, copy map[string]string, 
 		if desc == "" {
 			desc = line.Type
 		}
-		amt := moneyUSD(line.AmountQuota, view.QuotaPerUnit)
-		if line.AmountQuota > 0 {
-			amt = "+" + amt
-		}
-		drawLedgerRow(pdf, widths, line.Date, ledgerTag(line.Type, copy), desc, amt, moneyUSD(line.BalanceQuota, view.QuotaPerUnit), false, line.AmountQuota > 0)
+		drawLedgerRow(pdf, widths, line.Date, ledgerTag(line.Type, copy), desc, signedMoneyUSD(line.AmountQuota, view.QuotaPerUnit), moneyUSD(line.BalanceQuota, view.QuotaPerUnit), false, line.AmountQuota > 0)
 	}
 	drawLedgerRow(pdf, widths, lastDay(view), copy["tagClose"], copy["closeFoot"], "—", moneyUSD(view.ClosingQuota, view.QuotaPerUnit), true, false)
 	pdf.Ln(1)
@@ -867,8 +864,70 @@ func drawPDFFooter(pdf *fpdf.Fpdf, view *StatementView, copy map[string]string, 
 	}
 	pdf.SetXY(14, 281.2)
 	pdf.CellFormat(120, 4.5, left, "", 0, "L", false, 0, "")
-	pdf.SetFont("mono", "", 7)
-	pdf.CellFormat(62, 4.5, fmt.Sprintf(copy["page"], page, total), "", 0, "R", false, 0, "")
+	drawMixedCell(pdf, 134, 281.2, 62, 4.5, fmt.Sprintf(copy["page"], page, total), "R", "", 7)
+}
+
+func drawMixedCell(pdf *fpdf.Fpdf, x, y, w, h float64, text, align, style string, size float64) {
+	runs := splitFontRuns(text)
+	total := 0.0
+	for _, run := range runs {
+		pdf.SetFont(run.font, style, size)
+		total += pdf.GetStringWidth(run.text)
+	}
+	cx := x
+	if align == "R" {
+		cx = x + w - total
+	} else if align == "C" {
+		cx = x + (w-total)/2
+	}
+	for _, run := range runs {
+		pdf.SetFont(run.font, style, size)
+		rw := pdf.GetStringWidth(run.text)
+		pdf.SetXY(cx, y)
+		pdf.CellFormat(rw, h, run.text, "", 0, "L", false, 0, "")
+		cx += rw
+	}
+}
+
+type fontRun struct {
+	font string
+	text string
+}
+
+func splitFontRuns(text string) []fontRun {
+	if text == "" {
+		return nil
+	}
+	runs := make([]fontRun, 0, 2)
+	var b strings.Builder
+	font := ""
+	for _, r := range text {
+		next := monoOrCJK(r)
+		if font == "" {
+			font = next
+		}
+		if next != font {
+			runs = append(runs, fontRun{font: font, text: b.String()})
+			b.Reset()
+			font = next
+		}
+		b.WriteRune(r)
+	}
+	if b.Len() > 0 {
+		runs = append(runs, fontRun{font: font, text: b.String()})
+	}
+	return runs
+}
+
+func monoOrCJK(r rune) string {
+	switch r {
+	case '−', '–', '—', '·':
+		return "mono"
+	}
+	if r > 0x2E7F {
+		return "noto"
+	}
+	return "mono"
 }
 
 func StatementDownloadName(month, ext string) string {
