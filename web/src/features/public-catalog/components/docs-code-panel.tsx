@@ -19,7 +19,6 @@ For commercial licensing, please contact support@quantumnous.com
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { CopyButton } from '@/components/copy-button'
 import type { CapabilityDocSchema } from '@/features/capabilities/lib/doc-schema'
 import type { PublicCapability } from '@/features/capabilities/types'
 import { formatBillingCurrencyFromUSD } from '@/lib/currency'
@@ -30,6 +29,7 @@ import {
   capabilityRequiresMultipart,
   type DocsCodeLang,
 } from '../lib/code-samples'
+import { DOCS_CODE_LANGS, DocsCodeTabs } from './docs-code-tabs'
 
 type DocsCodePanelProps = {
   schema: CapabilityDocSchema
@@ -38,31 +38,27 @@ type DocsCodePanelProps = {
   capability?: PublicCapability
 }
 
-const LANGS: { id: DocsCodeLang; label: string }[] = [
-  { id: 'curl', label: 'cURL' },
-  { id: 'python', label: 'Python' },
-  { id: 'node', label: 'Node.js' },
-  { id: 'go', label: 'Go' },
-  { id: 'java', label: 'Java' },
-]
-
 export function DocsCodePanel(props: DocsCodePanelProps) {
   const { t, i18n } = useTranslation()
-  const [lang, setLang] = useState<DocsCodeLang>('curl')
   const [uploadMode, setUploadMode] = useState(false)
   const language = i18n.resolvedLanguage || i18n.language
   const multipart = capabilityRequiresMultipart(props.schema)
   const allowUploadSwitch = props.schema.endpoint === '/v1/images/edits'
-  const code = capabilityCodeSample(
-    lang,
-    props.schema,
-    props.publicId,
-    props.baseUrl,
-    props.capability,
-    language,
-    allowUploadSwitch ? uploadMode : multipart
-  )
-  const title = `${LANGS.find((item) => item.id === lang)?.label || 'cURL'} · ${t('Send a request')}`
+  const useMultipart = allowUploadSwitch ? uploadMode : multipart
+  const samples = Object.fromEntries(
+    DOCS_CODE_LANGS.map((item) => [
+      item.id,
+      capabilityCodeSample(
+        item.id,
+        props.schema,
+        props.publicId,
+        props.baseUrl,
+        props.capability,
+        language,
+        useMultipart
+      ),
+    ])
+  ) as Record<DocsCodeLang, string>
   const chargeNote = paidExampleNote(props.capability, t)
 
   return (
@@ -87,48 +83,20 @@ export function DocsCodePanel(props: DocsCodePanelProps) {
           </button>
         </div>
       ) : null}
-      <div className='nocto-docs-code-card'>
-        <div className='nocto-docs-code-tabs'>
-          <span className='nocto-docs-code-title' title={title}>
-            {title}
-          </span>
-          <div className='nocto-docs-code-lang'>
-            {LANGS.map((item) => (
-              <button
-                key={item.id}
-                type='button'
-                className={lang === item.id ? 'is-active' : ''}
-                onClick={() => setLang(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-          <CopyButton
-            value={code}
-            size='sm'
-            variant='outline'
-            className='nocto-copy-btn'
-            notify
-            successMessage={t('Copied')}
-            aria-label={t('Copy')}
-            copiedChildren={t('Copied')}
-          >
-            {t('Copy')}
-          </CopyButton>
-        </div>
-        <pre className='nocto-docs-code-body'>
-          <code>{code}</code>
-        </pre>
-        <div className='nocto-docs-code-foot'>
-          {lang === 'curl' ? <span>{t('Postman importable')}</span> : <span />}
+      <DocsCodeTabs
+        samples={samples}
+        title={(_lang, label) => `${label} · ${t('Send a request')}`}
+        footerLeft={(lang) =>
+          lang === 'curl' ? <span>{t('Postman importable')}</span> : <span />
+        }
+        footerRight={
           <span>
-            {multipart || (allowUploadSwitch && uploadMode)
+            {useMultipart
               ? t('HTTPS · multipart/form-data')
               : t('HTTPS · JSON')}
           </span>
-        </div>
-      </div>
+        }
+      />
     </section>
   )
 }
