@@ -813,7 +813,11 @@ func drawPDFNotes(pdf *fpdf.Fpdf, view *StatementView, copy map[string]string, z
 	pdf.SetTextColor(85, 90, 94)
 	deadline := view.DisputeDeadline
 	if deadline != "" && !strings.Contains(deadline, "UTC") {
-		deadline += " 00:00 (UTC)"
+		if strings.Contains(deadline, ":") {
+			deadline += " (UTC)"
+		} else {
+			deadline += " 00:00 (UTC)"
+		}
 	}
 	notes := pdfNotes(view, copy, zh, deadline)
 	for _, n := range notes {

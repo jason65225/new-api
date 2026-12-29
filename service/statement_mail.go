@@ -57,7 +57,7 @@ func SendStatementReadyEmail(userID int, view *StatementView) {
 		html.EscapeString(StatementUSD(view.RefundQuota, view.QuotaPerUnit)),
 		html.EscapeString(i18n.Translate(lang, i18n.MsgStatementReadyClosing)),
 		html.EscapeString(StatementUSD(view.ClosingQuota, view.QuotaPerUnit)),
-		html.EscapeString(i18n.Translate(lang, i18n.MsgStatementReadyDispute)),
+		html.EscapeString(i18n.Translate(lang, i18n.MsgStatementReadyDispute, map[string]any{"Deadline": view.DisputeDeadline})),
 		html.EscapeString(statementConsoleURL(view.Month)),
 		html.EscapeString(i18n.Translate(lang, i18n.MsgStatementReadyLink)),
 	)

@@ -246,16 +246,23 @@ func AdminSettleStatements(c *gin.Context) {
 	if month == "" {
 		month = model.PreviousStatementMonth(time.Now().UTC())
 	}
-	created, err := service.SettleStatementMonth(month, time.Now().UTC())
+	regenerate := c.Query("regenerate") == "true" || c.Query("regenerate") == "1"
+	var created int
+	var err error
+	if regenerate {
+		created, err = service.RegenerateStatementMonth(month, time.Now().UTC())
+	} else {
+		created, err = service.SettleStatementMonth(month, time.Now().UTC())
+	}
 	success := err == nil
 	model.RecordOperationAuditLog(c.GetInt("id"), c.GetInt("role"), "Settled monthly statements", c.ClientIP(), "statement.settle",
-		map[string]any{"month": month, "created": created, "success": success},
+		map[string]any{"month": month, "created": created, "regenerate": regenerate, "success": success},
 		auditOperatorInfo(c), &model.AuditRequestInfo{Method: c.Request.Method, Route: c.FullPath(), Status: c.Writer.Status(), Success: success}, c)
 	if err != nil {
 		common.ApiError(c, err)
 		return
 	}
-	common.ApiSuccess(c, gin.H{"month": month, "created": created})
+	common.ApiSuccess(c, gin.H{"month": month, "created": created, "regenerate": regenerate})
 }
 
 func attachStatementAccount(view *service.StatementView, userID int) {

@@ -136,7 +136,7 @@ func statementViewFromSnapshot(snap *model.MonthlyBillingStatement, lang string,
 		AsOf:            time.Unix(snap.ClosedAt, 0).UTC().Format(time.RFC3339),
 		PeriodStart:     time.Unix(snap.PeriodStart, 0).UTC().Format(time.RFC3339),
 		PeriodEnd:       time.Unix(snap.PeriodEnd, 0).UTC().Format(time.RFC3339),
-		DisputeDeadline: time.Unix(snap.DisputeDeadline, 0).UTC().Format("2006-01-02"),
+		DisputeDeadline: time.Unix(snap.EffectiveDisputeDeadline(), 0).UTC().Format("2006-01-02 15:04"),
 		QuotaPerUnit:    snap.QuotaPerUnit,
 		OpeningQuota:    snap.OpeningQuota,
 		TopupQuota:      snap.TopupQuota,
@@ -158,7 +158,7 @@ func statementViewFromSnapshot(snap *model.MonthlyBillingStatement, lang string,
 			view.DisputeOpen = true
 		}
 	}
-	view.DisputeExpired = now.Unix() >= snap.DisputeDeadline
+	view.DisputeExpired = now.Unix() >= snap.EffectiveDisputeDeadline()
 	if view.Status == model.StatementStatusInProgress {
 		view.Status = model.StatementStatusSettled
 	}
@@ -175,7 +175,7 @@ func computeLiveStatement(userID int, month string, start, end time.Time, lang s
 	if err != nil {
 		return nil, err
 	}
-	payload, totals := aggregateLedger(rows, start, end, lang)
+	payload, totals := aggregateLedger(userID, rows, start, end, lang)
 	closing := opening + totals.topup - totals.consume + totals.refund + totals.adjust
 	if month == model.CurrentStatementMonth(now) {
 		if live, liveErr := model.GetUserQuota(userID, false); liveErr == nil {
@@ -242,7 +242,7 @@ func statementOpeningQuota(userID int, month string, start time.Time) (int, erro
 	return quota, nil
 }
 
-func aggregateLedger(rows []model.WalletLedger, start, end time.Time, lang string) (StatementPayload, ledgerTotals) {
+func aggregateLedger(userID int, rows []model.WalletLedger, start, end time.Time, lang string) (StatementPayload, ledgerTotals) {
 	caps := map[string]*StatementCapabilityItem{}
 	dailyMap := map[string]int{}
 	var totals ledgerTotals
@@ -313,7 +313,7 @@ func aggregateLedger(rows []model.WalletLedger, start, end time.Time, lang strin
 		})
 	}
 
-	enrichCapabilityStats(caps, start, end)
+	enrichCapabilityStats(userID, caps, start, end)
 	items := make([]StatementCapabilityItem, 0, len(caps))
 	for _, item := range caps {
 		item.NetQuota = item.ConsumeQuota - item.RefundQuota
@@ -392,8 +392,8 @@ func getCapabilityAny(publicID string) (*model.Capability, error) {
 	return &capability, err
 }
 
-func enrichCapabilityStats(caps map[string]*StatementCapabilityItem, start, end time.Time) {
-	if model.LOG_DB == nil || len(caps) == 0 {
+func enrichCapabilityStats(userID int, caps map[string]*StatementCapabilityItem, start, end time.Time) {
+	if len(caps) == 0 || userID <= 0 {
 		return
 	}
 	type logRow struct {
@@ -403,10 +403,12 @@ func enrichCapabilityStats(caps map[string]*StatementCapabilityItem, start, end 
 		Other     string
 	}
 	var logs []logRow
-	_ = model.LOG_DB.Table("logs").
-		Select("type, model_name, request_id, other").
-		Where("created_at >= ? AND created_at < ? AND type IN ?", start.Unix(), end.Unix(), []int{model.LogTypeConsume, model.LogTypeError, model.LogTypeRefund}).
-		Find(&logs).Error
+	if model.LOG_DB != nil {
+		_ = model.LOG_DB.Table("logs").
+			Select("type, model_name, request_id, other").
+			Where("user_id = ? AND created_at >= ? AND created_at < ? AND type IN ?", userID, start.Unix(), end.Unix(), []int{model.LogTypeConsume, model.LogTypeError, model.LogTypeRefund}).
+			Find(&logs).Error
+	}
 
 	seenCall := map[string]struct{}{}
 	seenFail := map[string]struct{}{}
@@ -440,7 +442,7 @@ func enrichCapabilityStats(caps map[string]*StatementCapabilityItem, start, end 
 	}
 
 	var tasks []model.Task
-	_ = model.DB.Where("created_at >= ? AND created_at < ?", start.Unix(), end.Unix()).Find(&tasks).Error
+	_ = model.DB.Where("user_id = ? AND created_at >= ? AND created_at < ?", userID, start.Unix(), end.Unix()).Find(&tasks).Error
 	pendingByCap := map[string]int{}
 	successByCap := map[string]int{}
 	failByCap := map[string]int{}
@@ -497,6 +499,14 @@ func statementChecksum(view *StatementView) string {
 }
 
 func SettleStatementMonth(month string, now time.Time) (int, error) {
+	return settleStatementMonth(month, now, false)
+}
+
+func RegenerateStatementMonth(month string, now time.Time) (int, error) {
+	return settleStatementMonth(month, now, true)
+}
+
+func settleStatementMonth(month string, now time.Time, regenerate bool) (int, error) {
 	start, end, err := model.ParseStatementMonth(month)
 	if err != nil {
 		return 0, err
@@ -509,13 +519,12 @@ func SettleStatementMonth(month string, now time.Time) (int, error) {
 		return 0, err
 	}
 	created := 0
-	deadline := model.StatementDisputeDeadline(end)
 	for _, userID := range ids {
 		existing, err := model.GetStatementByUserMonth(userID, month)
 		if err != nil {
 			return created, err
 		}
-		if existing != nil {
+		if existing != nil && !regenerate {
 			continue
 		}
 		view, err := computeLiveStatement(userID, month, start, end, "zh-TW", now)
@@ -528,6 +537,12 @@ func SettleStatementMonth(month string, now time.Time) (int, error) {
 			common.SysError(common.LogText("statement balance mismatch user %d month %s snapshot %d ledger-close %d live %d", userID, month, view.ClosingQuota, view.ClosingQuota, live))
 			// Keep the ledger equation; do not rewrite amounts to match a drifted wallet.
 		}
+		closedAt := now.UTC().Unix()
+		if existing != nil && existing.ClosedAt > 0 {
+			closedAt = existing.ClosedAt
+		}
+		deadline := model.StatementDisputeDeadline(time.Unix(closedAt, 0).UTC())
+		view.DisputeDeadline = time.Unix(deadline, 0).UTC().Format("2006-01-02 15:04")
 		payload, err := common.Marshal(StatementPayload{Items: view.Items, Daily: view.Daily, Ledger: view.Ledger, TopupCount: view.TopupCount})
 		if err != nil {
 			return created, err
@@ -550,9 +565,19 @@ func SettleStatementMonth(month string, now time.Time) (int, error) {
 			Status:          model.StatementStatusSettled,
 			DisputeDeadline: deadline,
 			SchemaVersion:   model.StatementSchemaVersion,
-			ClosedAt:        now.UTC().Unix(),
+			ClosedAt:        closedAt,
 			Checksum:        statementChecksum(view),
 			StatementNo:     model.FormatStatementNo(month, userID),
+		}
+		if existing != nil {
+			row.ID = existing.ID
+			row.Status = existing.Status
+			row.StatementNo = existing.StatementNo
+			if err := model.UpdateStatementSnapshot(row); err != nil {
+				return created, err
+			}
+			created++
+			continue
 		}
 		inserted, err := model.InsertStatementIgnoreConflict(row)
 		if err != nil {
@@ -560,7 +585,9 @@ func SettleStatementMonth(month string, now time.Time) (int, error) {
 		}
 		if inserted {
 			created++
-			go SendStatementReadyEmail(userID, view)
+			if !regenerate {
+				go SendStatementReadyEmail(userID, view)
+			}
 		}
 	}
 	return created, nil
@@ -584,7 +611,7 @@ func ListStatementMonthsForUser(userID int, now time.Time) ([]map[string]any, er
 			"month":            snap.Month,
 			"status":           snap.Status,
 			"statement_no":     snap.StatementNo,
-			"dispute_deadline": snap.DisputeDeadline,
+			"dispute_deadline": snap.EffectiveDisputeDeadline(),
 		})
 		seen[snap.Month] = struct{}{}
 	}

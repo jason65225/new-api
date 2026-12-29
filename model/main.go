@@ -400,6 +400,9 @@ func migrateDB() error {
 	if baselineErr := EnsureWalletBaselines(); baselineErr != nil {
 		common.SysError(common.LogText("failed to record wallet baselines: %s", baselineErr.Error()))
 	}
+	if err := BackfillStatementDisputeDeadlines(); err != nil {
+		common.SysError(common.LogText("failed to backfill statement dispute deadlines: %s", err.Error()))
+	}
 	if err := SeedCapabilitiesIfEmpty(); err != nil {
 		return err
 	}

@@ -53,19 +53,13 @@ func SubmitStatementDispute(userID int, input DisputeSubmitInput) (*model.Billin
 	if err != nil {
 		return nil, err
 	}
-	if snap == nil {
-		if _, err := SettleStatementMonth(month, now); err != nil {
-			return nil, err
-		}
-		snap, err = model.GetStatementByUserMonth(userID, month)
-		if err != nil {
-			return nil, err
-		}
-	}
 	if snap == nil || snap.UserID != userID {
-		return nil, gorm.ErrRecordNotFound
+		return nil, common.NewMessage("This statement has not been settled yet")
 	}
-	if now.Unix() >= snap.DisputeDeadline {
+	if snap.Status != model.StatementStatusSettled && snap.Status != model.StatementStatusDisputed {
+		return nil, common.NewMessage("This statement has not been settled yet")
+	}
+	if now.Unix() >= snap.EffectiveDisputeDeadline() {
 		return nil, common.NewMessage("The dispute window has ended")
 	}
 	if open, _ := model.GetOpenDisputeForStatement(snap.ID); open != nil {
