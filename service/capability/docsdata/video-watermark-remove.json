@@ -1,0 +1,306 @@
+{
+  "public_id": "video-watermark-remove",
+  "name_i18n": {
+    "zh-TW": "影片去浮水印（全畫面版）",
+    "zh-CN": "视频去水印（全画面版）",
+    "en": "Video watermark removal (full frame)",
+    "es": "Eliminación de marca de agua en vídeo (fotograma completo)",
+    "fr": "Suppression de filigrane vidéo (plein cadre)",
+    "ru": "Удаление водяного знака с видео (весь кадр)",
+    "ja": "動画透かし除去（全画面）",
+    "vi": "Xóa watermark video (toàn khung)"
+  },
+  "description_i18n": {
+    "zh-TW": "整幀去除飄動、半透明或大面積浮水印，不必先框選區域。",
+    "zh-CN": "整帧去除飘动、半透明或大面积水印，不必先框选区域。",
+    "en": "Remove moving, translucent, or large watermarks across the whole frame without marking a region.",
+    "es": "Elimina marcas móviles, translúcidas o grandes en todo el fotograma sin marcar una región.",
+    "fr": "Retire les filigranes mobiles, translucides ou larges sur tout le cadre sans marquer de zone.",
+    "ru": "Удаляет плавающие, полупрозрачные или крупные знаки по всему кадру без выделения области.",
+    "ja": "移動・半透明・広範囲の透かしを、領域指定なしでフレーム全体から除去します。",
+    "vi": "Xóa watermark chuyển động, trong suốt hoặc diện rộng trên toàn khung mà không cần khoanh vùng."
+  },
+  "doc_schema": {
+    "endpoint": "/v1/videos",
+    "method": "POST",
+    "execution_mode": "async",
+    "summary_i18n": {
+      "zh-TW": "非同步去除整段影片的浮水印。適合浮水印會移動、半透明或面積較大、難以框選的情況。",
+      "zh-CN": "异步去除整段视频的水印。适合水印会移动、半透明或面积较大、难以框选的情况。",
+      "en": "Async full-frame watermark removal for moving, translucent, or large marks that are hard to box.",
+      "es": "Eliminación asíncrona a fotograma completo para marcas móviles, translúcidas o grandes.",
+      "fr": "Suppression asynchrone plein cadre pour filigranes mobiles, translucides ou larges.",
+      "ru": "Асинхронное удаление по всему кадру для плавающих, полупрозрачных или крупных знаков.",
+      "ja": "移動・半透明・広範囲で囲みにくい透かし向けの非同期全画面除去。",
+      "vi": "Xóa watermark toàn khung bất đồng bộ cho dấu chuyển động, trong suốt hoặc lớn."
+    },
+    "notes_i18n": {
+      "zh-TW": "三種影片去浮水印怎麼選：全畫面版處理飄動或大面積浮水印，不必先框區域，480p $0.16／秒；局部重繪版（ID 含 audit，不是內容審核）只重繪指定區域，480p $0.095／秒；極速遮罩版（ID 含 vsr，不是超解析）適合固定位置角標，480p $0.017／秒，需提供矩形區域。\n- 建議請求：頂層 `video_url`，`prompt` 用物件。把 `video_url` 寫進 `prompt` JSON 字串也可以。\n- 影片須為公網可存取的直鏈。請求內容上限 128 MB。支援的副檔名未在閘道強制列出。\n- 按秒能力在提交時依預估秒數預扣（未傳 `seconds` 時按 5 秒），完成後按實際成片秒數結算，失敗全額退款。金額單位 USD。實際扣費見用量紀錄。\n- 再次提交會再次扣費。`task_not_found` 後請先確認原任務，不要直接重送。\n- `client_request_id` 只方便對帳，相同值再送仍會建立新任務並扣費。\n- 結果完成後保留 72 小時，請盡快下載。\n- `enable_frame_interpolation` 與 `use_mask` 目前沒有獨立價目；公開價格只依 `resolution`。\n- `auto_segment=true` 可自動切片，最長 3600 秒。`segment_second` 為每段秒數，未在閘道另訂預設。\n- `use_mask` 是全畫面能力的可選遮罩，不是另外兩個去浮水印能力。",
+      "zh-CN": "三种视频去水印怎么选：全画面版处理飘动或大面积水印，不必先框区域，480p $0.16／秒；局部重绘版（ID 含 audit，不是内容审核）只重绘指定区域，480p $0.095／秒；极速遮罩版（ID 含 vsr，不是超分辨率）适合固定位置角标，480p $0.017／秒，需提供矩形区域。\n- 建议请求：顶层 `video_url`，`prompt` 用对象。把 `video_url` 写进 `prompt` JSON 字符串也可以。\n- 视频须为公网可访问的直链。请求内容上限 128 MB。支持的扩展名未在网关强制列出。\n- 按秒能力在提交时按预估秒数预扣（未传 `seconds` 时按 5 秒），完成后按实际成片秒数结算，失败全额退款。金额单位 USD。实际扣费见用量记录。\n- 再次提交会再次扣费。`task_not_found` 后请先确认原任务，不要直接重送。\n- `client_request_id` 只方便对账，相同值再送仍会建立新任务并扣费。\n- 结果完成后保留 72 小时，请尽快下载。\n- `enable_frame_interpolation` 与 `use_mask` 目前没有独立价目；公开价格只依 `resolution`。\n- `auto_segment=true` 可自动切片，最长 3600 秒。`segment_second` 为每段秒数，未在网关另订默认。\n- `use_mask` 是全画面能力的可选遮罩，不是另外两个去水印能力。",
+      "en": "How to choose: full-frame removal handles moving or large marks and needs no region, 480p $0.16/second; local redraw (the id contains audit, which is not content moderation) redraws a marked region, 480p $0.095/second; fast mask (the id contains vsr, which is not super-resolution) suits fixed corner marks, 480p $0.017/second, and needs a rectangle.\n- Preferred request: top-level `video_url` and `prompt` as an object. A JSON string `prompt` that contains `video_url` is also accepted.\n- The video must be a public direct URL. Request bodies are limited to 128 MB. The gateway does not publish a forced file-extension list.\n- Per-second capabilities hold an estimated charge at submit (5 seconds if `seconds` is omitted), settle on the actual output duration, and refund failed tasks in full. Amounts are USD. See usage logs for the final charge.\n- Submitting again charges again. After `task_not_found`, check the original task before resubmitting.\n- `client_request_id` is only for reconciliation. Reusing it still creates a new billed task.\n- Results stay available for 72 hours after completion. Download them promptly.\n- `enable_frame_interpolation` and `use_mask` have no separate published price; public prices depend only on `resolution`.\n- `auto_segment=true` can split long videos, up to 3600 seconds. `segment_second` is the slice length; the gateway does not set a separate default.\n- `use_mask` is an optional mask on this full-frame capability, not the other two watermark capabilities.",
+      "es": "Cómo elegir: pantalla completa para marcas móviles o grandes, sin región, 480p $0.16/s; redibujo local (el id contiene audit, no es moderación) redibuja una región, 480p $0.095/s; máscara rápida (el id contiene vsr, no es superresolución) sirve para marcas fijas, 480p $0.017/s, y pide un rectángulo.\n- Petición recomendada: `video_url` arriba y `prompt` como objeto. También se acepta `prompt` como cadena JSON con `video_url`.\n- El vídeo debe ser una URL pública directa. Cuerpo máximo 128 MB. No hay lista forzada de extensiones.\n- Las capacidades por segundo retienen una estimación al enviar (5 s si omite `seconds`), liquidan por la duración real y reembolsan fallos. Importes en USD.\n- Reenviar cobra de nuevo. Tras `task_not_found`, compruebe la tarea original.\n- `client_request_id` solo sirve para conciliar y no evita un nuevo cobro.\n- El resultado se conserva 72 horas.\n- `enable_frame_interpolation` y `use_mask` no tienen precio aparte; el precio público depende solo de `resolution`.\n- `auto_segment=true` puede partir vídeos largos, hasta 3600 segundos. `segment_second` es la duración de cada tramo.\n- `use_mask` es una máscara opcional de esta capacidad, no de las otras dos.",
+      "fr": "Comment choisir : plein cadre pour marques mobiles ou larges, sans zone, 480p 0,16 $/s ; redessin local (l'id contient audit, ce n'est pas de la modération) redessine une zone, 480p 0,095 $/s ; masque rapide (l'id contient vsr, ce n'est pas de la super-résolution) pour marques fixes, 480p 0,017 $/s, avec un rectangle.\n- Requête recommandée : `video_url` au premier niveau et `prompt` en objet. Une chaîne JSON `prompt` avec `video_url` est aussi acceptée.\n- La vidéo doit être une URL publique directe. Corps limité à 128 Mo. Aucune liste d'extensions n'est imposée.\n- Les capacités à la seconde retiennent une estimation à l'envoi (5 s si `seconds` est omis), règlent sur la durée réelle et remboursent les échecs. Montants en USD.\n- Un nouvel envoi est facturé à nouveau. Après `task_not_found`, vérifiez la tâche d'origine.\n- `client_request_id` sert au rapprochement et n'empêche pas une nouvelle facturation.\n- Le résultat reste 72 heures.\n- `enable_frame_interpolation` et `use_mask` n'ont pas de tarif séparé ; le prix public dépend seulement de `resolution`.\n- `auto_segment=true` peut découper les longues vidéos, jusqu'à 3600 secondes. `segment_second` est la durée d'un segment.\n- `use_mask` est un masque optionnel de cette capacité, pas des deux autres.",
+      "ru": "Как выбрать: полный кадр для плавающих или крупных знаков, область не нужна, 480p $0.16/с; локальная перерисовка (в id есть audit — это не модерация) перерисовывает область, 480p $0.095/с; быстрая маска (в id есть vsr — это не суперразрешение) для фиксированных угловых знаков, 480p $0.017/с, нужен прямоугольник.\n- Рекомендуемый запрос: `video_url` сверху и `prompt` как объект. JSON-строка `prompt` с `video_url` тоже принимается.\n- Видео должно быть общедоступной прямой ссылкой. Тело до 128 МБ. Жёсткого списка расширений нет.\n- Посекундные возможности удерживают оценку при отправке (5 с без `seconds`), считают по факту и возвращают оплату при ошибке. Суммы в USD.\n- Повторная отправка списывает снова. После `task_not_found` сначала проверьте исходную задачу.\n- `client_request_id` только для сверки и не отменяет новое списание.\n- Результат хранится 72 часа.\n- У `enable_frame_interpolation` и `use_mask` нет отдельной цены; публичная цена зависит только от `resolution`.\n- `auto_segment=true` может резать длинные ролики, максимум 3600 секунд. `segment_second` — длина фрагмента.\n- `use_mask` — необязательная маска этой возможности, а не двух других.",
+      "ja": "選び方：全画面版は移動・広範囲の透かし向けで領域指定不要、480p $0.16／秒。局所再描画版（ID の audit は内容審査ではない）は指定領域のみ、480p $0.095／秒。高速マスク版（ID の vsr は超解像ではない）は固定位置のロゴ向け、480p $0.017／秒、矩形が必要。\n- 推奨：トップレベル `video_url` とオブジェクトの `prompt`。`video_url` を含む JSON 文字列 `prompt` も可。\n- 動画は公開直リンク。本文は 128 MB まで。拡張子の強制リストはありません。\n- 秒課金は送信時に見積を預かり（`seconds` 省略時 5 秒）、完了後に実秒で精算し、失敗は全額返金。金額は USD。\n- 再送信は再課金。`task_not_found` のあとは元タスクを確認。\n- `client_request_id` は照合用で、再利用しても新規課金されます。\n- 結果は完了後 72 時間保持。\n- `enable_frame_interpolation` と `use_mask` に別料金はありません。公開価格は `resolution` のみ。\n- `auto_segment=true` で長い動画を分割でき、上限は 3600 秒。`segment_second` は分割秒数。\n- `use_mask` はこの全画面能力の任意マスクで、他の 2 能力ではありません。",
+      "vi": "Cách chọn: bản toàn khung cho watermark chuyển động hoặc lớn, không cần vùng, 480p $0.16/giây; vẽ lại cục bộ (id có audit, không phải kiểm duyệt) chỉ vẽ lại vùng chỉ định, 480p $0.095/giây; mặt nạ nhanh (id có vsr, không phải siêu phân giải) hợp logo cố định, 480p $0.017/giây, cần hình chữ nhật.\n- Nên gửi `video_url` cấp trên cùng và `prompt` dạng đối tượng. Chuỗi JSON `prompt` chứa `video_url` cũng được.\n- Video phải là liên kết công khai. Nội dung tối đa 128 MB. Không có danh sách phần mở rộng bắt buộc.\n- Năng lực theo giây giữ phí ước tính khi gửi (5 giây nếu bỏ `seconds`), quyết toán theo thời lượng thực, thất bại hoàn đủ. USD.\n- Gửi lại bị tính phí lại. Sau `task_not_found` hãy kiểm tra tác vụ gốc.\n- `client_request_id` chỉ để đối soát, dùng lại vẫn tạo tác vụ mới.\n- Kết quả giữ 72 giờ.\n- `enable_frame_interpolation` và `use_mask` không có giá riêng; giá công khai chỉ theo `resolution`.\n- `auto_segment=true` có thể cắt video dài, tối đa 3600 giây. `segment_second` là độ dài mỗi đoạn.\n- `use_mask` là mặt nạ tùy chọn của năng lực toàn khung, không phải hai năng lực kia."
+    },
+    "parameters": [
+      {
+        "id": "video-watermark-remove-model",
+        "name": "model",
+        "type": "string",
+        "in": "body",
+        "required": true,
+        "example": "video-watermark-remove",
+        "description_i18n": {
+          "zh-TW": "能力公開 ID，固定為 video-watermark-remove。",
+          "zh-CN": "能力公开 ID，固定为 video-watermark-remove。",
+          "en": "Public capability ID, fixed to video-watermark-remove.",
+          "es": "ID público de la capacidad, fijo en video-watermark-remove.",
+          "fr": "ID public de la capacité, fixé à video-watermark-remove.",
+          "ru": "Публичный ID возможности, всегда video-watermark-remove.",
+          "ja": "能力の公開 ID。固定値は video-watermark-remove。",
+          "vi": "ID công khai của năng lực, cố định là video-watermark-remove."
+        }
+      },
+      {
+        "id": "video-watermark-remove-video_url",
+        "name": "video_url",
+        "type": "string",
+        "in": "body",
+        "required": true,
+        "example": "https://cdn.example.com/sample.mp4",
+        "description_i18n": {
+          "zh-TW": "公網可存取的來源影片直鏈。建議放在頂層。",
+          "zh-CN": "公网可访问的来源视频直链。建议放在顶层。",
+          "en": "Public direct URL of the source video. Prefer the top-level field.",
+          "es": "URL pública directa del vídeo de origen. Prefiera el campo de nivel superior.",
+          "fr": "URL publique directe de la vidéo source. Préférez le champ de premier niveau.",
+          "ru": "Публичная прямая ссылка на исходное видео. Лучше передавать на верхнем уровне.",
+          "ja": "元動画の公開直リンク。トップレベルを推奨。",
+          "vi": "Liên kết công khai trực tiếp của video nguồn. Nên đặt ở cấp trên cùng."
+        }
+      },
+      {
+        "id": "video-watermark-remove-resolution",
+        "name": "resolution",
+        "type": "string",
+        "in": "body",
+        "required": false,
+        "example": "480p",
+        "description_i18n": {
+          "zh-TW": "輸出解析度：480p（預設）、720p、1080p。",
+          "zh-CN": "输出分辨率：480p（默认）、720p、1080p。",
+          "en": "Output resolution: 480p (default), 720p, 1080p.",
+          "es": "Resolución de salida: 480p (predeterminado), 720p, 1080p.",
+          "fr": "Résolution de sortie : 480p (défaut), 720p, 1080p.",
+          "ru": "Выходное разрешение: 480p (по умолчанию), 720p, 1080p.",
+          "ja": "出力解像度：480p（既定）、720p、1080p。",
+          "vi": "Độ phân giải đầu ra: 480p (mặc định), 720p, 1080p."
+        }
+      },
+      {
+        "id": "video-watermark-remove-prompt",
+        "name": "prompt",
+        "type": "object",
+        "in": "body",
+        "required": false,
+        "example": "",
+        "description_i18n": {
+          "zh-TW": "可選物件。可含 enable_frame_interpolation（布林，2 倍補幀）、auto_segment（布林）、segment_second（秒）、use_mask（布林）、client_request_id（字串）。",
+          "zh-CN": "可选对象。可含 enable_frame_interpolation（布尔，2 倍补帧）、auto_segment（布尔）、segment_second（秒）、use_mask（布尔）、client_request_id（字符串）。",
+          "en": "Optional object. May include enable_frame_interpolation (boolean, 2x interpolation), auto_segment (boolean), segment_second (seconds), use_mask (boolean), client_request_id (string).",
+          "es": "Objeto opcional. Puede incluir enable_frame_interpolation, auto_segment, segment_second, use_mask y client_request_id.",
+          "fr": "Objet facultatif. Peut contenir enable_frame_interpolation, auto_segment, segment_second, use_mask et client_request_id.",
+          "ru": "Необязательный объект: enable_frame_interpolation, auto_segment, segment_second, use_mask, client_request_id.",
+          "ja": "任意オブジェクト。enable_frame_interpolation、auto_segment、segment_second、use_mask、client_request_id。",
+          "vi": "Đối tượng tùy chọn: enable_frame_interpolation, auto_segment, segment_second, use_mask, client_request_id."
+        }
+      }
+    ],
+    "response_fields": [
+      {
+        "id": "video-watermark-remove-id",
+        "name": "id",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "任務 ID。提交後請保存，用於輪詢與下載。",
+          "zh-CN": "任务 ID。提交后请保存，用于轮询与下载。",
+          "en": "Task ID. Save it after submit; use it to poll and download.",
+          "es": "ID de la tarea. Guárdelo tras el envío para consultar y descargar.",
+          "fr": "ID de tâche. Conservez-le après l'envoi pour interroger et télécharger.",
+          "ru": "ID задачи. Сохраните его после отправки, чтобы опрашивать статус и скачать файл.",
+          "ja": "タスク ID。送信後に保存し、状態確認とダウンロードに使います。",
+          "vi": "ID tác vụ. Lưu lại sau khi gửi để hỏi trạng thái và tải kết quả."
+        }
+      },
+      {
+        "id": "video-watermark-remove-object",
+        "name": "object",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "固定為 video。",
+          "zh-CN": "固定为 video。",
+          "en": "Always video.",
+          "es": "Siempre video.",
+          "fr": "Toujours video.",
+          "ru": "Всегда video.",
+          "ja": "常に video。",
+          "vi": "Luôn là video."
+        }
+      },
+      {
+        "id": "video-watermark-remove-model",
+        "name": "model",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "能力公開 ID。",
+          "zh-CN": "能力公开 ID。",
+          "en": "Public capability ID.",
+          "es": "ID público de la capacidad.",
+          "fr": "ID public de la capacité.",
+          "ru": "Публичный ID возможности.",
+          "ja": "能力の公開 ID。",
+          "vi": "ID công khai của năng lực."
+        }
+      },
+      {
+        "id": "video-watermark-remove-status",
+        "name": "status",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "queued、in_progress、completed 或 failed。",
+          "zh-CN": "queued、in_progress、completed 或 failed。",
+          "en": "queued, in_progress, completed, or failed.",
+          "es": "queued, in_progress, completed o failed.",
+          "fr": "queued, in_progress, completed ou failed.",
+          "ru": "queued, in_progress, completed или failed.",
+          "ja": "queued、in_progress、completed、failed のいずれか。",
+          "vi": "queued, in_progress, completed hoặc failed."
+        }
+      },
+      {
+        "id": "video-watermark-remove-progress",
+        "name": "progress",
+        "type": "number",
+        "description_i18n": {
+          "zh-TW": "進度，0–100。",
+          "zh-CN": "进度，0–100。",
+          "en": "Progress from 0 to 100.",
+          "es": "Progreso de 0 a 100.",
+          "fr": "Progression de 0 à 100.",
+          "ru": "Прогресс от 0 до 100.",
+          "ja": "進捗。0〜100。",
+          "vi": "Tiến độ từ 0 đến 100."
+        }
+      },
+      {
+        "id": "video-watermark-remove-seconds",
+        "name": "seconds",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "成片時長，單位秒，以字串回傳。完成前可能為空。",
+          "zh-CN": "成片时长，单位秒，以字符串返回。完成前可能为空。",
+          "en": "Output duration in seconds, returned as a string. May be empty until completion.",
+          "es": "Duración de salida en segundos, como cadena. Puede estar vacía hasta completar.",
+          "fr": "Durée de sortie en secondes, sous forme de chaîne. Peut être vide avant la fin.",
+          "ru": "Длительность результата в секундах, строкой. До завершения может быть пустой.",
+          "ja": "出力の長さ（秒）。文字列で返ります。完了前は空のことがあります。",
+          "vi": "Thời lượng kết quả tính bằng giây, dạng chuỗi. Có thể trống trước khi xong."
+        }
+      },
+      {
+        "id": "video-watermark-remove-created_at",
+        "name": "created_at",
+        "type": "integer",
+        "description_i18n": {
+          "zh-TW": "建立時間，Unix 秒（UTC）。",
+          "zh-CN": "创建时间，Unix 秒（UTC）。",
+          "en": "Created time as Unix seconds (UTC).",
+          "es": "Hora de creación en segundos Unix (UTC).",
+          "fr": "Heure de création en secondes Unix (UTC).",
+          "ru": "Время создания, Unix-секунды (UTC).",
+          "ja": "作成時刻。Unix 秒（UTC）。",
+          "vi": "Thời điểm tạo, Unix giây (UTC)."
+        }
+      },
+      {
+        "id": "video-watermark-remove-completed_at",
+        "name": "completed_at",
+        "type": "integer",
+        "description_i18n": {
+          "zh-TW": "完成時間，Unix 秒（UTC）。未完成時可能省略。",
+          "zh-CN": "完成时间，Unix 秒（UTC）。未完成时可能省略。",
+          "en": "Completion time as Unix seconds (UTC). May be omitted until finished.",
+          "es": "Hora de finalización en segundos Unix (UTC). Puede omitirse hasta terminar.",
+          "fr": "Heure de fin en secondes Unix (UTC). Peut être omise avant la fin.",
+          "ru": "Время завершения, Unix-секунды (UTC). До окончания может отсутствовать.",
+          "ja": "完了時刻。Unix 秒（UTC）。完了前は省略されることがあります。",
+          "vi": "Thời điểm hoàn tất, Unix giây (UTC). Có thể bỏ qua khi chưa xong."
+        }
+      },
+      {
+        "id": "video-watermark-remove-url",
+        "name": "url",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "完成後為相對路徑 /v1/videos/{id}/content。下載需帶金鑰。結果檔經 dl.noctoapi.com 提供，完成後保留 72 小時。",
+          "zh-CN": "完成后为相对路径 /v1/videos/{id}/content。下载需带密钥。结果文件经 dl.noctoapi.com 提供，完成后保留 72 小时。",
+          "en": "After completion, the relative path /v1/videos/{id}/content. Download requires the API key. Result files are served via dl.noctoapi.com and kept for 72 hours after completion.",
+          "es": "Tras completar, la ruta relativa /v1/videos/{id}/content. La descarga requiere la clave. Los archivos se sirven en dl.noctoapi.com y se conservan 72 horas.",
+          "fr": "Après succès, le chemin relatif /v1/videos/{id}/content. Le téléchargement exige la clé. Les fichiers passent par dl.noctoapi.com et restent 72 heures.",
+          "ru": "После завершения — относительный путь /v1/videos/{id}/content. Для скачивания нужен ключ. Файлы отдаются через dl.noctoapi.com и хранятся 72 часа.",
+          "ja": "完了後は相対パス /v1/videos/{id}/content。ダウンロードにはキーが必要です。結果は dl.noctoapi.com 経由で、完了後 72 時間保持されます。",
+          "vi": "Sau khi xong là đường dẫn tương đối /v1/videos/{id}/content. Tải xuống cần khóa. Tệp đi qua dl.noctoapi.com và được giữ 72 giờ."
+        }
+      },
+      {
+        "id": "video-watermark-remove-error",
+        "name": "error",
+        "type": "object",
+        "description_i18n": {
+          "zh-TW": "失敗時含 code 與 message。成功時為 null。",
+          "zh-CN": "失败时含 code 与 message。成功时为 null。",
+          "en": "On failure, contains code and message. Null on success.",
+          "es": "Si falla, incluye code y message. Null si tiene éxito.",
+          "fr": "En cas d'échec, contient code et message. Null en cas de succès.",
+          "ru": "При ошибке содержит code и message. При успехе — null.",
+          "ja": "失敗時は code と message。成功時は null。",
+          "vi": "Khi thất bại gồm code và message. Thành công thì null."
+        }
+      }
+    ],
+    "example_request": {
+      "model": "video-watermark-remove",
+      "video_url": "https://cdn.example.com/sample.mp4",
+      "resolution": "480p",
+      "prompt": {
+        "enable_frame_interpolation": false,
+        "auto_segment": false,
+        "client_request_id": "req-wm-001"
+      }
+    },
+    "example_response": {
+      "id": "task_01a2b3c4d5e6f7g8h9i0j1k2l3m4n5o6",
+      "object": "video",
+      "model": "video-watermark-remove",
+      "status": "completed",
+      "progress": 100,
+      "seconds": "5",
+      "created_at": 1766900000,
+      "completed_at": 1766900120,
+      "url": "/v1/videos/task_01a2b3c4d5e6f7g8h9i0j1k2l3m4n5o6/content",
+      "error": null
+    },
+    "input_limits_i18n": {
+      "zh-TW": "公網影片直鏈；請求內容上限 128 MB；自動切片最長 3600 秒。副檔名未強制列出。",
+      "zh-CN": "公网视频直链；请求内容上限 128 MB；自动切片最长 3600 秒。扩展名未强制列出。",
+      "en": "Public video URL. Request body limit 128 MB. Auto-segment up to 3600 seconds. No forced extension list.",
+      "es": "URL pública de vídeo. Cuerpo 128 MB. Segmentación hasta 3600 s. Sin lista forzada de extensiones.",
+      "fr": "URL vidéo publique. Corps 128 Mo. Découpe jusqu'à 3600 s. Pas de liste d'extensions imposée.",
+      "ru": "Публичный URL видео. Тело 128 МБ. Нарезка до 3600 с. Жёсткого списка расширений нет.",
+      "ja": "公開動画 URL。本文 128 MB。自動分割は最大 3600 秒。拡張子の強制リストなし。",
+      "vi": "URL video công khai. Nội dung 128 MB. Cắt tự động tối đa 3600 giây. Không bắt buộc phần mở rộng."
+    }
+  }
+}

@@ -23,8 +23,6 @@ import { useTranslation } from 'react-i18next'
 import type { PublicCapability } from '@/features/capabilities/types'
 import { NoctoContainer } from '@/features/home/nocto/nocto-container'
 import { useNoctoPageTitle } from '@/features/home/nocto/use-nocto-page-title'
-import { formatBillingCurrencyFromUSD } from '@/lib/currency'
-
 import { CatalogHero } from './components/catalog-hero'
 import { DocsCodePanel } from './components/docs-code-panel'
 import { DocsExampleBlock } from './components/docs-example-block'
@@ -41,7 +39,13 @@ import { DocsParameterTable } from './components/docs-parameter-table'
 import { usePublicCapabilities } from './hooks/use-public-capabilities'
 import { usePublicApiBaseUrl } from './lib/api-base-url'
 import { capabilityPriceSummary } from './lib/billing'
-import { accountGetCurl } from './lib/public-examples'
+import {
+  accountGetCurl,
+  invalidKeyCurl,
+  videoDownloadCurl,
+  videoPollCurl,
+  videoPythonLifecycle,
+} from './lib/public-examples'
 import {
   capabilityDisplayDescription,
   capabilityDisplayName,
@@ -93,7 +97,8 @@ const ERROR_CODE_ROWS = [
   {
     code: 'task_not_found',
     status: '404',
-    meaning: 'The task ID is unknown or expired. Submit the task again.',
+    meaning:
+      'The task ID is unknown or expired. Check the original task before submitting again, because a new video submit is charged again.',
   },
   {
     code: 'invalid_request_error',
@@ -103,7 +108,8 @@ const ERROR_CODE_ROWS = [
   {
     code: 'image_fetch_failed',
     status: '400',
-    meaning: 'The image URL could not be fetched. Use a public URL or upload the file.',
+    meaning:
+      'The image URL could not be fetched. Use a public image URL. Image watermark removal also accepts a file upload.',
   },
   {
     code: 'moderation_failed',
@@ -118,7 +124,19 @@ const ERROR_CODE_ROWS = [
   {
     code: 'rate_limit_exceeded',
     status: '429',
-    meaning: 'Too many requests. Wait, then retry with backoff.',
+    meaning:
+      'Too many requests. Wait for the Retry-After seconds, then retry.',
+  },
+  {
+    code: 'access_denied',
+    status: '403',
+    meaning:
+      'This key has an IP allowlist and the client IP is not on it. Call from an allowed IP or update the key.',
+  },
+  {
+    code: 'invalid_request_error',
+    status: '413',
+    meaning: 'The request body is too large. Reduce the file or JSON size.',
   },
 ] as const
 
@@ -283,7 +301,7 @@ export function ApiDocsView(props: ApiDocsViewProps) {
                   <span className='nocto-docs-version-stable'>v1 · Stable</span>
                 </span>
                 <span className='nocto-docs-version-meta'>
-                  REST · OpenAI Compatible · MCP
+                  REST · MCP
                 </span>
               </span>
             </div>
@@ -470,11 +488,10 @@ export function ApiDocsView(props: ApiDocsViewProps) {
                 apiBaseUrl={apiBaseUrl}
                 onSelect={selectDoc}
               />
-              <DocsCodePanel
-                schema={resolveCapabilityDocSchema(activeCapability)}
-                publicId={activeCapability.public_id}
-                baseUrl={apiBaseUrl}
-                capability={activeCapability}
+              <DocsPager
+                ids={docsOrder(capabilities)}
+                activeId={activeId}
+                onSelect={selectDoc}
               />
             </>
           ) : (
@@ -487,6 +504,13 @@ export function ApiDocsView(props: ApiDocsViewProps) {
               onSelect={selectDoc}
             />
           )}
+          {!activeCapability ? (
+            <DocsPager
+              ids={docsOrder(capabilities)}
+              activeId={activeId}
+              onSelect={selectDoc}
+            />
+          ) : null}
         </div>
       </div>
     </NoctoContainer>
@@ -529,8 +553,23 @@ function CapabilityDoc(props: {
         onSelect={props.onSelect}
       />
       <CapabilityPricingBlock capability={props.capability} />
+      {schema.extra.input_limits_i18n ? (
+        <p>
+          {localizedCapabilityText(
+            schema.extra.input_limits_i18n as Record<string, string>,
+            props.language,
+            ''
+          )}
+        </p>
+      ) : null}
       <h3>{t('Request parameters')}</h3>
       <DocsParameterTable parameters={schema.parameters} />
+      <DocsCodePanel
+        schema={schema}
+        publicId={props.capability.public_id}
+        baseUrl={props.apiBaseUrl}
+        capability={props.capability}
+      />
       {schema.response_fields.length > 0 ? (
         <>
           <h3>{t('Response fields')}</h3>
@@ -540,15 +579,11 @@ function CapabilityDoc(props: {
       {schema.example_response ? (
         <>
           <h3>{t('Example response')}</h3>
-          <DocsExampleBlock code={schema.example_response} />
+          <DocsExampleBlock
+            title={t('Response example · JSON')}
+            code={schema.example_response}
+          />
         </>
-      ) : null}
-      {schema.endpoint === '/v1/images/edits' ? (
-        <p>
-          {t(
-            'A successful image watermark removal returns JSON with data[].b64_json. Pass image_url in the JSON body. File upload is also accepted as the image field.'
-          )}
-        </p>
       ) : null}
     </article>
   )
@@ -625,36 +660,74 @@ function AsyncTaskPollingDoc(props: {
       <h3>{t('1. Submit the task')}</h3>
       <p>
         {t(
-          'POST /v1/videos returns a task object such as { id: "task_...", status: "queued", ... }.'
+          'POST /v1/videos returns a task object. Save the id. Submitting a paid video capability is charged.'
         )}
       </p>
+      <DocsExampleBlock
+        title={t('Response example · JSON')}
+        code={`{
+  "id": "task_01a2b3c4d5e6f7g8h9i0j1k2l3m4n5o6",
+  "object": "video",
+  "model": "video-watermark-remove",
+  "status": "queued",
+  "progress": 0,
+  "created_at": 1766900000,
+  "seconds": null,
+  "url": null,
+  "error": null
+}`}
+      />
       <h3>{t('2. Poll task status')}</h3>
       <p>
         {t(
-          'GET /v1/videos/{id} with Authorization: Bearer YOUR_API_KEY every 5-10 seconds until status is completed or failed. progress is 0-100. seconds is returned as a string. url is a relative path /v1/videos/{id}/content.'
+          'GET /v1/videos/{id} with Authorization: Bearer YOUR_API_KEY every 5-10 seconds until status is completed or failed. If status is failed, read error.code and error.message. progress is 0-100. seconds is a string. This poll is not a new paid submit.'
         )}
       </p>
+      <DocsExampleBlock
+        title={t('cURL · Poll task status')}
+        code={videoPollCurl(props.apiBaseUrl)}
+      />
+      <DocsExampleBlock
+        title={t('Response example · JSON')}
+        code={`{
+  "id": "task_01a2b3c4d5e6f7g8h9i0j1k2l3m4n5o6",
+  "object": "video",
+  "status": "failed",
+  "progress": 100,
+  "error": { "code": "generation_failed", "message": "The video task failed" }
+}`}
+      />
       <h3>{t('3. Download the result')}</h3>
       <p>
         {t(
-          'GET /v1/videos/{id}/content with Authorization: Bearer YOUR_API_KEY streams the result file.'
+          'GET /v1/videos/{id}/content with Authorization: Bearer YOUR_API_KEY downloads the file. If the task is not finished, the download is not ready. After expiry the task returns task_not_found. Result files are served through dl.noctoapi.com.'
         )}
       </p>
-      {props.capabilityId ? (
-        <p>
-          <button
-            type='button'
-            className='nocto-docs-inline-link'
-            onClick={() => props.onSelect(props.capabilityId || '')}
-          >
-            {t('Open a capability page for a runnable paid example.')}
-          </button>
-        </p>
-      ) : null}
-      <FreeAccountExample apiBaseUrl={props.apiBaseUrl} path='/v1/key' />
+      <DocsExampleBlock
+        title={t('cURL · Download the result')}
+        code={videoDownloadCurl(props.apiBaseUrl)}
+      />
       <div className='nocto-docs-retention-section'>
         <ResultRetentionNotice hours={hours} />
       </div>
+      <h3>{t('Python · Submit, wait, and save')}</h3>
+      <p>
+        {t(
+          'The submit step is charged. Polling and download use the saved task ID and do not create a new task.'
+        )}
+      </p>
+      <DocsExampleBlock
+        title={t('Python · Submit, wait, and save')}
+        code={videoPythonLifecycle(
+          props.apiBaseUrl,
+          props.capabilityId || 'video-watermark-remove'
+        )}
+      />
+      <p>
+        {t(
+          'Callbacks and cancel are not documented as public operations on this API.'
+        )}
+      </p>
       <AsyncTaskCallbackSlot />
     </article>
   )
@@ -701,11 +774,19 @@ function CapabilityPricingBlock(props: { capability: PublicCapability }) {
           </div>
         </>
       ) : null}
-      <p>{capabilityCostNote(props.capability, price, t)}</p>
       <p>
         {t(
-          'Usage is reserved when a task is submitted. Failed tasks are refunded.'
+          'Amounts are USD. See usage logs for the actual charge. Responses do not include a cost field.'
         )}
+      </p>
+      <p>
+        {props.capability.is_async
+          ? t(
+              'The gateway holds an estimated charge at submit, settles after completion, and refunds a failed task in full.'
+            )
+          : t(
+              'A synchronous call is charged when it succeeds. Check usage logs for the amount.'
+            )}
       </p>
     </section>
   )
@@ -725,6 +806,19 @@ function CommonDocSection(props: {
         <p>
           {t(
             'Send Authorization: Bearer YOUR_API_KEY on every request. Keep keys on the server.'
+          )}
+        </p>
+        <p>
+          <Link to='/keys'>{t('Create a key')}</Link>
+        </p>
+        <p>
+          {t(
+            'A key can allow every capability or only selected public IDs. A blocked capability returns 403 capability_not_allowed. New keys are unlimited unless you set a spend limit. The create form starts a limited key at $10. A reached limit returns 402 key_limit_exceeded. An expired key returns 401. An IP allowlist returns 403 when the client IP is not listed.'
+          )}
+        </p>
+        <p>
+          {t(
+            'If a key leaks, disable it in the console and create a new one. The old key stops working immediately.'
           )}
         </p>
         <FreeAccountExample apiBaseUrl={props.apiBaseUrl} path='/v1/key' />
@@ -749,19 +843,29 @@ function CommonDocSection(props: {
         <h2>{t('Error Codes & Rate Limits')}</h2>
         <p>{t('Failed requests return a standard JSON error payload.')}</p>
         <DocsExampleBlock
+          title={t('cURL · Invalid API key')}
+          code={invalidKeyCurl(props.apiBaseUrl)}
+        />
+        <DocsExampleBlock
+          title={t('Response example · JSON')}
           code={`{
   "error": {
-    "message": "...",
+    "message": "Invalid API key",
     "type": "invalid_api_key",
     "code": "invalid_api_key",
     "param": "",
-    "request_id": "req_..."
+    "request_id": "202612291407479341187368268d9d60lKWEWdK"
   }
 }`}
         />
         <p>
           {t(
-            'Every response includes the x-nocto-request-id header. The same value is returned as error.request_id. Error messages follow the Accept-Language header.'
+            'error.code is the stable machine code. error.param names a missing field when known. error.request_id matches the x-nocto-request-id response header. Send that request ID when you contact support.'
+          )}
+        </p>
+        <p>
+          {t(
+            'Every response includes the x-nocto-request-id header. Error messages follow Accept-Language. Supported values include zh-TW, zh-CN, en, es, fr, ru, ja, and vi. Other values fall back to English.'
           )}
         </p>
         <div className='nocto-docs-table'>
@@ -788,15 +892,14 @@ function CommonDocSection(props: {
         </div>
         <p>
           {t(
-            'Capability calls use the request rate limit when an administrator enables it. The default is off, with a 1-minute window, unlimited total requests when the count is 0, and 1000 successful requests. Group overrides can replace those values. Public catalog and dashboard APIs use a separate IP limit of 360 requests per 180 seconds.'
+            'If a request is rate limited, the API returns HTTP 429 with code rate_limit_exceeded and a Retry-After header in seconds. Wait that many seconds before retrying. Capability calls do not publish a fixed public quota; honor Retry-After when you receive 429.'
           )}
         </p>
         <p>
           {t(
-            'Use a client timeout of at least 90 seconds for synchronous image, audio, and subtitle translation calls.'
+            'Retry 429, 502, and 503 with backoff. Do not blindly resend a paid video submit after a timeout: poll the original task first, because a new submit is charged again. Sync image, audio, and translation calls should use a client timeout of at least 90 seconds.'
           )}
         </p>
-        <FreeAccountExample apiBaseUrl={props.apiBaseUrl} path='/v1/key' />
       </article>
     )
   }
@@ -809,20 +912,33 @@ function CommonDocSection(props: {
             'Install the Nocto CLI, sign in with an API key and the gateway base URL, then list or run capabilities.'
           )}
         </p>
+        <p>
+          {t(
+            'The CLI needs Node.js 18 or newer. Install @nocto/cli, then run nocto login. Login asks for the API key and the base URL.'
+          )}
+        </p>
         <DocsExampleBlock
+          title={t('Shell · Install and sign in to the CLI')}
           code={`npm install -g @nocto/cli
 nocto login
 nocto capabilities
-nocto run <capability-id> --data '<json>'
-nocto mcp-config`}
+nocto balance`}
         />
         <p>
           {t('Use {{baseUrl}} as the CLI base URL during login.', {
             baseUrl: props.apiBaseUrl,
           })}
         </p>
+        <p>
+          {t(
+            'nocto run sends a paid capability call. Check the capability page for the price before you run it. After an async video task finishes, poll with the HTTP task ID; the CLI README states that audio-asr and audio-subtitles-auto cannot upload files.'
+          )}
+        </p>
+        <DocsExampleBlock
+          title={t('Shell · Run a capability')}
+          code={`nocto run video-watermark-remove --data '{"video_url":"https://cdn.example.com/sample.mp4","resolution":"480p"}'`}
+        />
         <DocsRepoLinks skill={false} />
-        <FreeAccountExample apiBaseUrl={props.apiBaseUrl} path='/v1/key' />
       </article>
     )
   }
@@ -832,32 +948,20 @@ nocto mcp-config`}
         <h2>{t('Agent Skill')}</h2>
         <p>
           {t(
-            'Add the nocto-skill SKILL.md to Cursor, Claude Code, Codex, or OpenClaw. Point the skill at {{baseUrl}} and a Nocto API key.',
-            { baseUrl: props.apiBaseUrl }
-          )}
-        </p>
-        <p>
-          {t(
-            'GET /v1/capabilities lists the capabilities this key can call. GET /v1/models exists only for OpenAI SDK compatibility.'
+            'Download nocto-skill, then copy SKILL.md into the skills directory of Cursor, Claude Code, Codex, or OpenClaw. Cursor uses .cursor/skills/nocto-skill/SKILL.md. Claude Code uses .claude/skills/nocto-skill/SKILL.md.'
           )}
         </p>
         <DocsExampleBlock
-          code={`# nocto-skill / SKILL.md
-NOCTO_BASE_URL=${props.apiBaseUrl}
-NOCTO_API_KEY=YOUR_API_KEY
-
-# Discover capabilities
-GET ${props.apiBaseUrl}/v1/capabilities
-
-# Remote MCP
-POST ${props.apiBaseUrl}/mcp
-Authorization: Bearer YOUR_API_KEY`}
+          title={t('Shell · Export skill environment')}
+          code={`export NOCTO_BASE_URL=${props.apiBaseUrl}
+export NOCTO_API_KEY=YOUR_API_KEY`}
         />
+        <p>
+          {t(
+            'Ask the assistant to list capabilities first, then run one public ID. Paid skill calls use the same billing as the HTTP API.'
+          )}
+        </p>
         <DocsRepoLinks cli={false} />
-        <FreeAccountExample
-          apiBaseUrl={props.apiBaseUrl}
-          path='/v1/capabilities'
-        />
       </article>
     )
   }
@@ -884,14 +988,27 @@ Authorization: Bearer YOUR_API_KEY`}
             { url: mcpUrl }
           )}
         </p>
-        <DocsExampleBlock code={mcpConfig} />
+        <DocsExampleBlock
+          title={t('JSON · MCP server config')}
+          code={mcpConfig}
+        />
         <p>
           {t(
-            'Supported tools list capabilities, run a capability by public ID, and poll async tasks.'
+            'In Cursor, add the JSON to ~/.cursor/mcp.json. In Claude Desktop, add it to the Claude desktop config file under mcpServers. The remote endpoint is {{url}}.',
+            { url: mcpUrl }
+          )}
+        </p>
+        <p>
+          {t(
+            'Tools: nocto_list_capabilities, nocto_get_balance, nocto_get_task, plus one tool per enabled capability public ID. MCP calls are billed the same way as HTTP. Audio file upload and video result download still need HTTP.'
+          )}
+        </p>
+        <p>
+          {t(
+            'Ask the assistant to list available capabilities first.'
           )}
         </p>
         <DocsRepoLinks />
-        <FreeAccountExample apiBaseUrl={props.apiBaseUrl} path='/v1/key' />
       </article>
     )
   }
@@ -944,7 +1061,7 @@ Authorization: Bearer YOUR_API_KEY`}
       </h3>
       <p>
         {t(
-          'Create a Nocto API key, pick a capability public ID, and send requests to {{url}}.',
+          'Sign up or sign in, create a key, then send a free request to {{url}} before calling a paid capability.',
           { url: props.apiBaseUrl }
         )}
       </p>
@@ -953,30 +1070,38 @@ Authorization: Bearer YOUR_API_KEY`}
           <span>1</span>
           <div>
             <strong>
-              <Link to='/keys'>{t('Create a key')}</Link>
+              <Link to='/keys'>{t('Sign in and create a key')}</Link>
             </strong>
-            <p>{t('Create a Nocto API key.')}</p>
+            <p>
+              {t(
+                'Register or sign in, create a Nocto API key, and copy it immediately. The full key is shown only once.'
+              )}
+            </p>
           </div>
         </article>
         <article>
           <span>2</span>
           <div>
             <strong>
-              <Link to='/capabilities'>{t('View capabilities')}</Link>
+              <Link to='/wallet'>{t('Top up for paid capabilities')}</Link>
             </strong>
-            <p>{t('Pick a capability public ID from the catalog.')}</p>
+            <p>
+              {t(
+                'Add USD balance before paid calls. Free key, balance, and capability checks do not need a top-up.'
+              )}
+            </p>
           </div>
         </article>
         <article>
           <span>3</span>
           <div>
             <strong>
-              <Link to='/wallet'>{t('Top up')}</Link>
+              <Link to='/capabilities'>{t('Verify the key, then pick a capability')}</Link>
             </strong>
             <p>
-              {t('Send the request to {{url}} and read the example below.', {
-                url: props.apiBaseUrl,
-              })}
+              {t(
+                'Send the free GET /v1/key example below. After it succeeds, open a capability page and run a paid example only when you are ready to be charged.'
+              )}
             </p>
           </div>
         </article>
@@ -987,6 +1112,33 @@ Authorization: Bearer YOUR_API_KEY`}
         <DocsRepoLinks />
       </div>
       <FreeAccountExample apiBaseUrl={props.apiBaseUrl} path='/v1/key' />
+      <DocsExampleBlock
+        title={t('Response example · JSON')}
+        code={`{
+  "object": "api_key",
+  "name": "my-key",
+  "status": "enabled",
+  "created_at": 1798500000,
+  "expires_at": null,
+  "last_used_at": 1798503600,
+  "limit": {
+    "unlimited": false,
+    "total_usd": 20,
+    "used_usd": 1.25,
+    "remaining_usd": 18.75
+  },
+  "capabilities": "all"
+}`}
+      />
+      <p>
+        <button
+          type='button'
+          className='nocto-docs-inline-link'
+          onClick={() => props.onSelect('explore-capabilities')}
+        >
+          {t('Next: explore capabilities')}
+        </button>
+      </p>
     </article>
   )
 }
@@ -1017,7 +1169,10 @@ function FreeAccountExample(props: { apiBaseUrl: string; path: string }) {
           { path: props.path }
         )}
       </p>
-      <DocsExampleBlock code={accountGetCurl(props.apiBaseUrl, props.path)} />
+      <DocsExampleBlock
+        title={t('cURL · Check the current key')}
+        code={accountGetCurl(props.apiBaseUrl, props.path)}
+      />
     </>
   )
 }
@@ -1029,26 +1184,122 @@ function ExploreCapabilitiesDoc(props: { apiBaseUrl: string }) {
       <h2>{t('Explore capabilities')}</h2>
       <p>
         {t(
-          'These account endpoints are free. They return key status, remaining balance, and the capabilities this key can call.'
+          'These account endpoints are free. They return key status, account balance, and the capabilities this key can call.'
         )}
       </p>
       <h3>
         <code>GET /v1/key</code>
       </h3>
-      <DocsExampleBlock code={accountGetCurl(props.apiBaseUrl, '/v1/key')} />
+      <p>{t('Returns the current key name, status, spend limit, and allowed capabilities.')}</p>
+      <DocsExampleBlock
+        title={t('cURL · Check the current key')}
+        code={accountGetCurl(props.apiBaseUrl, '/v1/key')}
+      />
+      <DocsExampleBlock
+        title={t('Response example · JSON')}
+        code={`{
+  "object": "api_key",
+  "name": "my-key",
+  "status": "enabled",
+  "created_at": 1798500000,
+  "expires_at": null,
+  "last_used_at": 1798503600,
+  "limit": {
+    "unlimited": false,
+    "total_usd": 20,
+    "used_usd": 1.25,
+    "remaining_usd": 18.75
+  },
+  "capabilities": "all"
+}`}
+      />
+      <DocsParameterTable
+        responseFields={[
+          { id: 'object', name: 'object', type: 'string', description: 'Always api_key', description_i18n: { en: 'Always api_key' } },
+          { id: 'name', name: 'name', type: 'string', description: 'Key name', description_i18n: { en: 'Key name' } },
+          { id: 'status', name: 'status', type: 'string', description: 'enabled or disabled', description_i18n: { en: 'enabled or disabled' } },
+          { id: 'created_at', name: 'created_at', type: 'integer', description: 'Unix seconds (UTC)', description_i18n: { en: 'Unix seconds (UTC)' } },
+          { id: 'expires_at', name: 'expires_at', type: 'integer | null', description: 'Unix seconds (UTC), or null if the key does not expire', description_i18n: { en: 'Unix seconds (UTC), or null if the key does not expire' } },
+          { id: 'last_used_at', name: 'last_used_at', type: 'integer | null', description: 'Unix seconds (UTC), or null if never used', description_i18n: { en: 'Unix seconds (UTC), or null if never used' } },
+          { id: 'limit.unlimited', name: 'limit.unlimited', type: 'boolean', description: 'True when the key has no spend limit', description_i18n: { en: 'True when the key has no spend limit' } },
+          { id: 'limit.total_usd', name: 'limit.total_usd', type: 'number | null', description: 'Spend limit in USD. Null when unlimited', description_i18n: { en: 'Spend limit in USD. Null when unlimited' } },
+          { id: 'limit.used_usd', name: 'limit.used_usd', type: 'number', description: 'Amount already used, in USD', description_i18n: { en: 'Amount already used, in USD' } },
+          { id: 'limit.remaining_usd', name: 'limit.remaining_usd', type: 'number | null', description: 'Remaining limit in USD. Null when unlimited', description_i18n: { en: 'Remaining limit in USD. Null when unlimited' } },
+          { id: 'capabilities', name: 'capabilities', type: 'string | array', description: '"all", or the public capability IDs this key may call', description_i18n: { en: '"all", or the public capability IDs this key may call' } },
+        ]}
+      />
       <h3>
         <code>GET /v1/balance</code>
       </h3>
-      <DocsExampleBlock code={accountGetCurl(props.apiBaseUrl, '/v1/balance')} />
+      <p>{t('Returns the account balance available to spend, in USD.')}</p>
+      <DocsExampleBlock
+        title={t('cURL · Check account balance')}
+        code={accountGetCurl(props.apiBaseUrl, '/v1/balance')}
+      />
+      <DocsExampleBlock
+        title={t('Response example · JSON')}
+        code={`{
+  "object": "balance",
+  "currency": "USD",
+  "available_usd": 42.5
+}`}
+      />
+      <DocsParameterTable
+        responseFields={[
+          { id: 'currency', name: 'currency', type: 'string', description: 'Always USD', description_i18n: { en: 'Always USD' } },
+          { id: 'available_usd', name: 'available_usd', type: 'number', description: 'Account balance available in USD', description_i18n: { en: 'Account balance available in USD' } },
+        ]}
+      />
       <h3>
         <code>GET /v1/capabilities</code>
       </h3>
+      <p>
+        {t(
+          'Returns the capabilities this key can call, limited to the key scope, with their prices.'
+        )}
+      </p>
       <DocsExampleBlock
+        title={t('cURL · List callable capabilities')}
         code={accountGetCurl(props.apiBaseUrl, '/v1/capabilities')}
+      />
+      <DocsExampleBlock
+        title={t('Response example · JSON')}
+        code={`{
+  "object": "list",
+  "data": [
+    {
+      "id": "video-watermark-remove",
+      "name": "Video watermark removal (full frame)",
+      "category": "video",
+      "mode": "async",
+      "method": "POST",
+      "endpoint": "/v1/videos",
+      "billing": {
+        "unit": "second",
+        "tiers": [
+          { "param": "resolution", "value": "480p", "price_usd": 0.16 }
+        ]
+      }
+    }
+  ]
+}`}
+      />
+      <DocsParameterTable
+        responseFields={[
+          { id: 'data.id', name: 'data[].id', type: 'string', description: 'Public capability ID', description_i18n: { en: 'Public capability ID' } },
+          { id: 'data.name', name: 'data[].name', type: 'string', description: 'Name localized by Accept-Language', description_i18n: { en: 'Name localized by Accept-Language' } },
+          { id: 'data.category', name: 'data[].category', type: 'string', description: 'Capability category', description_i18n: { en: 'Capability category' } },
+          { id: 'data.mode', name: 'data[].mode', type: 'string', description: 'sync or async', description_i18n: { en: 'sync or async' } },
+          { id: 'data.method', name: 'data[].method', type: 'string', description: 'HTTP method', description_i18n: { en: 'HTTP method' } },
+          { id: 'data.endpoint', name: 'data[].endpoint', type: 'string', description: 'HTTP path', description_i18n: { en: 'HTTP path' } },
+          { id: 'billing.unit', name: 'billing.unit', type: 'string', description: 'Billing unit, such as second or call', description_i18n: { en: 'Billing unit, such as second or call' } },
+          { id: 'billing.price_usd', name: 'billing.price_usd', type: 'number', description: 'USD per unit when there are no tiers', description_i18n: { en: 'USD per unit when there are no tiers' } },
+          { id: 'billing.tiers', name: 'billing.tiers[]', type: 'array', description: 'Tier rows with param, value, and price_usd', description_i18n: { en: 'Tier rows with param, value, and price_usd' } },
+        ]}
       />
       <p>
         {t(
-          'GET /v1/models exists only for OpenAI SDK compatibility. Prefer GET /v1/capabilities for discovery.'
+          'GET /v1/models exists only for OpenAI SDK compatibility. Prefer GET /v1/capabilities for discovery. Most capabilities use their own request fields, so an OpenAI SDK chat example does not apply to video, image, audio, or moderation calls.'
         )}
       </p>
     </article>
@@ -1087,48 +1338,6 @@ function DocsGlossary() {
         </div>
       </dl>
     </section>
-  )
-}
-
-function capabilityCostNote(
-  capability: PublicCapability,
-  price: ReturnType<typeof capabilityPriceSummary>,
-  t: (key: string, options?: Record<string, unknown>) => string
-): string {
-  if (price.status === 'free') return t('Capability free')
-  const defaultTier =
-    price.skuLines.find((sku) => sku.isDefault) || price.skuLines[0]
-  const unitPrice = defaultTier?.price || capability.price_per_unit
-  if (capability.billing_mode === 'per_call' || capability.category !== 'video') {
-    if (capability.category === 'audio' && capability.billing_mode === 'per_second') {
-      if (unitPrice > 0) {
-        return t('About {{amount}} per minute of audio.', {
-          amount: formatBillingCurrencyFromUSD(unitPrice * 60),
-        })
-      }
-      return t('Audio cost is the per-second unit price multiplied by 60.')
-    }
-    if (unitPrice > 0) {
-      return t('Per-call price: {{amount}}.', {
-        amount: formatBillingCurrencyFromUSD(unitPrice),
-      })
-    }
-    return t('Price TBD')
-  }
-  const resolution = defaultTier?.value
-  if (unitPrice > 0 && resolution) {
-    return t('A 1-minute {{resolution}} video costs about {{amount}}.', {
-      resolution,
-      amount: formatBillingCurrencyFromUSD(unitPrice * 60),
-    })
-  }
-  if (unitPrice > 0) {
-    return t('A 1-minute video costs about {{amount}}.', {
-      amount: formatBillingCurrencyFromUSD(unitPrice * 60),
-    })
-  }
-  return t(
-    'A 1-minute video costs the default tier unit price multiplied by 60 seconds.'
   )
 }
 
@@ -1194,4 +1403,41 @@ function publicDocsHash(id: string): string {
 function matchesQuery(label: string, query: string): boolean {
   if (!query) return true
   return label.toLowerCase().includes(query)
+}
+
+function docsOrder(capabilities: PublicCapability[]): string[] {
+  return [
+    ...ALL_COMMON_SECTIONS.map((item) => item.id),
+    ...capabilities.map((item) => item.public_id),
+  ]
+}
+
+function DocsPager(props: {
+  ids: string[]
+  activeId: string
+  onSelect: (id: string) => void
+}) {
+  const { t } = useTranslation()
+  const index = props.ids.indexOf(props.activeId)
+  const prev = index > 0 ? props.ids[index - 1] : ''
+  const next = index >= 0 && index < props.ids.length - 1 ? props.ids[index + 1] : ''
+  if (!prev && !next) return null
+  return (
+    <div className='nocto-docs-pager'>
+      {prev ? (
+        <button type='button' onClick={() => props.onSelect(prev)}>
+          {t('Previous chapter')}
+        </button>
+      ) : (
+        <span />
+      )}
+      {next ? (
+        <button type='button' onClick={() => props.onSelect(next)}>
+          {t('Next chapter')}
+        </button>
+      ) : (
+        <span />
+      )}
+    </div>
+  )
 }

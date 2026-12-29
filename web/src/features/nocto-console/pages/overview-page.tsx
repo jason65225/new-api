@@ -142,7 +142,7 @@ export function NoctoOverviewPage() {
   const line = points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`).join(' ')
   const area = `${line} L ${points[points.length - 1]?.x ?? 600} 185 L 60 185 Z`
 
-  const snippet = `curl --location '${apiBase}/v1/models' --header 'Authorization: Bearer YOUR_API_KEY'`
+  const snippet = `curl --location '${apiBase}/v1/key' --header 'Authorization: Bearer YOUR_API_KEY'`
 
   async function copySnippet() {
     const ok = await copyToClipboard(snippet)
@@ -244,7 +244,14 @@ export function NoctoOverviewPage() {
               <p className='step-desc'>
                 {t('REST, CLI, and Remote MCP are supported. Copy to test.')}
               </p>
-              <div className='mini-code' style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{snippet}</div>
+              <div className='mini-code' style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {t('cURL · Check the current key')}
+                  </span>
+                </div>
+                {snippet}
+              </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <button className='btn btn-sm' type='button' onClick={() => void copySnippet()}>
                   {t('Copy cURL')}

@@ -119,14 +119,15 @@ export function capabilityCodeSample(
   publicId: string,
   baseUrl: string,
   capability?: PublicCapability,
-  language?: string
+  language?: string,
+  forceMultipart?: boolean
 ): string {
   const path = schema.endpoint.startsWith('/')
     ? schema.endpoint
     : `/${schema.endpoint}`
   const url = `${baseUrl}${path}`
   const method = (schema.method || 'POST').toUpperCase()
-  if (capabilityRequiresMultipart(schema)) {
+  if (forceMultipart || capabilityRequiresMultipart(schema)) {
     return multipartCodeSample(
       lang,
       schema,
@@ -142,6 +143,7 @@ export function capabilityCodeSample(
 
   if (lang === 'python') {
     return [
+      '# pip install requests',
       'import requests',
       '',
       `response = requests.${method.toLowerCase()}(`,
@@ -151,8 +153,11 @@ export function capabilityCodeSample(
       '        "Content-Type": "application/json",',
       '    },',
       `    json=${pythonJsonLiteral(body, 4)},`,
+      '    timeout=90,',
       ')',
-      'print(response.json())',
+      'payload = response.json()',
+      'print(payload)',
+      pythonResultHint(schema.endpoint),
     ].join('\n')
   }
 
@@ -168,6 +173,7 @@ export function capabilityCodeSample(
       '})',
       'const data = await response.json()',
       'console.log(data)',
+      nodeResultHint(schema.endpoint),
     ].join('\n')
   }
 
@@ -287,7 +293,8 @@ function multipartCodeSample(
 ): string {
   const fields = multipartFormFields(schema, publicId, capability, language)
   const fileParams = multipartFileParams(schema)
-  const sampleFor = (name: string) => sampleFileForField(name, schema.endpoint)
+  const sampleFor = (name: string) =>
+    sampleFileForField(name, schema.endpoint, publicId)
 
   if (lang === 'python') {
     const dataLines = fields
@@ -303,6 +310,7 @@ function multipartCodeSample(
       })
       .join('\n')
     return [
+      '# pip install requests',
       'import requests',
       '',
       `response = requests.${method.toLowerCase()}(`,
@@ -314,6 +322,7 @@ function multipartCodeSample(
       '    files={',
       fileLines,
       '    },',
+      '    timeout=90,',
       ')',
       'print(response.json())',
     ].join('\n')
@@ -329,10 +338,12 @@ function multipartCodeSample(
     const appendFiles = fileParams
       .map((name) => {
         const sample = sampleFor(name)
-        return `form.append(${JSON.stringify(name)}, new Blob(["${sample.blobHint}"]), ${JSON.stringify(sample.fileName)})`
+        return `form.append(${JSON.stringify(name)}, new Blob([fs.readFileSync(${JSON.stringify(sample.fileName)})]), ${JSON.stringify(sample.fileName)})`
       })
       .join('\n')
     return [
+      'import fs from "node:fs"',
+      '',
       'const form = new FormData()',
       appendFields,
       appendFiles,
@@ -409,24 +420,53 @@ function multipartCodeSample(
         return `        + "--" + boundary + "\\r\\n"\n        + "Content-Disposition: form-data; name=\\"${name}\\"; filename=\\"${sample.fileName}\\"\\r\\n"\n        + "Content-Type: application/octet-stream\\r\\n\\r\\n"\n        + "${sample.blobHint}\\r\\n"`
       })
       .join('\n')
+    const fileReads = fileParams
+      .map((name) => {
+        const sample = sampleFor(name)
+        return `    byte[] ${javaIdent(name)}Bytes = Files.readAllBytes(Path.of(${JSON.stringify(sample.fileName)}));`
+      })
+      .join('\n')
+    const fileWrites = fileParams
+      .map((name) => {
+        const sample = sampleFor(name)
+        return [
+          '    out.write(("--" + boundary + "\\r\\n").getBytes(StandardCharsets.UTF_8));',
+          `    out.write(("Content-Disposition: form-data; name=\\"${name}\\"; filename=\\"${sample.fileName}\\"\\r\\n").getBytes(StandardCharsets.UTF_8));`,
+          '    out.write("Content-Type: application/octet-stream\\r\\n\\r\\n".getBytes(StandardCharsets.UTF_8));',
+          `    out.write(${javaIdent(name)}Bytes);`,
+          '    out.write("\\r\\n".getBytes(StandardCharsets.UTF_8));',
+        ].join('\n')
+      })
+      .join('\n')
+    const fieldWrites = fields
+      .map(
+        ([name, value]) =>
+          `    out.write(("--" + boundary + "\\r\\n").getBytes(StandardCharsets.UTF_8));\n    out.write(("Content-Disposition: form-data; name=\\"${name}\\"\\r\\n\\r\\n").getBytes(StandardCharsets.UTF_8));\n    out.write(${JSON.stringify(value)}.getBytes(StandardCharsets.UTF_8));\n    out.write("\\r\\n".getBytes(StandardCharsets.UTF_8));`
+      )
+      .join('\n')
     return [
       'import java.net.URI;',
       'import java.net.http.HttpClient;',
       'import java.net.http.HttpRequest;',
       'import java.net.http.HttpResponse;',
+      'import java.nio.charset.StandardCharsets;',
+      'import java.nio.file.Files;',
+      'import java.nio.file.Path;',
+      'import java.io.ByteArrayOutputStream;',
       '',
       'public class Request {',
       '  public static void main(String[] args) throws Exception {',
       '    String boundary = "----NoctoFormBoundary";',
-      '    String body = ""',
-      fieldParts,
-      fileParts,
-      '        + "--" + boundary + "--\\r\\n";',
+      fileReads,
+      '    ByteArrayOutputStream out = new ByteArrayOutputStream();',
+      fieldWrites,
+      fileWrites,
+      '    out.write(("--" + boundary + "--\\r\\n").getBytes(StandardCharsets.UTF_8));',
       '    HttpRequest request = HttpRequest.newBuilder()',
       `        .uri(URI.create("${url}"))`,
       '        .header("Authorization", "Bearer YOUR_API_KEY")',
       '        .header("Content-Type", "multipart/form-data; boundary=" + boundary)',
-      `        .method("${method}", HttpRequest.BodyPublishers.ofString(body))`,
+      `        .method("${method}", HttpRequest.BodyPublishers.ofByteArray(out.toByteArray()))`,
       '        .build();',
       '    HttpResponse<String> response = HttpClient.newHttpClient()',
       '        .send(request, HttpResponse.BodyHandlers.ofString());',
@@ -684,6 +724,40 @@ function placeholderFor(name: string): string {
   if (name.includes('url')) return SAMPLE_VIDEO_URL
   if (name.includes('file')) return SAMPLE_VIDEO_URL
   return `YOUR_${name.toUpperCase()}`
+}
+
+function pythonResultHint(endpoint: string): string {
+  if (endpoint === '/v1/images/edits') {
+    return [
+      'import base64',
+      'open("result.png", "wb").write(base64.b64decode(payload["data"][0]["b64_json"]))',
+    ].join('\n')
+  }
+  if (endpoint === '/v1/chat/completions') {
+    return [
+      'import json',
+      'translated = json.loads(payload["choices"][0]["message"]["content"])',
+      'print(translated)',
+    ].join('\n')
+  }
+  return ''
+}
+
+function nodeResultHint(endpoint: string): string {
+  if (endpoint === '/v1/images/edits') {
+    return [
+      'import fs from "node:fs"',
+      'fs.writeFileSync("result.png", Buffer.from(data.data[0].b64_json, "base64"))',
+    ].join('\n')
+  }
+  if (endpoint === '/v1/chat/completions') {
+    return 'console.log(JSON.parse(data.choices[0].message.content))'
+  }
+  return ''
+}
+
+function javaIdent(name: string): string {
+  return name.replaceAll(/[^A-Za-z0-9]/g, '_')
 }
 
 function indentJson(json: string, spaces: number): string {

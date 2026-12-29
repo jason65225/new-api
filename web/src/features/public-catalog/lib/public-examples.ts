@@ -139,6 +139,69 @@ export function cliRunSample(
   ].join('\n')
 }
 
+export function invalidKeyCurl(baseUrl: string): string {
+  const url = `${trimApiBaseUrl(baseUrl)}/v1/key`
+  return [
+    `curl --location '${url}' \\`,
+    `  --header 'Authorization: Bearer YOUR_API_KEY'`,
+  ].join('\n')
+}
+
+export function videoPollCurl(baseUrl: string): string {
+  const url = `${trimApiBaseUrl(baseUrl)}/v1/videos/TASK_ID`
+  return [
+    `curl --location '${url}' \\`,
+    `  --header 'Authorization: Bearer ${PUBLIC_API_KEY_PLACEHOLDER}'`,
+  ].join('\n')
+}
+
+export function videoDownloadCurl(baseUrl: string): string {
+  const url = `${trimApiBaseUrl(baseUrl)}/v1/videos/TASK_ID/content`
+  return [
+    `curl --location '${url}' \\`,
+    `  --header 'Authorization: Bearer ${PUBLIC_API_KEY_PLACEHOLDER}' \\`,
+    `  --output result.mp4`,
+  ].join('\n')
+}
+
+export function videoPythonLifecycle(baseUrl: string, publicId: string): string {
+  const root = trimApiBaseUrl(baseUrl)
+  return [
+    '# pip install requests',
+    'import time',
+    'import requests',
+    '',
+    `BASE = "${root}"`,
+    'HEADERS = {"Authorization": "Bearer YOUR_API_KEY"}',
+    '',
+    '# This submit step is charged.',
+    'submit = requests.post(',
+    '    f"{BASE}/v1/videos",',
+    '    headers={**HEADERS, "Content-Type": "application/json"},',
+    '    json={',
+    `        "model": "${publicId}",`,
+    '        "video_url": "https://cdn.example.com/sample.mp4",',
+    '        "resolution": "480p",',
+    '    },',
+    '    timeout=90,',
+    ')',
+    'task = submit.json()',
+    'task_id = task["id"]',
+    '',
+    'while True:',
+    '    status = requests.get(f"{BASE}/v1/videos/{task_id}", headers=HEADERS, timeout=90).json()',
+    '    if status.get("status") == "failed":',
+    '        raise SystemExit(status.get("error"))',
+    '    if status.get("status") == "completed":',
+    '        break',
+    '    time.sleep(8)',
+    '',
+    'video = requests.get(f"{BASE}/v1/videos/{task_id}/content", headers=HEADERS, timeout=90)',
+    'video.raise_for_status()',
+    'open("result.mp4", "wb").write(video.content)',
+  ].join('\n')
+}
+
 export function accountGetCurl(baseUrl: string, path: string): string {
   const url = `${trimApiBaseUrl(baseUrl)}${path}`
   return [
@@ -285,27 +348,32 @@ function homepageModerationSample(
 
 export function sampleFileForField(
   fieldName: string,
-  endpoint: string
+  endpoint: string,
+  publicId?: string
 ): { fileName: string; filePath: string; blobHint: string } {
   const name = fieldName.toLowerCase()
   const path = endpoint.toLowerCase()
   if (name.includes('image') || path.includes('/images/')) {
     return {
       fileName: SAMPLE_IMAGE_FILE,
-      filePath: `/path/to/${SAMPLE_IMAGE_FILE}`,
+      filePath: SAMPLE_IMAGE_FILE,
       blobHint: 'IMAGE_BYTES',
     }
   }
-  if (name.includes('video') || path.includes('/videos')) {
+  if (
+    name.includes('video') ||
+    path.includes('/videos') ||
+    publicId === 'audio-subtitles-auto'
+  ) {
     return {
       fileName: SAMPLE_VIDEO_FILE,
-      filePath: `/path/to/${SAMPLE_VIDEO_FILE}`,
+      filePath: SAMPLE_VIDEO_FILE,
       blobHint: 'VIDEO_BYTES',
     }
   }
   return {
     fileName: SAMPLE_AUDIO_FILE,
-    filePath: `/path/to/${SAMPLE_AUDIO_FILE}`,
+    filePath: SAMPLE_AUDIO_FILE,
     blobHint: 'AUDIO_BYTES',
   }
 }

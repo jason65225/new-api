@@ -1,0 +1,208 @@
+{
+  "public_id": "audio-subtitles-auto",
+  "name_i18n": {
+    "zh-TW": "智慧字幕擷取",
+    "zh-CN": "智能字幕提取",
+    "en": "Automatic subtitle extraction",
+    "es": "Extracción automática de subtítulos",
+    "fr": "Extraction automatique de sous-titres",
+    "ru": "Автоматическое извлечение субтитров",
+    "ja": "字幕の自動抽出",
+    "vi": "Trích phụ đề tự động"
+  },
+  "description_i18n": {
+    "zh-TW": "從影片軟字幕、畫面硬字幕或音軌中擷取時間軸字幕。",
+    "zh-CN": "从视频软字幕、画面硬字幕或音轨中提取时间轴字幕。",
+    "en": "Extract timed subtitles from soft tracks, on-screen text, or the audio track.",
+    "es": "Extrae subtítulos de pistas, texto en pantalla o audio.",
+    "fr": "Extrait des sous-titres depuis pistes, texte à l'écran ou audio.",
+    "ru": "Извлекает субтитры из дорожек, экранного текста или аудио.",
+    "ja": "ソフト字幕、画面上の字幕、音声からタイムライン字幕を抽出します。",
+    "vi": "Trích phụ đề từ track mềm, chữ trên hình hoặc âm thanh."
+  },
+  "doc_schema": {
+    "endpoint": "/v1/audio/transcriptions",
+    "method": "POST",
+    "execution_mode": "sync",
+    "summary_i18n": {
+      "zh-TW": "同步擷取字幕。主要用於含畫面字幕的影片，請上傳 sample.mp4 這類影片檔。",
+      "zh-CN": "同步提取字幕。主要用于含画面字幕的视频，请上传 sample.mp4 这类视频文件。",
+      "en": "Synchronous subtitle extraction. Intended mainly for videos with on-screen subtitles; upload a video such as sample.mp4.",
+      "es": "Extracción síncrona. Pensada para vídeos con subtítulos en pantalla; suba sample.mp4.",
+      "fr": "Extraction synchrone. Destinée surtout aux vidéos avec sous-titres à l'écran ; envoyez sample.mp4.",
+      "ru": "Синхронное извлечение. В основном для видео с экранными субтитрами; загрузите sample.mp4.",
+      "ja": "同期の字幕抽出。画面字幕のある動画向け。sample.mp4 などをアップロード。",
+      "vi": "Trích phụ đề đồng bộ. Chủ yếu cho video có phụ đề trên hình; hãy tải sample.mp4."
+    },
+    "notes_i18n": {
+      "zh-TW": "- 必須使用 multipart/form-data 上傳檔案，不要傳 JSON。\n- `response_format` 預設 json，只回傳 `text`。`verbose_json` 另含 duration 與 segments（秒）。`srt`、`vtt`、`text` 回傳純文字。\n- 常見格式含 mp3、wav、mp4、mov、m4a、flac、ogg、webm、mkv、aac。請求內容上限 128 MB。最長時長未在閘道另訂。\n- 按秒計費，金額 USD。請將逾時設為至少 90 秒。實際扣費見用量紀錄。",
+      "zh-CN": "- 必须使用 multipart/form-data 上传文件，不要传 JSON。\n- `response_format` 默认 json，只返回 `text`。`verbose_json` 另含 duration 与 segments（秒）。`srt`、`vtt`、`text` 返回纯文本。\n- 常见格式含 mp3、wav、mp4、mov、m4a、flac、ogg、webm、mkv、aac。请求内容上限 128 MB。最长时长未在网关另订。\n- 按秒计费，金额 USD。请将超时设为至少 90 秒。实际扣费见用量记录。",
+      "en": "- Upload the file as multipart/form-data. Do not send JSON.\n- `response_format` defaults to json and returns only `text`. `verbose_json` also returns duration and segments in seconds. `srt`, `vtt`, and `text` return plain text.\n- Common formats include mp3, wav, mp4, mov, m4a, flac, ogg, webm, mkv, aac. Request body limit 128 MB. No separate max duration is enforced in the gateway.\n- Billed per second in USD. Set timeout to at least 90 seconds. See usage logs.",
+      "es": "- Suba el archivo como multipart/form-data.\n- `response_format` predeterminado json. verbose_json incluye duration y segments en segundos. srt/vtt/text son texto plano.\n- Formatos habituales mp3, wav, mp4. Cuerpo 128 MB.\n- Cobro por segundo en USD. Timeout 90 s.",
+      "fr": "- Envoyez le fichier en multipart/form-data.\n- `response_format` par défaut json. verbose_json ajoute duration et segments en secondes. srt/vtt/text sont du texte brut.\n- Formats courants mp3, wav, mp4. Corps 128 Mo.\n- Facturé à la seconde en USD. Délai 90 s.",
+      "ru": "- Загружайте файл как multipart/form-data.\n- `response_format` по умолчанию json. verbose_json добавляет duration и segments в секундах. srt/vtt/text — простой текст.\n- Обычные форматы mp3, wav, mp4. Тело 128 МБ.\n- Оплата за секунду в USD. Таймаут 90 с.",
+      "ja": "- multipart/form-data でファイルを送ってください。JSON は不可。\n- `response_format` の既定は json で `text` のみ。verbose_json は秒単位の duration と segments。srt / vtt / text はプレーンテキスト。\n- よく使う形式は mp3、wav、mp4 など。本文 128 MB。\n- 秒課金、USD。タイムアウト 90 秒以上。",
+      "vi": "- Tải tệp bằng multipart/form-data. Không gửi JSON.\n- `response_format` mặc định json, chỉ trả `text`. verbose_json thêm duration và segments theo giây. srt/vtt/text là văn bản thuần.\n- Định dạng thường gặp mp3, wav, mp4. Nội dung 128 MB.\n- Tính phí theo giây, USD. Timeout 90 giây."
+    },
+    "parameters": [
+      {
+        "id": "audio-subtitles-auto-model",
+        "name": "model",
+        "type": "string",
+        "in": "body",
+        "required": true,
+        "example": "audio-subtitles-auto",
+        "description_i18n": {
+          "zh-TW": "能力公開 ID，固定為 audio-subtitles-auto。",
+          "zh-CN": "能力公开 ID，固定为 audio-subtitles-auto。",
+          "en": "Public capability ID, fixed to audio-subtitles-auto.",
+          "es": "ID público, fijo en audio-subtitles-auto.",
+          "fr": "ID public, fixé à audio-subtitles-auto.",
+          "ru": "Публичный ID, всегда audio-subtitles-auto.",
+          "ja": "能力の公開 ID。固定値は audio-subtitles-auto。",
+          "vi": "ID công khai, cố định là audio-subtitles-auto."
+        }
+      },
+      {
+        "id": "audio-subtitles-auto-file",
+        "name": "file",
+        "type": "file",
+        "in": "body",
+        "required": true,
+        "example": "sample.mp4",
+        "description_i18n": {
+          "zh-TW": "要擷取字幕的影片或音訊檔。畫面字幕請用影片檔。",
+          "zh-CN": "要提取字幕的视频或音频文件。画面字幕请用视频文件。",
+          "en": "Video or audio file. Use a video file for on-screen subtitles.",
+          "es": "Archivo de vídeo o audio. Use vídeo para subtítulos en pantalla.",
+          "fr": "Fichier vidéo ou audio. Utilisez une vidéo pour les sous-titres à l'écran.",
+          "ru": "Видео- или аудиофайл. Для экранных субтитров используйте видео.",
+          "ja": "動画または音声。画面字幕なら動画ファイル。",
+          "vi": "Tệp video hoặc âm thanh. Phụ đề trên hình thì dùng video."
+        }
+      },
+      {
+        "id": "audio-subtitles-auto-response_format",
+        "name": "response_format",
+        "type": "string",
+        "in": "body",
+        "required": false,
+        "example": "verbose_json",
+        "description_i18n": {
+          "zh-TW": "json（預設）、verbose_json、srt、vtt、text。預設 json 不含 segments。",
+          "zh-CN": "json（默认）、verbose_json、srt、vtt、text。默认 json 不含 segments。",
+          "en": "json (default), verbose_json, srt, vtt, text. Default json does not include segments.",
+          "es": "json (predeterminado), verbose_json, srt, vtt, text. json no incluye segments.",
+          "fr": "json (défaut), verbose_json, srt, vtt, text. json n'inclut pas segments.",
+          "ru": "json (по умолчанию), verbose_json, srt, vtt, text. json не содержит segments.",
+          "ja": "json（既定）、verbose_json、srt、vtt、text。既定 json に segments はありません。",
+          "vi": "json (mặc định), verbose_json, srt, vtt, text. json mặc định không có segments."
+        }
+      }
+    ],
+    "response_fields": [
+      {
+        "id": "audio-subtitles-auto-text",
+        "name": "text",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "辨識出的全文。預設 json 只回傳此欄。",
+          "zh-CN": "识别出的全文。默认 json 只返回此字段。",
+          "en": "Full transcript. Default json returns only this field.",
+          "es": "Transcripción completa. json predeterminado solo devuelve este campo.",
+          "fr": "Transcription complète. json par défaut ne renvoie que ce champ.",
+          "ru": "Полный текст. json по умолчанию возвращает только это поле.",
+          "ja": "全文。既定の json はこの欄だけを返します。",
+          "vi": "Toàn bộ văn bản. json mặc định chỉ trả trường này."
+        }
+      },
+      {
+        "id": "audio-subtitles-auto-duration",
+        "name": "duration",
+        "type": "number",
+        "description_i18n": {
+          "zh-TW": "音訊時長，單位秒。僅 verbose_json。",
+          "zh-CN": "音频时长，单位秒。仅 verbose_json。",
+          "en": "Audio duration in seconds. verbose_json only.",
+          "es": "Duración en segundos. Solo verbose_json.",
+          "fr": "Durée en secondes. verbose_json seulement.",
+          "ru": "Длительность в секундах. Только verbose_json.",
+          "ja": "長さ（秒）。verbose_json のみ。",
+          "vi": "Thời lượng giây. Chỉ verbose_json."
+        }
+      },
+      {
+        "id": "audio-subtitles-auto-segments[].start",
+        "name": "segments[].start",
+        "type": "number",
+        "description_i18n": {
+          "zh-TW": "片段開始，單位秒。",
+          "zh-CN": "片段开始，单位秒。",
+          "en": "Segment start in seconds.",
+          "es": "Inicio del segmento en segundos.",
+          "fr": "Début du segment en secondes.",
+          "ru": "Начало сегмента в секундах.",
+          "ja": "区間開始（秒）。",
+          "vi": "Bắt đầu đoạn, giây."
+        }
+      },
+      {
+        "id": "audio-subtitles-auto-segments[].end",
+        "name": "segments[].end",
+        "type": "number",
+        "description_i18n": {
+          "zh-TW": "片段結束，單位秒。",
+          "zh-CN": "片段结束，单位秒。",
+          "en": "Segment end in seconds.",
+          "es": "Fin del segmento en segundos.",
+          "fr": "Fin du segment en secondes.",
+          "ru": "Конец сегмента в секундах.",
+          "ja": "区間終了（秒）。",
+          "vi": "Kết thúc đoạn, giây."
+        }
+      },
+      {
+        "id": "audio-subtitles-auto-segments[].text",
+        "name": "segments[].text",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "該片段文字。",
+          "zh-CN": "该片段文字。",
+          "en": "Segment text.",
+          "es": "Texto del segmento.",
+          "fr": "Texte du segment.",
+          "ru": "Текст сегмента.",
+          "ja": "区間テキスト。",
+          "vi": "Văn bản đoạn."
+        }
+      }
+    ],
+    "example_request": {
+      "model": "audio-subtitles-auto",
+      "file": "sample.mp4",
+      "response_format": "verbose_json"
+    },
+    "example_response": {
+      "text": "Episode 1 begins now.",
+      "duration": 15.0,
+      "segments": [
+        {
+          "id": 0,
+          "start": 0.5,
+          "end": 2.8,
+          "text": "Episode 1 begins now."
+        }
+      ]
+    },
+    "input_limits_i18n": {
+      "zh-TW": "multipart 影片或音訊；請求內容上限 128 MB。無聲或純音樂可能失敗。",
+      "zh-CN": "multipart 视频或音频；请求内容上限 128 MB。无声或纯音乐可能失败。",
+      "en": "Multipart video or audio. Body limit 128 MB. Silent or music-only clips may fail.",
+      "es": "Vídeo o audio multipart. Cuerpo 128 MB. El silencio o solo música puede fallar.",
+      "fr": "Vidéo ou audio multipart. Corps 128 Mo. Le silence ou la musique seule peut échouer.",
+      "ru": "Multipart видео или аудио. Тело 128 МБ. Тишина или только музыка могут дать ошибку.",
+      "ja": "multipart の動画または音声。本文 128 MB。無音や音楽のみは失敗することがあります。",
+      "vi": "Video hoặc âm thanh multipart. Nội dung 128 MB. Im lặng hoặc chỉ nhạc có thể lỗi."
+    }
+  }
+}

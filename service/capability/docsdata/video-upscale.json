@@ -1,0 +1,301 @@
+{
+  "public_id": "video-upscale",
+  "name_i18n": {
+    "zh-TW": "影片超清放大（4K）",
+    "zh-CN": "视频超清放大（4K）",
+    "en": "Video upscale (4K)",
+    "es": "Ampliación de vídeo (4K)",
+    "fr": "Agrandissement vidéo (4K)",
+    "ru": "Увеличение разрешения видео (4K)",
+    "ja": "動画超解像（4K）",
+    "vi": "Nâng độ phân giải video (4K)"
+  },
+  "description_i18n": {
+    "zh-TW": "把模糊或低解析影片放大到 1080p、1440p 或 2160p。",
+    "zh-CN": "把模糊或低分辨率视频放大到 1080p、1440p 或 2160p。",
+    "en": "Upscale a blurry or low-resolution video to 1080p, 1440p, or 2160p.",
+    "es": "Amplía un vídeo borroso o de baja resolución a 1080p, 1440p o 2160p.",
+    "fr": "Agrandit une vidéo floue ou basse résolution en 1080p, 1440p ou 2160p.",
+    "ru": "Увеличивает размытое или низкое видео до 1080p, 1440p или 2160p.",
+    "ja": "ぼやけた、または低解像度の動画を 1080p / 1440p / 2160p に拡大します。",
+    "vi": "Nâng video mờ hoặc độ phân giải thấp lên 1080p, 1440p hoặc 2160p."
+  },
+  "doc_schema": {
+    "endpoint": "/v1/videos",
+    "method": "POST",
+    "execution_mode": "async",
+    "summary_i18n": {
+      "zh-TW": "非同步提升影片清晰度與解析度。預設輸出 1080p。",
+      "zh-CN": "异步提升视频清晰度与分辨率。默认输出 1080p。",
+      "en": "Async video upscale. Default output is 1080p.",
+      "es": "Ampliación asíncrona. Salida predeterminada 1080p.",
+      "fr": "Agrandissement asynchrone. Sortie par défaut 1080p.",
+      "ru": "Асинхронное увеличение. По умолчанию 1080p.",
+      "ja": "非同期の超解像。既定出力は 1080p。",
+      "vi": "Nâng độ phân giải bất đồng bộ. Mặc định 1080p."
+    },
+    "notes_i18n": {
+      "zh-TW": "- 建議頂層 `video_url`，`prompt` 用物件。JSON 字串 `prompt` 也可以。\n- 公網直鏈。請求內容上限 128 MB。\n- 提交時預扣，完成後結算，失敗全額退款。金額 USD。實際扣費見用量紀錄。再次提交會再扣費。\n- 結果保留 72 小時。",
+      "zh-CN": "- 建议顶层 `video_url`，`prompt` 用对象。JSON 字符串 `prompt` 也可以。\n- 公网直链。请求内容上限 128 MB。\n- 提交时预扣，完成后结算，失败全额退款。金额 USD。实际扣费见用量记录。再次提交会再扣费。\n- 结果保留 72 小时。",
+      "en": "- Prefer top-level `video_url` and object `prompt`. A JSON string `prompt` is also accepted.\n- Public direct URL. Request body limit 128 MB.\n- Hold at submit, settle on completion, refund failures in full. USD. See usage logs. Resubmitting charges again.\n- Results kept 72 hours.",
+      "es": "- Prefiera `video_url` arriba y `prompt` objeto.\n- URL pública. Cuerpo 128 MB.\n- Retención al enviar, liquidación al terminar, reembolso si falla. USD.\n- Resultado 72 horas.",
+      "fr": "- Préférez `video_url` au premier niveau et `prompt` objet.\n- URL publique. Corps 128 Mo.\n- Retenue à l'envoi, règlement à la fin, remboursement en cas d'échec. USD.\n- Résultat 72 heures.",
+      "ru": "- Лучше `video_url` сверху и объект `prompt`.\n- Публичный URL. Тело 128 МБ.\n- Удержание при отправке, расчёт по завершении, полный возврат при ошибке. USD.\n- Результат 72 часа.",
+      "ja": "- トップレベル `video_url` とオブジェクト `prompt` を推奨。\n- 公開直リンク。本文 128 MB。\n- 送信時に預かり、完了後に精算、失敗は全額返金。USD。\n- 結果は 72 時間。",
+      "vi": "- Nên dùng `video_url` cấp trên và `prompt` đối tượng.\n- URL công khai. Nội dung 128 MB.\n- Giữ phí khi gửi, quyết toán khi xong, hoàn đủ nếu lỗi. USD.\n- Kết quả giữ 72 giờ."
+    },
+    "parameters": [
+      {
+        "id": "video-upscale-model",
+        "name": "model",
+        "type": "string",
+        "in": "body",
+        "required": true,
+        "example": "video-upscale",
+        "description_i18n": {
+          "zh-TW": "能力公開 ID，固定為 video-upscale。",
+          "zh-CN": "能力公开 ID，固定为 video-upscale。",
+          "en": "Public capability ID, fixed to video-upscale.",
+          "es": "ID público, fijo en video-upscale.",
+          "fr": "ID public, fixé à video-upscale.",
+          "ru": "Публичный ID, всегда video-upscale.",
+          "ja": "能力の公開 ID。固定値は video-upscale。",
+          "vi": "ID công khai, cố định là video-upscale."
+        }
+      },
+      {
+        "id": "video-upscale-video_url",
+        "name": "video_url",
+        "type": "string",
+        "in": "body",
+        "required": true,
+        "example": "https://cdn.example.com/sample.mp4",
+        "description_i18n": {
+          "zh-TW": "公網來源影片直鏈。",
+          "zh-CN": "公网来源视频直链。",
+          "en": "Public source video URL.",
+          "es": "URL pública del vídeo.",
+          "fr": "URL publique de la vidéo.",
+          "ru": "Публичный URL исходного видео.",
+          "ja": "元動画の公開 URL。",
+          "vi": "URL video nguồn công khai."
+        }
+      },
+      {
+        "id": "video-upscale-resolution",
+        "name": "resolution",
+        "type": "string",
+        "in": "body",
+        "required": false,
+        "example": "1080p",
+        "description_i18n": {
+          "zh-TW": "輸出檔位：1080p（預設）、1440p、2160p。傳 480p 或 720p 會改為 1080p。",
+          "zh-CN": "输出档位：1080p（默认）、1440p、2160p。传 480p 或 720p 会改为 1080p。",
+          "en": "Output tier: 1080p (default), 1440p, 2160p. 480p or 720p is treated as 1080p.",
+          "es": "Salida: 1080p (predeterminado), 1440p, 2160p. 480p o 720p pasa a 1080p.",
+          "fr": "Sortie : 1080p (défaut), 1440p, 2160p. 480p ou 720p devient 1080p.",
+          "ru": "Выход: 1080p (по умолчанию), 1440p, 2160p. 480p или 720p становится 1080p.",
+          "ja": "出力：1080p（既定）、1440p、2160p。480p / 720p は 1080p になります。",
+          "vi": "Đầu ra: 1080p (mặc định), 1440p, 2160p. 480p hoặc 720p thành 1080p."
+        }
+      },
+      {
+        "id": "video-upscale-prompt",
+        "name": "prompt",
+        "type": "object",
+        "in": "body",
+        "required": false,
+        "example": "",
+        "description_i18n": {
+          "zh-TW": "可選物件。可含 video_format（例如 video/h264-mp4 或 video/h265-mp4）與 client_request_id。",
+          "zh-CN": "可选对象。可含 video_format（例如 video/h264-mp4 或 video/h265-mp4）与 client_request_id。",
+          "en": "Optional object. May include video_format (for example video/h264-mp4 or video/h265-mp4) and client_request_id.",
+          "es": "Objeto opcional. Puede incluir video_format y client_request_id.",
+          "fr": "Objet facultatif. Peut contenir video_format et client_request_id.",
+          "ru": "Необязательный объект. Может содержать video_format и client_request_id.",
+          "ja": "任意オブジェクト。video_format と client_request_id。",
+          "vi": "Đối tượng tùy chọn. Có thể gồm video_format và client_request_id."
+        }
+      }
+    ],
+    "response_fields": [
+      {
+        "id": "video-upscale-id",
+        "name": "id",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "任務 ID。",
+          "zh-CN": "任务 ID。",
+          "en": "Task ID.",
+          "es": "ID de la tarea.",
+          "fr": "ID de tâche.",
+          "ru": "ID задачи.",
+          "ja": "タスク ID。",
+          "vi": "ID tác vụ."
+        }
+      },
+      {
+        "id": "video-upscale-object",
+        "name": "object",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "固定為 video。",
+          "zh-CN": "固定为 video。",
+          "en": "Always video.",
+          "es": "Siempre video.",
+          "fr": "Toujours video.",
+          "ru": "Всегда video.",
+          "ja": "常に video。",
+          "vi": "Luôn là video."
+        }
+      },
+      {
+        "id": "video-upscale-model",
+        "name": "model",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "能力公開 ID。",
+          "zh-CN": "能力公开 ID。",
+          "en": "Public capability ID.",
+          "es": "ID público.",
+          "fr": "ID public.",
+          "ru": "Публичный ID.",
+          "ja": "公開 ID。",
+          "vi": "ID công khai."
+        }
+      },
+      {
+        "id": "video-upscale-status",
+        "name": "status",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "queued、in_progress、completed 或 failed。",
+          "zh-CN": "queued、in_progress、completed 或 failed。",
+          "en": "queued, in_progress, completed, or failed.",
+          "es": "queued, in_progress, completed o failed.",
+          "fr": "queued, in_progress, completed ou failed.",
+          "ru": "queued, in_progress, completed или failed.",
+          "ja": "queued / in_progress / completed / failed。",
+          "vi": "queued, in_progress, completed hoặc failed."
+        }
+      },
+      {
+        "id": "video-upscale-progress",
+        "name": "progress",
+        "type": "number",
+        "description_i18n": {
+          "zh-TW": "0–100。",
+          "zh-CN": "0–100。",
+          "en": "0 to 100.",
+          "es": "0 a 100.",
+          "fr": "0 à 100.",
+          "ru": "От 0 до 100.",
+          "ja": "0〜100。",
+          "vi": "0 đến 100."
+        }
+      },
+      {
+        "id": "video-upscale-seconds",
+        "name": "seconds",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "成片秒數，字串。",
+          "zh-CN": "成片秒数，字符串。",
+          "en": "Output seconds as a string.",
+          "es": "Segundos de salida como cadena.",
+          "fr": "Secondes de sortie en chaîne.",
+          "ru": "Секунды результата строкой.",
+          "ja": "出力秒数（文字列）。",
+          "vi": "Số giây đầu ra dạng chuỗi."
+        }
+      },
+      {
+        "id": "video-upscale-created_at",
+        "name": "created_at",
+        "type": "integer",
+        "description_i18n": {
+          "zh-TW": "Unix 秒（UTC）。",
+          "zh-CN": "Unix 秒（UTC）。",
+          "en": "Unix seconds (UTC).",
+          "es": "Segundos Unix (UTC).",
+          "fr": "Secondes Unix (UTC).",
+          "ru": "Unix-секунды (UTC).",
+          "ja": "Unix 秒（UTC）。",
+          "vi": "Unix giây (UTC)."
+        }
+      },
+      {
+        "id": "video-upscale-completed_at",
+        "name": "completed_at",
+        "type": "integer",
+        "description_i18n": {
+          "zh-TW": "完成時間，Unix 秒（UTC）。",
+          "zh-CN": "完成时间，Unix 秒（UTC）。",
+          "en": "Completion Unix seconds (UTC).",
+          "es": "Finalización en segundos Unix (UTC).",
+          "fr": "Fin en secondes Unix (UTC).",
+          "ru": "Завершение, Unix-секунды (UTC).",
+          "ja": "完了時刻（UTC Unix 秒）。",
+          "vi": "Hoàn tất, Unix giây (UTC)."
+        }
+      },
+      {
+        "id": "video-upscale-url",
+        "name": "url",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "完成後為 /v1/videos/{id}/content。保留 72 小時。",
+          "zh-CN": "完成后为 /v1/videos/{id}/content。保留 72 小时。",
+          "en": "After completion, /v1/videos/{id}/content. Kept 72 hours.",
+          "es": "Tras completar, /v1/videos/{id}/content. 72 horas.",
+          "fr": "Après succès, /v1/videos/{id}/content. 72 heures.",
+          "ru": "После завершения /v1/videos/{id}/content. 72 часа.",
+          "ja": "完了後 /v1/videos/{id}/content。72 時間保持。",
+          "vi": "Sau khi xong /v1/videos/{id}/content. Giữ 72 giờ."
+        }
+      },
+      {
+        "id": "video-upscale-error",
+        "name": "error",
+        "type": "object",
+        "description_i18n": {
+          "zh-TW": "失敗時含 code 與 message。",
+          "zh-CN": "失败时含 code 与 message。",
+          "en": "On failure, code and message.",
+          "es": "Si falla, code y message.",
+          "fr": "En cas d'échec, code et message.",
+          "ru": "При ошибке code и message.",
+          "ja": "失敗時は code と message。",
+          "vi": "Khi lỗi có code và message."
+        }
+      }
+    ],
+    "example_request": {
+      "model": "video-upscale",
+      "video_url": "https://cdn.example.com/sample.mp4",
+      "resolution": "1080p"
+    },
+    "example_response": {
+      "id": "task_01a2b3c4d5e6f7g8h9i0j1k2l3m4n5o6",
+      "object": "video",
+      "model": "video-upscale",
+      "status": "completed",
+      "progress": 100,
+      "seconds": "5",
+      "created_at": 1766900000,
+      "completed_at": 1766900120,
+      "url": "/v1/videos/task_01a2b3c4d5e6f7g8h9i0j1k2l3m4n5o6/content",
+      "error": null
+    },
+    "input_limits_i18n": {
+      "zh-TW": "公網影片直鏈；請求內容上限 128 MB。",
+      "zh-CN": "公网视频直链；请求内容上限 128 MB。",
+      "en": "Public video URL. Request body limit 128 MB.",
+      "es": "URL pública. Cuerpo 128 MB.",
+      "fr": "URL publique. Corps 128 Mo.",
+      "ru": "Публичный URL. Тело 128 МБ.",
+      "ja": "公開 URL。本文 128 MB。",
+      "vi": "URL công khai. Nội dung 128 MB."
+    }
+  }
+}

@@ -85,13 +85,13 @@ export function CapabilityCenterView(props: CapabilityCenterViewProps) {
         title={t('Explore Nocto')}
         accent={t('Capability keyword')}
         description={t(
-          'Browse enabled multimodal AI capabilities, public IDs, billing units, and integration docs. One key calls them all.'
+          'Browse available capabilities, public IDs, billing units, and integration docs. One key calls them all.'
 
         )}
         metrics={[
           {
             value: String(capabilities.length),
-            label: t('Enabled capabilities'),
+            label: t('Available capabilities'),
           },
           {
             value: String(categories.length),

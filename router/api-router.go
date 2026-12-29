@@ -324,6 +324,7 @@ func SetApiRouter(router *gin.Engine) {
 		{
 			capabilityRoute.GET("/protocols", controller.GetCapabilityProtocols)
 			capabilityRoute.GET("/", controller.GetCapabilitiesAdmin)
+			capabilityRoute.GET("/:id/docs-check", controller.GetCapabilityDocsCheck)
 			capabilityRoute.POST("/", controller.CreateCapability)
 			capabilityRoute.PUT("/:id", controller.UpdateCapability)
 			capabilityRoute.DELETE("/:id", controller.DeleteCapability)

@@ -1,0 +1,298 @@
+{
+  "public_id": "video-subtitle-render",
+  "name_i18n": {
+    "zh-TW": "影片字幕壓製",
+    "zh-CN": "视频字幕压制",
+    "en": "Video subtitle burn-in",
+    "es": "Incrustar subtítulos en vídeo",
+    "fr": "Incrustation de sous-titres vidéo",
+    "ru": "Вшивание субтитров в видео",
+    "ja": "動画字幕焼き付け",
+    "vi": "Gắn phụ đề vào video"
+  },
+  "description_i18n": {
+    "zh-TW": "把時間軸字幕燒錄進影片並輸出 MP4。按次計費。",
+    "zh-CN": "把时间轴字幕烧录进视频并输出 MP4。按次计费。",
+    "en": "Burn timed subtitles into a video and return an MP4. Billed per call.",
+    "es": "Incrusta subtítulos temporizados y devuelve un MP4. Cobro por llamada.",
+    "fr": "Incruste des sous-titres minutés et renvoie un MP4. Facturé à l'appel.",
+    "ru": "Вшивает таймкодированные субтитры и возвращает MP4. Оплата за вызов.",
+    "ja": "タイムライン字幕を動画に焼き付け、MP4 を返します。1 回課金。",
+    "vi": "Gắn phụ đề theo thời gian vào video và trả MP4. Tính phí theo lần."
+  },
+  "doc_schema": {
+    "endpoint": "/v1/videos",
+    "method": "POST",
+    "execution_mode": "async",
+    "summary_i18n": {
+      "zh-TW": "非同步把字幕燒進影片。時間軸使用毫秒 start_ms / end_ms。",
+      "zh-CN": "异步把字幕烧进视频。时间轴使用毫秒 start_ms / end_ms。",
+      "en": "Async subtitle burn-in. Cue times use milliseconds start_ms / end_ms.",
+      "es": "Incrustación asíncrona. Los tiempos usan milisegundos start_ms / end_ms.",
+      "fr": "Incrustation asynchrone. Les temps utilisent les millisecondes start_ms / end_ms.",
+      "ru": "Асинхронное вшивание. Время в миллисекундах start_ms / end_ms.",
+      "ja": "非同期の字幕焼き付け。時刻はミリ秒 start_ms / end_ms。",
+      "vi": "Gắn phụ đề bất đồng bộ. Thời gian dùng mili giây start_ms / end_ms."
+    },
+    "notes_i18n": {
+      "zh-TW": "- 建議頂層 `video_url`，`prompt` 用物件。JSON 字串 `prompt` 也可以。\n- 公網直鏈。請求內容上限 128 MB。\n- 提交時預扣，完成後結算，失敗全額退款。金額 USD。實際扣費見用量紀錄。再次提交會再扣費。\n- 結果保留 72 小時。\n- 既有能力說明記載影片直鏈不超過 2 GB，prompt 不超過 1 MB，cues 1–3000 條。閘道請求內容上限仍是 128 MB。\n- 音訊結果用秒；本能力與字幕翻譯用毫秒。1000 毫秒 = 1 秒。\n- style.font_size 範例 medium，style.font 範例 sans，cover.mode 範例 none。完整允許值未在閘道程式列出。\n- 按次計費，不是按秒。",
+      "zh-CN": "- 建议顶层 `video_url`，`prompt` 用对象。JSON 字符串 `prompt` 也可以。\n- 公网直链。请求内容上限 128 MB。\n- 提交时预扣，完成后结算，失败全额退款。金额 USD。实际扣费见用量记录。再次提交会再扣费。\n- 结果保留 72 小时。\n- 既有能力说明记载视频直链不超过 2 GB，prompt 不超过 1 MB，cues 1–3000 条。网关请求内容上限仍是 128 MB。\n- 音频结果用秒；本能力与字幕翻译用毫秒。1000 毫秒 = 1 秒。\n- style.font_size 示例 medium，style.font 示例 sans，cover.mode 示例 none。完整允许值未在网关程序列出。\n- 按次计费，不是按秒。",
+      "en": "- Prefer top-level `video_url` and object `prompt`. A JSON string `prompt` is also accepted.\n- Public direct URL. Request body limit 128 MB.\n- Hold at submit, settle on completion, refund failures in full. USD. See usage logs. Resubmitting charges again.\n- Results kept 72 hours.\n- Existing capability notes record a 2 GB source limit, a 1 MB prompt limit, and 1–3000 cues. The gateway request-body limit is still 128 MB.\n- Audio results use seconds; this capability and subtitle translation use milliseconds. 1000 ms = 1 second.\n- Recorded examples: style.font_size medium, style.font sans, cover.mode none. The gateway code does not list a full enum.\n- Billed per call, not per second.",
+      "es": "- Prefiera `video_url` arriba y `prompt` objeto.\n- URL pública. Cuerpo 128 MB.\n- Retención al enviar, liquidación al terminar, reembolso si falla. USD.\n- Resultado 72 horas.\n- Las notas existentes indican 2 GB, prompt 1 MB y 1–3000 cues. El cuerpo del gateway sigue en 128 MB.\n- El audio usa segundos; aquí y en traducción, milisegundos.\n- Ejemplos: font_size medium, font sans, cover none.\n- Cobro por llamada.",
+      "fr": "- Préférez `video_url` au premier niveau et `prompt` objet.\n- URL publique. Corps 128 Mo.\n- Retenue à l'envoi, règlement à la fin, remboursement en cas d'échec. USD.\n- Résultat 72 heures.\n- Les notes existantes indiquent 2 Go, prompt 1 Mo et 1–3000 cues. Le corps gateway reste 128 Mo.\n- L'audio utilise des secondes ; ici et en traduction, des millisecondes.\n- Exemples : font_size medium, font sans, cover none.\n- Facturé à l'appel.",
+      "ru": "- Лучше `video_url` сверху и объект `prompt`.\n- Публичный URL. Тело 128 МБ.\n- Удержание при отправке, расчёт по завершении, полный возврат при ошибке. USD.\n- Результат 72 часа.\n- В существующих заметках: 2 ГБ, prompt 1 МБ, 1–3000 cues. Лимит тела шлюза всё равно 128 МБ.\n- Аудио использует секунды; здесь и в переводе — миллисекунды.\n- Примеры: font_size medium, font sans, cover none.\n- Оплата за вызов.",
+      "ja": "- トップレベル `video_url` とオブジェクト `prompt` を推奨。\n- 公開直リンク。本文 128 MB。\n- 送信時に預かり、完了後に精算、失敗は全額返金。USD。\n- 結果は 72 時間。\n- 既存メモでは 2 GB、prompt 1 MB、cues 1〜3000。ゲートウェイ本文上限は 128 MB。\n- 音声結果は秒。本能力と字幕翻訳はミリ秒。\n- 例：font_size medium、font sans、cover none。\n- 1 回課金。",
+      "vi": "- Nên dùng `video_url` cấp trên và `prompt` đối tượng.\n- URL công khai. Nội dung 128 MB.\n- Giữ phí khi gửi, quyết toán khi xong, hoàn đủ nếu lỗi. USD.\n- Kết quả giữ 72 giờ.\n- Ghi chú hiện có: 2 GB, prompt 1 MB, 1–3000 cues. Giới hạn nội dung cổng vẫn 128 MB.\n- Âm thanh dùng giây; năng lực này và dịch phụ đề dùng mili giây.\n- Ví dụ: font_size medium, font sans, cover none.\n- Tính phí theo lần."
+    },
+    "parameters": [
+      {
+        "id": "video-subtitle-render-model",
+        "name": "model",
+        "type": "string",
+        "in": "body",
+        "required": true,
+        "example": "video-subtitle-render",
+        "description_i18n": {
+          "zh-TW": "能力公開 ID，固定為 video-subtitle-render。",
+          "zh-CN": "能力公开 ID，固定为 video-subtitle-render。",
+          "en": "Public capability ID, fixed to video-subtitle-render.",
+          "es": "ID público, fijo en video-subtitle-render.",
+          "fr": "ID public, fixé à video-subtitle-render.",
+          "ru": "Публичный ID, всегда video-subtitle-render.",
+          "ja": "能力の公開 ID。固定値は video-subtitle-render。",
+          "vi": "ID công khai, cố định là video-subtitle-render."
+        }
+      },
+      {
+        "id": "video-subtitle-render-video_url",
+        "name": "video_url",
+        "type": "string",
+        "in": "body",
+        "required": true,
+        "example": "https://cdn.example.com/sample.mp4",
+        "description_i18n": {
+          "zh-TW": "公網影片直鏈。",
+          "zh-CN": "公网视频直链。",
+          "en": "Public video URL.",
+          "es": "URL pública del vídeo.",
+          "fr": "URL vidéo publique.",
+          "ru": "Публичный URL видео.",
+          "ja": "公開動画 URL。",
+          "vi": "URL video công khai."
+        }
+      },
+      {
+        "id": "video-subtitle-render-prompt",
+        "name": "prompt",
+        "type": "object",
+        "in": "body",
+        "required": true,
+        "example": "",
+        "description_i18n": {
+          "zh-TW": "必填物件。含 cues 陣列，每條有 start_ms、end_ms、text。可選 style、cover、client_request_id。",
+          "zh-CN": "必填对象。含 cues 数组，每条有 start_ms、end_ms、text。可选 style、cover、client_request_id。",
+          "en": "Required object. Contains a cues array; each cue has start_ms, end_ms, and text. Optional style, cover, client_request_id.",
+          "es": "Objeto obligatorio con cues. Cada cue tiene start_ms, end_ms y text.",
+          "fr": "Objet obligatoire avec cues. Chaque cue a start_ms, end_ms et text.",
+          "ru": "Обязательный объект с cues. У каждой реплики start_ms, end_ms и text.",
+          "ja": "必須オブジェクト。cues 配列。各要素は start_ms、end_ms、text。",
+          "vi": "Đối tượng bắt buộc có cues. Mỗi cue có start_ms, end_ms, text."
+        }
+      }
+    ],
+    "response_fields": [
+      {
+        "id": "video-subtitle-render-id",
+        "name": "id",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "任務 ID。",
+          "zh-CN": "任务 ID。",
+          "en": "Task ID.",
+          "es": "ID de la tarea.",
+          "fr": "ID de tâche.",
+          "ru": "ID задачи.",
+          "ja": "タスク ID。",
+          "vi": "ID tác vụ."
+        }
+      },
+      {
+        "id": "video-subtitle-render-object",
+        "name": "object",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "固定為 video。",
+          "zh-CN": "固定为 video。",
+          "en": "Always video.",
+          "es": "Siempre video.",
+          "fr": "Toujours video.",
+          "ru": "Всегда video.",
+          "ja": "常に video。",
+          "vi": "Luôn là video."
+        }
+      },
+      {
+        "id": "video-subtitle-render-model",
+        "name": "model",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "能力公開 ID。",
+          "zh-CN": "能力公开 ID。",
+          "en": "Public capability ID.",
+          "es": "ID público.",
+          "fr": "ID public.",
+          "ru": "Публичный ID.",
+          "ja": "公開 ID。",
+          "vi": "ID công khai."
+        }
+      },
+      {
+        "id": "video-subtitle-render-status",
+        "name": "status",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "queued、in_progress、completed 或 failed。",
+          "zh-CN": "queued、in_progress、completed 或 failed。",
+          "en": "queued, in_progress, completed, or failed.",
+          "es": "queued, in_progress, completed o failed.",
+          "fr": "queued, in_progress, completed ou failed.",
+          "ru": "queued, in_progress, completed или failed.",
+          "ja": "queued / in_progress / completed / failed。",
+          "vi": "queued, in_progress, completed hoặc failed."
+        }
+      },
+      {
+        "id": "video-subtitle-render-progress",
+        "name": "progress",
+        "type": "number",
+        "description_i18n": {
+          "zh-TW": "0–100。",
+          "zh-CN": "0–100。",
+          "en": "0 to 100.",
+          "es": "0 a 100.",
+          "fr": "0 à 100.",
+          "ru": "От 0 до 100.",
+          "ja": "0〜100。",
+          "vi": "0 đến 100."
+        }
+      },
+      {
+        "id": "video-subtitle-render-seconds",
+        "name": "seconds",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "成片秒數，字串。",
+          "zh-CN": "成片秒数，字符串。",
+          "en": "Output seconds as a string.",
+          "es": "Segundos de salida como cadena.",
+          "fr": "Secondes de sortie en chaîne.",
+          "ru": "Секунды результата строкой.",
+          "ja": "出力秒数（文字列）。",
+          "vi": "Số giây đầu ra dạng chuỗi."
+        }
+      },
+      {
+        "id": "video-subtitle-render-created_at",
+        "name": "created_at",
+        "type": "integer",
+        "description_i18n": {
+          "zh-TW": "Unix 秒（UTC）。",
+          "zh-CN": "Unix 秒（UTC）。",
+          "en": "Unix seconds (UTC).",
+          "es": "Segundos Unix (UTC).",
+          "fr": "Secondes Unix (UTC).",
+          "ru": "Unix-секунды (UTC).",
+          "ja": "Unix 秒（UTC）。",
+          "vi": "Unix giây (UTC)."
+        }
+      },
+      {
+        "id": "video-subtitle-render-completed_at",
+        "name": "completed_at",
+        "type": "integer",
+        "description_i18n": {
+          "zh-TW": "完成時間，Unix 秒（UTC）。",
+          "zh-CN": "完成时间，Unix 秒（UTC）。",
+          "en": "Completion Unix seconds (UTC).",
+          "es": "Finalización en segundos Unix (UTC).",
+          "fr": "Fin en secondes Unix (UTC).",
+          "ru": "Завершение, Unix-секунды (UTC).",
+          "ja": "完了時刻（UTC Unix 秒）。",
+          "vi": "Hoàn tất, Unix giây (UTC)."
+        }
+      },
+      {
+        "id": "video-subtitle-render-url",
+        "name": "url",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "完成後為 /v1/videos/{id}/content。保留 72 小時。",
+          "zh-CN": "完成后为 /v1/videos/{id}/content。保留 72 小时。",
+          "en": "After completion, /v1/videos/{id}/content. Kept 72 hours.",
+          "es": "Tras completar, /v1/videos/{id}/content. 72 horas.",
+          "fr": "Après succès, /v1/videos/{id}/content. 72 heures.",
+          "ru": "После завершения /v1/videos/{id}/content. 72 часа.",
+          "ja": "完了後 /v1/videos/{id}/content。72 時間保持。",
+          "vi": "Sau khi xong /v1/videos/{id}/content. Giữ 72 giờ."
+        }
+      },
+      {
+        "id": "video-subtitle-render-error",
+        "name": "error",
+        "type": "object",
+        "description_i18n": {
+          "zh-TW": "失敗時含 code 與 message。",
+          "zh-CN": "失败时含 code 与 message。",
+          "en": "On failure, code and message.",
+          "es": "Si falla, code y message.",
+          "fr": "En cas d'échec, code et message.",
+          "ru": "При ошибке code и message.",
+          "ja": "失敗時は code と message。",
+          "vi": "Khi lỗi có code và message."
+        }
+      }
+    ],
+    "example_request": {
+      "model": "video-subtitle-render",
+      "video_url": "https://cdn.example.com/sample.mp4",
+      "prompt": {
+        "cues": [
+          {
+            "start_ms": 1000,
+            "end_ms": 4000,
+            "text": "First subtitle line"
+          }
+        ],
+        "style": {
+          "font_size": "medium",
+          "font": "sans"
+        },
+        "cover": {
+          "mode": "none"
+        }
+      }
+    },
+    "example_response": {
+      "id": "task_01a2b3c4d5e6f7g8h9i0j1k2l3m4n5o6",
+      "object": "video",
+      "model": "video-subtitle-render",
+      "status": "completed",
+      "progress": 100,
+      "seconds": "5",
+      "created_at": 1766900000,
+      "completed_at": 1766900120,
+      "url": "/v1/videos/task_01a2b3c4d5e6f7g8h9i0j1k2l3m4n5o6/content",
+      "error": null
+    },
+    "input_limits_i18n": {
+      "zh-TW": "公網影片直鏈；既有說明記載 2 GB 與 prompt 1 MB、cues 1–3000；閘道請求內容上限 128 MB。",
+      "zh-CN": "公网视频直链；既有说明记载 2 GB 与 prompt 1 MB、cues 1–3000；网关请求内容上限 128 MB。",
+      "en": "Public video URL. Existing notes record 2 GB, 1 MB prompt, and 1–3000 cues. Gateway body limit 128 MB.",
+      "es": "URL pública. Notas: 2 GB, prompt 1 MB, 1–3000 cues. Cuerpo 128 MB.",
+      "fr": "URL publique. Notes : 2 Go, prompt 1 Mo, 1–3000 cues. Corps 128 Mo.",
+      "ru": "Публичный URL. Заметки: 2 ГБ, prompt 1 МБ, 1–3000 cues. Тело 128 МБ.",
+      "ja": "公開 URL。既存メモ：2 GB、prompt 1 MB、cues 1〜3000。本文 128 MB。",
+      "vi": "URL công khai. Ghi chú: 2 GB, prompt 1 MB, 1–3000 cues. Nội dung 128 MB."
+    }
+  }
+}

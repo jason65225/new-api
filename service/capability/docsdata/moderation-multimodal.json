@@ -1,0 +1,283 @@
+{
+  "public_id": "moderation-multimodal",
+  "name_i18n": {
+    "zh-TW": "多模態內容審核",
+    "zh-CN": "多模态内容审核",
+    "en": "Multimodal content moderation",
+    "es": "Moderación de contenido multimodal",
+    "fr": "Modération de contenu multimodal",
+    "ru": "Мультимодальная модерация контента",
+    "ja": "マルチモーダル内容審査",
+    "vi": "Kiểm duyệt nội dung đa phương thức"
+  },
+  "description_i18n": {
+    "zh-TW": "同步檢查文字與圖片是否合規，回傳是否標記與風險類別。",
+    "zh-CN": "同步检查文本与图片是否合规，返回是否标记与风险类别。",
+    "en": "Synchronously check text and images for policy risk and return a flagged verdict.",
+    "es": "Comprueba de forma síncrona texto e imágenes y devuelve si hay riesgo.",
+    "fr": "Vérifie de façon synchrone textes et images et indique s'il y a un risque.",
+    "ru": "Синхронно проверяет текст и изображения и возвращает вердикт о риске.",
+    "ja": "テキストと画像を同期的に確認し、リスク判定を返します。",
+    "vi": "Kiểm tra đồng bộ văn bản và hình ảnh, trả về kết luận rủi ro."
+  },
+  "doc_schema": {
+    "endpoint": "/v1/moderations",
+    "method": "POST",
+    "execution_mode": "sync",
+    "summary_i18n": {
+      "zh-TW": "同步內容審核：送出文字和／或圖片網址，依 `results[].flagged` 判斷是否命中風險。",
+      "zh-CN": "同步内容审核：提交文本和／或图片网址，依 `results[].flagged` 判断是否命中风险。",
+      "en": "Synchronous content moderation: send text and/or image URLs, then read `results[].flagged`.",
+      "es": "Moderación síncrona: envíe texto y/o URL de imagen y lea `results[].flagged`.",
+      "fr": "Modération synchrone : envoyez du texte et/ou des URL d'image, puis lisez `results[].flagged`.",
+      "ru": "Синхронная модерация: отправьте текст и/или URL изображения и смотрите `results[].flagged`.",
+      "ja": "同期の内容審査。テキストや画像 URL を送り、`results[].flagged` で判定します。",
+      "vi": "Kiểm duyệt đồng bộ: gửi văn bản và/hoặc URL ảnh, rồi đọc `results[].flagged`."
+    },
+    "notes_i18n": {
+      "zh-TW": "- 以 `results[].flagged` 判斷是否命中。擴充檢查可能讓 `flagged` 為 true，而標準 `categories` 全為 false。\n- `category_scores` 為 0–1 的分數。\n- 圖片請用公網 `image_url`。目前請求格式是文字或 `image_url`，不是本機檔案上傳。\n- 圖片下載上限預設 64 MB。請求內容上限 128 MB。\n- 按次計費，金額單位 USD。實際扣費見用量紀錄。",
+      "zh-CN": "- 以 `results[].flagged` 判断是否命中。扩展检查可能让 `flagged` 为 true，而标准 `categories` 全为 false。\n- `category_scores` 为 0–1 的分数。\n- 图片请用公网 `image_url`。目前请求格式是文本或 `image_url`，不是本机文件上传。\n- 图片下载上限默认 64 MB。请求内容上限 128 MB。\n- 按次计费，金额单位 USD。实际扣费见用量记录。",
+      "en": "- Use `results[].flagged` for the verdict. Extended checks can set `flagged` true while standard `categories` stay false.\n- `category_scores` are numbers from 0 to 1.\n- Pass images as a public `image_url`. This endpoint accepts text or `image_url`, not a local file upload.\n- Image downloads default to a 64 MB limit. Request bodies are limited to 128 MB.\n- Billed per call. Amounts are USD. See usage logs for the final charge.",
+      "es": "- Use `results[].flagged` para el veredicto. Las comprobaciones extra pueden marcar `flagged` aunque `categories` sea falso.\n- `category_scores` va de 0 a 1.\n- Envíe imágenes como `image_url` pública. Este endpoint acepta texto o `image_url`, no un archivo local.\n- La descarga de imagen tiene un límite predeterminado de 64 MB. El cuerpo está limitado a 128 MB.\n- Cobro por llamada. Importes en USD. El cargo final está en el registro de uso.",
+      "fr": "- Lisez `results[].flagged` pour le verdict. Les contrôles étendus peuvent mettre `flagged` à true alors que `categories` reste false.\n- `category_scores` va de 0 à 1.\n- Passez les images en `image_url` publique. Cet endpoint accepte du texte ou `image_url`, pas un fichier local.\n- Le téléchargement d'image est limité par défaut à 64 Mo. Le corps est limité à 128 Mo.\n- Facturé à l'appel. Montants en USD. Le montant final figure dans les journaux d'usage.",
+      "ru": "- Вердикт берите из `results[].flagged`. Дополнительные проверки могут выставить `flagged`, даже если `categories` ложны.\n- `category_scores` — числа от 0 до 1.\n- Изображения передавайте публичным `image_url`. Этот метод принимает текст или `image_url`, не локальный файл.\n- Скачивание изображения по умолчанию ограничено 64 МБ. Тело запроса — 128 МБ.\n- Оплата за вызов. Суммы в USD. Итог смотрите в журнале использования.",
+      "ja": "- 判定は `results[].flagged` を使います。拡張チェックでは標準 `categories` がすべて false でも `flagged` が true になることがあります。\n- `category_scores` は 0〜1 です。\n- 画像は公開 `image_url` で渡します。このエンドポイントはテキストまたは `image_url` を受け付け、ローカルファイルのアップロードではありません。\n- 画像ダウンロードの既定上限は 64 MB。リクエスト本文は 128 MB までです。\n- 1 回ごとに課金。金額は USD。最終料金は利用ログで確認できます。",
+      "vi": "- Dùng `results[].flagged` để kết luận. Kiểm tra mở rộng có thể đặt `flagged` true dù `categories` đều false.\n- `category_scores` từ 0 đến 1.\n- Gửi ảnh bằng `image_url` công khai. Endpoint này nhận văn bản hoặc `image_url`, không nhận tệp máy.\n- Tải ảnh mặc định tối đa 64 MB. Nội dung yêu cầu tối đa 128 MB.\n- Tính phí theo lần gọi. Số tiền bằng USD. Xem phí cuối trong nhật ký sử dụng."
+    },
+    "parameters": [
+      {
+        "id": "moderation-multimodal-model",
+        "name": "model",
+        "type": "string",
+        "in": "body",
+        "required": true,
+        "example": "moderation-multimodal",
+        "description_i18n": {
+          "zh-TW": "能力公開 ID，固定為 moderation-multimodal。",
+          "zh-CN": "能力公开 ID，固定为 moderation-multimodal。",
+          "en": "Public capability ID, fixed to moderation-multimodal.",
+          "es": "ID público de la capacidad, fijo en moderation-multimodal.",
+          "fr": "ID public de la capacité, fixé à moderation-multimodal.",
+          "ru": "Публичный ID возможности, всегда moderation-multimodal.",
+          "ja": "能力の公開 ID。固定値は moderation-multimodal。",
+          "vi": "ID công khai của năng lực, cố định là moderation-multimodal."
+        }
+      },
+      {
+        "id": "moderation-multimodal-input",
+        "name": "input",
+        "type": "string | array",
+        "in": "body",
+        "required": true,
+        "example": "",
+        "description_i18n": {
+          "zh-TW": "待審核文字，或含 `type: text` / `type: image_url` 的陣列。圖片使用 `image_url.url`。",
+          "zh-CN": "待审核文本，或含 `type: text` / `type: image_url` 的数组。图片使用 `image_url.url`。",
+          "en": "Text to check, or an array of `type: text` / `type: image_url` items. Images use `image_url.url`.",
+          "es": "Texto a revisar, o un arreglo de elementos `type: text` / `type: image_url`. Las imágenes usan `image_url.url`.",
+          "fr": "Texte à contrôler, ou un tableau d'éléments `type: text` / `type: image_url`. Les images utilisent `image_url.url`.",
+          "ru": "Текст для проверки или массив элементов `type: text` / `type: image_url`. Для картинок используйте `image_url.url`.",
+          "ja": "審査するテキスト、または `type: text` / `type: image_url` の配列。画像は `image_url.url`。",
+          "vi": "Văn bản cần kiểm, hoặc mảng phần tử `type: text` / `type: image_url`. Ảnh dùng `image_url.url`."
+        }
+      },
+      {
+        "id": "moderation-multimodal-checks",
+        "name": "checks",
+        "type": "object",
+        "in": "body",
+        "required": false,
+        "example": "",
+        "description_i18n": {
+          "zh-TW": "可選擴充檢查。`ad` 廣告引流、`minor` 未成年人、`age_limit` 年齡門檻（數字）、`qrcode` QR 碼、`contact` 聯絡方式。未傳則只跑標準類別。",
+          "zh-CN": "可选扩展检查。`ad` 广告引流、`minor` 未成年人、`age_limit` 年龄门槛（数字）、`qrcode` 二维码、`contact` 联系方式。未传则只跑标准类别。",
+          "en": "Optional extra checks: `ad` ads and traffic diversion, `minor` minors, `age_limit` numeric age threshold, `qrcode` QR codes, `contact` contact details. Omit to run only the standard categories.",
+          "es": "Comprobaciones extra opcionales: `ad` anuncios, `minor` menores, `age_limit` umbral de edad numérico, `qrcode` códigos QR, `contact` datos de contacto. Si se omite, solo corren las categorías estándar.",
+          "fr": "Contrôles supplémentaires facultatifs : `ad` publicité, `minor` mineurs, `age_limit` seuil d'âge numérique, `qrcode` QR codes, `contact` coordonnées. Sans ce champ, seules les catégories standard s'exécutent.",
+          "ru": "Необязательные доп. проверки: `ad` реклама, `minor` несовершеннолетние, `age_limit` числовой порог возраста, `qrcode` QR-коды, `contact` контакты. Без поля выполняются только стандартные категории.",
+          "ja": "任意の拡張チェック。`ad` 広告誘導、`minor` 未成年、`age_limit` 年齢しきい値（数値）、`qrcode` QR、`contact` 連絡先。省略時は標準カテゴリのみ。",
+          "vi": "Kiểm tra thêm tùy chọn: `ad` quảng cáo, `minor` trẻ vị thành niên, `age_limit` ngưỡng tuổi dạng số, `qrcode` mã QR, `contact` thông tin liên hệ. Bỏ trống thì chỉ chạy nhóm chuẩn."
+        }
+      }
+    ],
+    "response_fields": [
+      {
+        "id": "moderation-multimodal-id",
+        "name": "id",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "本次審核 ID，前綴 modr-。",
+          "zh-CN": "本次审核 ID，前缀 modr-。",
+          "en": "Moderation ID, prefixed with modr-.",
+          "es": "ID de moderación, con prefijo modr-.",
+          "fr": "ID de modération, préfixé par modr-.",
+          "ru": "ID модерации с префиксом modr-.",
+          "ja": "審査 ID。接頭辞は modr-。",
+          "vi": "ID kiểm duyệt, tiền tố modr-."
+        }
+      },
+      {
+        "id": "moderation-multimodal-model",
+        "name": "model",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "固定為 moderation-multimodal。",
+          "zh-CN": "固定为 moderation-multimodal。",
+          "en": "Always moderation-multimodal.",
+          "es": "Siempre moderation-multimodal.",
+          "fr": "Toujours moderation-multimodal.",
+          "ru": "Всегда moderation-multimodal.",
+          "ja": "常に moderation-multimodal。",
+          "vi": "Luôn là moderation-multimodal."
+        }
+      },
+      {
+        "id": "moderation-multimodal-results[].flagged",
+        "name": "results[].flagged",
+        "type": "boolean",
+        "description_i18n": {
+          "zh-TW": "是否命中風險。請以此欄為準。",
+          "zh-CN": "是否命中风险。请以此字段为准。",
+          "en": "Whether the input was flagged. Treat this as the verdict.",
+          "es": "Si la entrada fue marcada. Use este campo como veredicto.",
+          "fr": "Indique si l'entrée a été signalée. C'est le verdict.",
+          "ru": "Был ли вход помечен. Это основной вердикт.",
+          "ja": "リスク判定。この欄を基準にしてください。",
+          "vi": "Đầu vào có bị gắn cờ hay không. Đây là kết luận chính."
+        }
+      },
+      {
+        "id": "moderation-multimodal-results[].categories",
+        "name": "results[].categories",
+        "type": "object",
+        "description_i18n": {
+          "zh-TW": "標準類別布林值：hate、harassment、self-harm、sexual、violence 及其子類。",
+          "zh-CN": "标准类别布尔值：hate、harassment、self-harm、sexual、violence 及其子类。",
+          "en": "Boolean flags for hate, harassment, self-harm, sexual, violence, and their subtypes.",
+          "es": "Booleanos de hate, harassment, self-harm, sexual, violence y subtipos.",
+          "fr": "Booléens pour hate, harassment, self-harm, sexual, violence et sous-types.",
+          "ru": "Булевы флаги hate, harassment, self-harm, sexual, violence и подтипов.",
+          "ja": "hate、harassment、self-harm、sexual、violence とサブタイプのブール。",
+          "vi": "Cờ boolean cho hate, harassment, self-harm, sexual, violence và nhóm con."
+        }
+      },
+      {
+        "id": "moderation-multimodal-results[].category_scores",
+        "name": "results[].category_scores",
+        "type": "object",
+        "description_i18n": {
+          "zh-TW": "對應類別的分數，範圍 0–1。",
+          "zh-CN": "对应类别的分数，范围 0–1。",
+          "en": "Scores for the same categories, from 0 to 1.",
+          "es": "Puntuaciones de las mismas categorías, de 0 a 1.",
+          "fr": "Scores des mêmes catégories, de 0 à 1.",
+          "ru": "Оценки тех же категорий, от 0 до 1.",
+          "ja": "同じカテゴリのスコア。0〜1。",
+          "vi": "Điểm của cùng các nhóm, từ 0 đến 1."
+        }
+      },
+      {
+        "id": "moderation-multimodal-summary",
+        "name": "summary",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "依 Accept-Language 回傳的總結，例如內容已通過內容審核或已被標記。",
+          "zh-CN": "依 Accept-Language 返回的总结，例如内容已通过内容审核或已被标记。",
+          "en": "Localized summary, such as passed or flagged.",
+          "es": "Resumen localizado, por ejemplo aprobado o marcado.",
+          "fr": "Résumé localisé, par exemple accepté ou signalé.",
+          "ru": "Локализованная сводка: пройдено или помечено.",
+          "ja": "Accept-Language に応じた要約。通過またはフラグ。",
+          "vi": "Tóm tắt theo ngôn ngữ, ví dụ đạt hoặc bị gắn cờ."
+        }
+      },
+      {
+        "id": "moderation-multimodal-image_results[]",
+        "name": "image_results[]",
+        "type": "array",
+        "description_i18n": {
+          "zh-TW": "有圖片時出現。每項含 index、flagged，失敗時可能含 error=image_fetch_failed。",
+          "zh-CN": "有图片时出现。每项含 index、flagged，失败时可能含 error=image_fetch_failed。",
+          "en": "Present when images were checked. Each item has index and flagged, and may include error=image_fetch_failed.",
+          "es": "Aparece si se revisaron imágenes. Cada ítem tiene index y flagged, y puede incluir error=image_fetch_failed.",
+          "fr": "Présent si des images ont été contrôlées. Chaque élément a index et flagged, et peut contenir error=image_fetch_failed.",
+          "ru": "Есть, если проверялись изображения. У элемента есть index и flagged, иногда error=image_fetch_failed.",
+          "ja": "画像を審査したときに付きます。各要素は index と flagged。失敗時は error=image_fetch_failed のことがあります。",
+          "vi": "Có khi đã kiểm ảnh. Mỗi mục có index và flagged, có thể kèm error=image_fetch_failed."
+        }
+      }
+    ],
+    "example_request": {
+      "model": "moderation-multimodal",
+      "input": [
+        {
+          "type": "text",
+          "text": "Check this post"
+        },
+        {
+          "type": "image_url",
+          "image_url": {
+            "url": "https://cdn.example.com/sample.jpg"
+          }
+        }
+      ],
+      "checks": {
+        "ad": true,
+        "minor": true,
+        "age_limit": 18
+      }
+    },
+    "example_response": {
+      "id": "modr-7f3c2a1b9e8d",
+      "model": "moderation-multimodal",
+      "results": [
+        {
+          "flagged": true,
+          "categories": {
+            "hate": false,
+            "hate/threatening": false,
+            "harassment": false,
+            "harassment/threatening": false,
+            "self-harm": false,
+            "self-harm/intent": false,
+            "self-harm/instructions": false,
+            "sexual": false,
+            "sexual/minors": false,
+            "violence": false,
+            "violence/graphic": false
+          },
+          "category_scores": {
+            "hate": 0.0,
+            "hate/threatening": 0.0,
+            "harassment": 0.0,
+            "harassment/threatening": 0.0,
+            "self-harm": 0.0,
+            "self-harm/intent": 0.0,
+            "self-harm/instructions": 0.0,
+            "sexual": 0.02,
+            "sexual/minors": 0.0,
+            "violence": 0.01,
+            "violence/graphic": 0.0
+          }
+        }
+      ],
+      "summary": "Content was flagged",
+      "image_results": [
+        {
+          "index": 0,
+          "flagged": true
+        }
+      ]
+    },
+    "input_limits_i18n": {
+      "zh-TW": "文字或公網圖片網址；圖片下載預設上限 64 MB；請求內容上限 128 MB。不接受本機檔案上傳。",
+      "zh-CN": "文本或公网图片网址；图片下载默认上限 64 MB；请求内容上限 128 MB。不接受本机文件上传。",
+      "en": "Text or a public image URL. Image downloads default to 64 MB. Request bodies are limited to 128 MB. Local file upload is not accepted.",
+      "es": "Texto o URL pública de imagen. Descarga de imagen: 64 MB por defecto. Cuerpo: 128 MB. No se acepta archivo local.",
+      "fr": "Texte ou URL d'image publique. Téléchargement d'image : 64 Mo par défaut. Corps : 128 Mo. Pas de fichier local.",
+      "ru": "Текст или публичный URL изображения. Скачивание по умолчанию до 64 МБ. Тело запроса до 128 МБ. Локальный файл не принимается.",
+      "ja": "テキストまたは公開画像 URL。画像ダウンロードの既定上限は 64 MB。本文は 128 MB。ローカルファイルは不可。",
+      "vi": "Văn bản hoặc URL ảnh công khai. Tải ảnh mặc định 64 MB. Nội dung yêu cầu 128 MB. Không nhận tệp máy."
+    }
+  }
+}

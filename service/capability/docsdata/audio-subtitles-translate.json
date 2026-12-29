@@ -1,0 +1,171 @@
+{
+  "public_id": "audio-subtitles-translate",
+  "name_i18n": {
+    "zh-TW": "多語種字幕翻譯",
+    "zh-CN": "多语种字幕翻译",
+    "en": "Subtitle translation",
+    "es": "Traducción de subtítulos",
+    "fr": "Traduction de sous-titres",
+    "ru": "Перевод субтитров",
+    "ja": "字幕翻訳",
+    "vi": "Dịch phụ đề"
+  },
+  "description_i18n": {
+    "zh-TW": "把分條字幕翻譯成目標語言，並保留時間軸。",
+    "zh-CN": "把分条字幕翻译成目标语言，并保留时间轴。",
+    "en": "Translate timed subtitle cues into target languages and keep the timeline.",
+    "es": "Traduce cues temporizados y conserva la línea de tiempo.",
+    "fr": "Traduit des cues minutés et conserve la timeline.",
+    "ru": "Переводит таймкодированные реплики и сохраняет таймлайн.",
+    "ja": "タイムライン付き字幕を目標言語へ翻訳します。",
+    "vi": "Dịch phụ đề theo thời gian sang ngôn ngữ đích và giữ timeline."
+  },
+  "doc_schema": {
+    "endpoint": "/v1/chat/completions",
+    "method": "POST",
+    "execution_mode": "sync",
+    "summary_i18n": {
+      "zh-TW": "同步翻譯字幕。`messages[0].content` 是 JSON 字串；譯文在 `choices[0].message.content`，需再解析。時間軸用毫秒。",
+      "zh-CN": "同步翻译字幕。`messages[0].content` 是 JSON 字符串；译文在 `choices[0].message.content`，需再解析。时间轴用毫秒。",
+      "en": "Synchronous subtitle translation. `messages[0].content` is a JSON string; parse `choices[0].message.content` again. Cue times are milliseconds.",
+      "es": "Traducción síncrona. `messages[0].content` es una cadena JSON; vuelva a analizar `choices[0].message.content`. Tiempos en milisegundos.",
+      "fr": "Traduction synchrone. `messages[0].content` est une chaîne JSON ; analysez encore `choices[0].message.content`. Temps en millisecondes.",
+      "ru": "Синхронный перевод. `messages[0].content` — JSON-строка; повторно разберите `choices[0].message.content`. Время в миллисекундах.",
+      "ja": "同期の字幕翻訳。`messages[0].content` は JSON 文字列。`choices[0].message.content` を再解析。時刻はミリ秒。",
+      "vi": "Dịch phụ đề đồng bộ. `messages[0].content` là chuỗi JSON; phân tích lại `choices[0].message.content`. Thời gian tính bằng mili giây."
+    },
+    "notes_i18n": {
+      "zh-TW": "- 音訊／ASR 的 start、end 是秒；本能力與字幕壓製使用 start_ms、end_ms 毫秒。\n- 可傳 cue_id；解析結果含 cue_id 與 status。status 完整允許值未在閘道程式列出。\n- 支援語言代碼完整清單未在閘道程式列出。範例使用 zh 與 en。\n- 多個 target_languages 是否加總計費，以及空白間隔是否計入，程式未單獨寫明；公開規則是按字幕時間軸秒數。\n- 按秒計費，金額 USD。逾時至少 90 秒，或使用 stream: true。實際扣費見用量紀錄。",
+      "zh-CN": "- 音频／ASR 的 start、end 是秒；本能力与字幕压制使用 start_ms、end_ms 毫秒。\n- 可传 cue_id；解析结果含 cue_id 与 status。status 完整允许值未在网关程序列出。\n- 支持语言代码完整清单未在网关程序列出。示例使用 zh 与 en。\n- 多个 target_languages 是否加总计费，以及空白间隔是否计入，程序未单独写明；公开规则是按字幕时间轴秒数。\n- 按秒计费，金额 USD。超时至少 90 秒，或使用 stream: true。实际扣费见用量记录。",
+      "en": "- ASR start/end values are seconds; this capability and subtitle burn-in use start_ms/end_ms milliseconds.\n- You may pass cue_id. Parsed results include cue_id and status. The gateway code does not list every status value.\n- The gateway code does not list every supported language code. Examples use zh and en.\n- The code does not separately state whether multiple target_languages add charges or whether gaps count. The published rule is subtitle timeline seconds.\n- Billed per second in USD. Use a timeout of at least 90 seconds, or stream: true. See usage logs.",
+      "es": "- ASR usa segundos; aquí y en incrustación, milisegundos.\n- Puede enviar cue_id. El resultado incluye cue_id y status.\n- No hay lista completa de idiomas en el código. Ejemplos: zh y en.\n- No está escrito si varios target_languages suman el cobro.\n- Cobro por segundo en USD. Timeout 90 s o stream: true.",
+      "fr": "- L'ASR utilise des secondes ; ici et pour l'incrustation, des millisecondes.\n- Vous pouvez passer cue_id. Le résultat contient cue_id et status.\n- Pas de liste complète des langues dans le code. Exemples : zh et en.\n- Le code ne dit pas si plusieurs target_languages s'additionnent.\n- Facturé à la seconde en USD. Délai 90 s ou stream: true.",
+      "ru": "- ASR использует секунды; здесь и при вшивании — миллисекунды.\n- Можно передать cue_id. В результате есть cue_id и status.\n- Полного списка языков в коде нет. Примеры: zh и en.\n- Не указано, суммируется ли оплата за несколько target_languages.\n- Оплата за секунду в USD. Таймаут 90 с или stream: true.",
+      "ja": "- ASR の start/end は秒。本能力と字幕焼き付けは start_ms/end_ms ミリ秒。\n- cue_id を渡せます。解析結果に cue_id と status。\n- 対応言語の完全な一覧はコードにありません。例は zh と en。\n- 複数 target_languages の加算有無はコードに明記なし。公開ルールは字幕タイムライン秒。\n- 秒課金、USD。タイムアウト 90 秒以上、または stream: true。",
+      "vi": "- ASR dùng giây; năng lực này và gắn phụ đề dùng mili giây.\n- Có thể gửi cue_id. Kết quả có cue_id và status.\n- Mã cổng không liệt kê đủ mã ngôn ngữ. Ví dụ dùng zh và en.\n- Chưa ghi rõ nhiều target_languages có cộng phí hay không.\n- Tính phí theo giây, USD. Timeout 90 giây hoặc stream: true."
+    },
+    "parameters": [
+      {
+        "id": "audio-subtitles-translate-model",
+        "name": "model",
+        "type": "string",
+        "in": "body",
+        "required": true,
+        "example": "audio-subtitles-translate",
+        "description_i18n": {
+          "zh-TW": "能力公開 ID，固定為 audio-subtitles-translate。",
+          "zh-CN": "能力公开 ID，固定为 audio-subtitles-translate。",
+          "en": "Public capability ID, fixed to audio-subtitles-translate.",
+          "es": "ID público, fijo en audio-subtitles-translate.",
+          "fr": "ID public, fixé à audio-subtitles-translate.",
+          "ru": "Публичный ID, всегда audio-subtitles-translate.",
+          "ja": "能力の公開 ID。固定値は audio-subtitles-translate。",
+          "vi": "ID công khai, cố định là audio-subtitles-translate."
+        }
+      },
+      {
+        "id": "audio-subtitles-translate-messages",
+        "name": "messages",
+        "type": "array",
+        "in": "body",
+        "required": true,
+        "example": "",
+        "description_i18n": {
+          "zh-TW": "user 訊息的 content 是 JSON 字串，需含 target_languages 與 cues。cues 每條含 start_ms、end_ms、text，可含 cue_id。也接受 target_language 字串。",
+          "zh-CN": "user 消息的 content 是 JSON 字符串，需含 target_languages 与 cues。cues 每条含 start_ms、end_ms、text，可含 cue_id。也接受 target_language 字符串。",
+          "en": "The user message content is a JSON string with target_languages and cues. Each cue has start_ms, end_ms, text, and optional cue_id. A single target_language string is also accepted.",
+          "es": "content es una cadena JSON con target_languages y cues.",
+          "fr": "content est une chaîne JSON avec target_languages et cues.",
+          "ru": "content — JSON-строка с target_languages и cues.",
+          "ja": "content は target_languages と cues を含む JSON 文字列。",
+          "vi": "content là chuỗi JSON gồm target_languages và cues."
+        }
+      },
+      {
+        "id": "audio-subtitles-translate-stream",
+        "name": "stream",
+        "type": "boolean",
+        "in": "body",
+        "required": false,
+        "example": "false",
+        "description_i18n": {
+          "zh-TW": "預設 false，回傳完整 JSON。true 時以 SSE 保活，適合長字幕。",
+          "zh-CN": "默认 false，返回完整 JSON。true 时以 SSE 保活，适合长字幕。",
+          "en": "Default false returns full JSON. true uses SSE keep-alive for long subtitle jobs.",
+          "es": "false por defecto. true usa SSE.",
+          "fr": "false par défaut. true utilise SSE.",
+          "ru": "По умолчанию false. true использует SSE.",
+          "ja": "既定 false。true は SSE。",
+          "vi": "Mặc định false. true dùng SSE."
+        }
+      }
+    ],
+    "response_fields": [
+      {
+        "id": "audio-subtitles-translate-id",
+        "name": "id",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "完成 ID。",
+          "zh-CN": "完成 ID。",
+          "en": "Completion ID.",
+          "es": "ID de finalización.",
+          "fr": "ID de complétion.",
+          "ru": "ID завершения.",
+          "ja": "完了 ID。",
+          "vi": "ID hoàn tất."
+        }
+      },
+      {
+        "id": "audio-subtitles-translate-choices[0].message.content",
+        "name": "choices[0].message.content",
+        "type": "string",
+        "description_i18n": {
+          "zh-TW": "JSON 字串。解析後含 results，依語言列出譯文。",
+          "zh-CN": "JSON 字符串。解析后含 results，依语言列出译文。",
+          "en": "JSON string. After parsing it contains results keyed by language.",
+          "es": "Cadena JSON. Tras analizarla, results por idioma.",
+          "fr": "Chaîne JSON. Après analyse, results par langue.",
+          "ru": "JSON-строка. После разбора results по языкам.",
+          "ja": "JSON 文字列。解析後 results に言語別訳文。",
+          "vi": "Chuỗi JSON. Sau khi phân tích có results theo ngôn ngữ."
+        }
+      }
+    ],
+    "example_request": {
+      "model": "audio-subtitles-translate",
+      "stream": false,
+      "messages": [
+        {
+          "role": "user",
+          "content": "{\"source_language\":\"zh\",\"target_languages\":[\"en\"],\"cues\":[{\"cue_id\":\"1\",\"start_ms\":1000,\"end_ms\":4000,\"text\":\"你好，歡迎使用 Nocto。\"}]}"
+        }
+      ]
+    },
+    "example_response": {
+      "id": "chatcmpl-nocto-001",
+      "object": "chat.completion",
+      "model": "audio-subtitles-translate",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "{\"results\":{\"en\":[{\"cue_id\":\"1\",\"start_ms\":1000,\"end_ms\":4000,\"text\":\"Hello, welcome to Nocto.\",\"status\":\"ok\"}]}}"
+          },
+          "finish_reason": "stop"
+        }
+      ]
+    },
+    "input_limits_i18n": {
+      "zh-TW": "JSON 請求；字幕時間軸為毫秒；請求內容上限 128 MB。",
+      "zh-CN": "JSON 请求；字幕时间轴为毫秒；请求内容上限 128 MB。",
+      "en": "JSON request. Cue times in milliseconds. Body limit 128 MB.",
+      "es": "Petición JSON. Tiempos en milisegundos. Cuerpo 128 MB.",
+      "fr": "Requête JSON. Temps en millisecondes. Corps 128 Mo.",
+      "ru": "JSON-запрос. Время в миллисекундах. Тело 128 МБ.",
+      "ja": "JSON リクエスト。時刻はミリ秒。本文 128 MB。",
+      "vi": "Yêu cầu JSON. Thời gian mili giây. Nội dung 128 MB."
+    }
+  }
+}
