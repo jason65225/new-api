@@ -91,6 +91,11 @@ export async function updateUserSettings(
 /**
  * Update interface language preference
  */
+export async function changeUsername(username: string): Promise<ApiResponse> {
+  const res = await api.put('/api/user/self/username', { username })
+  return res.data
+}
+
 export async function updateUserLanguage(
   language: string
 ): Promise<ApiResponse> {

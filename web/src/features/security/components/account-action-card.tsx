@@ -44,7 +44,7 @@ export function AccountActionCard(props: AccountActionCardProps) {
       ),
       description: t(
         props.hasPassword === false
-          ? 'Add a password after verifying your identity'
+          ? 'Verify your identity to add a backup password for third-party sign-in.'
           : 'Update your password to keep your account secure'
       ),
       icon: Shield,

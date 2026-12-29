@@ -306,6 +306,9 @@ func GetWalletAdjustments(c *gin.Context) {
 	}
 	out := make([]gin.H, 0)
 	for _, row := range rows {
+		if row.EventType == model.LedgerEventTopup || row.RefType == "topup" {
+			continue
+		}
 		if row.EventType != model.LedgerEventAdminAdd && row.EventType != model.LedgerEventAdminSubtract && row.EventType != model.LedgerEventAdminOverride {
 			continue
 		}

@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -34,7 +34,9 @@ import { copyToClipboard } from '@/lib/copy-to-clipboard'
 import { formatLogQuota, formatQuota } from '@/lib/format'
 import { useAuthStore } from '@/stores/auth-store'
 
-const ONBOARD_KEY = 'nocto.console.onboard.dismissed'
+const ONBOARD_COLLAPSE_KEY = 'nocto.console.onboard.collapsed'
+const ONBOARD_DISMISSED_KEY = 'nocto.console.onboard.dismissed'
+const ACCOUNT_DISMISS_KEY = 'nocto.console.account.complete.dismissed'
 
 function dayKey(timestamp: number): string {
   const date = new Date(timestamp * 1000)
@@ -43,22 +45,97 @@ function dayKey(timestamp: number): string {
   return `${month}/${day}`
 }
 
+function readCollapsedPreference(): boolean | null {
+  const stored = localStorage.getItem(ONBOARD_COLLAPSE_KEY)
+  if (stored === '1') return true
+  if (stored === '0') return false
+  if (localStorage.getItem(ONBOARD_DISMISSED_KEY) === '1') return true
+  return null
+}
+
+function stepTwoSuffix(
+  hasKey: boolean,
+  hasTopup: boolean,
+  t: (key: string) => string
+) {
+  if (hasKey) return ` · ${t('Done')}`
+  if (hasTopup) return ` · ${t('Next')}`
+  return ''
+}
+
+function stepClass(done: boolean, current: boolean) {
+  if (done) return 'step-box done'
+  if (current) return 'step-box current'
+  return 'step-box'
+}
+
+function CompleteIcon(props: { name: 'mail' | 'lock' | 'user' }) {
+  if (props.name === 'mail') {
+    return (
+      <svg viewBox='0 0 24 24'>
+        <rect x='3' y='5' width='18' height='14' rx='2' />
+        <path d='m3 7 9 6 9-6' />
+      </svg>
+    )
+  }
+  if (props.name === 'lock') {
+    return (
+      <svg viewBox='0 0 24 24'>
+        <rect x='5' y='10' width='14' height='11' rx='2' />
+        <path d='M8 10V7a4 4 0 0 1 8 0v3' />
+      </svg>
+    )
+  }
+  return (
+    <svg viewBox='0 0 24 24'>
+      <circle cx='12' cy='8' r='4' />
+      <path d='M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2' />
+    </svg>
+  )
+}
+
+function StampMark() {
+  return (
+    <div className='stamp' aria-hidden='true'>
+      <svg viewBox='0 0 120 120'>
+        <g filter='url(#stamp-grain)' fill='none' stroke='currentColor'>
+          <circle cx='60' cy='60' r='53' strokeWidth='5' />
+          <circle cx='60' cy='60' r='45' strokeWidth='2' />
+          <path
+            d='m35 61 17 17 34-36'
+            strokeWidth='9'
+            strokeLinecap='round'
+            strokeLinejoin='round'
+          />
+        </g>
+      </svg>
+    </div>
+  )
+}
+
 export function NoctoOverviewPage() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const user = useAuthStore((s) => s.auth.user)
   const apiBase = usePublicApiBaseUrl()
   const [quota, setQuota] = useState(user?.quota ?? 0)
   const [usedQuota, setUsedQuota] = useState(user?.used_quota ?? 0)
   const [requestCount, setRequestCount] = useState(user?.request_count ?? 0)
+  const [email, setEmail] = useState(user?.email || '')
+  const [hasPassword, setHasPassword] = useState(user?.has_password !== false)
+  const [usernameCanChange, setUsernameCanChange] = useState(false)
+  const [username, setUsername] = useState(user?.username || '')
   const [keys, setKeys] = useState<ApiKey[]>([])
   const [logs, setLogs] = useState<UsageLog[]>([])
   const [chart, setChart] = useState<QuotaDataItem[]>([])
   const [chartMode, setChartMode] = useState<'spend' | 'calls'>('spend')
   const [todayCalls, setTodayCalls] = useState(0)
-  const [dismissed, setDismissed] = useState(
-    () => localStorage.getItem(ONBOARD_KEY) === '1'
+  const [collapsePref, setCollapsePref] = useState<boolean | null>(() =>
+    readCollapsedPreference()
   )
-  const [showOnboard, setShowOnboard] = useState(true)
+  const [accountDismissed, setAccountDismissed] = useState(
+    () => localStorage.getItem(ACCOUNT_DISMISS_KEY) === '1'
+  )
 
   useEffect(() => {
     const end = Math.floor(Date.now() / 1000)
@@ -68,6 +145,10 @@ export function NoctoOverviewPage() {
         setQuota(Number(response.data.quota) || 0)
         setUsedQuota(Number(response.data.used_quota) || 0)
         setRequestCount(Number(response.data.request_count) || 0)
+        setEmail(String(response.data.email || ''))
+        setHasPassword(response.data.has_password !== false)
+        setUsernameCanChange(Boolean(response.data.username_can_change))
+        setUsername(String(response.data.username || ''))
       }
     })
     void getApiKeys({ p: 1, size: 50 }).then((response) => {
@@ -108,9 +189,10 @@ export function NoctoOverviewPage() {
   const enabledKeys = keys.filter((item) => item.status === 1).length
   const hasTopup = quota > 0 || usedQuota > 0
   const hasKey = keys.length > 0
-  const hasLog = usedQuota > 0 || logs.some((item) => item.type === LOG_TYPE_ENUM.CONSUME)
-  const completedSteps = [hasTopup, hasKey, hasLog].filter(Boolean).length
+  const hasUsedKey = keys.some((item) => (item.accessed_time || 0) > 0)
+  const completedSteps = [hasTopup, hasKey, hasUsedKey].filter(Boolean).length
   const onboardComplete = completedSteps === 3
+  const collapsed = collapsePref === null ? onboardComplete : collapsePref
 
   const daily = useMemo(() => {
     const buckets = new Map<string, { quota: number; count: number }>()
@@ -139,9 +221,11 @@ export function NoctoOverviewPage() {
     const y = 185 - (value / maxValue) * 140
     return { x, y }
   })
-  const line = points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`).join(' ')
-  const area = `${line} L ${points[points.length - 1]?.x ?? 600} 185 L 60 185 Z`
-
+  const line = points
+    .map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`)
+    .join(' ')
+  const area = `${line} L ${points.at(-1)?.x ?? 600} 185 L 60 185 Z`
+  const lineColor = chartMode === 'spend' ? '#FF7A2F' : '#22D3EE'
   const snippet = `curl --location '${apiBase}/v1/key' --header 'Authorization: Bearer YOUR_API_KEY'`
 
   async function copySnippet() {
@@ -149,18 +233,92 @@ export function NoctoOverviewPage() {
     toast.success(ok ? t('Copied to clipboard') : t('Copy failed'))
   }
 
-  function dismissOnboard() {
-    localStorage.setItem(ONBOARD_KEY, '1')
-    setDismissed(true)
-    setShowOnboard(false)
+  function persistCollapsed(next: boolean) {
+    localStorage.setItem(ONBOARD_COLLAPSE_KEY, next ? '1' : '0')
+    localStorage.removeItem(ONBOARD_DISMISSED_KEY)
+    setCollapsePref(next)
+  }
+
+  function goSecurity(target: string) {
+    void navigate({ to: '/security', hash: target })
+  }
+
+  const missing: {
+    id: string
+    icon: 'mail' | 'lock' | 'user'
+    title: string
+    desc: string
+    priority?: boolean
+  }[] = []
+  if (!email) {
+    missing.push({
+      id: 'email',
+      icon: 'mail',
+      title: t('Bind email'),
+      desc: t('Used to receive statements and security alerts.'),
+      priority: true,
+    })
+  }
+  if (!hasPassword) {
+    missing.push({
+      id: 'password',
+      icon: 'lock',
+      title: t('Set a backup password'),
+      desc: t('Sign in even when a third-party login is unavailable.'),
+    })
+  }
+  if (usernameCanChange) {
+    missing.push({
+      id: 'username',
+      icon: 'user',
+      title: t('Change the auto-generated username'),
+      desc: t('Currently {{name}}. You can change it only once.', {
+        name: username,
+      }),
+    })
   }
 
   return (
     <>
+      <svg width='0' height='0' style={{ position: 'absolute' }} aria-hidden='true'>
+        <defs>
+          <filter id='stamp-grain' x='-10%' y='-10%' width='120%' height='120%'>
+            <feTurbulence
+              type='fractalNoise'
+              baseFrequency='.08'
+              numOctaves='3'
+              seed='7'
+              result='noise'
+            />
+            <feDisplacementMap
+              in='SourceGraphic'
+              in2='noise'
+              scale='3.5'
+              xChannelSelector='R'
+              yChannelSelector='G'
+              result='rough'
+            />
+            <feTurbulence
+              type='fractalNoise'
+              baseFrequency='.75'
+              numOctaves='2'
+              seed='3'
+              result='grain'
+            />
+            <feColorMatrix
+              in='grain'
+              type='matrix'
+              values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -3.2 0 0 0 2.55'
+              result='mask'
+            />
+            <feComposite in='rough' in2='mask' operator='in' />
+          </filter>
+        </defs>
+      </svg>
       <div className='page-head'>
         <div>
           <h1 className='page-title'>
-            {hasLog || hasKey || hasTopup
+            {hasUsedKey || hasKey || hasTopup
               ? t('Welcome back, {{name}}', { name: user?.username || '' })
               : t('Welcome, {{name}}', { name: user?.username || '' })}
           </h1>
@@ -168,43 +326,51 @@ export function NoctoOverviewPage() {
             {t('Track balance, capability usage trends, and API key status.')}
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 10 }}>
-          {!onboardComplete ? (
-            <button
-              className='btn'
-              type='button'
-              onClick={() => setShowOnboard((value) => !value)}
-            >
-              {showOnboard ? t('Hide getting started') : t('Show getting started')}
-            </button>
-          ) : null}
+        <div className='head-actions'>
+          <button
+            className={`btn${onboardComplete ? ' lowkey' : ''}`}
+            type='button'
+            aria-expanded={!collapsed}
+            aria-controls='onboard-steps'
+            onClick={() => persistCollapsed(!collapsed)}
+          >
+            {collapsed ? t('Show getting started') : t('Hide getting started')}
+          </button>
           <Link to='/keys' className='btn btn-primary'>
             + {t('Create API key')}
           </Link>
         </div>
       </div>
 
-      {!onboardComplete && !dismissed && showOnboard ? (
-        <div className='onboard-card'>
+      {!collapsed ? (
+        <div
+          className='onboard-card'
+          style={{ ['--stamp-opacity' as string]: 0.4, ['--step-scale' as string]: 1.5 }}
+        >
           <div className='onboard-top'>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 15, fontWeight: 700, color: '#fff' }}>
-                  {t('Quick start · 3 steps to your first request')}
-                </span>
-                <span className='badge b-orange'>
-                  {completedSteps} / 3 {t('completed')}
-                </span>
-              </div>
-              <p className='card-sub' style={{ marginTop: 2 }}>
-                {t('This card hides after the first successful call, or you can close it.')}
-              </p>
+            <div className='onboard-title'>
+              {t('Quick start · 3 steps to your first request')}
             </div>
-            <button className='btn btn-sm' type='button' onClick={dismissOnboard}>
-              {t('Dismiss for now')}
-            </button>
+            <div className='right'>
+              <span className='badge b-orange'>
+                {t('{{done}}/3 completed', { done: completedSteps })}
+              </span>
+              <button
+                type='button'
+                className='icon-btn'
+                aria-expanded={!collapsed}
+                aria-controls='onboard-steps'
+                aria-label={t('Hide getting started')}
+                title={t('Hide getting started')}
+                onClick={() => persistCollapsed(true)}
+              >
+                <svg viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.9'>
+                  <path d='m6 15 6-6 6 6' />
+                </svg>
+              </button>
+            </div>
           </div>
-          <div className='onboard-steps'>
+          <div className='onboard-steps' id='onboard-steps'>
             <div className={`step-box${hasTopup ? ' done' : ' current'}`}>
               <div className='step-head'>
                 <span className='step-num'>
@@ -213,46 +379,61 @@ export function NoctoOverviewPage() {
               </div>
               <div className='step-title'>{t('Prepare account credit')}</div>
               <p className='step-desc'>
-                {t('Current available balance')}{' '}
-                <span className='mono' style={{ color: '#fff' }}>
-                  {formatQuota(quota)}
-                </span>
+                {t('Top up to call paid capabilities.')}
               </p>
-              <Link to='/wallet' className='btn btn-sm'>
+              <Link to='/wallet' className='btn btn-sm align-start'>
                 {t('View wallet balance')}
               </Link>
+              {hasTopup ? <StampMark /> : null}
             </div>
-            <div className={`step-box${hasKey ? ' done' : hasTopup ? ' current' : ''}`}>
+            <div className={stepClass(hasKey, hasTopup)}>
               <div className='step-head'>
                 <span className='step-num'>
-                  STEP 02{hasKey ? ` · ${t('Done')}` : hasTopup ? ` · ${t('Next')}` : ''}
+                  STEP 02
+                  {stepTwoSuffix(hasKey, hasTopup, t)}
                 </span>
               </div>
               <div className='step-title'>{t('Create an API key')}</div>
               <p className='step-desc'>
-                {t('Create a dedicated key for development or production.')}
+                {t(
+                  'Create a dedicated key for development or production, with its own spending limit and allowed capabilities.'
+                )}
               </p>
-              <Link to='/keys' className='btn btn-primary btn-sm'>
+              <Link to='/keys' className='btn btn-primary btn-sm align-start'>
                 {t('Create key now')} →
               </Link>
+              {hasKey ? <StampMark /> : null}
             </div>
-            <div className={`step-box${hasLog ? ' done' : hasKey ? ' current' : ''}`}>
+            <div className={stepClass(hasUsedKey, hasKey)}>
               <div className='step-head'>
-                <span className='step-num'>STEP 03</span>
+                <span className='step-num'>
+                  STEP 03
+                  {hasUsedKey ? ` · ${t('Done')}` : ''}
+                  {!hasUsedKey && hasKey ? ` · ${t('Next')}` : ''}
+                </span>
               </div>
               <div className='step-title'>{t('Send the first request')}</div>
               <p className='step-desc'>
                 {t('REST, CLI, and Remote MCP are supported. Copy to test.')}
               </p>
-              <div className='mini-code' style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
-                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {t('cURL · Check the current key')}
-                  </span>
+              <div
+                className='mini-code'
+                style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                    marginBottom: 6,
+                  }}
+                >
+                  <span>cURL · {t('Check the current key')}</span>
+                  <span>{t('Free')}</span>
                 </div>
                 {snippet}
               </div>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <div className='step-actions'>
                 <button className='btn btn-sm' type='button' onClick={() => void copySnippet()}>
                   {t('Copy cURL')}
                 </button>
@@ -260,16 +441,82 @@ export function NoctoOverviewPage() {
                   {t('View API docs')}
                 </Link>
               </div>
+              {hasUsedKey ? <StampMark /> : null}
             </div>
           </div>
         </div>
+      ) : null}
+
+      {!accountDismissed && missing.length > 0 ? (
+        <section className='card account-card'>
+          <div className='card-head'>
+            <div className='card-title'>{t('Complete your account')}</div>
+            <button
+              className='icon-btn'
+              type='button'
+              aria-label={t('Dismiss account reminder')}
+              title={t('Close')}
+              onClick={() => {
+                localStorage.setItem(ACCOUNT_DISMISS_KEY, '1')
+                setAccountDismissed(true)
+              }}
+            >
+              <svg viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.9'>
+                <path d='m6 6 12 12M18 6 6 18' />
+              </svg>
+            </button>
+          </div>
+          <div className='complete-list'>
+            {missing.map((item) => (
+              <button
+                key={item.id}
+                type='button'
+                className={`complete-item${item.priority ? ' priority' : ''}`}
+                onClick={() => goSecurity(item.id)}
+              >
+                <span className='ico' aria-hidden='true'>
+                  <CompleteIcon name={item.icon} />
+                </span>
+                <span className='grow' style={{ minWidth: 0 }}>
+                  <strong>{item.title}</strong>
+                  <span className='desc'>{item.desc}</span>
+                </span>
+                <span className='arrow'>→</span>
+              </button>
+            ))}
+          </div>
+        </section>
       ) : null}
 
       <div className='kpi-grid'>
         <div className='kpi-card'>
           <div className='kpi-label'>
             <span>{t('Available balance')}</span>
-            <span className='badge b-green'>USD</span>
+            <span className='kpi-right'>
+              <span className='badge b-green'>USD</span>
+              <span className='plus-tip' data-tip={t('Top up')}>
+                <button
+                  type='button'
+                  className='plus-btn'
+                  aria-label={t('Top up')}
+                  onClick={() =>
+                    void navigate({ to: '/wallet', search: { focus: 'topup' } })
+                  }
+                >
+                  <span>
+                    <svg
+                      viewBox='0 0 24 24'
+                      fill='none'
+                      stroke='currentColor'
+                      strokeWidth='2.8'
+                      strokeLinecap='round'
+                    >
+                      <path d='M12 5v14M5 12h14' />
+                    </svg>
+                  </span>
+                </button>
+              </span>
+            </span>
           </div>
           <div className='kpi-val'>{formatQuota(quota)}</div>
           <div className='kpi-foot'>{t('Live wallet balance')}</div>
@@ -306,9 +553,13 @@ export function NoctoOverviewPage() {
         <div className='card'>
           <div className='card-head'>
             <div>
-              <div className='card-title'>{t('7-day capability spend trend')}</div>
+              <div className='card-title'>
+                {chartMode === 'spend'
+                  ? t('7-day capability spend trend')
+                  : t('7-day capability call trend')}
+              </div>
               <div className='card-sub'>
-                {t('Daily totals across video, image, audio, and LLM capabilities')}
+                {t('Daily totals across all capability usage')}
               </div>
             </div>
             <div className='seg-tabs'>
@@ -331,27 +582,29 @@ export function NoctoOverviewPage() {
           <svg viewBox='0 0 640 220' width='100%' height='220' style={{ display: 'block' }}>
             <defs>
               <linearGradient id='areaGrad' x1='0' y1='0' x2='0' y2='1'>
-                <stop offset='0%' stopColor={chartMode === 'spend' ? '#FF6B1A' : '#22D3EE'} stopOpacity='0.34' />
-                <stop offset='100%' stopColor={chartMode === 'spend' ? '#FF6B1A' : '#22D3EE'} stopOpacity='0' />
+                <stop offset='0%' stopColor={lineColor} stopOpacity='0.34' />
+                <stop offset='100%' stopColor={lineColor} stopOpacity='0' />
               </linearGradient>
             </defs>
             <path d={area} fill='url(#areaGrad)' />
             <path
               d={line}
               fill='none'
-              stroke={chartMode === 'spend' ? '#FF7A2F' : '#22D3EE'}
+              stroke={lineColor}
               strokeWidth='2.6'
               strokeLinecap='round'
               strokeLinejoin='round'
             />
             {points.map((point) => (
               <circle
+                className='chart-point'
                 key={`${point.x}-${point.y}`}
                 cx={point.x}
                 cy={point.y}
                 r='4.5'
                 fill='#0B0D0F'
-                stroke='#FF8A4C'
+                stroke={lineColor}
+                style={{ color: lineColor }}
                 strokeWidth='2.5'
               />
             ))}
@@ -398,7 +651,10 @@ export function NoctoOverviewPage() {
                     <div className='mono' style={{ fontWeight: 600 }}>
                       -{formatLogQuota(log.quota)}
                     </div>
-                    <span className={`badge ${log.type === 5 ? 'b-red' : 'b-green'}`} style={{ fontSize: 10 }}>
+                    <span
+                      className={`badge ${log.type === 5 ? 'b-red' : 'b-green'}`}
+                      style={{ fontSize: 10 }}
+                    >
                       {log.type === 5 ? t('Error') : '200 OK'}
                     </span>
                   </div>

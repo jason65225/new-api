@@ -68,6 +68,7 @@ beforeEach(() => {
     removeItem: () => undefined,
   })
   vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined)
+  Element.prototype.scrollIntoView = () => undefined
   useAuthStore
     .getState()
     .auth.setUser({ ...profile, permissions: { sidebar_settings: false } })
@@ -167,14 +168,14 @@ describe('security page migration', () => {
         .map((region) => within(region).getAllByRole('heading')[0].textContent)
     ).toEqual([
       'Login & Authentication',
-      'Sessions & Access',
+      'Sessions',
       'Account Actions',
       'Privacy',
     ])
     expect(
-      within(login).getByRole('button', { name: 'Change Password' })
+      within(login).getByRole('button', { name: 'Change' })
     ).toBeVisible()
-    expect(within(login).getByText('Account Bindings')).toBeVisible()
+    expect(within(login).getByText('Linked sign-in methods')).toBeVisible()
     const verification = screen.getByRole('complementary', {
       name: 'Security verification',
     })
@@ -183,25 +184,18 @@ describe('security page migration', () => {
       await within(verification).findByText('Two-Factor Authentication')
     ).toBeVisible()
     expect(
-      within(verification).getByRole('switch', { name: 'Record IP Address' })
+      screen.getByText(
+        'For account security, the system records the source IP of calls.'
+      )
     ).toBeVisible()
-    expect(verification).toHaveClass('xl:sticky', 'xl:top-0')
-    expect(verification.parentElement).toHaveClass(
-      'grid',
-      'xl:grid-cols-[minmax(0,1fr)_minmax(360px,0.46fr)]'
-    )
-    const access = screen.getByRole('region', { name: 'Sessions & Access' })
-    expect(within(access).getByText('Access tokens')).toBeVisible()
+    expect(screen.queryByText('Access tokens')).not.toBeInTheDocument()
     expect(
-      await within(access).findByText('No active login sessions')
-    ).toBeVisible()
-    expect(
-      screen.getByRole('switch', { name: 'Record IP Address' })
+      await screen.findByText('No active login sessions')
     ).toBeVisible()
     expect(
       within(screen.getByRole('region', { name: 'Account Actions' })).getByRole(
         'button',
-        { name: 'Delete Account' }
+        { name: 'Delete' }
       )
     ).toBeVisible()
   })
@@ -213,12 +207,6 @@ describe('security page migration', () => {
     })
     expect(within(bindings).getAllByRole('listitem')).toHaveLength(5)
     expect(within(bindings).getByText('Gitea')).toBeVisible()
-    expect(bindings).toHaveClass(
-      'grid-cols-1',
-      'sm:grid-cols-2',
-      'lg:grid-cols-3',
-      'gap-2'
-    )
     expect(screen.queryByText('Custom OAuth')).not.toBeInTheDocument()
   })
 
@@ -226,7 +214,7 @@ describe('security page migration', () => {
     const user = userEvent.setup()
     await renderPage()
     const action = await screen.findByRole('button', {
-      name: 'Change Password',
+      name: 'Change',
     })
     action.focus()
     await user.keyboard('{Enter}')
@@ -255,7 +243,9 @@ describe('security page migration', () => {
     ).not.toBeInTheDocument()
     expect(screen.queryByText('Account Bindings')).not.toBeInTheDocument()
     expect(
-      screen.queryByRole('switch', { name: 'Record IP Address' })
+      screen.queryByText(
+        'For account security, the system records the source IP of calls.'
+      )
     ).not.toBeInTheDocument()
     expect(api.get).not.toHaveBeenCalledWith('/api/user/passkey')
     expect(api.get).not.toHaveBeenCalledWith('/api/user/2fa/status')
@@ -268,11 +258,11 @@ describe('security page migration', () => {
     await renderPage()
     expect(await screen.findByText('Failed to load profile')).toBeVisible()
     expect(
-      screen.queryByRole('button', { name: 'Delete Account' })
+      screen.queryByRole('button', { name: 'Delete' })
     ).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Retry' }))
     expect(
-      await screen.findByRole('button', { name: 'Delete Account' })
+      await screen.findByRole('button', { name: 'Delete' })
     ).toBeVisible()
   })
 })

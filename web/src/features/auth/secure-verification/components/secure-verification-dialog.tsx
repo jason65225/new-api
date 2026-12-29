@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { KeyRound, Loader2, ShieldCheck } from 'lucide-react'
-import { useId } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Dialog } from '@/components/dialog'
@@ -43,8 +43,69 @@ interface SecureVerificationDialogProps {
   onInputChange: (input: VerificationInput) => void
 }
 
+function renderMethodSwitcher(args: {
+  twoFactorAndPasskey: boolean
+  availableMethods: { method: VerificationMethod }[]
+  methods: { method: VerificationMethod; available: boolean }[]
+  current: VerificationMethod
+  verifying: boolean
+  selectMethod: (method: string) => void
+  t: (key: string) => string
+}) {
+  if (args.twoFactorAndPasskey) {
+    return (
+      <div className='seg-tabs' role='tablist'>
+        {args.availableMethods.map((option) => (
+          <button
+            key={option.method}
+            type='button'
+            role='tab'
+            className={`seg-btn${args.current === option.method ? ' active' : ''}`}
+            aria-selected={args.current === option.method}
+            disabled={args.verifying}
+            onClick={() => args.selectMethod(option.method)}
+          >
+            {args.t(methodLabels[option.method])}
+          </button>
+        ))}
+      </div>
+    )
+  }
+  return (
+    <TabsList>
+      {args.methods.map((option) => (
+        <TabsTrigger
+          key={option.method}
+          value={option.method}
+          disabled={!option.available || args.verifying}
+        >
+          {args.t(methodLabels[option.method])}
+        </TabsTrigger>
+      ))}
+    </TabsList>
+  )
+}
+
+function verificationDescription(
+  method: string | undefined,
+  acceptsBackupCode: boolean,
+  login: boolean,
+  t: (key: string) => string
+) {
+  if (method === '2fa') {
+    if (acceptsBackupCode) {
+      return t(
+        'Enter the 6-digit code from your authenticator app, or an unused backup code.'
+      )
+    }
+    return t('Enter the 6-digit code from your authenticator app')
+  }
+  if (login) return t('Verify your identity to finish signing in.')
+  return t('Confirm your identity before accessing this sensitive action.')
+}
+
 const methodLabels: Record<VerificationMethod, string> = {
-  '2fa': 'Authenticator code',
+  '2fa': 'Authenticator',
   passkey: 'Passkey',
   password: 'Password',
   oauth: 'Linked account',
@@ -54,12 +115,22 @@ const methodLabels: Record<VerificationMethod, string> = {
 export function SecureVerificationDialog(props: SecureVerificationDialogProps) {
   const { t } = useTranslation()
   const inputId = useId()
+  const autoSubmitted = useRef('')
   const state = props.state
-  if (state.phase === 'idle') return null
   const ready =
     state.phase === 'ready' || state.phase === 'verifying' ? state : null
   const input = ready?.input
   const verifying = state.phase === 'verifying'
+
+  useEffect(() => {
+    if (input?.method !== '2fa' || verifying) return
+    const code = input.code.trim()
+    if (!/^\d{6}$/.test(code) || autoSubmitted.current === code) return
+    autoSubmitted.current = code
+    void props.onVerify()
+  }, [input, verifying, props])
+
+  if (state.phase === 'idle') return null
   const login = state.request.scope === 'auth.login'
   const acceptsBackupCode =
     state.request.scope !== '2fa.backup_codes.regenerate'
@@ -74,6 +145,12 @@ export function SecureVerificationDialog(props: SecureVerificationDialogProps) {
   const showSubmit = state.phase !== 'error' && input?.method !== 'oauth'
   const error = 'error' in state ? state.error : undefined
   const formId = `${inputId}-form`
+  const availableMethods =
+    ready?.requirements.methods.filter((option) => option.available) ?? []
+  const twoFactorAndPasskey =
+    availableMethods.length === 2 &&
+    availableMethods.some((option) => option.method === '2fa') &&
+    availableMethods.some((option) => option.method === 'passkey')
 
   const selectMethod = (method: string) => {
     switch (method) {
@@ -109,10 +186,7 @@ export function SecureVerificationDialog(props: SecureVerificationDialogProps) {
         </>
       }
       description={
-        state.request.description ??
-        (login
-          ? t('Verify your identity to finish signing in.')
-          : t('Confirm your identity before accessing this sensitive action.'))
+        state.request.description ?? verificationDescription(input?.method, acceptsBackupCode, login, t)
       }
       contentClassName='sm:max-w-md'
       contentHeight='auto'
@@ -170,17 +244,17 @@ export function SecureVerificationDialog(props: SecureVerificationDialogProps) {
             </div>
           ) : (
             <Tabs value={input.method} onValueChange={selectMethod}>
-              <TabsList>
-                {ready.requirements.methods.map((option) => (
-                  <TabsTrigger
-                    key={option.method}
-                    value={option.method}
-                    disabled={!option.available || verifying}
-                  >
-                    {t(methodLabels[option.method])}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
+              {availableMethods.length > 1
+                ? renderMethodSwitcher({
+                    twoFactorAndPasskey,
+                    availableMethods,
+                    methods: ready.requirements.methods,
+                    current: input.method,
+                    verifying,
+                    selectMethod,
+                    t,
+                  })
+                : null}
               <TabsContent value='password' className='space-y-2'>
                 <Label htmlFor={inputId}>{t('Password')}</Label>
                 <Input
@@ -199,14 +273,11 @@ export function SecureVerificationDialog(props: SecureVerificationDialogProps) {
                 />
               </TabsContent>
               <TabsContent value='2fa' className='space-y-2'>
-                <Label htmlFor={inputId}>
-                  {acceptsBackupCode
-                    ? t('Authenticator code or backup code')
-                    : t('Authenticator code')}
-                </Label>
+                <Label htmlFor={inputId}>{t('Authenticator code')}</Label>
                 <Input
                   id={inputId}
                   autoComplete='one-time-code'
+                  inputMode='numeric'
                   maxLength={acceptsBackupCode ? 9 : 6}
                   autoFocus
                   disabled={verifying}
@@ -218,13 +289,6 @@ export function SecureVerificationDialog(props: SecureVerificationDialogProps) {
                     })
                   }
                 />
-                <p className='text-muted-foreground text-sm'>
-                  {acceptsBackupCode
-                    ? t(
-                        'Enter the 6-digit authenticator code or an unused backup code.'
-                      )
-                    : t('Enter the 6-digit authenticator code.')}
-                </p>
               </TabsContent>
               <TabsContent value='passkey' className='space-y-3'>
                 <PasskeyDomainSelector

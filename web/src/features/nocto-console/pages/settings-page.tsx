@@ -22,48 +22,75 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { updateStatementEmailEnabled } from '@/features/nocto-console/api/statements'
-import { updateUserLanguage, updateUserProfile } from '@/features/profile/api'
+import { updateUserLanguage, updateUserProfile, updateUserSettings } from '@/features/profile/api'
 import { useProfile } from '@/features/profile/hooks'
-import { useTwoFA } from '@/features/security/hooks/use-two-fa'
 import {
   interfaceLanguageOptionsForRole,
   publicInterfaceLanguage,
 } from '@/i18n/languages'
+import { getCurrencyDisplay } from '@/lib/currency'
 import { handleServerError } from '@/lib/handle-server-error'
 import { useAuthStore } from '@/stores/auth-store'
 import { useStatus } from '@/hooks/use-status'
+
+function quotaPerUsd(): number {
+  const unit = getCurrencyDisplay().config.quotaPerUnit
+  return unit > 0 ? unit : 500000
+}
+
+function quotaToUsd(quota: number): string {
+  return (quota / quotaPerUsd()).toFixed(2)
+}
+
+function usdToQuota(usd: number): number {
+  return Math.round(usd * quotaPerUsd())
+}
 
 export function NoctoSettingsPage() {
   const { t, i18n } = useTranslation()
   const { profile, refreshProfile } = useProfile()
   const { status } = useStatus()
   const user = useAuthStore((s) => s.auth.user)
-  const twoFA = useTwoFA()
   const [displayName, setDisplayName] = useState('')
-  const [email, setEmail] = useState('')
   const [language, setLanguage] = useState(
     publicInterfaceLanguage(i18n.language, user?.role)
   )
-  const [currentPassword, setCurrentPassword] = useState('')
-  const [nextPassword, setNextPassword] = useState('')
   const [statementEmail, setStatementEmail] = useState(true)
+  const [lowBalance, setLowBalance] = useState(true)
+  const [thresholdUsd, setThresholdUsd] = useState('5.00')
+  const [savedKey, setSavedKey] = useState('')
   const options = interfaceLanguageOptionsForRole(user?.role)
-  const emailVerification =
-    status?.email_verification ?? status?.data?.email_verification ?? false
-  const passkeyEnabled = Boolean(status?.passkey_login ?? status?.data?.passkey_login)
+  const defaultThreshold =
+    Number(status?.quota_remind_threshold ?? status?.data?.quota_remind_threshold) ||
+    2500000
 
   useEffect(() => {
     if (!profile) return
-    const shown = profile.display_name === 'Root User' ? profile.username : profile.display_name
+    const shown =
+      profile.display_name === 'Root User' ? profile.username : profile.display_name
     setDisplayName(shown || profile.username || '')
-    setEmail(profile.email || '')
     try {
-      const setting = typeof profile.setting === 'string' ? JSON.parse(profile.setting) : profile.setting
-      if (setting && setting.statement_email_enabled === false) setStatementEmail(false)
+      const setting =
+        typeof profile.setting === 'string'
+          ? JSON.parse(profile.setting)
+          : profile.setting
+      setStatementEmail(setting?.statement_email_enabled !== false)
+      setLowBalance(setting?.quota_warning_enabled !== false)
+      const threshold = Number(setting?.quota_warning_threshold) || defaultThreshold
+      setThresholdUsd(quotaToUsd(threshold))
     } catch {
       setStatementEmail(true)
+      setLowBalance(true)
+      setThresholdUsd(quotaToUsd(defaultThreshold))
     }
-  }, [profile])
+  }, [profile, defaultThreshold])
+
+  function flashSaved(key: string) {
+    setSavedKey(key)
+    window.setTimeout(() => {
+      setSavedKey((current) => (current === key ? '' : current))
+    }, 1800)
+  }
 
   async function saveProfile() {
     const response = await updateUserProfile({
@@ -86,18 +113,41 @@ export function NoctoSettingsPage() {
     }
   }
 
-  async function savePassword() {
-    const response = await updateUserProfile({
-      original_password: currentPassword,
-      password: nextPassword,
-    })
+  async function saveStatement(enabled: boolean) {
+    setStatementEmail(enabled)
+    const response = await updateStatementEmailEnabled(enabled)
     if (!response.success) {
-      handleServerError(response, t('Failed to update password'))
+      handleServerError(response, t('Failed to update settings'))
       return
     }
-    toast.success(t('Password updated'))
-    setCurrentPassword('')
-    setNextPassword('')
+    flashSaved('statement')
+  }
+
+  async function saveLowBalance(enabled: boolean) {
+    setLowBalance(enabled)
+    const response = await updateUserSettings({ quota_warning_enabled: enabled })
+    if (!response.success) {
+      handleServerError(response, t('Failed to update settings'))
+      return
+    }
+    flashSaved('lowbal')
+  }
+
+  async function saveThreshold() {
+    const value = Number(thresholdUsd)
+    if (!Number.isFinite(value) || value < 0) {
+      toast.error(t('Enter a threshold of 0 or more'))
+      return
+    }
+    const response = await updateUserSettings({
+      quota_warning_threshold: usdToQuota(value),
+    })
+    if (!response.success) {
+      handleServerError(response, t('Failed to update settings'))
+      return
+    }
+    setThresholdUsd(value.toFixed(2))
+    flashSaved('lowbal')
   }
 
   if (!profile) {
@@ -110,45 +160,55 @@ export function NoctoSettingsPage() {
     )
   }
 
+  const boundEmail = profile.email || ''
+
   return (
     <>
       <div className='page-head'>
-        <div>
-          <h1 className='page-title'>{t('Settings')}</h1>
-          <p className='page-sub'>
-            {t('Manage profile, password, quick sign-in methods, and interface language.')}
-          </p>
-        </div>
+        <h1 className='page-title'>{t('Settings')}</h1>
       </div>
       <div className='settings-grid'>
-        <div className='card'>
-          <div className='card-title' style={{ marginBottom: 14 }}>
+        <section className='card'>
+          <div className='card-title' style={{ marginBottom: 16 }}>
             {t('Account details and preferences')}
           </div>
           <div className='field'>
-            <label>{t('Username')}</label>
-            <input className='input mono' value={profile?.username || ''} disabled style={{ opacity: 0.65 }} />
-          </div>
-          <div className='field'>
-            <label>{t('Display name')}</label>
-            <input className='input' value={displayName} onChange={(event) => setDisplayName(event.target.value)} />
-          </div>
-          <div className='field'>
-            <label>
-              {emailVerification
-                ? t('Contact email')
-                : t('Contact email (optional when SMTP is disabled)')}
-            </label>
+            <label htmlFor='username'>{t('Username')}</label>
             <input
-              className='input'
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder='name@company.com'
+              id='username'
+              className='input mono'
+              value={profile.username || ''}
+              disabled
+              style={{ opacity: 0.65 }}
             />
           </div>
           <div className='field'>
-            <label>{t('Default interface language')}</label>
+            <label htmlFor='display'>{t('Display name')}</label>
+            <input
+              id='display'
+              className='input'
+              value={displayName}
+              onChange={(event) => setDisplayName(event.target.value)}
+            />
+          </div>
+          <div className='field'>
+            <div className='field-top'>
+              <label htmlFor='contact'>{t('Contact email')}</label>
+              <Link to='/security' hash='email' className='link'>
+                {t('Change on the Security page')} →
+              </Link>
+            </div>
+            <input
+              id='contact'
+              className='input'
+              readOnly
+              value={boundEmail || t('Not bound yet')}
+            />
+          </div>
+          <div className='field' style={{ marginBottom: 22 }}>
+            <label htmlFor='language'>{t('Default interface language')}</label>
             <select
+              id='language'
               className='select'
               value={language}
               onChange={(event) => void saveLanguage(event.target.value)}
@@ -160,96 +220,110 @@ export function NoctoSettingsPage() {
               ))}
             </select>
           </div>
-          <div className='field'>
-            <label>
-              <input
-                type='checkbox'
-                checked={statementEmail}
-                onChange={(event) => {
-                  const enabled = event.target.checked
-                  setStatementEmail(enabled)
-                  void updateStatementEmailEnabled(enabled).then((response) => {
-                    if (!response.success) handleServerError(response, t('Failed to update settings'))
-                  })
-                }}
-              />{' '}
-              {t('Email me when a monthly statement is ready')}
-            </label>
-          </div>
-          <button className='btn btn-primary' type='button' disabled={!profile} onClick={() => void saveProfile()}>
+          <button
+            className='btn btn-primary'
+            type='button'
+            disabled={!profile}
+            onClick={() => void saveProfile()}
+          >
             {t('Save changes')}
           </button>
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div className='card'>
-            <div className='card-title' style={{ marginBottom: 14 }}>
-              {t('Quick sign-in and passkeys')}
+        </section>
+        <section className='card'>
+          <div className='card-title' style={{ marginBottom: 16 }}>
+            {t('Notifications')}
+          </div>
+          <div className='switch-row'>
+            <div>
+              <div className='switch-title'>
+                <span id='statement-label'>{t('Monthly statement emails')}</span>
+                <span className='saved' role='status'>
+                  {savedKey === 'statement' ? `✓ ${t('Saved')}` : ''}
+                </span>
+              </div>
+              <div className='switch-desc' id='statement-desc'>
+                {boundEmail
+                  ? t('On the 1st of each month, the statement is sent to {{email}}', {
+                      email: boundEmail,
+                    })
+                  : t('Bind an email to receive the statement on the 1st of each month.')}
+              </div>
             </div>
-            <div className='oauth-row'>
+            <button
+              type='button'
+              className='switch'
+              role='switch'
+              aria-checked={statementEmail}
+              aria-labelledby='statement-label'
+              aria-describedby='statement-desc'
+              onClick={() => void saveStatement(!statementEmail)}
+            />
+          </div>
+          <div className='switch-group'>
+            <div className='switch-row'>
               <div>
-                <div style={{ fontWeight: 600 }}>GitHub</div>
-                <div className='card-sub'>
-                  {profile?.github_id ? t('GitHub sign-in is connected') : t('GitHub sign-in is not connected')}
+                <div className='switch-title'>
+                  <span id='lowbal-label'>{t('Low balance reminder')}</span>
+                  <span className='saved' role='status'>
+                    {savedKey === 'lowbal' ? `✓ ${t('Saved')}` : ''}
+                  </span>
+                </div>
+                <div className='switch-desc' id='lowbal-desc'>
+                  {boundEmail
+                    ? t(
+                        'Email {{email}} when the wallet balance falls below the amount below.',
+                        { email: boundEmail }
+                      )
+                    : t(
+                        'After you bind an email, we will notify you when the balance falls below the amount below.'
+                      )}
                 </div>
               </div>
-              <span className={`badge ${profile?.github_id ? 'b-green' : 'b-slate'}`}>
-                {profile?.github_id ? t('Bound') : t('Unbound')}
-              </span>
+              <button
+                type='button'
+                className='switch'
+                role='switch'
+                aria-checked={lowBalance}
+                aria-labelledby='lowbal-label'
+                aria-describedby='lowbal-desc'
+                onClick={() => void saveLowBalance(!lowBalance)}
+              />
             </div>
-            <div className='oauth-row'>
-              <div>
-                <div style={{ fontWeight: 600 }}>{t('Two-Factor Authentication')}</div>
-                <div className='card-sub'>
-                  {twoFA.status.enabled ? t('Enabled') : t('Disabled')}
+            {lowBalance ? (
+              <div className='lowbal-amt'>
+                <label htmlFor='lowbal-amt'>{t('Reminder threshold')}</label>
+                <div className='lowbal-input'>
+                  <span>$</span>
+                  <input
+                    id='lowbal-amt'
+                    className='input mono'
+                    inputMode='decimal'
+                    value={thresholdUsd}
+                    aria-label={t('Reminder threshold (USD)')}
+                    onChange={(event) => setThresholdUsd(event.target.value)}
+                    onBlur={() => void saveThreshold()}
+                  />
                 </div>
-              </div>
-              <Link to='/security' className='btn btn-sm'>
-                {t('Manage')}
-              </Link>
-            </div>
-            {passkeyEnabled ? (
-              <div className='oauth-row' style={{ marginBottom: 0 }}>
-                <div>
-                  <div style={{ fontWeight: 600 }}>{t('Passkey sign-in')}</div>
-                  <div className='card-sub'>
-                    {t('Register a passkey to sign in with this device')}
-                  </div>
-                </div>
-                <Link to='/security' className='btn btn-sm'>
-                  {t('Add Passkey')}
-                </Link>
+                <span className='switch-desc'>
+                  {t(
+                    'Default $5.00. We remind you once when the balance falls below the threshold, and reset after a top-up brings it back above the threshold.'
+                  )}
+                </span>
               </div>
             ) : null}
           </div>
-          <div className='card'>
-            <div className='card-title' style={{ marginBottom: 14 }}>
-              {t('Change password')}
+          <div className='switch-row'>
+            <div>
+              <div className='switch-title'>{t('Key anomaly alerts')}</div>
+              <div className='switch-desc'>
+                {t(
+                  'A security email is sent when unusual API key use is detected. This cannot be turned off.'
+                )}
+              </div>
             </div>
-            <div className='field'>
-              <label>{t('Current password')}</label>
-              <input
-                className='input'
-                type='password'
-                value={currentPassword}
-                onChange={(event) => setCurrentPassword(event.target.value)}
-                placeholder={t('Enter current password')}
-              />
-            </div>
-            <div className='field'>
-              <label>{t('New password')}</label>
-              <input
-                className='input'
-                type='password'
-                value={nextPassword}
-                onChange={(event) => setNextPassword(event.target.value)}
-                placeholder={t('At least 8 characters')}
-              />
-            </div>
-            <button className='btn' type='button' onClick={() => void savePassword()}>
-              {t('Update password')}
-            </button>
+            <span className='badge b-slate'>{t('Always on')}</span>
           </div>
-        </div>
+        </section>
       </div>
     </>
   )

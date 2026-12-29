@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"strings"
+	"sync"
 	"unicode"
 
 	"github.com/QuantumNous/new-api/common"
@@ -348,6 +349,63 @@ func (token *Token) Update() (err error) {
 	return DB.Model(token).Select("name", "status", "expired_time", "remain_quota", "unlimited_quota",
 		"model_limits_enabled", "model_limits", "allow_ips", "group", "cross_group_retry", "auto_groups",
 		"allow_user_quota_query").Updates(token).Error
+}
+
+const tokenAccessedTimeTouchInterval int64 = 300
+
+// tokenAccessedTimeTouches stores the last process-local write time for each
+// token id so a stale cached AccessedTime cannot cause a write on every call.
+var tokenAccessedTimeTouches sync.Map
+
+// tokenAccessedTimeWrites tracks in-flight accessed_time updates so tests can
+// wait before swapping or closing the database those writes still use.
+var tokenAccessedTimeWrites sync.WaitGroup
+
+// WaitTokenAccessedTimeWrites blocks until every scheduled accessed_time
+// update has finished. Tests call this before replacing or closing DB.
+func WaitTokenAccessedTimeWrites() {
+	tokenAccessedTimeWrites.Wait()
+}
+
+// TouchTokenAccessedTime records that the key was used, including free
+// endpoints such as GET /v1/key that never change quota. The first use
+// (AccessedTime == 0) is written promptly. Later uses write at most once
+// every 300 seconds, and the database update runs off the request path.
+func TouchTokenAccessedTime(token *Token) {
+	if token == nil || token.Id <= 0 {
+		return
+	}
+	now := common.GetTimestamp()
+	if token.AccessedTime > 0 {
+		if now-token.AccessedTime < tokenAccessedTimeTouchInterval {
+			return
+		}
+		if last, ok := tokenAccessedTimeTouches.Load(token.Id); ok {
+			if lastTouch, ok := last.(int64); ok && now-lastTouch < tokenAccessedTimeTouchInterval {
+				return
+			}
+		}
+	}
+	tokenAccessedTimeTouches.Store(token.Id, now)
+	token.AccessedTime = now
+	id := token.Id
+	db := DB
+	tokenAccessedTimeWrites.Go(func() {
+		defer func() {
+			if recovered := recover(); recovered != nil {
+				common.SysError(common.LogText("panic updating token accessed_time: %v", recovered))
+			}
+		}()
+		// A test may have swapped DB after this write was scheduled. Write
+		// only to the handle captured for this call, and skip it once that
+		// handle is no longer the active database.
+		if db == nil || DB != db {
+			return
+		}
+		if err := db.Model(&Token{}).Where("id = ?", id).Update("accessed_time", now).Error; err != nil {
+			common.SysLog(common.LogText("failed to update token accessed_time: %s", err.Error()))
+		}
+	})
 }
 
 func (token *Token) SelectUpdate() (err error) {

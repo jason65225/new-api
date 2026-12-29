@@ -42,7 +42,7 @@ import {
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { login, register, wechatLoginByCode } from '@/features/auth/api'
+import { register, wechatLoginByCode } from '@/features/auth/api'
 import { LegalConsent } from '@/features/auth/components/legal-consent'
 import { OAuthProviders } from '@/features/auth/components/oauth-providers'
 import { registerFormSchema } from '@/features/auth/constants'
@@ -53,6 +53,7 @@ import {
   getAffiliateCode,
   saveAffiliateCode,
 } from '@/features/auth/lib/storage'
+import { isLoginChallenge } from '@/features/auth/secure-verification/api'
 import { useStatus } from '@/hooks/use-status'
 import { handleServerError } from '@/lib/handle-server-error'
 import { AuthOperationError } from '@/lib/secure-verification'
@@ -192,26 +193,10 @@ export function SignUpForm({
       })
 
       if (res?.success) {
-        const passwordLoginEncryptionEnabled =
-          (status?.password_login_encryption_enabled ??
-            status?.data?.password_login_encryption_enabled ??
-            false) === true
-        const loginTurnstileToken = consumeTurnstileToken()
-        if (loginTurnstileToken === null) {
-          toast.success(t('Account created. Please sign in to continue.'))
-          redirectToLogin()
-          return
-        }
-        const signedIn = await login({
-          username: data.username,
-          password: data.password,
-          turnstile: loginTurnstileToken,
-          passwordEncryptionEnabled: passwordLoginEncryptionEnabled,
-        })
-        if (signedIn?.success) {
-          toast.success(t('Account created'))
-          await handleLoginResult(signedIn.data, '/dashboard')
-          return
+        toast.success(t('Account created'))
+        if (res.data) {
+          const signedIn = await handleLoginResult(res.data, '/dashboard')
+          if (signedIn || isLoginChallenge(res.data)) return
         }
         toast.success(t('Account created. Please sign in to continue.'))
         redirectToLogin()

@@ -58,6 +58,7 @@ const STATUS_RELATED_KEYS = new Set([
   'NoctoAnnouncementEnabled',
   'NoctoAnnouncementText',
   'NoctoAnnouncementLink',
+  'NoctoUserAccessTokensEnabled',
   'passkey.enabled',
   'passkey.rp_id',
   'passkey.legacy_rp_ids',

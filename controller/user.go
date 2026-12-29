@@ -114,7 +114,7 @@ func loginMethodFromContext(c *gin.Context) string {
 		return method
 	}
 	switch c.FullPath() {
-	case "/api/user/login":
+	case "/api/user/login", "/api/user/register":
 		return "password"
 	case "/api/user/login/2fa":
 		return "2fa"
@@ -205,6 +205,9 @@ func setupLoginAtAuthVersion(user *model.User, expectedAuthVersion int64, c *gin
 }
 
 func writeLoginResponse(c *gin.Context, user *model.User, bundle *service.AuthBundle) {
+	if c.GetString("login_method") == "" && c.FullPath() == "/api/user/register" {
+		c.Set("login_method", "password")
+	}
 	c.Set("login_method", bundle.Session.LoginMethod)
 	model.UpdateUserLastLoginAt(user.Id)
 	service.WriteRefreshCookie(c, bundle.RefreshToken)
@@ -348,11 +351,9 @@ func Register(c *gin.Context) {
 		}
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"success": true,
-		"message": "",
-	})
-	return
+	insertedUser.HasPassword = insertedUser.Password != ""
+	c.Set("login_method", "password")
+	setupLogin(&insertedUser, nil, c)
 }
 
 func GetAllUsers(c *gin.Context) {
@@ -516,32 +517,35 @@ func buildSelfUserData(user *model.User) map[string]any {
 	permissions := calculateUserPermissions(user.Role)
 	permissions["admin_permissions"] = authz.Capabilities(user.Id, user.Role)
 	return map[string]any{
-		"id":                user.Id,
-		"username":          user.Username,
-		"display_name":      user.DisplayName,
-		"has_password":      user.HasPassword,
-		"role":              user.Role,
-		"status":            user.Status,
-		"email":             user.Email,
-		"github_id":         user.GitHubId,
-		"discord_id":        user.DiscordId,
-		"oidc_id":           user.OidcId,
-		"wechat_id":         user.WeChatId,
-		"telegram_id":       user.TelegramId,
-		"group":             user.Group,
-		"quota":             user.Quota,
-		"used_quota":        user.UsedQuota,
-		"request_count":     user.RequestCount,
-		"aff_code":          user.AffCode,
-		"aff_count":         user.AffCount,
-		"aff_quota":         user.AffQuota,
-		"aff_history_quota": user.AffHistoryQuota,
-		"inviter_id":        user.InviterId,
-		"linux_do_id":       user.LinuxDOId,
-		"setting":           user.Setting,
-		"stripe_customer":   user.StripeCustomer,
-		"sidebar_modules":   userSetting.SidebarModules, // 正确提取sidebar_modules字段
-		"permissions":       permissions,
+		"id":                      user.Id,
+		"username":                user.Username,
+		"display_name":            user.DisplayName,
+		"has_password":            user.HasPassword,
+		"role":                    user.Role,
+		"status":                  user.Status,
+		"email":                   user.Email,
+		"github_id":               user.GitHubId,
+		"discord_id":              user.DiscordId,
+		"oidc_id":                 user.OidcId,
+		"wechat_id":               user.WeChatId,
+		"telegram_id":             user.TelegramId,
+		"group":                   user.Group,
+		"quota":                   user.Quota,
+		"used_quota":              user.UsedQuota,
+		"request_count":           user.RequestCount,
+		"aff_code":                user.AffCode,
+		"aff_count":               user.AffCount,
+		"aff_quota":               user.AffQuota,
+		"aff_history_quota":       user.AffHistoryQuota,
+		"inviter_id":              user.InviterId,
+		"linux_do_id":             user.LinuxDOId,
+		"setting":                 user.Setting,
+		"username_changed":        userSetting.UsernameChanged,
+		"username_can_change":     model.UserCanChangeGeneratedUsername(user),
+		"username_auto_generated": model.UserCanChangeGeneratedUsername(user) || userSetting.UsernameChanged,
+		"stripe_customer":         user.StripeCustomer,
+		"sidebar_modules":         userSetting.SidebarModules, // 正确提取sidebar_modules字段
+		"permissions":             permissions,
 	}
 }
 
@@ -1517,4 +1521,32 @@ func UpdateUserSetting(c *gin.Context) {
 	}
 
 	common.ApiSuccessT(c, "Settings updated", nil)
+}
+
+type changeUsernameRequest struct {
+	Username string `json:"username"`
+}
+
+// ChangeUsername lets a user rename an auto-generated username once.
+func ChangeUsername(c *gin.Context) {
+	var req changeUsernameRequest
+	if err := common.DecodeJson(c.Request.Body, &req); err != nil {
+		common.ApiErrorT(c, "Invalid parameters")
+		return
+	}
+	err := model.ChangeGeneratedUsername(c.GetInt("id"), req.Username)
+	switch {
+	case err == nil:
+		common.ApiSuccess(c, gin.H{"username": strings.TrimSpace(req.Username)})
+	case errors.Is(err, model.ErrUsernameAlreadyChanged):
+		common.ApiErrorT(c, "Username already changed")
+	case errors.Is(err, model.ErrUsernameChangeNotAllowed):
+		common.ApiErrorT(c, "Username cannot be changed")
+	case errors.Is(err, model.ErrUsernameTaken):
+		common.ApiErrorT(c, "Username already exists or has been deleted")
+	case errors.Is(err, model.ErrUsernameInvalid):
+		common.ApiErrorT(c, "Invalid parameters")
+	default:
+		common.ApiError(c, err)
+	}
 }

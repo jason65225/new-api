@@ -100,6 +100,7 @@ func InitOptionMap() {
 	common.OptionMap["NoctoAnnouncementEnabled"] = "false"
 	common.OptionMap["NoctoAnnouncementText"] = ""
 	common.OptionMap["NoctoAnnouncementLink"] = ""
+	common.OptionMap["NoctoUserAccessTokensEnabled"] = strconv.FormatBool(common.NoctoUserAccessTokensEnabled)
 	common.OptionMap["TaskPublicAddress"] = system_setting.TaskPublicAddress
 	common.OptionMap["WorkerUrl"] = system_setting.WorkerUrl
 	common.OptionMap["WorkerValidKey"] = system_setting.WorkerValidKey
@@ -210,6 +211,7 @@ func InitOptionMap() {
 	if err := LoadOptionsFromDatabase(); err != nil {
 		common.SysError(common.LogText("failed to load options from database: %s", err.Error()))
 	}
+	migrateQuotaRemindThresholdDefault()
 }
 
 // LoadOptionsFromDatabase applies every stored option. A failed read keeps
@@ -678,6 +680,8 @@ func updateOptionMap(key string, value string) (err error) {
 		common.QuotaForInvitee, _ = strconv.Atoi(value)
 	case "QuotaRemindThreshold":
 		common.QuotaRemindThreshold, _ = strconv.Atoi(value)
+	case "NoctoUserAccessTokensEnabled":
+		common.NoctoUserAccessTokensEnabled = value == "true" || value == "1"
 	case "PreConsumedQuota":
 		common.PreConsumedQuota, _ = strconv.Atoi(value)
 	case "ModelRequestRateLimitCount":
@@ -841,6 +845,18 @@ func parseNoctoWalletCents(text string) (int64, error) {
 		return 0, err
 	}
 	return dollars*100 + fracCents, nil
+}
+
+// migrateQuotaRemindThresholdDefault updates production databases that still
+// hold the old $0.002 default (1000 quota) to the $5.00 default. Any other
+// administrator-set threshold is left unchanged.
+func migrateQuotaRemindThresholdDefault() {
+	if common.QuotaRemindThreshold != 1000 {
+		return
+	}
+	if err := UpdateOption("QuotaRemindThreshold", "2500000"); err != nil {
+		common.SysError(common.LogText("failed to migrate QuotaRemindThreshold: %s", err.Error()))
+	}
 }
 
 func noctoWalletDigits(value string) bool {

@@ -89,6 +89,8 @@ func setupSecurityEnrollmentTest(t *testing.T) (*model.User, service.AuthIdentit
 	}
 	common.SetDatabaseTypes(dbType, dbType)
 	common.PasswordLoginEncryptionEnabled = false
+	previousAccessTokens := common.NoctoUserAccessTokensEnabled
+	common.NoctoUserAccessTokensEnabled = true
 	common.RedisEnabled = false
 	common.SessionSecret = "security-enrollment-test-secret"
 	*system_setting.GetPasskeySettings() = system_setting.PasskeySettings{Enabled: true, RPID: "example.com", Origins: "https://example.com", RPDisplayName: "new-api"}
@@ -97,6 +99,7 @@ func setupSecurityEnrollmentTest(t *testing.T) (*model.User, service.AuthIdentit
 		common.SetDatabaseTypes(previousMain, previousLog)
 		common.RedisEnabled, common.SessionSecret = previousRedis, previousSecret
 		common.PasswordLoginEncryptionEnabled = previousEncryption
+		common.NoctoUserAccessTokensEnabled = previousAccessTokens
 		*system_setting.GetPasskeySettings() = previousSettings
 		connection, err := db.DB()
 		if err == nil {
