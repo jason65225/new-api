@@ -18,7 +18,7 @@ export function StatementDisputeDetailPage() {
     if (!id) return
     void adminGetDispute(id).then((res) => {
       if (!res.success) {
-        handleServerError(res, t('Failed to load dispute'))
+        handleServerError({ ...res, message: res.message ? t(res.message) : res.message }, t('Failed to load dispute'))
         return
       }
       setData(res.data)
@@ -29,7 +29,7 @@ export function StatementDisputeDetailPage() {
     const id = Number(params.id)
     const res = await adminResolveDispute(id, note)
     if (!res.success) {
-      handleServerError(res, t('Failed to resolve dispute'))
+      handleServerError({ ...res, message: res.message ? t(res.message) : res.message }, t('Failed to resolve dispute'))
       return
     }
     toast.success(t('Dispute resolved'))
@@ -50,7 +50,7 @@ export function StatementDisputeDetailPage() {
         ) : (
           <div className='space-y-4'>
             <p>
-              {String(dispute.ticket_no || '')} · {String(dispute.month || '')} · {String(dispute.status || '')}
+              {String(dispute.ticket_no || '')} · {String(dispute.month || '')} · {dispute.status === 'resolved' ? t('Resolved') : t('Open')}
             </p>
             <p>{String(data.username || '')} · {String(data.email || '')}</p>
             <p>{String(dispute.description || '')}</p>

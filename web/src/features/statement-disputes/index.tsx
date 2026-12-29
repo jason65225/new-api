@@ -7,6 +7,14 @@ import { handleServerError } from '@/lib/handle-server-error'
 
 import { adminListDisputes, type AdminDispute } from '@/features/nocto-console/api/statements'
 
+function disputeTypeLabel(type: string, t: (key: string) => string): string {
+  if (type === 'amount') return t('Amount mismatch')
+  if (type === 'refund') return t('Refund not received')
+  if (type === 'calls') return t('Call count mismatch')
+  if (type === 'other') return t('Other')
+  return type
+}
+
 export function StatementDisputesPage() {
   const { t } = useTranslation()
   const [rows, setRows] = useState<AdminDispute[]>([])
@@ -27,7 +35,7 @@ export function StatementDisputesPage() {
     }).then((res) => {
       if (cancelled) return
       if (!res.success) {
-        handleServerError(res, t('Failed to load disputes'))
+        handleServerError({ ...res, message: res.message ? t(res.message) : res.message }, t('Failed to load disputes'))
         return
       }
       setRows(res.data?.items || [])
@@ -64,7 +72,11 @@ export function StatementDisputesPage() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
+              {rows.length === 0 ? (
+                <tr>
+                  <td className='p-4 text-center' colSpan={6}>{t('No statement disputes')}</td>
+                </tr>
+              ) : rows.map((row) => (
                 <tr key={row.id} className='border-b'>
                   <td className='p-2'>
                     <Link to='/statement-disputes/$id' params={{ id: String(row.id) }}>
@@ -73,8 +85,8 @@ export function StatementDisputesPage() {
                   </td>
                   <td className='p-2'>{row.month}</td>
                   <td className='p-2'>{row.user_id}</td>
-                  <td className='p-2'>{row.type}</td>
-                  <td className='p-2'>{row.status}</td>
+                  <td className='p-2'>{disputeTypeLabel(row.type, t)}</td>
+                  <td className='p-2'>{row.status === 'resolved' ? t('Resolved') : t('Open')}</td>
                   <td className='p-2'>{new Date(row.created_at * 1000).toISOString().slice(0, 19).replace('T', ' ')}</td>
                 </tr>
               ))}
