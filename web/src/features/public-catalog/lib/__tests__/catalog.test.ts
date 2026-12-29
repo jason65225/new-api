@@ -220,10 +220,10 @@ describe('public catalog helpers', () => {
     expect(example.cues).toBeUndefined()
     expect(example.style).toBeUndefined()
     expect(example.prompt).toEqual({
-      video_url: 'https://cdn.example.com/sample.mp4',
       cues: [{ start: 0, end: 1, text: 'Hello' }],
       style: { font_size: 24 },
     })
+    expect(JSON.stringify(example).match(/video_url/g)).toHaveLength(1)
   })
 
   test('forces 480p when the capability supports that tier', () => {
@@ -268,10 +268,39 @@ describe('public catalog helpers', () => {
     expect(example.detection).toBeUndefined()
     expect(example.region_x).toBeUndefined()
     expect(example.prompt).toEqual({
-      video_url: 'https://cdn.example.com/sample.mp4',
       detection: 'auto',
       region_x: 12,
     })
+    expect(JSON.stringify(example).match(/video_url/g)).toHaveLength(1)
+  })
+
+  test('lifts prompt.video_url before using the sample fallback', () => {
+    const watermarkFromPrompt = {
+      ...watermark,
+      sku_prices: [
+        { value: '480p', label: '480p', price_per_unit: 0.02 },
+        { value: '720p', label: '720p', price_per_unit: 0.04 },
+      ],
+      doc_schema: {
+        endpoint: '/v1/videos',
+        parameters: [{ name: 'model', type: 'string', required: true }],
+        example_request: JSON.stringify({
+          model: 'video-watermark-remove',
+          prompt: JSON.stringify({
+            video_url: 'https://cdn.example.com/from-prompt.mp4',
+          }),
+          resolution: '720p',
+        }),
+      },
+    }
+    const example = capabilityRequestExample(
+      resolveCapabilityDocSchema(watermarkFromPrompt),
+      watermarkFromPrompt.public_id,
+      watermarkFromPrompt
+    )
+    expect(example.video_url).toBe('https://cdn.example.com/from-prompt.mp4')
+    expect(example.prompt).toBeUndefined()
+    expect(JSON.stringify(example).match(/video_url/g)).toHaveLength(1)
   })
 
   test('uses the lowest supported tier when 480p is unavailable', () => {
@@ -302,7 +331,18 @@ describe('public catalog helpers', () => {
     expect(example.prompt).toBeUndefined()
   })
 
-  test('replaces Simplified brand sample text with the locale greeting', () => {
+  test('replaces cue text inside the stored translate JSON string', () => {
+    const storedContent = JSON.stringify({
+      source_language: 'zh',
+      target_languages: ['en'],
+      cues: [
+        {
+          start_ms: 0,
+          end_ms: 1500,
+          text: '你好，欢迎使用灵枭平台。',
+        },
+      ],
+    })
     const translate = {
       ...watermark,
       public_id: 'audio-subtitles-translate',
@@ -315,7 +355,7 @@ describe('public catalog helpers', () => {
         parameters: [{ name: 'model', type: 'string', required: true }],
         example_request: JSON.stringify({
           model: 'audio-subtitles-translate',
-          messages: [{ role: 'user', content: '你好，欢迎使用灵枭平台。' }],
+          messages: [{ role: 'user', content: storedContent }],
         }),
       },
     }
@@ -325,8 +365,18 @@ describe('public catalog helpers', () => {
       translate,
       'zh-TW'
     )
-    expect(example.messages).toEqual([
-      { role: 'user', content: '你好，歡迎使用 Nocto。' },
-    ])
+    const messages = example.messages as Array<{ content: string }>
+    expect(typeof messages[0].content).toBe('string')
+    expect(JSON.parse(messages[0].content)).toEqual({
+      source_language: 'zh',
+      target_languages: ['en'],
+      cues: [
+        {
+          start_ms: 0,
+          end_ms: 1500,
+          text: '你好，歡迎使用 Nocto。',
+        },
+      ],
+    })
   })
 })

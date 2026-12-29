@@ -521,16 +521,11 @@ function normalizeVideoPrompt(next: Record<string, unknown>) {
     next.resolution = promptFields.resolution
   }
   delete promptFields.resolution
+  delete promptFields.video_url
 
-  const extraKeys = Object.keys(promptFields).filter(
-    (key) => key !== 'video_url'
-  )
-  if (extraKeys.length === 0) {
+  if (Object.keys(promptFields).length === 0) {
     delete next.prompt
     return
-  }
-  if (typeof next.video_url === 'string' && promptFields.video_url == null) {
-    promptFields.video_url = next.video_url
   }
   next.prompt = promptFields
 }
@@ -548,30 +543,60 @@ function isHelloSampleText(value: string): boolean {
   return /你好[，,]/.test(text) && /欢迎使用/.test(text)
 }
 
-function normalizeExampleText(value: unknown, language?: string): unknown {
+function parseStructuredJson(value: string): unknown | null {
+  const text = value.trim()
+  if (!text.startsWith('{') && !text.startsWith('[')) return null
+  try {
+    return JSON.parse(text) as unknown
+  } catch {
+    return null
+  }
+}
+
+function replaceSampleText(value: string, language?: string): string {
+  if (isHelloSampleText(value)) {
+    return localizedExampleText(language, 'hello')
+  }
+  if (
+    value === '今天天气不错' ||
+    value === '今天天氣不錯' ||
+    value === 'example' ||
+    value === 'The weather is nice today.'
+  ) {
+    return localizedExampleText(language, 'weather')
+  }
+  return value
+}
+
+function normalizeExampleText(
+  value: unknown,
+  language?: string,
+  structured = false,
+  fieldName?: string
+): unknown {
   if (typeof value === 'string') {
-    if (isHelloSampleText(value)) {
-      return localizedExampleText(language, 'hello')
+    const parsed = parseStructuredJson(value)
+    if (parsed !== null) {
+      return JSON.stringify(
+        normalizeExampleText(parsed, language, true, fieldName)
+      )
     }
-    if (
-      value === '今天天气不错' ||
-      value === '今天天氣不錯' ||
-      value === 'example' ||
-      value === 'The weather is nice today.'
-    ) {
-      return localizedExampleText(language, 'weather')
+    if (structured && fieldName !== 'text' && fieldName !== 'cue') {
+      return value
     }
-    return value
+    return replaceSampleText(value, language)
   }
   if (Array.isArray(value)) {
-    return value.map((item) => normalizeExampleText(item, language))
+    return value.map((item) =>
+      normalizeExampleText(item, language, structured, fieldName)
+    )
   }
   if (value && typeof value === 'object') {
     const next: Record<string, unknown> = {}
     for (const [key, item] of Object.entries(
       value as Record<string, unknown>
     )) {
-      next[key] = normalizeExampleText(item, language)
+      next[key] = normalizeExampleText(item, language, structured, key)
     }
     return next
   }
@@ -602,10 +627,10 @@ function normalizeCapabilityExample(
       }
     }
     delete next.input
+    normalizeVideoPrompt(next)
     if (next.video_url == null) {
       next.video_url = SAMPLE_VIDEO_URL
     }
-    normalizeVideoPrompt(next)
     const resolution = defaultResolutionForCapability({
       publicId: String(next.model || capability?.public_id || ''),
       category: capability?.category,
