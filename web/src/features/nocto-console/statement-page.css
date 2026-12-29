@@ -1,4 +1,10 @@
 /* Monthly statement page — matches the approved prototype. */
+.nocto-console .dispute-detail { display: grid; gap: 14px; }
+.nocto-console .dispute-fields { display: grid; gap: 10px; margin: 0; }
+.nocto-console .dispute-fields > div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; }
+.nocto-console .dispute-fields dt { color: var(--text-3); font-size: 12px; }
+.nocto-console .dispute-fields dd { margin: 0; }
+.nocto-console .dispute-section { margin-top: 8px; }
 .nocto-console .st-title { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
 .nocto-console .st-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
 .nocto-console .st-actions .btn { min-height:38px; }
