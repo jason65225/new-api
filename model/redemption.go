@@ -174,7 +174,7 @@ func Redeem(key string, userId int) (quota int, err error) {
 		if result.RowsAffected == 0 {
 			return errors.New("redemption code already used")
 		}
-		return creditTopUpQuotaEvent(tx, userId, redemption.Quota, nil, LedgerEventRedemption, "redemption")
+		return creditTopUpQuotaEvent(tx, userId, redemption.Quota, nil, LedgerEventRedemption, "redemption", "")
 	})
 	if err != nil {
 		common.SysError(common.LogText("redemption failed: %s", err.Error()))

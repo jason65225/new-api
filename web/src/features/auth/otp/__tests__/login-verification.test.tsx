@@ -151,7 +151,7 @@ it('routes a primary-authenticated challenge into shared verification without ap
     })
   )
   expect(
-    await screen.findByLabelText('Authenticator code or backup code')
+    await screen.findByLabelText('Authenticator code')
   ).toBeVisible()
   expect(router.state.location.pathname).toBe('/otp')
   expect(useAuthStore.getState().auth.user).toBeNull()
@@ -184,7 +184,7 @@ it('writes authentication only after verification and preserves the original des
   const { router } = renderLoginVerification()
   const user = userEvent.setup()
   await user.type(
-    await screen.findByLabelText('Authenticator code or backup code'),
+    await screen.findByLabelText('Authenticator code'),
     '123456'
   )
   expect(useAuthStore.getState().auth.pendingLoginVerification).toBeNull()
@@ -207,7 +207,7 @@ it('cancels verification with Escape and returns to sign-in without authenticati
   const post = vi.spyOn(api, 'post')
   const { router } = renderLoginVerification()
   const user = userEvent.setup()
-  await screen.findByLabelText('Authenticator code or backup code')
+  await screen.findByLabelText('Authenticator code')
   await user.keyboard('{Escape}')
   await waitFor(() => expect(router.state.location.pathname).toBe('/sign-in'))
   expect(post).not.toHaveBeenCalled()
@@ -223,7 +223,7 @@ it.each(['unmount', 'account switch'] as const)(
     const { router } = renderLoginVerification()
     const user = userEvent.setup()
     await user.type(
-      await screen.findByLabelText('Authenticator code or backup code'),
+      await screen.findByLabelText('Authenticator code'),
       '123456'
     )
     await user.click(screen.getByRole('button', { name: 'Verify' }))
@@ -261,13 +261,10 @@ it('rejects submission after the five-minute challenge deadline without sending 
   const post = vi.spyOn(api, 'post')
   renderLoginVerification()
   const user = userEvent.setup()
-  await user.type(
-    await screen.findByLabelText('Authenticator code or backup code'),
-    '123456'
-  )
+  await screen.findByLabelText('Authenticator code')
   const later = Date.now() + 301000
   vi.spyOn(Date, 'now').mockReturnValue(later)
-  await user.click(screen.getByRole('button', { name: 'Verify' }))
+  await user.type(screen.getByLabelText('Authenticator code'), '123456')
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Login flow expired. Please sign in again.'
   )

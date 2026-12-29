@@ -53,6 +53,7 @@ const defaultNoctoSettings: NoctoSettings = {
   NoctoAnnouncementEnabled: 'false',
   NoctoAnnouncementText: '',
   NoctoAnnouncementLink: '',
+  NoctoUserAccessTokensEnabled: 'false',
 }
 
 export function NoctoSettingsPage() {

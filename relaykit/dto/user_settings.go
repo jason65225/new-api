@@ -19,6 +19,7 @@ type UserSetting struct {
 	BillingPreference                string  `json:"billing_preference,omitempty"`                   // BillingPreference 扣费策略（订阅/钱包）
 	Language                         string  `json:"language,omitempty"`                             // Language 用户语言偏好 (zh, en)
 	StatementEmailEnabled            *bool   `json:"statement_email_enabled,omitempty"`              // 月對帳單郵件，未設置時發送
+	UsernameChanged                  bool    `json:"username_changed,omitempty"`                     // 自動產生的用戶名已修改過一次
 }
 
 var (

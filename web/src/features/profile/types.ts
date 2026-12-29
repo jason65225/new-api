@@ -36,6 +36,9 @@ export interface ApiResponse<T = unknown> {
  */
 export interface UserProfile {
   has_password?: boolean
+  username_changed?: boolean
+  username_can_change?: boolean
+  username_auto_generated?: boolean
   permissions?: UserPermissions
   /** User ID */
   id: number

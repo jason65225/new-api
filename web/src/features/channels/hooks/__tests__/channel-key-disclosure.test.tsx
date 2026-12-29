@@ -91,7 +91,7 @@ it.each(['switch', 'close'] as const)(
     const view = render(<Harness open channelId={123} />)
     await user.click(screen.getByRole('button', { name: 'Reveal' }))
     await user.type(
-      await screen.findByLabelText('Authenticator code or backup code'),
+      await screen.findByLabelText('Authenticator code'),
       '123456'
     )
     await user.click(screen.getByRole('button', { name: 'Verify' }))
@@ -129,7 +129,7 @@ it('cancels a pending verification when the selected channel changes', async () 
   const view = render(<Harness open channelId={123} />)
   await user.click(screen.getByRole('button', { name: 'Reveal' }))
   await user.type(
-    await screen.findByLabelText('Authenticator code or backup code'),
+    await screen.findByLabelText('Authenticator code'),
     '123456'
   )
   await user.click(screen.getByRole('button', { name: 'Verify' }))

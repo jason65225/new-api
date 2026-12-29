@@ -330,6 +330,13 @@ export function NoctoWalletPage() {
   }, [])
 
   useEffect(() => {
+    if (search.focus !== 'topup') return
+    const input = document.getElementById('wallet-topup-amount')
+    input?.scrollIntoView({ block: 'center' })
+    input?.focus()
+  }, [search.focus])
+
+  useEffect(() => {
     const tradeNo = search.topup?.trim()
     if (!tradeNo) return
     pollStartedAt.current = Date.now()
@@ -443,14 +450,15 @@ export function NoctoWalletPage() {
         log.type === LOG_TYPE_ENUM.TOPUP &&
         isRedemptionLog(log.content) &&
         !isManualAdjust
+      if (log.type === LOG_TYPE_ENUM.TOPUP && !redeem && !isManualAdjust) {
+        continue
+      }
       const refund = log.type === LOG_TYPE_ENUM.REFUND
-      const topup =
-        log.type === LOG_TYPE_ENUM.TOPUP && !redeem && !isManualAdjust
       let amount = formatLedgerUsd(
         quotaToUsd(Math.abs(log.quota)),
-        Boolean(refund || isManualAdjust || topup || redeem)
+        Boolean(refund || isManualAdjust || redeem)
       )
-      let positive = refund || isManualAdjust || topup || redeem
+      let positive = refund || isManualAdjust || redeem
       if (!log.quota || log.quota === 0) {
         const usd = parseUsdFromContent(log.content)
         if (usd != null) {
@@ -481,10 +489,6 @@ export function NoctoWalletPage() {
         type = 'refund'
         label = t('Adjustment / refund')
         detail = t('Admin manual adjustment')
-      } else if (topup) {
-        type = 'topup'
-        label = t('Online top-up')
-        detail = t('Online top-up')
       } else if (refund) {
         type = 'refund'
         label = t('Refund')
@@ -901,6 +905,7 @@ export function NoctoWalletPage() {
                   {t('Custom amount (USD)')}
                 </span>
                 <input
+                  id='wallet-topup-amount'
                   className='input mono'
                   style={{ width: 150 }}
                   inputMode='decimal'

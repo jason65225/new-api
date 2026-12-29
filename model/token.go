@@ -350,6 +350,19 @@ func (token *Token) Update() (err error) {
 		"allow_user_quota_query").Updates(token).Error
 }
 
+// TouchTokenAccessedTime records that the key was used, including free
+// endpoints such as GET /v1/key that never change quota.
+func TouchTokenAccessedTime(token *Token) {
+	if token == nil || token.Id <= 0 {
+		return
+	}
+	now := common.GetTimestamp()
+	token.AccessedTime = now
+	if err := DB.Model(&Token{}).Where("id = ?", token.Id).Update("accessed_time", now).Error; err != nil {
+		common.SysLog(common.LogText("failed to update token accessed_time: %s", err.Error()))
+	}
+}
+
 func (token *Token) SelectUpdate() (err error) {
 	if cacheErr := invalidateTokenCacheForMutation(token.Key); cacheErr != nil {
 		common.SysLog(common.LogText("failed to invalidate token cache before status update: %s", cacheErr.Error()))

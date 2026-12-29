@@ -119,6 +119,10 @@ func CreateAccessToken(c *gin.Context) {
 	if !ok {
 		return
 	}
+	if !common.NoctoUserAccessTokensEnabled {
+		writeAccessTokenError(c, http.StatusForbidden, "ACCESS_TOKEN_DISABLED", "Access tokens are disabled.")
+		return
+	}
 	var req accessTokenCreateRequest
 	if err := common.DecodeJson(c.Request.Body, &req); err != nil {
 		writeAccessTokenError(c, http.StatusBadRequest, "INVALID_REQUEST", "Invalid request body.")

@@ -381,7 +381,7 @@ export function NoctoKeysPage() {
 
   function scopeLabel(item: ApiKey): string {
     if (!item.model_limits_enabled || !item.model_limits)
-      return t('All capabilities')
+      return t('All capabilities (including ones added later)')
     const count = item.model_limits.split(',').filter(Boolean).length
     return t('{{count}} capabilities', { count })
   }
@@ -783,53 +783,61 @@ export function NoctoKeysPage() {
                 <legend>{t('Allowed capabilities')}</legend>
                 <div className='picker'>
                   <div className='picker-control'>
-                    {form.scope.length > 0 ? (
-                      <div className='chips'>
-                        {form.scope.map((id) => {
-                          const cap = capabilities.find(
-                            (item) => item.public_id === id
-                          )
-                          return (
-                            <span className='cap-chip' key={id}>
-                              <span className='cap-chip-text'>
-                                <span>{cap?.name || id}</span>
-                                <code>{id}</code>
+                    <div
+                      className='picker-main'
+                      onClick={() => setPickerOpen(true)}
+                    >
+                      {form.scope.length > 0 ? (
+                        <div className='chips'>
+                          {form.scope.map((id) => {
+                            const cap = capabilities.find(
+                              (item) => item.public_id === id
+                            )
+                            return (
+                              <span className='cap-chip' key={id}>
+                                <span className='cap-chip-text'>
+                                  <span>{cap?.name || id}</span>
+                                  <code>{id}</code>
+                                </span>
+                                <button
+                                  type='button'
+                                  aria-label={`${t('Remove')} ${cap?.name || id}`}
+                                  onClick={(event) => {
+                                    event.stopPropagation()
+                                    setForm({
+                                      ...form,
+                                      scope: form.scope.filter(
+                                        (item) => item !== id
+                                      ),
+                                    })
+                                  }}
+                                >
+                                  ×
+                                </button>
                               </span>
-                              <button
-                                type='button'
-                                aria-label={`${t('Remove')} ${cap?.name || id}`}
-                                onClick={() =>
-                                  setForm({
-                                    ...form,
-                                    scope: form.scope.filter(
-                                      (item) => item !== id
-                                    ),
-                                  })
-                                }
-                              >
-                                ×
-                              </button>
-                            </span>
-                          )
-                        })}
-                      </div>
-                    ) : null}
-                    <div className='picker-search'>
-                      <input
-                        id='capSearch'
-                        value={capQuery}
-                        placeholder={t('Search by capability name or ID')}
-                        onFocus={() => setPickerOpen(true)}
-                        onChange={(event) => {
-                          setCapQuery(event.target.value)
-                          setPickerOpen(true)
-                        }}
-                      />
+                            )
+                          })}
+                        </div>
+                      ) : (
+                        <button
+                          type='button'
+                          className='scope-value'
+                          aria-expanded={pickerOpen}
+                          aria-haspopup='listbox'
+                          onClick={() => setPickerOpen(true)}
+                        >
+                          {t('All capabilities (including ones added later)')}
+                        </button>
+                      )}
                       <button
                         className='picker-toggle'
                         type='button'
                         aria-expanded={pickerOpen}
-                        onClick={() => setPickerOpen(!pickerOpen)}
+                        aria-label={t('Select capabilities')}
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          setPickerOpen(!pickerOpen)
+                        }}
                       >
                         {pickerOpen ? '▴' : '▾'}
                       </button>
@@ -837,17 +845,15 @@ export function NoctoKeysPage() {
                   </div>
                   {pickerOpen ? (
                     <div className='picker-panel'>
-                      <div className='picker-top'>
-                        <span>
-                          {t('Public capabilities ({{count}})', {
-                            count: capabilities.length,
-                          })}
-                        </span>
-                        <span>
-                          {t('{{count}} selected', {
-                            count: form.scope.length,
-                          })}
-                        </span>
+                      <div className='picker-search-inner'>
+                        <input
+                          id='capSearch'
+                          className='input'
+                          value={capQuery}
+                          aria-label={t('Search by capability name or ID')}
+                          placeholder={t('Search by capability name or ID')}
+                          onChange={(event) => setCapQuery(event.target.value)}
+                        />
                       </div>
                       <div
                         className='picker-options'
@@ -909,29 +915,9 @@ export function NoctoKeysPage() {
                     </div>
                   ) : null}
                 </div>
-                <div className='scope-state'>
-                  {form.scope.length > 0 ? (
-                    <>
-                      <span className='badge b-orange'>
-                        {t('{{count}} selected', { count: form.scope.length })}
-                      </span>
-                      <span>
-                        {t(
-                          'This key can call only the selected capabilities. Remove all selections to allow all capabilities.'
-                        )}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <span className='badge b-slate'>
-                        {t('All capabilities')}
-                      </span>
-                      <span>
-                        {t(
-                          'No selection means all capabilities, including public capabilities added later. If you select specific capabilities, the key can call only those.'
-                        )}
-                      </span>
-                    </>
+                <div className='hint'>
+                  {t(
+                    'If nothing is selected, the key can call every capability. After you select items, it can call only those.'
                   )}
                 </div>
               </fieldset>
@@ -1147,7 +1133,7 @@ export function NoctoKeysPage() {
                       ? t('{{count}} capabilities', {
                           count: form.scope.length,
                         })
-                      : t('All capabilities')}
+                      : t('All capabilities (including ones added later)')}
                   </dd>
                 </div>
                 <div>

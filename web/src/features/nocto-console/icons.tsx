@@ -154,6 +154,42 @@ export function IconSystem() {
   )
 }
 
+export function IconCommonLogs() {
+  return (
+    <svg viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.9'>
+      <path d='M8 6h12M8 12h12M8 18h12' />
+      <path d='M4 6h.01M4 12h.01M4 18h.01' />
+    </svg>
+  )
+}
+
+export function IconTaskLogs() {
+  return (
+    <svg viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.9'>
+      <path d='M9 6h11M9 12h11M9 18h11' />
+      <path d='m4 6 1.2 1.2L7.5 5M4 12l1.2 1.2L7.5 11M4 18l1.2 1.2L7.5 17' />
+    </svg>
+  )
+}
+
+export function IconAuditLogs() {
+  return (
+    <svg viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.9'>
+      <path d='M12 3l8 4v6c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V7l8-4z' />
+      <path d='m9 12 2 2 4-4' />
+    </svg>
+  )
+}
+
+export function IconRequest() {
+  return (
+    <svg viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.9'>
+      <path d='M4 7h10M4 12h16M4 17h8' />
+      <path d='m16 15 4 4m0-4-4 4' />
+    </svg>
+  )
+}
+
 export function IconPlugins() {
   return (
     <svg viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.9'>
