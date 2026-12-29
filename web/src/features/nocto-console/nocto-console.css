@@ -1357,7 +1357,8 @@ html:has(.nocto-console) {
 .sec-divlabel{padding:14px 16px 4px;border-top:1px solid rgba(255,255,255,.07);font-size:11.5px;font-weight:600;letter-spacing:.04em;color:var(--text-2)}
 .sec-row{display:flex;align-items:center;gap:12px;padding:15px 16px}
 .sec-row+.sec-row,.sec-divlabel+.sec-row{border-top:1px solid rgba(255,255,255,.07)}
-.sec-divlabel+.sec-row,.sec-divlabel+div>.sec-row:first-child{border-top:0}
+.sec-divlabel+.sec-row,.sec-divlabel+ul>.sec-row:first-child{border-top:0}
+.nocto-console .sec-card ul{list-style:none;margin:0;padding:0}
 .sec-row .grow{flex:1;min-width:0}
 .sec-row .rtitle{font-size:13.5px;font-weight:600;color:#fff;margin-bottom:2px}
 .sec-row .rdesc,.sec-sub{font-size:12px;color:var(--text-2);overflow-wrap:anywhere}

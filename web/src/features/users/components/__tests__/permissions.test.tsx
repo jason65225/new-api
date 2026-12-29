@@ -153,7 +153,6 @@ it.each([undefined, true])(
       await screen.findByLabelText('Authenticator code'),
       '123456'
     )
-    await userEvent.click(screen.getByRole('button', { name: 'Verify' }))
     await waitFor(() =>
       expect(put).toHaveBeenCalledWith(
         '/api/user/',

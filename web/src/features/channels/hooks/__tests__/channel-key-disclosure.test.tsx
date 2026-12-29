@@ -94,7 +94,6 @@ it.each(['switch', 'close'] as const)(
       await screen.findByLabelText('Authenticator code'),
       '123456'
     )
-    await user.click(screen.getByRole('button', { name: 'Verify' }))
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(
         '/api/channel/123/key',

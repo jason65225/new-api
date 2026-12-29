@@ -339,7 +339,7 @@ export function AccountBindings({ profile, onUpdate }: AccountBindingsProps) {
 
   return (
     <>
-      <div aria-label={t('Account Bindings')}>
+      <ul aria-label={t('Account Bindings')}>
         {bindings.map((binding) => {
           let actionLabel = t('Bind')
           if (binding.isBound && binding.id === 'email') {
@@ -353,7 +353,7 @@ export function AccountBindings({ profile, onUpdate }: AccountBindingsProps) {
               : ''
 
           return (
-            <div
+            <li
               key={binding.id}
               className='sec-row'
               id={binding.id === 'email' ? 'sec-email' : undefined}
@@ -380,14 +380,14 @@ export function AccountBindings({ profile, onUpdate }: AccountBindingsProps) {
                   {actionLabel}
                 </button>
               )}
-            </div>
+            </li>
           )
         })}
         {customProviders?.map((provider) => {
           const binding = customBindingsByProviderId.get(provider.id)
           const isBound = !!binding
           return (
-            <div key={provider.id} className='sec-row'>
+            <li key={provider.id} className='sec-row'>
               <span className='ico' aria-hidden='true'>
                 <svg viewBox='0 0 24 24'>
                   <circle cx='12' cy='12' r='9' />
@@ -421,10 +421,10 @@ export function AccountBindings({ profile, onUpdate }: AccountBindingsProps) {
                   {t('Bind')}
                 </button>
               )}
-            </div>
+            </li>
           )
         })}
-      </div>
+      </ul>
 
       {security.showVerification && (
         <SecureVerificationDialog {...security.verificationDialogProps} />

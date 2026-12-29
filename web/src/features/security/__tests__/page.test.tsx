@@ -202,8 +202,10 @@ describe('security page migration', () => {
 
   it('built-in and custom bindings share one compact responsive grid', async () => {
     await renderPage()
-    const bindings = await screen.findByLabelText('Account Bindings')
-    expect(bindings.querySelectorAll('.sec-row')).toHaveLength(5)
+    const bindings = await screen.findByRole('list', {
+      name: 'Account Bindings',
+    })
+    expect(within(bindings).getAllByRole('listitem')).toHaveLength(5)
     expect(within(bindings).getByText('Gitea')).toBeVisible()
     expect(screen.queryByText('Custom OAuth')).not.toBeInTheDocument()
   })

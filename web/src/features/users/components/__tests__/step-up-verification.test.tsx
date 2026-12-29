@@ -99,7 +99,6 @@ async function completeTwoFactorVerification() {
     await screen.findByLabelText('Authenticator code'),
     '123456'
   )
-  await userEvent.click(screen.getByRole('button', { name: 'Verify' }))
 }
 
 afterEach(() => {
