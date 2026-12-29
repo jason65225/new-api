@@ -108,7 +108,20 @@ export async function adminResolveDispute(id: number, note: string, adjustmentUS
     note,
     adjustment_usd: adjustmentUSD,
   })
-  return res.data as { success: boolean; data?: Record<string, unknown>; message?: string }
+  return res.data as {
+    success: boolean
+    data?: { dispute?: Record<string, unknown>; resolver?: string }
+    message?: string
+  }
+}
+
+export async function getWalletAdjustments(start: number, end: number) {
+  const res = await api.get('/api/billing/statements/adjustments', { params: { start, end } })
+  return res.data as {
+    success: boolean
+    data?: { id: number; created_at: number; amount: number; kind: string }[]
+    message?: string
+  }
 }
 
 export async function adminDisputeAttachmentBlob(id: number) {
