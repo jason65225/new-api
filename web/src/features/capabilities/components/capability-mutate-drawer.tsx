@@ -130,7 +130,7 @@ const emptyForm = {
   is_free: false,
   protocol_config: '',
   doc_schema: '',
-  enabled: true,
+  enabled: false,
   sort_order: 0,
 }
 
@@ -209,6 +209,17 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
     if (billMode === 'sku' && form.sku_prices.length === 0) {
       toast.error(t('Add at least one SKU tier'))
       return
+    }
+    if (billMode !== 'free') {
+      const hasPrice =
+        Number(form.price_per_unit) > 0 ||
+        Number(form.input_price) > 0 ||
+        Number(form.output_price) > 0 ||
+        form.sku_prices.some((sku) => Number(sku.price_per_unit) > 0)
+      if (!hasPrice) {
+        toast.error(t('Enter a price greater than 0, or mark the capability as free'))
+        return
+      }
     }
     setSaving(true)
     try {

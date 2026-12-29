@@ -93,8 +93,14 @@ export type PublicCapability = {
   input_price: number
   output_price: number
   pricing_tiers: Record<string, number> | string
-  sku_match_key: string
-  sku_prices: CapabilitySkuPrice[] | string
+  sku_match_key?: string
+  sku_prices?: CapabilitySkuPrice[] | string
+  tiers?: Array<{
+    param: string
+    value: string
+    price_usd: number
+    label?: string
+  }>
   is_free: boolean
   doc_schema: unknown
   protocol_type: string
