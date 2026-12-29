@@ -208,13 +208,20 @@ func AdminGetStatementDispute(c *gin.Context) {
 		username = user.Username
 		email = user.Email
 	}
+	resolver := ""
+	if dispute.AssignedAdminID > 0 {
+		if admin, adminErr := model.GetUserById(dispute.AssignedAdminID, false); adminErr == nil && admin != nil {
+			resolver = admin.Username
+		}
+	}
 	common.ApiSuccess(c, gin.H{
 		"dispute":     dispute,
 		"statement":   presentStatement(view),
-		"snapshot":    snap,
 		"attachments": atts,
 		"username":    username,
 		"email":       email,
+		"user_id":     dispute.UserID,
+		"resolver":    resolver,
 		"requests":    adminDisputeRequestInfo(dispute),
 	})
 }
@@ -222,16 +229,17 @@ func AdminGetStatementDispute(c *gin.Context) {
 func AdminResolveStatementDispute(c *gin.Context) {
 	id, _ := strconv.ParseInt(c.Param("id"), 10, 64)
 	var req struct {
-		Note string `json:"note"`
+		Note          string `json:"note"`
+		AdjustmentUSD string `json:"adjustment_usd"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		common.ApiErrorT(c, "Invalid parameters")
 		return
 	}
-	dispute, err := service.ResolveStatementDispute(c.GetInt("id"), id, req.Note)
+	dispute, err := service.ResolveStatementDispute(c.GetInt("id"), c.GetInt("role"), id, req.Note, req.AdjustmentUSD)
 	success := err == nil
 	model.RecordOperationAuditLog(c.GetInt("id"), c.GetInt("role"), "Resolved statement dispute", c.ClientIP(), "statement.dispute_resolve",
-		map[string]any{"dispute_id": id, "success": success},
+		map[string]any{"dispute_id": id, "adjustment_usd": req.AdjustmentUSD, "success": success},
 		auditOperatorInfo(c), &model.AuditRequestInfo{Method: c.Request.Method, Route: c.FullPath(), Status: c.Writer.Status(), Success: success}, c)
 	if err != nil {
 		common.ApiError(c, err)
@@ -364,8 +372,15 @@ func adminDisputeRequestInfo(dispute *model.BillingStatementDispute) []gin.H {
 		if model.LOG_DB != nil {
 			if err := model.LOG_DB.Where("request_id = ? AND user_id = ?", id, dispute.UserID).Order("id DESC").First(&log).Error; err == nil {
 				info["channel_id"] = log.ChannelId
-				info["fail_reason"] = log.Content
+				if info["fail_reason"] == nil || info["fail_reason"] == "" {
+					info["fail_reason"] = log.Content
+				}
 				info["type"] = log.Type
+			}
+		}
+		if channelID, ok := info["channel_id"].(int); ok && channelID > 0 {
+			if channel, chErr := model.GetChannelById(channelID, false); chErr == nil && channel != nil {
+				info["channel_name"] = channel.Name
 			}
 		}
 		out = append(out, info)

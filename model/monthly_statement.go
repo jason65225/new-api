@@ -70,6 +70,8 @@ type BillingStatementDispute struct {
 	Status          string `json:"status" gorm:"size:20;index:idx_dispute_status_created,priority:1;not null"`
 	ResolutionNote  string `json:"resolution_note" gorm:"type:text"`
 	AssignedAdminID int    `json:"assigned_admin_id"`
+	AdjustmentQuota int    `json:"adjustment_quota"`
+	AdjustmentUSD   string `json:"adjustment_usd" gorm:"size:32"`
 	CreatedAt       int64  `json:"created_at" gorm:"bigint;index:idx_dispute_status_created,priority:2;not null"`
 	UpdatedAt       int64  `json:"updated_at" gorm:"bigint;not null"`
 	ResolvedAt      int64  `json:"resolved_at" gorm:"bigint"`

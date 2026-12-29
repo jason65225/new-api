@@ -14,6 +14,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/shopspring/decimal"
 	_ "golang.org/x/image/webp"
 	"gorm.io/gorm"
 )
@@ -192,10 +193,20 @@ func detectDisputeImageType(data []byte) string {
 	return ""
 }
 
-func ResolveStatementDispute(adminID int, disputeID int64, note string) (*model.BillingStatementDispute, error) {
+func ResolveStatementDispute(adminID, adminRole int, disputeID int64, note, adjustmentUSD string) (*model.BillingStatementDispute, error) {
 	note = strings.TrimSpace(note)
 	if note == "" {
 		return nil, common.NewMessage("Resolution note is required")
+	}
+	adjustmentUSD = strings.TrimSpace(adjustmentUSD)
+	adjustmentQuota := 0
+	if adjustmentUSD != "" {
+		quota, usd, err := disputeAdjustmentQuota(adjustmentUSD)
+		if err != nil {
+			return nil, err
+		}
+		adjustmentQuota = quota
+		adjustmentUSD = usd
 	}
 	dispute, err := model.GetDisputeByID(disputeID)
 	if err != nil {
@@ -207,12 +218,19 @@ func ResolveStatementDispute(adminID int, disputeID int64, note string) (*model.
 	if dispute.Status != model.DisputeStatusOpen {
 		return nil, common.NewMessage("Dispute is already resolved")
 	}
+	if adjustmentQuota != 0 {
+		if err := model.ApplyDisputeQuotaAdjustment(dispute.UserID, adminRole, adjustmentQuota, dispute.ID, note); err != nil {
+			return nil, err
+		}
+	}
 	now := common.GetTimestamp()
 	err = model.DB.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Model(&model.BillingStatementDispute{}).Where("id = ? AND status = ?", dispute.ID, model.DisputeStatusOpen).Updates(map[string]any{
 			"status":            model.DisputeStatusResolved,
 			"resolution_note":   note,
 			"assigned_admin_id": adminID,
+			"adjustment_quota":  adjustmentQuota,
+			"adjustment_usd":    adjustmentUSD,
 			"updated_at":        now,
 			"resolved_at":       now,
 		}).Error; err != nil {
@@ -237,8 +255,32 @@ func ResolveStatementDispute(adminID int, disputeID int64, note string) (*model.
 	dispute.ResolutionNote = note
 	dispute.AssignedAdminID = adminID
 	dispute.ResolvedAt = now
-	go SendDisputeResolvedEmail(dispute.UserID, dispute.TicketNo, dispute.Month, note, dispute.Contact)
+	dispute.AdjustmentQuota = adjustmentQuota
+	dispute.AdjustmentUSD = adjustmentUSD
+	go SendDisputeResolvedEmail(dispute.UserID, dispute.TicketNo, dispute.Month, note, dispute.Contact, adjustmentUSD)
 	return dispute, nil
+}
+
+func disputeAdjustmentQuota(raw string) (int, string, error) {
+	amount, err := decimal.NewFromString(raw)
+	if err != nil {
+		return 0, "", common.NewMessage("Invalid adjustment amount")
+	}
+	if amount.IsZero() {
+		return 0, "", common.NewMessage("Invalid adjustment amount")
+	}
+	if amount.Exponent() < -4 {
+		return 0, "", common.NewMessage("Invalid adjustment amount")
+	}
+	quotaPerUnit := common.QuotaPerUnit
+	if quotaPerUnit <= 0 {
+		quotaPerUnit = 500 * 1000
+	}
+	quota, err := common.WalletQuotaFromDecimalStrict(amount.Mul(decimal.NewFromFloat(quotaPerUnit)))
+	if err != nil || quota == 0 {
+		return 0, "", common.NewMessage("Invalid adjustment amount")
+	}
+	return quota, amount.StringFixed(4), nil
 }
 
 func ReadDisputeUpload(r io.Reader, limit int64) ([]byte, error) {

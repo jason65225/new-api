@@ -2,6 +2,7 @@ package model
 
 import (
 	"errors"
+	"strconv"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/shopspring/decimal"
@@ -20,6 +21,74 @@ type UserQuotaAdjustment struct {
 	Username string
 	Before   int
 	After    int
+}
+
+// ApplyDisputeQuotaAdjustment credits or debits the wallet once for a dispute.
+// A repeated call with the same dispute id leaves the balance unchanged.
+func ApplyDisputeQuotaAdjustment(userID, operatorRole, delta int, disputeID int64, note string) error {
+	if userID <= 0 || delta == 0 || disputeID <= 0 {
+		return ErrInvalidUserQuotaAdjustment
+	}
+	if delta > common.MaxWalletQuota || delta < -common.MaxWalletQuota {
+		return ErrWalletQuotaLimitExceeded
+	}
+	key := "statement-dispute-adjust:" + strconv.FormatInt(disputeID, 10)
+	var existing WalletLedger
+	err := DB.Where("idempotency_key = ?", key).First(&existing).Error
+	if err == nil {
+		return nil
+	}
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
+
+	var before, after int
+	err = DB.Transaction(func(tx *gorm.DB) error {
+		var user User
+		if err := lockForUpdate(tx).First(&user, userID).Error; err != nil {
+			return err
+		}
+		if operatorRole != common.RoleRootUser && operatorRole <= user.Role {
+			return ErrUserQuotaPermission
+		}
+		next, convErr := common.WalletQuotaFromDecimalStrict(decimal.NewFromInt(int64(user.Quota)).Add(decimal.NewFromInt(int64(delta))))
+		if convErr != nil {
+			return ErrWalletQuotaLimitExceeded
+		}
+		result := tx.Model(&User{}).Where("id = ?", userID).Update("quota", next)
+		if result.Error != nil {
+			return result.Error
+		}
+		if result.RowsAffected != 1 {
+			return gorm.ErrRecordNotFound
+		}
+		eventType := LedgerEventAdminAdd
+		if delta < 0 {
+			eventType = LedgerEventAdminSubtract
+		}
+		RecordWalletLedgerTx(tx, user.Id, delta, user.Quota, WalletLedgerMeta{
+			EventType:      eventType,
+			RefType:        "statement_dispute",
+			RefID:          strconv.FormatInt(disputeID, 10),
+			IdempotencyKey: key,
+			Note:           note,
+		})
+		before, after = user.Quota, next
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	delta64 := int64(after) - int64(before)
+	if delta64 != 0 {
+		if cacheErr := cacheIncrUserQuota(userID, delta64); cacheErr != nil {
+			common.SysError(common.LogText("failed to sync dispute quota adjustment for user %d: %s", userID, cacheErr))
+		}
+		if delta64 > 0 {
+			rearmWalletQuotaReminderIfRecovered(userID)
+		}
+	}
+	return nil
 }
 
 func AdjustUserQuota(userID, operatorRole int, mode string, value int) (*UserQuotaAdjustment, error) {

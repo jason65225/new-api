@@ -114,3 +114,4 @@ statement.dispute_received_body: "We received dispute {{.Ticket}} for {{.Month}}
 statement.dispute_received_followup: "We will reply by email within 2 business days."
 statement.dispute_resolved_subject: "{{.SystemName}} dispute {{.Ticket}} resolved"
 statement.dispute_resolved_body: "Dispute {{.Ticket}} for {{.Month}} has been resolved."
+statement.dispute_resolved_adjustment: "Wallet adjustment: {{.Amount}} USD. This change is recorded in the current month and does not rewrite the settled statement."

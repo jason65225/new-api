@@ -103,7 +103,15 @@ export async function adminGetDispute(id: number) {
   return res.data as { success: boolean; data: Record<string, unknown>; message?: string }
 }
 
-export async function adminResolveDispute(id: number, note: string) {
-  const res = await api.post(`/api/admin/billing/disputes/${id}/resolve`, { note })
-  return res.data as { success: boolean; message?: string }
+export async function adminResolveDispute(id: number, note: string, adjustmentUSD: string) {
+  const res = await api.post(`/api/admin/billing/disputes/${id}/resolve`, {
+    note,
+    adjustment_usd: adjustmentUSD,
+  })
+  return res.data as { success: boolean; data?: Record<string, unknown>; message?: string }
+}
+
+export async function adminDisputeAttachmentBlob(id: number) {
+  const res = await api.get(`/api/admin/billing/statements/attachments/${id}`, { responseType: 'blob' })
+  return res.data as Blob
 }
