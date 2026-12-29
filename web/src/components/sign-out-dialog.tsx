@@ -63,7 +63,7 @@ export function SignOutDialog({ open, onOpenChange }: SignOutDialogProps) {
       onOpenChange={onOpenChange}
       title={t('Sign out')}
       desc={t(
-        'Are you sure you want to sign out? You will need to sign in again to access your account.'
+        'Sign out of this account? You can sign in again at any time.'
       )}
       confirmText={t('Sign out')}
       handleConfirm={handleSignOut}

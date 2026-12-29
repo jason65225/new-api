@@ -18,7 +18,12 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useTranslation } from 'react-i18next'
 
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { SectionPageLayout } from '@/components/layout'
+import {
+  getOptionValue,
+  useSystemOptions,
+} from '@/features/system-settings/hooks/use-system-options'
 
 import { RedemptionsDialogs } from './components/redemptions-dialogs'
 import { RedemptionsPrimaryButtons } from './components/redemptions-primary-buttons'
@@ -27,6 +32,14 @@ import { RedemptionsTable } from './components/redemptions-table'
 
 export function Redemptions() {
   const { t } = useTranslation()
+  const { data } = useSystemOptions()
+  const complianceOptions = getOptionValue(data?.data, {
+    'payment_setting.compliance_confirmed': false,
+    'payment_setting.compliance_terms_version': '',
+  })
+  const complianceConfirmed =
+    complianceOptions['payment_setting.compliance_confirmed'] &&
+    complianceOptions['payment_setting.compliance_terms_version'] === 'v1'
   return (
     <RedemptionsProvider>
       <SectionPageLayout fixedContent>
@@ -34,9 +47,17 @@ export function Redemptions() {
           {t('Redemption Codes')}
         </SectionPageLayout.Title>
         <SectionPageLayout.Actions>
-          <RedemptionsPrimaryButtons />
+          <RedemptionsPrimaryButtons disabled={!complianceConfirmed} />
         </SectionPageLayout.Actions>
         <SectionPageLayout.Content>
+          {!complianceConfirmed ? (
+            <Alert variant='destructive' className='mb-3'>
+              <AlertDescription>
+                {t('Redemption code creation is locked until payment compliance is confirmed.')}{' '}
+                <a href='/system-settings/billing/payment'>{t('Open payment settings')}</a>
+              </AlertDescription>
+            </Alert>
+          ) : null}
           <RedemptionsTable />
         </SectionPageLayout.Content>
       </SectionPageLayout>

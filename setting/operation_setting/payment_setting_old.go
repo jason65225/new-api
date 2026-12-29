@@ -6,6 +6,9 @@ This file is the old version of the payment settings file. If you need to add ne
 package operation_setting
 
 import (
+	"slices"
+	"strings"
+
 	"github.com/QuantumNous/new-api/common"
 )
 
@@ -16,6 +19,8 @@ var EpayKey = ""
 var Price = 7.3
 var MinTopUp = 1
 var USDExchangeRate = 7.3
+
+var EpayUsdPayMethods = []string{}
 
 var PayMethods = []map[string]string{
 	{
@@ -56,4 +61,42 @@ func ContainsPayMethod(method string) bool {
 		}
 	}
 	return false
+}
+
+func UpdateEpayUsdPayMethodsByJsonString(jsonString string) error {
+	if strings.TrimSpace(jsonString) == "" {
+		EpayUsdPayMethods = []string{}
+		return nil
+	}
+	methods := make([]string, 0)
+	if err := common.Unmarshal([]byte(jsonString), &methods); err != nil {
+		return err
+	}
+	cleaned := make([]string, 0, len(methods))
+	seen := make(map[string]struct{}, len(methods))
+	for _, method := range methods {
+		method = strings.TrimSpace(method)
+		if method == "" {
+			continue
+		}
+		if _, ok := seen[method]; ok {
+			continue
+		}
+		seen[method] = struct{}{}
+		cleaned = append(cleaned, method)
+	}
+	EpayUsdPayMethods = cleaned
+	return nil
+}
+
+func EpayUsdPayMethods2JsonString() string {
+	jsonBytes, err := common.Marshal(EpayUsdPayMethods)
+	if err != nil {
+		return "[]"
+	}
+	return string(jsonBytes)
+}
+
+func ContainsEpayUsdPayMethod(method string) bool {
+	return slices.Contains(EpayUsdPayMethods, method)
 }

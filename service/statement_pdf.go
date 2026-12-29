@@ -325,7 +325,7 @@ func drawPDFSummary(pdf *fpdf.Fpdf, view *StatementView, copy map[string]string)
 	if view.AdjustmentQuota != 0 {
 		pdf.SetFont("noto", "", 7.4)
 		pdf.SetTextColor(77, 82, 86)
-		pdf.CellFormat(0, 5, copy["adjust"]+": "+moneyUSD(view.AdjustmentQuota, view.QuotaPerUnit), "", 1, "L", false, 0, "")
+		pdf.CellFormat(0, 5, copy["adjust"]+": "+signedMoneyUSD(view.AdjustmentQuota, view.QuotaPerUnit), "", 1, "L", false, 0, "")
 	}
 	pdf.SetDrawColor(225, 226, 225)
 	pdf.Line(14, pdf.GetY(), 196, pdf.GetY())
@@ -341,12 +341,20 @@ func drawPDFSummary(pdf *fpdf.Fpdf, view *StatementView, copy map[string]string)
 		moneyUSD(view.ClosingQuota, view.QuotaPerUnit))
 	if view.AdjustmentQuota != 0 {
 		eq = copy["eqAdj"]
-		line = fmt.Sprintf("%s + %s − %s + %s + %s = %s",
+		sign := "+"
+		adjustAbs := view.AdjustmentQuota
+		if view.AdjustmentQuota < 0 {
+			eq = copy["eqAdjNeg"]
+			sign = "−"
+			adjustAbs = -view.AdjustmentQuota
+		}
+		line = fmt.Sprintf("%s + %s − %s + %s %s %s = %s",
 			moneyUSD(view.OpeningQuota, view.QuotaPerUnit),
 			moneyUSD(view.TopupQuota, view.QuotaPerUnit),
 			moneyUSD(view.ConsumeQuota, view.QuotaPerUnit),
 			moneyUSD(view.RefundQuota, view.QuotaPerUnit),
-			moneyUSD(view.AdjustmentQuota, view.QuotaPerUnit),
+			sign,
+			moneyUSD(adjustAbs, view.QuotaPerUnit),
 			moneyUSD(view.ClosingQuota, view.QuotaPerUnit))
 	}
 	pdf.CellFormat(88, 5, eq, "", 0, "L", false, 0, "")

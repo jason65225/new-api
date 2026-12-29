@@ -29,7 +29,7 @@ import { deleteInvalidRedemptions } from '../api'
 import { ERROR_MESSAGES } from '../constants'
 import { useRedemptions } from './redemptions-provider'
 
-export function RedemptionsPrimaryButtons() {
+export function RedemptionsPrimaryButtons(props: { disabled?: boolean }) {
   const { t } = useTranslation()
   const { setOpen, triggerRefresh } = useRedemptions()
   const [showDeleteInvalidConfirm, setShowDeleteInvalidConfirm] =
@@ -68,9 +68,9 @@ export function RedemptionsPrimaryButtons() {
           <Trash2 className='text-destructive h-4 w-4' />
           {t('Delete Invalid')}
         </Button>
-        <Button size='sm' onClick={() => setOpen('create')}>
+        <Button size='sm' disabled={props.disabled} onClick={() => setOpen('create')}>
           <Plus className='h-4 w-4' />
-          {t('Create Code')}
+          {t('Create redemption codes')}
         </Button>
       </div>
 

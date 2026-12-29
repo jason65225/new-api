@@ -83,9 +83,9 @@ export function ApiKeysProvider({ children }: { children: React.ReactNode }) {
         try {
           const res = await fetchTokenKey(id)
           if (res.success && res.data?.key) {
-            const fullKey = `sk-${res.data.key}`
-            setResolvedKeys((prev) => ({ ...prev, [id]: fullKey }))
-            return fullKey
+            const maskedKey = res.data.key
+            setResolvedKeys((prev) => ({ ...prev, [id]: maskedKey }))
+            return maskedKey
           }
           handleServerError(res, t(ERROR_MESSAGES.UNEXPECTED))
           return null
@@ -126,7 +126,7 @@ export function ApiKeysProvider({ children }: { children: React.ReactNode }) {
         if (res.success && res.data?.keys) {
           const newKeys: Record<number, string> = {}
           for (const [idStr, key] of Object.entries(res.data.keys)) {
-            newKeys[Number(idStr)] = `sk-${key}`
+            newKeys[Number(idStr)] = key
           }
           setResolvedKeys((prev) => ({ ...prev, ...newKeys }))
 

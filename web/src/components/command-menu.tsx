@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowRight, ChevronRight, Laptop, Moon, Sun } from 'lucide-react'
+import { Laptop, Moon, Sun } from 'lucide-react'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -33,7 +33,8 @@ import {
 } from '@/components/ui/command'
 import { useSearch } from '@/context/search-provider'
 import { useTheme } from '@/context/theme-provider'
-import { useSidebarView } from '@/hooks/use-sidebar-view'
+import { commandGroupsForRole } from '@/features/nocto-console/nocto-nav'
+import { useAuthStore } from '@/stores/auth-store'
 
 import { ScrollArea } from './ui/scroll-area'
 
@@ -44,7 +45,62 @@ export function CommandMenu() {
   const { open, setOpen } = useSearch()
   // Offer the same pages as the sidebar, so search never lists pages the
   // user's role or the sidebar settings hide.
-  const { navGroups } = useSidebarView()
+  const role = useAuthStore((state) => state.auth.user?.role ?? 0)
+  const commandGroups = commandGroupsForRole(role)
+
+  function openNavItem(to: string) {
+    if (to === '/dashboard/models') {
+      return navigate({
+        to: '/dashboard/$section',
+        params: { section: 'models' },
+      })
+    }
+    if (to === '/usage-logs/common' || to === '/usage-logs/task') {
+      return navigate({
+        to: '/usage-logs/$section',
+        params: { section: to === '/usage-logs/common' ? 'common' : 'task' },
+      })
+    }
+    const settings = to.match(
+      /^\/system-settings\/(nocto|site|auth|billing|models|request-policies|security|content|operations)\/([^/]+)$/
+    )
+    if (settings) {
+      const area = settings[1]
+      const section = settings[2]
+      if (area === 'nocto') {
+        return navigate({ to: '/system-settings/nocto/$section', params: { section } })
+      }
+      if (area === 'site') {
+        return navigate({ to: '/system-settings/site/$section', params: { section } })
+      }
+      if (area === 'auth') {
+        return navigate({ to: '/system-settings/auth/$section', params: { section } })
+      }
+      if (area === 'billing') {
+        return navigate({ to: '/system-settings/billing/$section', params: { section } })
+      }
+      if (area === 'models') {
+        return navigate({ to: '/system-settings/models/$section', params: { section } })
+      }
+      if (area === 'request-policies') {
+        return navigate({
+          to: '/system-settings/request-policies/$section',
+          params: { section },
+        })
+      }
+      if (area === 'security') {
+        return navigate({ to: '/system-settings/security/$section', params: { section } })
+      }
+      if (area === 'content') {
+        return navigate({ to: '/system-settings/content/$section', params: { section } })
+      }
+      return navigate({
+        to: '/system-settings/operations/$section',
+        params: { section },
+      })
+    }
+    return navigate({ to: to as '/dashboard' })
+  }
 
   const runCommand = React.useCallback(
     (command: () => unknown) => {
@@ -61,45 +117,23 @@ export function CommandMenu() {
         <CommandList>
           <ScrollArea className='h-72 pe-1'>
             <CommandEmpty>{t('No results found.')}</CommandEmpty>
-            {navGroups.map((group) => (
-              <CommandGroup key={group.id || group.title} heading={group.title}>
-                {group.items.map((navItem) => {
-                  if (navItem.url) {
-                    return (
-                      <CommandItem
-                        key={`${navItem.title}-${navItem.url}`}
-                        value={navItem.title}
-                        onSelect={() => {
-                          runCommand(() => navigate({ to: navItem.url }))
-                        }}
-                      >
-                        <div className='flex size-4 items-center justify-center'>
-                          <ArrowRight className='text-muted-foreground/80 size-2' />
-                        </div>
-                        {navItem.title}
-                      </CommandItem>
-                    )
-                  }
-
-                  return navItem.items?.map((subItem) => (
-                    <CommandItem
-                      key={`${navItem.title}-${subItem.url}`}
-                      value={`${navItem.title}-${subItem.url}`}
-                      onSelect={() => {
-                        runCommand(() => navigate({ to: subItem.url }))
-                      }}
-                    >
-                      <div className='flex size-4 items-center justify-center'>
-                        <ArrowRight className='text-muted-foreground/80 size-2' />
-                      </div>
-                      {navItem.title} <ChevronRight /> {subItem.title}
-                    </CommandItem>
-                  ))
-                })}
+            {commandGroups.map((group) => (
+              <CommandGroup key={group.label} heading={t(group.label)}>
+                {group.items.map((item) => (
+                  <CommandItem
+                    key={item.to}
+                    value={`${t(item.label)} ${item.label} ${(item.aliases ?? []).join(' ')} ${item.to}`}
+                    onSelect={() => {
+                      runCommand(() => openNavItem(item.to))
+                    }}
+                  >
+                    {t(item.label)}
+                  </CommandItem>
+                ))}
               </CommandGroup>
             ))}
             <CommandSeparator />
-            <CommandGroup heading='Theme'>
+            <CommandGroup heading={t('Theme')}>
               <CommandItem onSelect={() => runCommand(() => setTheme('light'))}>
                 <Sun /> <span>{t('Light')}</span>
               </CommandItem>

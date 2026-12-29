@@ -20,10 +20,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { getPublicCapabilities } from '@/features/capabilities/api'
+import type { PublicCapability } from '@/features/capabilities/types'
 import {
   createApiKey,
   deleteApiKey,
-  fetchTokenKey,
   getApiKeys,
   searchApiKeys,
   updateApiKey,
@@ -32,39 +33,106 @@ import {
 import { API_KEY_STATUS } from '@/features/keys/constants'
 import type { ApiKey, ApiKeyFormData } from '@/features/keys/types'
 import { copyToClipboard } from '@/lib/copy-to-clipboard'
-import {
-  formatQuota,
-  parseQuotaFromDollars,
-  quotaUnitsToEditableAmount,
-} from '@/lib/format'
+import { getCurrencyDisplay } from '@/lib/currency'
+import { parseQuotaFromDollars } from '@/lib/format'
 import { handleServerError } from '@/lib/handle-server-error'
 
-function emptyForm(): ApiKeyFormData {
+type ExpiryMode = 'never' | '30' | '90' | 'custom'
+
+type KeyForm = {
+  name: string
+  limit: string
+  unlimited: boolean
+  scope: string[]
+  expiry: ExpiryMode
+  date: string
+  group: string
+  allowIps: string
+}
+
+function quotaUsd(quota: number): number {
+  const unit = getCurrencyDisplay().config.quotaPerUnit
+  return quota / (unit > 0 ? unit : 500000)
+}
+
+function money2(quota: number): string {
+  return `$${quotaUsd(quota).toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`
+}
+
+function utcDate(daysFromNow: number): string {
+  const date = new Date()
+  date.setUTCDate(date.getUTCDate() + daysFromNow)
+  return date.toISOString().slice(0, 10)
+}
+
+function endOfUtcDay(date: string): number {
+  return Math.floor(Date.parse(`${date}T23:59:00Z`) / 1000)
+}
+
+function emptyForm(): KeyForm {
   return {
     name: '',
-    remain_quota: 0,
-    expired_time: -1,
-    unlimited_quota: true,
-    model_limits_enabled: false,
-    model_limits: '',
-    allow_ips: '',
-    allow_user_quota_query: false,
+    limit: '20.00',
+    unlimited: false,
+    scope: [],
+    expiry: 'never',
+    date: '',
     group: '',
-    auto_groups: [],
-    cross_group_retry: false,
+    allowIps: '',
   }
 }
 
+function formFromKey(item: ApiKey): KeyForm {
+  const total = item.used_quota + item.remain_quota
+  let expiry: ExpiryMode = 'never'
+  let date = ''
+  if (item.expired_time > 0) {
+    expiry = 'custom'
+    date = new Date(item.expired_time * 1000).toISOString().slice(0, 10)
+  }
+  return {
+    name: item.name,
+    limit: item.unlimited_quota ? '20.00' : quotaUsd(total).toFixed(2),
+    unlimited: item.unlimited_quota,
+    scope: item.model_limits_enabled
+      ? (item.model_limits || '').split(',').map((id) => id.trim()).filter(Boolean)
+      : [],
+    expiry,
+    date,
+    group: item.group || '',
+    allowIps: item.allow_ips || '',
+  }
+}
+
+function expiryUnix(form: KeyForm): number {
+  if (form.expiry === 'never') return -1
+  if (form.expiry === '30') return endOfUtcDay(utcDate(30))
+  if (form.expiry === '90') return endOfUtcDay(utcDate(90))
+  if (!form.date) return -1
+  return endOfUtcDay(form.date)
+}
+
 export function NoctoKeysPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [keys, setKeys] = useState<ApiKey[]>([])
+  const [loading, setLoading] = useState(true)
+  const [capabilities, setCapabilities] = useState<PublicCapability[]>([])
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<'all' | 'enabled' | 'disabled'>('all')
-  const [modalOpen, setModalOpen] = useState(false)
+  const [mode, setMode] = useState<'none' | 'create' | 'edit' | 'success' | 'delete'>('none')
   const [editing, setEditing] = useState<ApiKey | null>(null)
-  const [name, setName] = useState('')
-  const [limit, setLimit] = useState('')
-  const [scope, setScope] = useState('')
+  const [deleting, setDeleting] = useState<ApiKey | null>(null)
+  const [form, setForm] = useState<KeyForm>(emptyForm)
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const [capQuery, setCapQuery] = useState('')
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [createdKey, setCreatedKey] = useState('')
+  const [copied, setCopied] = useState(false)
+  const [menuId, setMenuId] = useState<number | null>(null)
+  const [savedLimit, setSavedLimit] = useState('20.00')
 
   async function load(keyword = query) {
     const response = keyword
@@ -75,11 +143,15 @@ export function NoctoKeysPage() {
     } else {
       handleServerError(response, t('Failed to load API keys'))
     }
+    setLoading(false)
   }
 
   useEffect(() => {
     void load('')
-  }, [])
+    void getPublicCapabilities(i18n.language).then((response) => {
+      if (response.success) setCapabilities(response.data || [])
+    })
+  }, [i18n.language])
 
   const visible = useMemo(() => {
     return keys.filter((item) => {
@@ -89,35 +161,69 @@ export function NoctoKeysPage() {
     })
   }, [filter, keys])
 
+  const capMatches = useMemo(() => {
+    const q = capQuery.trim().toLowerCase()
+    return capabilities.filter((item) => {
+      if (!q) return true
+      return item.name.toLowerCase().includes(q) || item.public_id.toLowerCase().includes(q)
+    })
+  }, [capabilities, capQuery])
+
   function openCreate() {
     setEditing(null)
-    setName('')
-    setLimit('')
-    setScope('')
-    setModalOpen(true)
+    setForm(emptyForm())
+    setSavedLimit('20.00')
+    setErrors({})
+    setPickerOpen(false)
+    setCapQuery('')
+    setMode('create')
   }
 
   function openEdit(item: ApiKey) {
     setEditing(item)
-    setName(item.name)
-    setLimit(
-      item.unlimited_quota
-        ? ''
-        : String(quotaUnitsToEditableAmount(item.remain_quota))
-    )
-    setScope(item.model_limits || '')
-    setModalOpen(true)
+    const next = formFromKey(item)
+    setForm(next)
+    setSavedLimit(next.limit)
+    setErrors({})
+    setPickerOpen(false)
+    setCapQuery('')
+    setMenuId(null)
+    setMode('edit')
+  }
+
+  function validate(): boolean {
+    const next: Record<string, string> = {}
+    if (!form.name.trim()) next.name = t('Enter a key name.')
+    if (!form.unlimited) {
+      const amount = Number(form.limit)
+      if (!form.limit.trim() || !Number.isFinite(amount) || amount <= 0) {
+        next.limit = t('Enter an amount greater than 0, or choose Unlimited.')
+      }
+    }
+    if (form.expiry === 'custom') {
+      const today = new Date().toISOString().slice(0, 10)
+      if (!form.date || form.date < today) next.date = t('Choose today or a future date.')
+    }
+    setErrors(next)
+    return Object.keys(next).length === 0
   }
 
   async function saveKey() {
-    const unlimited = !limit.trim()
+    if (!validate()) return
+    const totalQuota = form.unlimited ? 0 : parseQuotaFromDollars(Number(form.limit))
+    const used = editing?.used_quota || 0
     const payload: ApiKeyFormData = {
-      ...emptyForm(),
-      name: name.trim() || 'new-project-key',
-      unlimited_quota: unlimited,
-      remain_quota: unlimited ? 0 : parseQuotaFromDollars(Number(limit) || 0),
-      model_limits_enabled: Boolean(scope.trim()),
-      model_limits: scope.trim(),
+      name: form.name.trim(),
+      remain_quota: form.unlimited ? 0 : Math.max(0, totalQuota - used),
+      expired_time: expiryUnix(form),
+      unlimited_quota: form.unlimited,
+      model_limits_enabled: form.scope.length > 0,
+      model_limits: form.scope.join(','),
+      allow_ips: form.allowIps,
+      allow_user_quota_query: false,
+      group: form.group,
+      auto_groups: [],
+      cross_group_retry: false,
     }
     const response = editing
       ? await updateApiKey({ ...payload, id: editing.id })
@@ -126,21 +232,22 @@ export function NoctoKeysPage() {
       handleServerError(response, t('Failed to save API key'))
       return
     }
-    toast.success(editing ? t('API key updated') : t('API key created'))
-    setModalOpen(false)
     await load()
-  }
-
-  async function copyKey(item: ApiKey) {
-    const response = await fetchTokenKey(item.id)
-    const full = response.data?.key
-    if (!response.success || !full) {
-      handleServerError(response, t('Failed to copy API key'))
+    if (editing) {
+      toast.success(t('Changes saved'))
+      setMode('none')
       return
     }
-    const value = full.startsWith('sk-') ? full : `sk-${full}`
-    const ok = await copyToClipboard(value)
-    toast.success(ok ? t('Copied to clipboard') : t('Copy failed'))
+    const full = response.data?.key || ''
+    setCreatedKey(full.startsWith('sk-') || !full ? full : `sk-${full}`)
+    setCopied(false)
+    setMode('success')
+  }
+
+  async function copyCreated() {
+    const ok = await copyToClipboard(createdKey)
+    setCopied(ok)
+    if (!ok) toast.error(t('Could not copy automatically. Select the key and copy it manually.'))
   }
 
   async function toggleKey(item: ApiKey) {
@@ -153,39 +260,62 @@ export function NoctoKeysPage() {
       handleServerError(response, t('Failed to update API key'))
       return
     }
+    setMenuId(null)
     await load()
   }
 
-  async function removeKey(item: ApiKey) {
-    if (!window.confirm(t('Delete this API key?'))) return
-    const response = await deleteApiKey(item.id)
+  async function confirmDelete() {
+    if (!deleting) return
+    const response = await deleteApiKey(deleting.id)
     if (!response.success) {
       handleServerError(response, t('Failed to delete API key'))
       return
     }
+    setMode('none')
+    setDeleting(null)
     await load()
   }
 
   const enabledCount = keys.filter((item) => item.status === API_KEY_STATUS.ENABLED).length
+  const usedUsd = editing ? quotaUsd(editing.used_quota) : 0
+  const limitBelowUsed =
+    mode === 'edit' && !form.unlimited && Number(form.limit) <= usedUsd && form.limit !== ''
+
+  function scopeLabel(item: ApiKey): string {
+    if (!item.model_limits_enabled || !item.model_limits) return t('All capabilities')
+    const count = item.model_limits.split(',').filter(Boolean).length
+    return t('{{count}} capabilities', { count })
+  }
+
+  function lastUsed(item: ApiKey): string {
+    if (!item.accessed_time || item.accessed_time <= item.created_time || item.used_quota === 0) {
+      return t('Never used')
+    }
+    return `${new Date(item.accessed_time * 1000).toISOString().slice(0, 16).replace('T', ' ')} UTC`
+  }
+
+  function limitText(item: ApiKey): string {
+    if (item.unlimited_quota) return t('Unlimited')
+    return money2(item.used_quota + item.remain_quota)
+  }
 
   return (
-    <>
+    <div className='keys-page'>
       <div className='page-head'>
         <div>
           <h1 className='page-title'>{t('API key management')}</h1>
           <p className='page-sub'>
-            {t('Create independent keys for projects or agents, with quota limits and capability allowlists.')}
+            {t('Create separate keys for projects or agents, and restrict spending and available capabilities.')}
           </p>
         </div>
         <button className='btn btn-primary' type='button' onClick={openCreate}>
-          + {t('Create new key')}
+          + {t('Create API key')}
         </button>
       </div>
-      <div className='toolbar'>
+      <div className='toolbar keys-toolbar'>
         <input
-          className='input'
-          style={{ width: 260 }}
-          placeholder={t('Search key name or prefix…')}
+          className='input key-search'
+          placeholder={t('Search by key name or prefix…')}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
@@ -197,121 +327,427 @@ export function NoctoKeysPage() {
             {t('All')} ({keys.length})
           </button>
           <button className={`fpill${filter === 'enabled' ? ' active' : ''}`} type='button' onClick={() => setFilter('enabled')}>
-            {t('Enabled')} ({enabledCount})
+            {t('Active')} ({enabledCount})
           </button>
           <button className={`fpill${filter === 'disabled' ? ' active' : ''}`} type='button' onClick={() => setFilter('disabled')}>
             {t('Disabled')} ({keys.length - enabledCount})
           </button>
         </div>
       </div>
-      <div className='table-wrap'>
-        <table>
-          <thead>
-            <tr>
-              <th>{t('Key name')}</th>
-              <th>Token</th>
-              <th>{t('Status')}</th>
-              <th>{t('Used / quota limit')}</th>
-              <th>{t('Capability scope')}</th>
-              <th>{t('Last used')}</th>
-              <th style={{ textAlign: 'right' }}>{t('Actions')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {visible.length === 0 ? (
-              <tr>
-                <td colSpan={7} className='empty'>
-                  {t('No API keys yet')}
-                </td>
-              </tr>
-            ) : (
-              visible.map((item) => (
-                <tr key={item.id}>
-                  <td>
-                    <strong>{item.name}</strong>
-                  </td>
-                  <td className='mono muted'>
-                    {item.key}
-                    <button className='btn btn-sm' style={{ marginLeft: 6 }} type='button' onClick={() => void copyKey(item)}>
-                      {t('Copy')}
-                    </button>
-                  </td>
-                  <td>
-                    <span className={`badge ${item.status === API_KEY_STATUS.ENABLED ? 'b-green' : 'b-red'}`}>
-                      <span className='badge-dot' />
-                      {item.status === API_KEY_STATUS.ENABLED ? t('Enabled') : t('Disabled')}
-                    </span>
-                  </td>
-                  <td className='mono'>
-                    {formatQuota(item.used_quota)} /{' '}
-                    <span className='muted'>
-                      {item.unlimited_quota ? t('Unlimited') : formatQuota(item.remain_quota)}
-                    </span>
-                  </td>
-                  <td>
-                    <span className='badge b-slate'>
-                      {item.model_limits_enabled ? item.model_limits || t('Limited') : t('All capabilities')}
-                    </span>
-                  </td>
-                  <td className='muted'>
-                    {item.accessed_time > 0
-                      ? new Date(item.accessed_time * 1000).toISOString().slice(0, 16).replace('T', ' ')
-                      : '—'}
-                  </td>
-                  <td style={{ textAlign: 'right' }}>
-                    <button className='btn btn-sm' type='button' onClick={() => openEdit(item)}>
-                      {t('Edit')}
-                    </button>{' '}
-                    <button className='btn btn-sm' type='button' onClick={() => void toggleKey(item)}>
-                      {item.status === API_KEY_STATUS.ENABLED ? t('Disable') : t('Enable')}
-                    </button>{' '}
-                    <button className='btn btn-sm btn-danger' type='button' onClick={() => void removeKey(item)}>
-                      {t('Delete')}
-                    </button>
-                  </td>
+      {loading ? (
+        <div className='card' aria-busy='true'>
+          <div className='skeleton-line' />
+          <div className='skeleton-line' />
+          <div className='skeleton-line' />
+        </div>
+      ) : visible.length === 0 ? (
+        <div className='card empty'>{keys.length === 0 ? t('No API keys yet') : t('No matching keys.')}</div>
+      ) : (
+        <>
+          <div className='table-wrap desktop-table'>
+            <table>
+              <thead>
+                <tr>
+                  <th>{t('Key name')}</th>
+                  <th>{t('API keys')}</th>
+                  <th>{t('Status')}</th>
+                  <th>{t('Used / spending limit')}</th>
+                  <th>{t('Capabilities')}</th>
+                  <th>{t('Last used')}</th>
+                  <th className='desktop-actions'>{t('Actions')}</th>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+              </thead>
+              <tbody>
+                {visible.map((item) => (
+                  <tr key={item.id}>
+                    <td className={item.status === API_KEY_STATUS.ENABLED ? '' : 'muted'}>
+                      <button className='key-name-link' type='button' onClick={() => openEdit(item)}>
+                        <strong>{item.name}</strong>
+                      </button>
+                    </td>
+                    <td className='mono muted'>{item.key}</td>
+                    <td>
+                      <span className={`badge ${item.status === API_KEY_STATUS.ENABLED ? 'b-green' : 'b-red'}`}>
+                        <span className='badge-dot' />
+                        {item.status === API_KEY_STATUS.ENABLED ? t('Active') : t('Disabled')}
+                      </span>
+                    </td>
+                    <td className='mono'>
+                      {money2(item.used_quota)} / <span className='muted'>{limitText(item)}</span>
+                    </td>
+                    <td>
+                      <span className={`badge ${item.model_limits_enabled ? 'b-orange' : 'b-slate'}`}>
+                        {scopeLabel(item)}
+                      </span>
+                    </td>
+                    <td className='muted'>{lastUsed(item)}</td>
+                    <td className='desktop-actions'>
+                      <button className='btn btn-sm' type='button' onClick={() => void toggleKey(item)}>
+                        {item.status === API_KEY_STATUS.ENABLED ? t('Disable') : t('Enable')}
+                      </button>{' '}
+                      <button
+                        className='btn btn-sm btn-danger'
+                        type='button'
+                        onClick={() => {
+                          setDeleting(item)
+                          setMode('delete')
+                        }}
+                      >
+                        {t('Delete')}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className='mobile-keys'>
+            {visible.map((item) => {
+              const total = item.used_quota + item.remain_quota
+              const pct = item.unlimited_quota || total <= 0 ? 0 : Math.min(100, (item.used_quota / total) * 100)
+              return (
+                <article key={item.id} className={`key-card${item.status === API_KEY_STATUS.ENABLED ? '' : ' is-disabled'}`}>
+                  <div className='kc-head'>
+                    <div className='kc-title'>
+                      <h2>{item.name}</h2>
+                      <span className={`badge ${item.status === API_KEY_STATUS.ENABLED ? 'b-green' : 'b-red'}`}>
+                        <span className='badge-dot' />
+                        {item.status === API_KEY_STATUS.ENABLED ? t('Active') : t('Disabled')}
+                      </span>
+                    </div>
+                    <div className='kc-menu-wrap'>
+                      <button
+                        className='kc-more'
+                        type='button'
+                        aria-label={`${t('More actions')}: ${item.name}`}
+                        aria-expanded={menuId === item.id}
+                        onClick={() => setMenuId(menuId === item.id ? null : item.id)}
+                      >
+                        •••
+                      </button>
+                      {menuId === item.id ? (
+                        <div className='kc-menu' role='menu'>
+                          <button type='button' role='menuitem' onClick={() => openEdit(item)}>{t('Edit')}</button>
+                          <button type='button' role='menuitem' onClick={() => void toggleKey(item)}>
+                            {item.status === API_KEY_STATUS.ENABLED ? t('Disable') : t('Enable')}
+                          </button>
+                          <button
+                            type='button'
+                            role='menuitem'
+                            className='danger'
+                            onClick={() => {
+                              setDeleting(item)
+                              setMenuId(null)
+                              setMode('delete')
+                            }}
+                          >
+                            {t('Delete')}
+                          </button>
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                  <div className='kc-secret'>
+                    <code>{item.key}</code>
+                  </div>
+                  <div className='kc-usage'>
+                    <div className='kc-line'>
+                      <span>{t('Used / spending limit')}</span>
+                      <span className='mono kc-amount'>
+                        {money2(item.used_quota)} / {limitText(item)}
+                      </span>
+                    </div>
+                    {item.unlimited_quota ? null : (
+                      <div className={`kc-progress${pct >= 80 ? ' high' : ''}`} role='progressbar' aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
+                        <i style={{ width: `${pct}%` }} />
+                      </div>
+                    )}
+                  </div>
+                  <dl className='kc-meta'>
+                    <div>
+                      <dt>{t('Capabilities')}</dt>
+                      <dd>{scopeLabel(item)}</dd>
+                    </div>
+                    <div>
+                      <dt>{t('Last used')}</dt>
+                      <dd>{lastUsed(item)}</dd>
+                    </div>
+                  </dl>
+                </article>
+              )
+            })}
+          </div>
+        </>
+      )}
+
       <div
-        className={`modal-backdrop${modalOpen ? ' open' : ''}`}
+        className={`modal-backdrop${mode !== 'none' ? ' open' : ''}`}
         onClick={(event) => {
-          if (event.target === event.currentTarget) setModalOpen(false)
+          if (event.target === event.currentTarget && mode !== 'success') setMode('none')
         }}
       >
-        <div className='modal'>
-          <div className='card-head' style={{ marginBottom: 14 }}>
-            <div className='card-title'>
-              {editing ? t('Edit API key') : t('Create new API key')}
+        {mode === 'create' || mode === 'edit' ? (
+          <form
+            className='modal kd'
+            onSubmit={(event) => {
+              event.preventDefault()
+              void saveKey()
+            }}
+          >
+            <div className='kd-head'>
+              <h2>{mode === 'edit' ? t('Edit API key') : t('Create API key')}</h2>
+              <button className='kd-close' type='button' aria-label={t('Close')} onClick={() => setMode('none')}>×</button>
             </div>
-            <button className='btn btn-sm' type='button' onClick={() => setModalOpen(false)}>
-              ✕
-            </button>
+            <div className='kd-body'>
+              {mode === 'edit' && editing ? (
+                <div className='edit-info'>
+                  <div>
+                    <span>{t('Current key')}</span>
+                    <code>{editing.key}</code>
+                  </div>
+                  <div>
+                    <span>{t('Used')}</span>
+                    <strong className='mono'>{money2(editing.used_quota)}</strong>
+                  </div>
+                </div>
+              ) : null}
+              <div className='field'>
+                <label htmlFor='fName'>{t('Name')} <span className='required'>*</span></label>
+                <input id='fName' className='input' maxLength={50} value={form.name} placeholder={t('For example: prod-video-worker')} onChange={(event) => setForm({ ...form, name: event.target.value })} />
+                {errors.name ? <div className='field-error'>{errors.name}</div> : null}
+              </div>
+              <fieldset className='field'>
+                <legend>{t('Spending limit')} <span className='optional'>(USD)</span></legend>
+                <div className='limit-row'>
+                  <div className='segment limit-seg'>
+                    <button type='button' className={form.unlimited ? '' : 'active'} onClick={() => setForm({ ...form, unlimited: false, limit: form.limit || savedLimit })}>
+                      {t('Set a limit')}
+                    </button>
+                    <button
+                      type='button'
+                      className={form.unlimited ? 'active' : ''}
+                      onClick={() => {
+                        setSavedLimit(form.limit || savedLimit)
+                        setForm({ ...form, unlimited: true })
+                      }}
+                    >
+                      {t('Unlimited')}
+                    </button>
+                  </div>
+                  <div className={`amount${form.unlimited ? ' disabled' : ''}`}>
+                    <span>$</span>
+                    <input
+                      type='number'
+                      min='0.01'
+                      step='0.01'
+                      disabled={form.unlimited}
+                      value={form.unlimited ? '' : form.limit}
+                      placeholder={form.unlimited ? t('Unlimited') : ''}
+                      onChange={(event) => setForm({ ...form, limit: event.target.value })}
+                    />
+                  </div>
+                </div>
+                {errors.limit ? <div className='field-error'>{errors.limit}</div> : null}
+                <div className={`hint${form.unlimited || limitBelowUsed ? ' warning-text' : ''}`}>
+                  {form.unlimited
+                    ? t('This key has no spending limit and can use your entire available balance. If it leaks, your whole balance could be spent.')
+                    : limitBelowUsed
+                      ? t('The new limit is at or below the amount already used. After saving, this key cannot make calls until you raise the limit.')
+                      : mode === 'edit'
+                        ? t('Calls stop when the limit is reached. Changing the limit does not reset the amount already used.')
+                        : t('By default, this key can spend up to $20.00. Calls stop when the limit is reached. Your account balance still applies.')}
+                </div>
+              </fieldset>
+              <fieldset className='field'>
+                <legend>{t('Allowed capabilities')}</legend>
+                <div className='picker'>
+                  <div className='picker-control'>
+                    {form.scope.length > 0 ? (
+                      <div className='chips'>
+                        {form.scope.map((id) => {
+                          const cap = capabilities.find((item) => item.public_id === id)
+                          return (
+                            <span className='cap-chip' key={id}>
+                              <span className='cap-chip-text'>
+                                <span>{cap?.name || id}</span>
+                                <code>{id}</code>
+                              </span>
+                              <button type='button' aria-label={`${t('Remove')} ${cap?.name || id}`} onClick={() => setForm({ ...form, scope: form.scope.filter((item) => item !== id) })}>×</button>
+                            </span>
+                          )
+                        })}
+                      </div>
+                    ) : null}
+                    <div className='picker-search'>
+                      <input
+                        id='capSearch'
+                        value={capQuery}
+                        placeholder={t('Search by capability name or ID')}
+                        onFocus={() => setPickerOpen(true)}
+                        onChange={(event) => {
+                          setCapQuery(event.target.value)
+                          setPickerOpen(true)
+                        }}
+                      />
+                      <button className='picker-toggle' type='button' aria-expanded={pickerOpen} onClick={() => setPickerOpen(!pickerOpen)}>
+                        {pickerOpen ? '▴' : '▾'}
+                      </button>
+                    </div>
+                  </div>
+                  {pickerOpen ? (
+                    <div className='picker-panel'>
+                      <div className='picker-top'>
+                        <span>{t('Public capabilities ({{count}})', { count: capabilities.length })}</span>
+                        <span>{t('{{count}} selected', { count: form.scope.length })}</span>
+                      </div>
+                      <div className='picker-options' role='listbox' aria-multiselectable='true'>
+                        {capMatches.length === 0 ? (
+                          <div className='picker-empty'>{t('No matching capabilities. Try another name or ID.')}</div>
+                        ) : (
+                          capMatches.map((item) => {
+                            const selected = form.scope.includes(item.public_id)
+                            return (
+                              <button
+                                key={item.public_id}
+                                type='button'
+                                className={`cap-option${selected ? ' selected' : ''}`}
+                                onClick={() => {
+                                  const scope = selected
+                                    ? form.scope.filter((id) => id !== item.public_id)
+                                    : [...form.scope, item.public_id]
+                                  setForm({ ...form, scope })
+                                }}
+                              >
+                                <span className='check'>{selected ? '✓' : ''}</span>
+                                <span className='cap-option-text'>
+                                  <span>{item.name}</span>
+                                  <code>{item.public_id}</code>
+                                </span>
+                              </button>
+                            )
+                          })
+                        )}
+                      </div>
+                      <div className='picker-bottom'>
+                        <button className='text-btn' type='button' disabled={form.scope.length === 0} onClick={() => setForm({ ...form, scope: [] })}>
+                          {t('Clear all')}
+                        </button>
+                        <button className='text-btn accent' type='button' onClick={() => setPickerOpen(false)}>{t('Done')}</button>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+                <div className='scope-state'>
+                  {form.scope.length > 0 ? (
+                    <>
+                      <span className='badge b-orange'>{t('{{count}} selected', { count: form.scope.length })}</span>
+                      <span>{t('This key can call only the selected capabilities. Remove all selections to allow all capabilities.')}</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className='badge b-slate'>{t('All capabilities')}</span>
+                      <span>{t('No selection means all capabilities, including public capabilities added later. If you select specific capabilities, the key can call only those.')}</span>
+                    </>
+                  )}
+                </div>
+              </fieldset>
+              <fieldset className='field'>
+                <legend>{t('Expiration')} <span className='optional'>{t('optional')}</span></legend>
+                <div className='segment expiry-seg'>
+                  {([
+                    ['never', t('Never')],
+                    ['30', t('30 days')],
+                    ['90', t('90 days')],
+                    ['custom', t('Custom date')],
+                  ] as const).map(([value, label]) => (
+                    <button key={value} type='button' className={form.expiry === value ? 'active' : ''} onClick={() => setForm({ ...form, expiry: value })}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {form.expiry === 'custom' ? (
+                  <div className='custom-date'>
+                    <input className='input mono' type='date' min={new Date().toISOString().slice(0, 10)} value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} />
+                    <span>23:59 UTC</span>
+                  </div>
+                ) : null}
+                {errors.date ? <div className='field-error'>{errors.date}</div> : null}
+                <div className='hint'>
+                  {form.expiry === 'never'
+                    ? t('The key will not expire automatically. You can disable or delete it at any time.')
+                    : form.expiry === 'custom' && !form.date
+                      ? t('Choose an expiration date. The key expires at 23:59 (UTC) on that day.')
+                      : t('Expires on {{date}} (UTC).', { date: `${form.expiry === 'custom' ? form.date : utcDate(form.expiry === '30' ? 30 : 90)} 23:59` })}
+                </div>
+              </fieldset>
+              <details className='field last'>
+                <summary>{t('Advanced settings')}</summary>
+                <div className='field'>
+                  <label>{t('Group')}</label>
+                  <input className='input' value={form.group} onChange={(event) => setForm({ ...form, group: event.target.value })} />
+                </div>
+                <div className='field last'>
+                  <label>{t('IP allowlist')}</label>
+                  <input className='input' value={form.allowIps} onChange={(event) => setForm({ ...form, allowIps: event.target.value })} />
+                </div>
+              </details>
+            </div>
+            <div className='kd-foot'>
+              <button className='btn' type='button' onClick={() => setMode('none')}>{t('Cancel')}</button>
+              <button className='btn btn-primary' type='submit'>{mode === 'edit' ? t('Save changes') : t('Create key')}</button>
+            </div>
+          </form>
+        ) : null}
+        {mode === 'success' ? (
+          <div className='modal kd'>
+            <div className='kd-head'>
+              <h2>{t('API key created')}</h2>
+              <button className='kd-close' type='button' aria-label={t('Close')} onClick={() => setMode('none')}>×</button>
+            </div>
+            <div className='kd-body'>
+              <div className='success-icon' aria-hidden='true'>✓</div>
+              <div className='once'>
+                <strong><span aria-hidden='true'>!</span>{t('This key is shown only once')}</strong>
+                <p>{t('Copy this key now and store it securely. After you close this window, the list will show only the masked key.')}</p>
+              </div>
+              <div className='field'>
+                <span className='flabel'>{t('API keys')}</span>
+                <div className='full-key'>
+                  <code id='fullKey'>{createdKey}</code>
+                  <button className={`btn btn-primary${copied ? ' is-copied' : ''}`} type='button' onClick={() => void copyCreated()}>
+                    {copied ? t('Copied') : t('Copy key')}
+                  </button>
+                </div>
+              </div>
+              <dl className='success-summary'>
+                <div><dt>{t('Name')}</dt><dd>{form.name}</dd></div>
+                <div><dt>{t('Spending limit')}</dt><dd className='mono'>{form.unlimited ? t('Unlimited') : `$${Number(form.limit).toFixed(2)}`}</dd></div>
+                <div><dt>{t('Allowed capabilities')}</dt><dd>{form.scope.length ? t('{{count}} capabilities', { count: form.scope.length }) : t('All capabilities')}</dd></div>
+                <div><dt>{t('Expiration')}</dt><dd>{form.expiry === 'never' ? t('Never') : `${form.expiry === 'custom' ? form.date : utcDate(form.expiry === '30' ? 30 : 90)} UTC`}</dd></div>
+              </dl>
+            </div>
+            <div className='kd-foot'>
+              <button className='btn btn-primary' type='button' onClick={() => setMode('none')}>{t('Done')}</button>
+            </div>
           </div>
-          <div className='field'>
-            <label>{t('Key name')}</label>
-            <input className='input' value={name} onChange={(event) => setName(event.target.value)} placeholder={t('e.g. prod-video-worker')} />
+        ) : null}
+        {mode === 'delete' && deleting ? (
+          <div className='modal kd confirm'>
+            <div className='kd-head'>
+              <h2>{t('Delete this key?')}</h2>
+              <button className='kd-close' type='button' aria-label={t('Close')} onClick={() => setMode('none')}>×</button>
+            </div>
+            <div className='kd-body'>
+              <p className='delete-desc'>{t('After deleting “{{name}}”, all calls using this key will fail immediately. This cannot be undone.', { name: deleting.name })}</p>
+              <div className='kc-secret'><code>{deleting.key}</code></div>
+            </div>
+            <div className='kd-foot'>
+              <button className='btn' type='button' onClick={() => setMode('none')}>{t('Cancel')}</button>
+              <button className='btn btn-danger confirm-delete' type='button' onClick={() => void confirmDelete()}>{t('Delete key')}</button>
+            </div>
           </div>
-          <div className='field'>
-            <label>{t('Quota limit (USD, leave blank for unlimited)')}</label>
-            <input className='input mono' value={limit} onChange={(event) => setLimit(event.target.value)} placeholder='20.00' />
-          </div>
-          <div className='field'>
-            <label>{t('Allowed capability scope')}</label>
-            <input className='input' value={scope} onChange={(event) => setScope(event.target.value)} placeholder={t('Leave blank for all capabilities')} />
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 18 }}>
-            <button className='btn' type='button' onClick={() => setModalOpen(false)}>
-              {t('Cancel')}
-            </button>
-            <button className='btn btn-primary' type='button' onClick={() => void saveKey()}>
-              {editing ? t('Save') : t('Create key')}
-            </button>
-          </div>
-        </div>
+        ) : null}
       </div>
-    </>
+    </div>
   )
 }

@@ -128,6 +128,8 @@ export interface TopupInfo {
   enable_stripe_topup: boolean
   /** Available payment methods */
   pay_methods: PaymentMethod[]
+  /** Epay method type codes charged in USD */
+  epay_usd_pay_methods?: string[]
   /** Minimum topup amount for online topup */
   min_topup: number
   /** Minimum topup amount for Stripe */
@@ -212,6 +214,8 @@ export interface WaffoPancakePaymentRequest {
 export interface AmountRequest {
   /** Topup amount to calculate */
   amount: number
+  /** Optional Epay payment method, used to quote USD methods */
+  payment_method?: string
 }
 
 /**

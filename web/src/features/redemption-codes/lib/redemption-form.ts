@@ -62,7 +62,7 @@ export type RedemptionFormValues = {
 export const REDEMPTION_FORM_DEFAULT_VALUES: RedemptionFormValues = {
   name: '',
   quota_dollars: 10,
-  expired_time: null,
+  expired_time: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
   count: 1,
 }
 

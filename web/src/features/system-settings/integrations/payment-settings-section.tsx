@@ -26,6 +26,7 @@ import { toast } from 'sonner'
 import * as z from 'zod'
 
 import { JsonCodeEditor } from '@/components/json-code-editor'
+import { MultiSelect } from '@/components/multi-select'
 import { RiskAcknowledgementDialog } from '@/components/risk-acknowledgement-dialog'
 import {
   Alert,
@@ -133,6 +134,15 @@ const paymentSchema = z.object({
       })
     }
   }),
+  EpayUsdPayMethods: z.string().superRefine((value, ctx) => {
+    const error = getJsonError(value, (parsed) => Array.isArray(parsed))
+    if (error) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: error,
+      })
+    }
+  }),
   AmountOptions: z.string().superRefine((value, ctx) => {
     const error = getJsonError(value, (parsed) => Array.isArray(parsed))
     if (error) {
@@ -222,6 +232,42 @@ function parseWaffoPayMethods(value: string): PayMethod[] {
   try {
     const parsed = JSON.parse(value || '[]')
     return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+function parsePayMethodTypeOptions(
+  value: string
+): Array<{ label: string; value: string }> {
+  try {
+    const parsed = JSON.parse(value || '[]')
+    if (!Array.isArray(parsed)) return []
+    const options: Array<{ label: string; value: string }> = []
+    const seen = new Set<string>()
+    for (const item of parsed) {
+      if (!item || typeof item !== 'object') continue
+      const type =
+        typeof (item as { type?: unknown }).type === 'string'
+          ? (item as { type: string }).type.trim()
+          : ''
+      if (!type || seen.has(type)) continue
+      seen.add(type)
+      options.push({ label: type, value: type })
+    }
+    return options
+  } catch {
+    return []
+  }
+}
+
+function parseUsdPayMethods(value: string): string[] {
+  try {
+    const parsed = JSON.parse(value || '[]')
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter(
+      (item): item is string => typeof item === 'string' && item.trim() !== ''
+    )
   } catch {
     return []
   }
@@ -367,6 +413,9 @@ export function PaymentSettingsSection({
     defaultValues: {
       ...initialFormValues,
       PayMethods: formatJsonForEditor(initialFormValues.PayMethods),
+      EpayUsdPayMethods: formatJsonForEditor(
+        initialFormValues.EpayUsdPayMethods
+      ),
       AmountOptions: formatJsonForEditor(initialFormValues.AmountOptions),
       AmountDiscount: formatJsonForEditor(initialFormValues.AmountDiscount),
       CreemProducts: formatJsonForEditor(initialFormValues.CreemProducts),
@@ -424,6 +473,7 @@ export function PaymentSettingsSection({
     form.reset({
       ...parsedDefaults,
       PayMethods: formatJsonForEditor(parsedDefaults.PayMethods),
+      EpayUsdPayMethods: formatJsonForEditor(parsedDefaults.EpayUsdPayMethods),
       AmountOptions: formatJsonForEditor(parsedDefaults.AmountOptions),
       AmountDiscount: formatJsonForEditor(parsedDefaults.AmountDiscount),
       CreemProducts: formatJsonForEditor(parsedDefaults.CreemProducts),
@@ -442,6 +492,13 @@ export function PaymentSettingsSection({
       MinTopUp: values.MinTopUp,
       CustomCallbackAddress: removeTrailingSlash(values.CustomCallbackAddress),
       PayMethods: values.PayMethods.trim(),
+      EpayUsdPayMethods: JSON.stringify(
+        parseUsdPayMethods(values.EpayUsdPayMethods).filter((type) =>
+          parsePayMethodTypeOptions(values.PayMethods).some(
+            (option) => option.value === type
+          )
+        )
+      ),
       AmountOptions: values.AmountOptions.trim(),
       AmountDiscount: values.AmountDiscount.trim(),
       StripeApiSecret: values.StripeApiSecret.trim(),
@@ -489,6 +546,7 @@ export function PaymentSettingsSection({
         initialRef.current.CustomCallbackAddress
       ),
       PayMethods: initialRef.current.PayMethods.trim(),
+      EpayUsdPayMethods: initialRef.current.EpayUsdPayMethods.trim() || '[]',
       AmountOptions: initialRef.current.AmountOptions.trim(),
       AmountDiscount: initialRef.current.AmountDiscount.trim(),
       StripeApiSecret: initialRef.current.StripeApiSecret.trim(),
@@ -585,6 +643,16 @@ export function PaymentSettingsSection({
       normalizeJsonForComparison(initial.PayMethods)
     ) {
       updates.push({ key: 'PayMethods', value: sanitized.PayMethods })
+    }
+
+    if (
+      normalizeJsonForComparison(sanitized.EpayUsdPayMethods) !==
+      normalizeJsonForComparison(initial.EpayUsdPayMethods)
+    ) {
+      updates.push({
+        key: 'EpayUsdPayMethods',
+        value: sanitized.EpayUsdPayMethods,
+      })
     }
 
     if (
@@ -1056,6 +1124,46 @@ export function PaymentSettingsSection({
                       <FormMessage />
                     </FormItem>
                   )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name='EpayUsdPayMethods'
+                  render={({ field }) => {
+                    const methodOptions = parsePayMethodTypeOptions(
+                      form.watch('PayMethods')
+                    )
+                    const allowedTypes = new Set(
+                      methodOptions.map((option) => option.value)
+                    )
+                    const selected = parseUsdPayMethods(field.value).filter(
+                      (type) => allowedTypes.has(type)
+                    )
+                    return (
+                      <FormItem>
+                        <FormLabel>
+                          {t('Payment methods charged in USD')}
+                        </FormLabel>
+                        <FormControl>
+                          <MultiSelect
+                            options={methodOptions}
+                            selected={selected}
+                            onChange={(values) =>
+                              field.onChange(JSON.stringify(values))
+                            }
+                            placeholder={t('Select items...')}
+                            emptyText={t('No matching items')}
+                          />
+                        </FormControl>
+                        <FormDescription>
+                          {t(
+                            'Checked methods send money_type=USD and charge the USD amount without the exchange rate. Other methods charge CNY (amount × rate).'
+                          )}
+                        </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )
+                  }}
                 />
 
                 <div className='grid gap-6 md:grid-cols-2 md:items-start'>

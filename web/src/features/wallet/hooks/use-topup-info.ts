@@ -187,6 +187,9 @@ export function useTopupInfo() {
           response.data.pay_methods,
           response.data.stripe_min_topup
         ),
+        epay_usd_pay_methods: parseJsonArray(
+          response.data.epay_usd_pay_methods
+        ).filter((item): item is string => typeof item === 'string'),
         amount_options: parseAmountOptions(response.data.amount_options),
         discount: parseDiscountMap(response.data.discount),
         creem_products: parseCreemProducts(response.data.creem_products),

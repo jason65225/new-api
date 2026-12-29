@@ -38,12 +38,14 @@ import { formatNumber } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import {
-  formatCurrency,
+  formatPayAmount,
   getDiscountLabel,
   getPaymentIcon,
   getLowestTopupAmount,
   getPaymentMinimum,
   calculatePresetPricing,
+  getDefaultPaymentType,
+  isEpayUsdPayMethod,
 } from '../lib'
 import type {
   PaymentMethod,
@@ -82,6 +84,7 @@ interface RechargeFormCardProps {
   waffoMinTopup?: number
   onWaffoMethodSelect?: (method: WaffoPayMethod, index: number) => void
   enableWaffoPancakeTopup?: boolean
+  payInUsd?: boolean
 }
 
 export function RechargeFormCard({
@@ -112,6 +115,7 @@ export function RechargeFormCard({
   waffoMinTopup,
   onWaffoMethodSelect,
   enableWaffoPancakeTopup,
+  payInUsd = false,
 }: RechargeFormCardProps) {
   const { t } = useTranslation()
   const [cleared, setCleared] = useState(false)
@@ -227,6 +231,10 @@ export function RechargeFormCard({
                         preset.discount ||
                         topupInfo?.discount?.[preset.value] ||
                         1.0
+                      const presetUsd = isEpayUsdPayMethod(
+                        topupInfo,
+                        getDefaultPaymentType(topupInfo, preset.value)
+                      )
                       const {
                         displayValue,
                         actualPrice,
@@ -234,7 +242,7 @@ export function RechargeFormCard({
                         hasDiscount,
                       } = calculatePresetPricing(
                         preset.value,
-                        priceRatio,
+                        presetUsd ? 1 : priceRatio,
                         discount,
                         usdExchangeRate
                       )
@@ -266,8 +274,14 @@ export function RechargeFormCard({
                                 t={t}
                                 i18nKey='Pay {{amount}} <savings>• Save {{saved}}</savings>'
                                 values={{
-                                  amount: formatCurrency(actualPrice),
-                                  saved: formatCurrency(savedAmount),
+                                  amount: formatPayAmount(
+                                    actualPrice,
+                                    presetUsd
+                                  ),
+                                  saved: formatPayAmount(
+                                    savedAmount,
+                                    presetUsd
+                                  ),
                                 }}
                                 components={{
                                   savings: <span className='text-green-600' />,
@@ -275,7 +289,7 @@ export function RechargeFormCard({
                               />
                             ) : (
                               t('Pay {{amount}}', {
-                                amount: formatCurrency(actualPrice),
+                                amount: formatPayAmount(actualPrice, presetUsd),
                               })
                             )}
                           </div>
@@ -311,7 +325,7 @@ export function RechargeFormCard({
                       <Skeleton className='h-5 w-16' />
                     ) : (
                       <span className='text-sm font-semibold'>
-                        {formatCurrency(paymentAmount)}
+                        {formatPayAmount(paymentAmount, payInUsd)}
                       </span>
                     )}
                   </div>

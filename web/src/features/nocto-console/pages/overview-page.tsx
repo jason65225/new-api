@@ -160,7 +160,9 @@ export function NoctoOverviewPage() {
       <div className='page-head'>
         <div>
           <h1 className='page-title'>
-            {t('Welcome back, {{name}}', { name: user?.username || '' })}
+            {hasLog || hasKey || hasTopup
+              ? t('Welcome back, {{name}}', { name: user?.username || '' })
+              : t('Welcome, {{name}}', { name: user?.username || '' })}
           </h1>
           <p className='page-sub'>
             {t('Track balance, capability usage trends, and API key status.')}
@@ -242,10 +244,15 @@ export function NoctoOverviewPage() {
               <p className='step-desc'>
                 {t('REST, CLI, and Remote MCP are supported. Copy to test.')}
               </p>
-              <div className='mini-code'>{snippet}</div>
-              <button className='btn btn-sm' type='button' onClick={() => void copySnippet()}>
-                {t('Copy cURL')}
-              </button>
+              <div className='mini-code' style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{snippet}</div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button className='btn btn-sm' type='button' onClick={() => void copySnippet()}>
+                  {t('Copy cURL')}
+                </button>
+                <Link to='/docs' className='btn btn-sm'>
+                  {t('View API docs')}
+                </Link>
+              </div>
             </div>
           </div>
         </div>
@@ -262,7 +269,7 @@ export function NoctoOverviewPage() {
         </div>
         <div className='kpi-card'>
           <div className='kpi-label'>
-            <span>{t('Used quota')}</span>
+            <span>{t('Used balance')}</span>
             <span className='badge b-orange'>{t('Billing')}</span>
           </div>
           <div className='kpi-val'>{formatQuota(usedQuota)}</div>
@@ -270,8 +277,8 @@ export function NoctoOverviewPage() {
         </div>
         <div className='kpi-card'>
           <div className='kpi-label'>
-            <span>{t("Today's calls")}</span>
-            <span className='badge b-cyan'>{t('Live')}</span>
+            <span>{t("Today's requests")}</span>
+            <span className='badge b-cyan'>{t('Current')}</span>
           </div>
           <div className='kpi-val'>{todayCalls || requestCount}</div>
           <div className='kpi-foot'>{t('Requests recorded for this account')}</div>

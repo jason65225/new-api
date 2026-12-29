@@ -41,6 +41,23 @@ import { parseSkuPrices } from './lib/sku-prices'
 import type { Capability } from './types'
 import './nocto-admin.css'
 
+function capabilityCategoryLabel(category: string, t: (key: string) => string): string {
+  if (category === 'video') return t('Video')
+  if (category === 'image') return t('Image')
+  if (category === 'audio') return t('Audio')
+  if (category === 'moderation') return t('Moderation')
+  if (category === 'llm') return t('LLM')
+  return category
+}
+
+function capabilityUnitLabel(mode: string, t: (key: string) => string): string {
+  if (mode === 'per_call') return t('per call')
+  if (mode === 'per_second') return t('per second')
+  if (mode === 'per_token') return t('per token')
+  return mode
+}
+
+
 function isVideoCover(item: Capability): boolean {
   if (item.cover_type === 'video') return true
   if (item.cover_type === 'image') return false
@@ -268,7 +285,7 @@ export function Capabilities() {
                             </td>
                             <td>
                               <div className='cat-cell'>
-                                <span>{item.category}</span>
+                                <span>{capabilityCategoryLabel(item.category, t)}</span>
                                 <span
                                   className={`proto-pill ${isLlmCapability(item) ? 'llm' : 'tool'}`}
                                 >
@@ -304,7 +321,7 @@ export function Capabilities() {
                                     {item.billing_mode === 'per_token'
                                       ? `${item.input_price} / ${item.output_price}`
                                       : item.price_per_unit}{' '}
-                                    / {item.billing_mode}
+                                    / {capabilityUnitLabel(item.billing_mode, t)}
                                   </span>
                                 </div>
                               )}
