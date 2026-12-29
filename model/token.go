@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"strings"
+	"sync"
 	"unicode"
 
 	"github.com/QuantumNous/new-api/common"
@@ -350,17 +351,47 @@ func (token *Token) Update() (err error) {
 		"allow_user_quota_query").Updates(token).Error
 }
 
+const tokenAccessedTimeTouchInterval int64 = 300
+
+// tokenAccessedTimeTouches stores the last process-local write time for each
+// token id so a stale cached AccessedTime cannot cause a write on every call.
+var tokenAccessedTimeTouches sync.Map
+
 // TouchTokenAccessedTime records that the key was used, including free
-// endpoints such as GET /v1/key that never change quota.
+// endpoints such as GET /v1/key that never change quota. The first use
+// (AccessedTime == 0) is written promptly. Later uses write at most once
+// every 300 seconds, and the database update runs off the request path.
 func TouchTokenAccessedTime(token *Token) {
 	if token == nil || token.Id <= 0 {
 		return
 	}
 	now := common.GetTimestamp()
-	token.AccessedTime = now
-	if err := DB.Model(&Token{}).Where("id = ?", token.Id).Update("accessed_time", now).Error; err != nil {
-		common.SysLog(common.LogText("failed to update token accessed_time: %s", err.Error()))
+	if token.AccessedTime > 0 {
+		if now-token.AccessedTime < tokenAccessedTimeTouchInterval {
+			return
+		}
+		if last, ok := tokenAccessedTimeTouches.Load(token.Id); ok {
+			if lastTouch, ok := last.(int64); ok && now-lastTouch < tokenAccessedTimeTouchInterval {
+				return
+			}
+		}
 	}
+	tokenAccessedTimeTouches.Store(token.Id, now)
+	token.AccessedTime = now
+	id := token.Id
+	go func() {
+		defer func() {
+			if recovered := recover(); recovered != nil {
+				common.SysError(common.LogText("panic updating token accessed_time: %v", recovered))
+			}
+		}()
+		if DB == nil {
+			return
+		}
+		if err := DB.Model(&Token{}).Where("id = ?", id).Update("accessed_time", now).Error; err != nil {
+			common.SysLog(common.LogText("failed to update token accessed_time: %s", err.Error()))
+		}
+	}()
 }
 
 func (token *Token) SelectUpdate() (err error) {
