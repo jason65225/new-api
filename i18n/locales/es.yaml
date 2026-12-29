@@ -109,3 +109,12 @@ statement.dispute_received_followup: "Responderemos por correo en un plazo de 2 
 statement.dispute_resolved_subject: "{{.SystemName}} disputa {{.Ticket}} resuelta"
 statement.dispute_resolved_body: "La disputa {{.Ticket}} de {{.Month}} ha sido resuelta."
 statement.dispute_resolved_adjustment: "Ajuste de cartera: {{.Amount}} USD. Este cambio se registra en el mes actual y no reescribe el extracto liquidado."
+
+topup.amount_below_minimum: "Recarga mínima ${{.Amount}}"
+topup.amount_too_many_decimals: "El importe admite como máximo 2 decimales"
+topup.amount_invalid_format: "El formato del importe no es válido"
+topup.payment_method_required: "Selecciona un método de pago"
+topup.payment_method_disabled: "Este método de pago no está habilitado"
+topup.cashier_creation_failed: "No se pudo crear la página de pago"
+topup.amount_above_maximum: "El importe no puede superar {{.Max}}"
+topup.amount_decimal_not_allowed: "Este método de pago solo acepta importes enteros"

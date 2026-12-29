@@ -68,6 +68,16 @@ func noctoOptionOrDefault(key string, fallback string) string {
 	return value
 }
 
+func noctoWalletMinTopUpStatus() string {
+	raw := noctoOption("NoctoWalletMinTopup", "")
+	if raw != "" {
+		if cents, err := ParseTopUpCentsText(raw); err == nil && cents > 0 {
+			return FormatTopUpCents(cents)
+		}
+	}
+	return FormatTopUpCents(minimumTopUp(operation_setting.MinTopUp) * topUpCentsPerUnit)
+}
+
 func GetStatus(c *gin.Context) {
 
 	cs := console_setting.GetConsoleSetting()
@@ -113,7 +123,7 @@ func GetStatus(c *gin.Context) {
 		"nocto_enterprise_email":      noctoOption("NoctoEnterpriseEmail", ""),
 		"nocto_enterprise_telegram":   noctoOption("NoctoEnterpriseTelegram", ""),
 		"nocto_wallet_topup_presets":  noctoOptionOrDefault("NoctoWalletTopupPresets", "10,50,100,500"),
-		"nocto_wallet_min_topup":      noctoOptionOrDefault("NoctoWalletMinTopup", "5"),
+		"nocto_wallet_min_topup":      noctoWalletMinTopUpStatus(),
 		"online_topup_enabled":        isOnlineTopUpEnabled(),
 		"nocto_brand_copyright":       noctoOption("NoctoBrandCopyright", ""),
 		"nocto_legal_email":           noctoOption("NoctoLegalEmail", ""),

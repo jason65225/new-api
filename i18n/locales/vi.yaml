@@ -109,3 +109,12 @@ statement.dispute_received_followup: "Chúng tôi sẽ trả lời qua email tro
 statement.dispute_resolved_subject: "{{.SystemName}} đã giải quyết tranh chấp {{.Ticket}}"
 statement.dispute_resolved_body: "Tranh chấp {{.Ticket}} cho {{.Month}} đã được giải quyết."
 statement.dispute_resolved_adjustment: "Điều chỉnh ví: {{.Amount}} USD. Thay đổi này được ghi vào tháng hiện tại và không viết lại sao kê đã quyết toán."
+
+topup.amount_below_minimum: "Nạp tối thiểu ${{.Amount}}"
+topup.amount_too_many_decimals: "Số tiền chỉ được tối đa 2 chữ số thập phân"
+topup.amount_invalid_format: "Định dạng số tiền không hợp lệ"
+topup.payment_method_required: "Hãy chọn phương thức thanh toán"
+topup.payment_method_disabled: "Phương thức thanh toán này chưa được bật"
+topup.cashier_creation_failed: "Không tạo được trang thanh toán"
+topup.amount_above_maximum: "Số tiền không được vượt quá {{.Max}}"
+topup.amount_decimal_not_allowed: "Phương thức thanh toán này chỉ nhận số tiền nguyên"

@@ -47,7 +47,7 @@ const defaultNoctoSettings: NoctoSettings = {
   NoctoEnterpriseEmail: '',
   NoctoEnterpriseTelegram: '',
   NoctoWalletTopupPresets: '10,50,100,500',
-  NoctoWalletMinTopup: '5',
+  NoctoWalletMinTopup: '0.10',
   NoctoBrandCopyright: '',
   NoctoLegalEmail: '',
   NoctoAnnouncementEnabled: 'false',
