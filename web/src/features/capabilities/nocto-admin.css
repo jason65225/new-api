@@ -84,10 +84,27 @@
   cursor: pointer; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.04);
   color: var(--text); white-space: nowrap;
 }
+.nocto-admin-page .btn:hover:not(.btn-primary):not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--border-strong);
+}
 .nocto-admin-page .btn-primary {
   background: linear-gradient(135deg, #ff7a2f 0%, #ff6b1a 100%);
   border-color: rgba(255, 138, 76, 0.5); color: #fff;
   box-shadow: 0 6px 18px rgba(255, 107, 26, 0.28);
+}
+.nocto-admin-page .btn.btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #ff8a45, #ff7a2f);
+  border-color: rgba(255, 138, 76, 0.5);
+  color: #fff;
+  box-shadow: 0 8px 22px rgba(255, 107, 26, 0.38);
+  transform: translateY(-1px);
+}
+.nocto-admin-page .btn.btn-primary:active:not(:disabled) {
+  background: linear-gradient(135deg, #ff7a2f 0%, #ff6b1a 100%);
+  border-color: rgba(255, 138, 76, 0.5);
+  box-shadow: 0 6px 18px rgba(255, 107, 26, 0.28);
+  transform: none;
 }
 .nocto-admin-page .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
 

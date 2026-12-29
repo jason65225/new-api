@@ -19,7 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { useQuery } from '@tanstack/react-query'
 import { t } from 'i18next'
 
-import { fetchTokenKey, getApiKeys } from '@/features/keys/api'
+import { getApiKeys } from '@/features/keys/api'
 import { API_KEY_STATUS } from '@/features/keys/constants'
 import {
   requireServerSuccess,
@@ -39,12 +39,7 @@ export async function fetchActiveChatKey() {
     throw new Error('No enabled API keys found. Create or enable one first.')
   }
 
-  const keyResult = await fetchTokenKey(active.id)
-  if (!keyResult.success || !keyResult.data?.key) {
-    throw createServerError(keyResult, t('Failed to load API keys'))
-  }
-
-  return `sk-${keyResult.data.key}`
+  throw new Error(t('The full API key is shown only once, when it is created.'))
 }
 
 /**

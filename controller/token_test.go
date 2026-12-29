@@ -572,8 +572,8 @@ func TestGetTokenKeyRequiresOwnershipAndReturnsFullKey(t *testing.T) {
 	if err := common.Unmarshal(authorizedResponse.Data, &keyData); err != nil {
 		t.Fatalf("failed to decode token key response: %v", err)
 	}
-	if keyData.Key != token.GetFullKey() {
-		t.Fatalf("expected full key %q, got %q", token.GetFullKey(), keyData.Key)
+	if keyData.Key != token.GetMaskedKey() {
+		t.Fatalf("expected masked key %q, got %q", token.GetMaskedKey(), keyData.Key)
 	}
 
 	unauthorizedCtx, unauthorizedRecorder := newAuthenticatedContext(t, http.MethodPost, "/api/token/"+strconv.Itoa(token.Id)+"/key", nil, 2)
@@ -935,7 +935,8 @@ func verifyAPITokenAudit(t *testing.T) {
 				assert.NotContains(t, string(encoded), secret)
 			}
 			if tc.action == "token.key_view" && tc.success {
-				assert.Contains(t, response.Body.String(), owned.GetFullKey())
+				assert.Contains(t, response.Body.String(), owned.GetMaskedKey())
+				assert.NotContains(t, response.Body.String(), owned.GetFullKey())
 			}
 		})
 	}

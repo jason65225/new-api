@@ -36,27 +36,26 @@ import { getPaymentMethodName } from '@/features/wallet/lib/billing'
 import type { PaymentMethod, TopupRecord, UserWalletData } from '@/features/wallet/types'
 import { toIntlLocale } from '@/i18n/languages'
 import { useStatus } from '@/hooks/use-status'
+import { getApiKeys } from '@/features/keys/api'
 import { getSelf } from '@/lib/api'
 import { getCurrencyDisplay } from '@/lib/currency'
 import { formatNumber, formatQuota } from '@/lib/format'
-import { handleServerError } from '@/lib/handle-server-error'
+
+function statusRecord(status: unknown): Record<string, unknown> | null {
+  if (!status || typeof status !== 'object') return null
+  const root = status as { data?: unknown }
+  if (root.data && typeof root.data === 'object') {
+    return root.data as Record<string, unknown>
+  }
+  return status as Record<string, unknown>
+}
 
 function statusFlag(status: unknown, key: string): boolean {
-  const root = status as { data?: Record<string, unknown> } | Record<string, unknown> | null
-  const data =
-    root && typeof root === 'object' && 'data' in root && root.data
-      ? root.data
-      : (root as Record<string, unknown> | null)
-  return data?.[key] === true
+  return statusRecord(status)?.[key] === true
 }
 
 function statusText(status: unknown, key: string, fallback: string): string {
-  const root = status as { data?: Record<string, unknown> } | Record<string, unknown> | null
-  const data =
-    root && typeof root === 'object' && 'data' in root && root.data
-      ? root.data
-      : (root as Record<string, unknown> | null)
-  const value = data?.[key]
+  const value = statusRecord(status)?.[key]
   return typeof value === 'string' && value.trim() ? value.trim() : fallback
 }
 
@@ -70,12 +69,9 @@ function parsePresets(raw: string): number[] {
 
 function formatLedgerUsd(usd: number, positive: boolean): string {
   const abs = Math.abs(usd)
-  let digits = 2
-  if (abs > 0 && abs < 0.01) {
-    const trimmed = abs.toFixed(6).replace(/0+$/, '').replace(/\.$/, '')
-    const frac = trimmed.split('.')[1] || ''
-    digits = Math.min(6, Math.max(4, frac.length))
-  }
+  const trimmed = abs.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')
+  const frac = trimmed.split('.')[1] || ''
+  const digits = Math.max(2, frac.length)
   return `${positive ? '+' : '-'}$${abs.toFixed(digits)}`
 }
 
@@ -100,8 +96,8 @@ function toDateInput(date: Date): string {
   return date.toISOString().slice(0, 10)
 }
 
-function formatGmt(timestamp: number): string {
-  return new Date(timestamp * 1000).toISOString().slice(0, 16).replace('T', ' ')
+function formatUtcTime(timestamp: number): string {
+  return `${new Date(timestamp * 1000).toISOString().slice(0, 19).replace('T', ' ')} UTC`
 }
 
 function formatUsdAmount(value: number, positive: boolean): string {
@@ -159,6 +155,7 @@ export function NoctoWalletPage() {
   const { processPayment } = usePayment()
   const { redeemCode, redeeming } = useRedemption()
   const [user, setUser] = useState<UserWalletData | null>(null)
+  const [keyCount, setKeyCount] = useState<number | null>(null)
   const [amount, setAmount] = useState(presets[0] || minTopup)
   const [custom, setCustom] = useState(String(presets[0] || minTopup))
   const [method, setMethod] = useState<PaymentMethod | null>(null)
@@ -182,6 +179,8 @@ export function NoctoWalletPage() {
     if (history.success && history.data) setTopups(history.data.items || [])
     const usage = await getUserLogs({ p: 1, page_size: 100 })
     if (usage.success && usage.data) setLogs((usage.data.items || []) as UsageLog[])
+    const keys = await getApiKeys({ p: 1, size: 1 })
+    if (keys.success && keys.data) setKeyCount(keys.data.total || 0)
   }
 
   useEffect(() => {
@@ -373,6 +372,16 @@ export function NoctoWalletPage() {
     }
   }
 
+  if (!user) {
+    return (
+      <div className='card' aria-busy='true'>
+        <div className='skeleton-line' />
+        <div className='skeleton-line' />
+        <div className='skeleton-line' />
+      </div>
+    )
+  }
+
   return (
     <>
       <div className='page-head'>
@@ -393,7 +402,7 @@ export function NoctoWalletPage() {
             <div style={{ textAlign: 'right' }}>
               <div className='card-sub'>{t('Current balance')}</div>
               <div className='mono' style={{ fontSize: 22, fontWeight: 700, color: '#fff' }}>
-                {formatQuota(user?.quota ?? 0)}
+                {user ? formatQuota(user.quota) : '—'}
               </div>
             </div>
           </div>
@@ -476,14 +485,14 @@ export function NoctoWalletPage() {
             >
               <p style={{ margin: '0 0 10px', color: '#FFD0B5', fontSize: 13.5 }}>
                 {t(
-                  'Online recharge is unavailable until a payment gateway is configured. Redeem a code or contact us for an enterprise top-up.'
+                  'Online top-up is temporarily unavailable. Redeem a code or contact us for an enterprise top-up.'
                 )}
               </p>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <a className='btn btn-sm' href='#redeem-code'>
                   {t('Redeem a code')}
                 </a>
-                <Link to='/contact/' className='btn btn-sm'>
+                <Link to='/contact' className='btn btn-sm'>
                   {t('Enterprise top-up')}
                 </Link>
               </div>
@@ -502,13 +511,14 @@ export function NoctoWalletPage() {
                 className='input mono'
                 value={redeem}
                 onChange={(event) => setRedeem(event.target.value)}
-                placeholder='NOCTO-2026-XXXX-XXXX'
+                placeholder={t('Enter the 32-character redemption code')}
               />
             </div>
-            <button className='btn btn-primary' style={{ width: '100%' }} type='button' disabled={redeeming} onClick={() => void redeemNow()}>
+            <button className='btn btn-primary' style={{ width: '100%' }} type='button' disabled={redeeming || !redeem.trim()} onClick={() => void redeemNow()}>
               {t('Redeem now')}
             </button>
           </div>
+          {keyCount === 0 ? (
           <div style={{ marginTop: 18, padding: '12px 14px', borderRadius: 10, background: 'rgba(255,107,26,0.08)', border: '1px solid rgba(255,107,26,0.22)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
             <span style={{ fontSize: 12.5, color: '#FFD0B5' }}>
               {t('After topping up, remember to create an API key')}
@@ -517,6 +527,7 @@ export function NoctoWalletPage() {
               {t('Go to keys')} →
             </Link>
           </div>
+          ) : null}
         </div>
       </div>
       <div className='card'>
@@ -569,7 +580,7 @@ export function NoctoWalletPage() {
           <table>
             <thead>
               <tr>
-                <th>{t('Time (GMT)')}</th>
+                <th>{t('Time (UTC)')}</th>
                 <th>{t('Change type')}</th>
                 <th>{t('Description / reference')}</th>
                 <th style={{ textAlign: 'right' }}>{t('Amount')}</th>
@@ -585,7 +596,7 @@ export function NoctoWalletPage() {
               ) : (
                 rows.map((row) => (
                   <tr key={row.id}>
-                    <td className='mono muted'>{formatGmt(row.time)}</td>
+                    <td className='mono muted'>{formatUtcTime(row.time)}</td>
                     <td>
                       <span className='badge b-slate'>{row.label}</span>
                     </td>

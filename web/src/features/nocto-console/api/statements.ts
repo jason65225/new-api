@@ -90,6 +90,7 @@ export type AdminDispute = {
   id: number
   ticket_no: string
   user_id: number
+  username?: string
   month: string
   type: string
   status: string

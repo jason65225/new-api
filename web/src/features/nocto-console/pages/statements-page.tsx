@@ -16,11 +16,26 @@ import {
   type StatementView,
 } from '../api/statements'
 import '../statement-page.css'
+import '../statement-summary.css'
 
 function money(value: string | number): string {
   const n = typeof value === 'number' ? value : Number(value)
   const abs = Math.abs(Number.isFinite(n) ? n : 0)
-  return `${n < 0 ? '-' : ''}$${abs.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}`
+  return `${n < 0 ? '−' : ''}$${abs.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}`
+}
+
+function adjustValueClass(kind: string, adjustment: number): string {
+  if (kind !== 'adjust') return ''
+  if (adjustment < 0) return 'adjust-negative'
+  return 'adjust-positive'
+}
+
+function signedMoney(value: string | number): string {
+  const n = typeof value === 'number' ? value : Number(value)
+  const amount = money(Math.abs(Number.isFinite(n) ? n : 0))
+  if (n > 0) return `+ ${amount}`
+  if (n < 0) return `− ${amount}`
+  return amount
 }
 
 function currentUtcMonth(): string {
@@ -310,42 +325,50 @@ export function NoctoStatementsPage() {
         <p className='muted'>{t('Loading...')}</p>
       ) : (
         <>
-          <div className='st-summary'>
+          <div className={`st-summary${adjustment !== 0 ? ' six' : ''}`}>
             {[
-              [t('Opening balance'), view.summary.opening_usd, t('Carried forward from last month'), ''],
-              [t('Top-ups this month'), view.summary.topup_usd, t('Credited this month'), '+'],
-              [t('Spend this month'), view.summary.consume_usd, t('Usage charges this month'), '−'],
-              [t('Refunds this month'), view.summary.refund_usd, t('Automatic refunds and settlement differences'), '+'],
-              [t('Closing balance'), view.summary.closing_usd, closingFoot(live, t), '='],
-            ].map((card, index) => (
-              <div key={card[0]} className={`kpi-card ${index === 4 ? 'st-final' : ''}`}>
+              [t('Opening balance'), money(view.summary.opening_usd), t('Carried forward from last month'), '', ''],
+              [t('Top-ups this month'), money(view.summary.topup_usd), t('Credited this month'), '+', ''],
+              [t('Spend this month'), money(view.summary.consume_usd), t('Usage charges this month'), '−', ''],
+              [t('Refunds this month'), money(view.summary.refund_usd), t('Automatic refunds and settlement differences'), '+', ''],
+              ...(adjustment !== 0
+                ? [[
+                    t('Other adjustments'),
+                    signedMoney(view.summary.adjustment_usd),
+                    adjustment < 0
+                      ? t('Net amount from manual deductions and other adjustments')
+                      : t('Net amount from rewards, credits, and other adjustments'),
+                    '',
+                    'adjust',
+                  ]]
+                : []),
+              [t('Closing balance'), money(view.summary.closing_usd), closingFoot(live, t), '=', 'final'],
+            ].map((card) => (
+              <div key={card[0]} className={`kpi-card ${card[4] === 'final' ? 'st-final' : ''} ${card[4] === 'adjust' ? 'st-adjust' : ''}`}>
                 <div className='kpi-label'>
                   <span>{card[0]}</span>
-                  <span className='st-op' aria-hidden='true'>
-                    {card[3]}
-                  </span>
+                  {card[3] ? (
+                    <span className='st-op' aria-hidden='true'>
+                      {card[3]}
+                    </span>
+                  ) : null}
                 </div>
-                <div className='kpi-val'>{money(card[1])}</div>
+                <div className={`kpi-val ${adjustValueClass(card[4], adjustment)}`}>{card[1]}</div>
                 <div className='kpi-foot'>{card[2]}</div>
               </div>
             ))}
           </div>
           {adjustment !== 0 ? (
-            <p className='st-equation'>
-              {t('Other adjustments')}: {money(view.summary.adjustment_usd)}
-            </p>
-          ) : null}
-          {adjustment !== 0 ? (
             <div className='st-equation'>
               <span>
-                {t('Opening')} + {t('Top-ups')} − {t('Spend')} + {t('Refunds')} ± {t('Other adjustments')} = {t('Closing')}
+                {t('Opening')} + {t('Top-ups')} − {t('Spend')} + {t('Refunds')} {adjustment < 0 ? '−' : '+'} {t('Other adjustments')} = {t('Closing')}
               </span>
               <span className='st-eq-values'>
                 <b>{money(view.summary.opening_usd)}</b> <span className='st-sign'>+</span>{' '}
                 <b>{money(view.summary.topup_usd)}</b> <span className='st-sign'>−</span>{' '}
                 <b>{money(view.summary.consume_usd)}</b> <span className='st-sign'>+</span>{' '}
-                <b>{money(view.summary.refund_usd)}</b> <span className='st-sign'>±</span>{' '}
-                <b>{money(view.summary.adjustment_usd)}</b> <span className='st-sign'>=</span>{' '}
+                <b>{money(view.summary.refund_usd)}</b> <span className='st-sign'>{adjustment < 0 ? '−' : '+'}</span>{' '}
+                <b>{money(Math.abs(adjustment))}</b> <span className='st-sign'>=</span>{' '}
                 <b>{money(view.summary.closing_usd)}</b>
               </span>
             </div>
