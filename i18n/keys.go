@@ -12,6 +12,8 @@ const (
 	MsgTokenInvalid           = "token.invalid"
 	MsgTokenNotProvided       = "token.not_provided"
 	MsgTokenStatusUnavailable = "token.status_unavailable"
+	MsgTokenInvalidAllowIP    = "token.invalid_allow_ip"
+	MsgTokenGroupNotAllowed   = "token.group_not_allowed"
 
 	MsgAuthClientIPUnresolved     = "auth.client_ip_unresolved"
 	MsgAuthTokenIPNotAllowed      = "auth.token_ip_not_allowed"

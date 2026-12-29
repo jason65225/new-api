@@ -93,7 +93,7 @@ export interface ApiKeyFormData {
   model_limits: string
   allow_ips: string
   allow_user_quota_query: boolean
-  group: string
+  group?: string
   auto_groups: string[]
   cross_group_retry: boolean
 }

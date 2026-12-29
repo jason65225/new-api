@@ -47,30 +47,17 @@ export function getPaymentErrorTranslation(
 }
 
 /**
- * Check if browser is Safari
- */
-function isSafariBrowser(): boolean {
-  return (
-    navigator.userAgent.includes('Safari') &&
-    !navigator.userAgent.includes('Chrome')
-  )
-}
-
-/**
  * Submit payment form (for non-Stripe payments)
  */
 export function submitPaymentForm(
   url: string,
-  params: Record<string, unknown>
+  params: Record<string, unknown>,
+  target = '_blank'
 ): void {
   const form = document.createElement('form')
   form.action = url
   form.method = 'POST'
-
-  // Don't open in new tab for Safari
-  if (!isSafariBrowser()) {
-    form.target = '_blank'
-  }
+  form.target = target
 
   // Add form parameters
   Object.entries(params).forEach(([key, value]) => {
