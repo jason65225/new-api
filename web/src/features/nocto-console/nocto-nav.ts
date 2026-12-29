@@ -16,6 +16,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import type { TFunction } from 'i18next'
+
+import { SYSTEM_SETTINGS_VIEW } from '@/components/layout/config/system-settings.config'
 import { ROLE } from '@/lib/roles'
 
 import {
@@ -91,4 +94,84 @@ export function adminGroupsForRole(role: number) {
     ...group,
     items: group.items.filter((item) => !('minRole' in item) || role >= item.minRole),
   })).filter((group) => group.items.length > 0)
+}
+
+export type CommandNavItem = {
+  to: string
+  label: string
+  aliases?: readonly string[]
+}
+
+export type CommandNavGroup = {
+  label: string
+  items: CommandNavItem[]
+}
+
+const COMMAND_EXTRAS: readonly {
+  label: string
+  minRole: number
+  items: readonly CommandNavItem[]
+}[] = [
+  {
+    label: 'Billing & Payment',
+    minRole: ROLE.SUPER_ADMIN,
+    items: [
+      {
+        to: '/system-settings/billing/group-pricing',
+        label: 'Group Pricing',
+        aliases: ['Group Pricing', '分組定價'],
+      },
+    ],
+  },
+]
+
+export function commandGroupsForRole(role: number): CommandNavGroup[] {
+  const groups: CommandNavGroup[] = [
+    {
+      label: 'Workspace',
+      items: USER_NAV.map((item) => ({ to: item.to, label: item.label })),
+    },
+  ]
+  const seen = new Set<string>(USER_NAV.map((item) => item.to))
+
+  for (const group of adminGroupsForRole(role)) {
+    const items = group.items.map((item) => ({ to: item.to, label: item.label }))
+    for (const item of items) seen.add(item.to)
+    groups.push({ label: group.label, items })
+  }
+
+  if (role >= ROLE.SUPER_ADMIN) {
+    const sourceTitle = ((key: string) => key) as TFunction
+    for (const group of SYSTEM_SETTINGS_VIEW.getNavGroups(sourceTitle, {})) {
+      for (const item of group.items) {
+        const children = item.items ?? []
+        const nested = children
+          .filter((child) => typeof child.url === 'string' && !seen.has(child.url))
+          .map((child) => ({ to: String(child.url), label: child.title }))
+        for (const child of nested) seen.add(child.to)
+        if (nested.length > 0) {
+          groups.push({ label: item.title, items: nested })
+        }
+      }
+    }
+  }
+
+  for (const extra of COMMAND_EXTRAS) {
+    if (role < extra.minRole) continue
+    for (const item of extra.items) {
+      const existing = groups
+        .flatMap((group) => group.items)
+        .find((entry) => entry.to === item.to)
+      if (existing) {
+        existing.aliases = item.aliases
+        continue
+      }
+      const group = groups.find((entry) => entry.label === extra.label)
+      if (group) group.items.push({ ...item })
+      else groups.push({ label: extra.label, items: [{ ...item }] })
+      seen.add(item.to)
+    }
+  }
+
+  return groups
 }

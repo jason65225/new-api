@@ -50,12 +50,9 @@ function formatUsageCostUsd(quota: number): string {
   const unit = config.quotaPerUnit > 0 ? config.quotaPerUnit : 500000
   const usd = quota / unit
   const abs = Math.abs(usd)
-  let digits = 2
-  if (abs > 0 && abs < 1) {
-    const trimmed = abs.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')
-    const frac = trimmed.split('.')[1] || ''
-    digits = Math.max(2, frac.length)
-  }
+  const trimmed = abs.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')
+  const frac = trimmed.split('.')[1] || ''
+  const digits = Math.max(2, frac.length)
   const sign = usd < 0 ? '-' : ''
   return `${sign}$${abs.toFixed(digits)}`
 }

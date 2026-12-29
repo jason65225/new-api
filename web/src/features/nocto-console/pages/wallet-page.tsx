@@ -69,12 +69,9 @@ function parsePresets(raw: string): number[] {
 
 function formatLedgerUsd(usd: number, positive: boolean): string {
   const abs = Math.abs(usd)
-  let digits = 2
-  if (abs > 0 && abs < 1) {
-    const trimmed = abs.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')
-    const frac = trimmed.split('.')[1] || ''
-    digits = Math.max(2, frac.length)
-  }
+  const trimmed = abs.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')
+  const frac = trimmed.split('.')[1] || ''
+  const digits = Math.max(2, frac.length)
   return `${positive ? '+' : '-'}$${abs.toFixed(digits)}`
 }
 
@@ -99,16 +96,8 @@ function toDateInput(date: Date): string {
   return date.toISOString().slice(0, 10)
 }
 
-function formatLocalTime(timestamp: number): string {
-  return new Intl.DateTimeFormat(undefined, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-    timeZoneName: 'short',
-  }).format(new Date(timestamp * 1000))
+function formatUtcTime(timestamp: number): string {
+  return `${new Date(timestamp * 1000).toISOString().slice(0, 19).replace('T', ' ')} UTC`
 }
 
 function formatUsdAmount(value: number, positive: boolean): string {
@@ -591,7 +580,7 @@ export function NoctoWalletPage() {
           <table>
             <thead>
               <tr>
-                <th>{t('Time')}</th>
+                <th>{t('Time (UTC)')}</th>
                 <th>{t('Change type')}</th>
                 <th>{t('Description / reference')}</th>
                 <th style={{ textAlign: 'right' }}>{t('Amount')}</th>
@@ -607,7 +596,7 @@ export function NoctoWalletPage() {
               ) : (
                 rows.map((row) => (
                   <tr key={row.id}>
-                    <td className='mono muted'>{formatLocalTime(row.time)}</td>
+                    <td className='mono muted'>{formatUtcTime(row.time)}</td>
                     <td>
                       <span className='badge b-slate'>{row.label}</span>
                     </td>
