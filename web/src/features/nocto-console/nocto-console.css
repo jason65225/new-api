@@ -403,7 +403,7 @@
   flex-shrink: 0;
 }
 
-.nocto-console .btn:hover {
+.nocto-console .btn:hover:not(.btn-primary):not(:disabled) {
   background: rgba(255, 255, 255, 0.08);
   border-color: var(--border-strong);
 }
@@ -415,11 +415,20 @@
   box-shadow: 0 6px 18px rgba(255, 107, 26, 0.28);
 }
 
-.nocto-console .btn.btn-primary:hover {
-  background: linear-gradient(135deg, #ff8a4c 0%, #ff7a2f 100%);
-  border-color: rgba(255, 168, 112, 0.7);
-  color: #FFFFFF;
+.nocto-console .btn.btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #ff8a45, #ff7a2f);
+  border-color: rgba(255, 138, 76, 0.5);
+  color: #ffffff;
   box-shadow: 0 8px 22px rgba(255, 107, 26, 0.38);
+  transform: translateY(-1px);
+}
+
+.nocto-console .btn.btn-primary:active:not(:disabled) {
+  background: linear-gradient(135deg, #ff7a2f 0%, #ff6b1a 100%);
+  border-color: rgba(255, 138, 76, 0.5);
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(255, 107, 26, 0.28);
+  transform: none;
 }
 
 .nocto-console .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
@@ -1258,6 +1267,8 @@ html:has(.nocto-console) {
  .nocto-console .desktop-table .btn{padding-left:8px;padding-right:8px}
 }
 .nocto-console .skeleton-line{height:14px;margin:10px 0;border-radius:6px;background:linear-gradient(90deg,rgba(255,255,255,.04),rgba(255,255,255,.10),rgba(255,255,255,.04));}
-.nocto-console .route-loading{padding:28px 8px;color:var(--text-2);}
+.nocto-console .skeleton-line{height:12px;border-radius:6px;background:linear-gradient(90deg,rgba(255,255,255,.04),rgba(255,255,255,.1),rgba(255,255,255,.04));}
+.nocto-console .route-progress{position:sticky;top:0;z-index:20;height:2px;background:linear-gradient(90deg,#FF6B1A,#FFB084);animation:nocto-route-progress 1s linear infinite;}
+@keyframes nocto-route-progress{0%{opacity:.35}50%{opacity:1}100%{opacity:.35}}
 .nocto-403{min-height:100svh;background:#0B0D0F;color:#F4F5F7;display:flex;align-items:center;justify-content:center;}
 .nocto-403 h1{font-size:7rem;line-height:1;margin:0;color:#FF6B1A;}

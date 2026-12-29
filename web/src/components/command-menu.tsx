@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowRight, ChevronRight, Laptop, Moon, Sun } from 'lucide-react'
+import { Laptop, Moon, Sun } from 'lucide-react'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -33,7 +33,8 @@ import {
 } from '@/components/ui/command'
 import { useSearch } from '@/context/search-provider'
 import { useTheme } from '@/context/theme-provider'
-import { useSidebarView } from '@/hooks/use-sidebar-view'
+import { adminGroupsForRole, USER_NAV } from '@/features/nocto-console/nocto-nav'
+import { useAuthStore } from '@/stores/auth-store'
 
 import { ScrollArea } from './ui/scroll-area'
 
@@ -44,17 +45,8 @@ export function CommandMenu() {
   const { open, setOpen } = useSearch()
   // Offer the same pages as the sidebar, so search never lists pages the
   // user's role or the sidebar settings hide.
-  const { navGroups } = useSidebarView()
-  const consoleItems = [
-    { title: t('Overview'), url: '/dashboard' },
-    { title: t('API Keys'), url: '/keys' },
-    { title: t('Wallet & Recharge'), url: '/wallet' },
-    { title: t('Usage Logs'), url: '/usage-logs' },
-    { title: t('Statements'), url: '/statements' },
-    { title: t('Settings'), url: '/profile' },
-    { title: t('Statement disputes'), url: '/statement-disputes' },
-    { title: t('Group Pricing'), url: '/system-settings/billing/group-pricing' },
-  ]
+  const role = useAuthStore((state) => state.auth.user?.role ?? 0)
+  const adminGroups = adminGroupsForRole(role)
 
   const runCommand = React.useCallback(
     (command: () => unknown) => {
@@ -72,53 +64,47 @@ export function CommandMenu() {
           <ScrollArea className='h-72 pe-1'>
             <CommandEmpty>{t('No results found.')}</CommandEmpty>
             <CommandGroup heading={t('Workspace')}>
-              {consoleItems.map((item) => (
+              {USER_NAV.map((item) => (
                 <CommandItem
-                  key={item.url}
-                  value={`${item.title} ${item.url}`}
+                  key={item.to}
+                  value={`${t(item.label)} ${item.to}`}
                   onSelect={() => {
-                    runCommand(() => navigate({ to: item.url }))
+                    runCommand(() => navigate({ to: item.to }))
                   }}
                 >
-                  {item.title}
+                  {t(item.label)}
                 </CommandItem>
               ))}
             </CommandGroup>
-            {navGroups.map((group) => (
-              <CommandGroup key={group.id || group.title} heading={group.title}>
-                {group.items.map((navItem) => {
-                  if (navItem.url) {
-                    return (
-                      <CommandItem
-                        key={`${navItem.title}-${navItem.url}`}
-                        value={`${navItem.title} ${navItem.url}`}
-                        onSelect={() => {
-                          runCommand(() => navigate({ to: navItem.url }))
-                        }}
-                      >
-                        <div className='flex size-4 items-center justify-center'>
-                          <ArrowRight className='text-muted-foreground/80 size-2' />
-                        </div>
-                        {navItem.title}
-                      </CommandItem>
-                    )
-                  }
-
-                  return navItem.items?.map((subItem) => (
-                    <CommandItem
-                      key={`${navItem.title}-${subItem.url}`}
-                      value={`${navItem.title}-${subItem.url}`}
-                      onSelect={() => {
-                        runCommand(() => navigate({ to: subItem.url }))
-                      }}
-                    >
-                      <div className='flex size-4 items-center justify-center'>
-                        <ArrowRight className='text-muted-foreground/80 size-2' />
-                      </div>
-                      {navItem.title} <ChevronRight /> {subItem.title}
-                    </CommandItem>
-                  ))
-                })}
+            {adminGroups.map((group) => (
+              <CommandGroup key={group.label} heading={t(group.label)}>
+                {group.items.map((item) => (
+                  <CommandItem
+                    key={item.to}
+                    value={`${t(item.label)} ${item.to}`}
+                    onSelect={() => {
+                      runCommand(() => {
+                        if (item.to === '/dashboard/models') {
+                          return navigate({
+                            to: '/dashboard/$section',
+                            params: { section: 'models' },
+                          })
+                        }
+                        if (item.to === '/usage-logs/common' || item.to === '/usage-logs/task') {
+                          return navigate({
+                            to: '/usage-logs/$section',
+                            params: {
+                              section: item.to === '/usage-logs/common' ? 'common' : 'task',
+                            },
+                          })
+                        }
+                        return navigate({ to: item.to })
+                      })
+                    }}
+                  >
+                    {t(item.label)}
+                  </CommandItem>
+                ))}
               </CommandGroup>
             ))}
             <CommandSeparator />

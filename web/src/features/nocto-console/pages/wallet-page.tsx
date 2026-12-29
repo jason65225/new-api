@@ -40,24 +40,22 @@ import { getApiKeys } from '@/features/keys/api'
 import { getSelf } from '@/lib/api'
 import { getCurrencyDisplay } from '@/lib/currency'
 import { formatNumber, formatQuota } from '@/lib/format'
-import { handleServerError } from '@/lib/handle-server-error'
+
+function statusRecord(status: unknown): Record<string, unknown> | null {
+  if (!status || typeof status !== 'object') return null
+  const root = status as { data?: unknown }
+  if (root.data && typeof root.data === 'object') {
+    return root.data as Record<string, unknown>
+  }
+  return status as Record<string, unknown>
+}
 
 function statusFlag(status: unknown, key: string): boolean {
-  const root = status as { data?: Record<string, unknown> } | Record<string, unknown> | null
-  const data =
-    root && typeof root === 'object' && 'data' in root && root.data
-      ? root.data
-      : (root as Record<string, unknown> | null)
-  return data?.[key] === true
+  return statusRecord(status)?.[key] === true
 }
 
 function statusText(status: unknown, key: string, fallback: string): string {
-  const root = status as { data?: Record<string, unknown> } | Record<string, unknown> | null
-  const data =
-    root && typeof root === 'object' && 'data' in root && root.data
-      ? root.data
-      : (root as Record<string, unknown> | null)
-  const value = data?.[key]
+  const value = statusRecord(status)?.[key]
   return typeof value === 'string' && value.trim() ? value.trim() : fallback
 }
 
@@ -72,10 +70,10 @@ function parsePresets(raw: string): number[] {
 function formatLedgerUsd(usd: number, positive: boolean): string {
   const abs = Math.abs(usd)
   let digits = 2
-  if (abs > 0 && abs < 0.01) {
-    const trimmed = abs.toFixed(6).replace(/0+$/, '').replace(/\.$/, '')
+  if (abs > 0 && abs < 1) {
+    const trimmed = abs.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')
     const frac = trimmed.split('.')[1] || ''
-    digits = Math.min(6, Math.max(4, frac.length))
+    digits = Math.max(2, frac.length)
   }
   return `${positive ? '+' : '-'}$${abs.toFixed(digits)}`
 }
@@ -101,8 +99,16 @@ function toDateInput(date: Date): string {
   return date.toISOString().slice(0, 10)
 }
 
-function formatGmt(timestamp: number): string {
-  return new Date(timestamp * 1000).toISOString().slice(0, 16).replace('T', ' ')
+function formatLocalTime(timestamp: number): string {
+  return new Intl.DateTimeFormat(undefined, {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZoneName: 'short',
+  }).format(new Date(timestamp * 1000))
 }
 
 function formatUsdAmount(value: number, positive: boolean): string {
@@ -497,7 +503,7 @@ export function NoctoWalletPage() {
                 <a className='btn btn-sm' href='#redeem-code'>
                   {t('Redeem a code')}
                 </a>
-                <Link to='/contact/' className='btn btn-sm'>
+                <Link to='/contact' className='btn btn-sm'>
                   {t('Enterprise top-up')}
                 </Link>
               </div>
@@ -585,7 +591,7 @@ export function NoctoWalletPage() {
           <table>
             <thead>
               <tr>
-                <th>{t('Time (GMT)')}</th>
+                <th>{t('Time')}</th>
                 <th>{t('Change type')}</th>
                 <th>{t('Description / reference')}</th>
                 <th style={{ textAlign: 'right' }}>{t('Amount')}</th>
@@ -601,7 +607,7 @@ export function NoctoWalletPage() {
               ) : (
                 rows.map((row) => (
                   <tr key={row.id}>
-                    <td className='mono muted'>{formatGmt(row.time)}</td>
+                    <td className='mono muted'>{formatLocalTime(row.time)}</td>
                     <td>
                       <span className='badge b-slate'>{row.label}</span>
                     </td>

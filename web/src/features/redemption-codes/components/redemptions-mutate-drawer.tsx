@@ -423,7 +423,7 @@ export function RedemptionsMutateDrawer({
                             )}
                           </FormDescription>
                           <p className='text-muted-foreground text-sm'>
-                            {t('Total value')}: {form.watch('quota_dollars') * (form.watch('count') || 1)}
+                            {t('Total value')}: ${(Number(form.watch('quota_dollars') || 0) * (Number(form.watch('count')) || 1)).toFixed(2)}
                           </p>
                           <FormMessage />
                         </FormItem>

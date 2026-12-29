@@ -278,6 +278,7 @@
     "Account bindings have changed. Start this operation again.": "アカウントの連携状態が変わりました。操作をやり直してください。",
     "Account created": "アカウントを作成しました",
     "Account created! Please sign in": "アカウントが作成されました！ログインしてください",
+    "Account created. Please sign in to continue.": "アカウントを作成しました。続行するにはログインしてください。",
     "Account deleted successfully": "アカウントが正常に削除されました",
     "Account deletion": "アカウント削除",
     "Account details and preferences": "アカウント情報と設定",

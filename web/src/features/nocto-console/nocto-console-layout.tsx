@@ -33,73 +33,8 @@ import { formatQuota } from '@/lib/format'
 import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
 
-import {
-  IconAdmin,
-  IconCapabilities,
-  IconChannels,
-  IconDashboard,
-  IconKeys,
-  IconLogs,
-  IconStatement,
-  IconMedia,
-  IconOverview,
-  IconPlugins,
-  IconRedeem,
-  IconSettings,
-  IconSubscriptions,
-  IconSystem,
-  IconUsers,
-  IconWallet,
-} from './icons'
+import { adminGroupsForRole, USER_NAV } from './nocto-nav'
 import './nocto-console.css'
-
-const USER_NAV = [
-  { to: '/dashboard', label: 'Overview', icon: IconOverview },
-  { to: '/keys', label: 'API Keys', icon: IconKeys },
-  { to: '/wallet', label: 'Wallet & Recharge', icon: IconWallet },
-  { to: '/usage-logs', label: 'Usage Logs', icon: IconLogs },
-  { to: '/statements', label: 'Statements', icon: IconStatement },
-  { to: '/profile', label: 'Settings', icon: IconSettings },
-] as const
-
-const ADMIN_GROUPS = [
-  {
-    label: 'Capability & supply',
-    items: [
-      { to: '/capability-management', label: 'Capability Management', icon: IconCapabilities },
-      { to: '/channels', label: 'Upstream channels', icon: IconChannels },
-      { to: '/media', label: 'Media Library', icon: IconMedia },
-      { to: '/task-plugins', label: 'Plugin management', icon: IconPlugins, minRole: ROLE.SUPER_ADMIN },
-    ],
-  },
-  {
-    label: 'Users & finance',
-    items: [
-      { to: '/users', label: 'User management', icon: IconUsers },
-      { to: '/redemption-codes', label: 'Redemption Codes', icon: IconRedeem },
-      { to: '/subscriptions', label: 'Subscription management', icon: IconSubscriptions },
-      { to: '/statement-disputes', label: 'Statement disputes', icon: IconStatement },
-    ],
-  },
-  {
-    label: 'Monitoring & logs',
-    items: [
-      { to: '/dashboard/models', label: 'Dashboard', icon: IconDashboard },
-      { to: '/usage-logs/common', label: 'Common Logs', icon: IconLogs },
-      { to: '/usage-logs/task', label: 'Task Logs', icon: IconLogs },
-      { to: '/usage-logs/audit', label: 'Audit Logs', icon: IconLogs },
-    ],
-  },
-  {
-    label: 'System & security',
-    items: [
-      { to: '/system-settings/nocto', label: 'System Settings', icon: IconSettings, minRole: ROLE.SUPER_ADMIN },
-      { to: '/security', label: 'Security & Access', icon: IconAdmin },
-      { to: '/request-processing', label: 'Request processing', icon: IconSystem, minRole: ROLE.SUPER_ADMIN },
-      { to: '/system-info', label: 'System Info', icon: IconSystem, minRole: ROLE.SUPER_ADMIN },
-    ],
-  },
-] as const
 
 const USER_PATHS = new Set([
   '/dashboard',
@@ -217,13 +152,7 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
   }, [signedIn, pathname])
 
   const adminGroups = useMemo(
-    () =>
-      ADMIN_GROUPS.map((group) => ({
-        ...group,
-        items: group.items.filter(
-          (item) => !('minRole' in item) || (user?.role ?? 0) >= item.minRole
-        ),
-      })).filter((group) => group.items.length > 0),
+    () => adminGroupsForRole(user?.role ?? 0),
     [user?.role]
   )
 
@@ -280,11 +209,38 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
               <nav className='nav-list'>
                 {group.items.map((item) => {
                   const Icon = item.icon
+                  const className = `nav-item${pathname === item.to || pathname.startsWith(`${item.to}/`) ? ' active' : ''}`
+                  if (item.to === '/dashboard/models') {
+                    return (
+                      <Link
+                        key={item.to}
+                        to='/dashboard/$section'
+                        params={{ section: 'models' }}
+                        className={className}
+                      >
+                        <Icon />
+                        <span>{t(item.label)}</span>
+                      </Link>
+                    )
+                  }
+                  if (item.to === '/usage-logs/common' || item.to === '/usage-logs/task') {
+                    return (
+                      <Link
+                        key={item.to}
+                        to='/usage-logs/$section'
+                        params={{ section: item.to === '/usage-logs/common' ? 'common' : 'task' }}
+                        className={className}
+                      >
+                        <Icon />
+                        <span>{t(item.label)}</span>
+                      </Link>
+                    )
+                  }
                   return (
                     <Link
                       key={item.to}
                       to={item.to}
-                      className={`nav-item${pathname === item.to || pathname.startsWith(`${item.to}/`) ? ' active' : ''}`}
+                      className={className}
                     >
                       <Icon />
                       <span>{t(item.label)}</span>
@@ -437,15 +393,12 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
               </div>
             </div>
           </header>
-          {routePending ? (
-            <main className='content route-loading'>{t('Loading...')}</main>
-          ) : null}
-          {!routePending && isUserPage ? (
+          {routePending ? <div className='route-progress' aria-hidden='true' /> : null}
+          {isUserPage ? (
             <main className='content'>{props.children}</main>
-          ) : null}
-          {!routePending && !isUserPage ? (
+          ) : (
             <div className='admin-outlet'>{props.children}</div>
-          ) : null}
+          )}
         </div>
       </div>
       <SignOutDialog open={signOutOpen} onOpenChange={setSignOutOpen} />

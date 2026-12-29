@@ -16,6 +16,7 @@ import {
   type StatementView,
 } from '../api/statements'
 import '../statement-page.css'
+import '../statement-summary.css'
 
 function money(value: string | number): string {
   const n = typeof value === 'number' ? value : Number(value)

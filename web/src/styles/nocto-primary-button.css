@@ -1,0 +1,31 @@
+/* Primary/orange CTA hover. Loaded globally so generic .btn:hover and ghost hovers cannot grey the gradient. */
+.btn-primary,
+.btn.btn-primary {
+  background: linear-gradient(135deg, #ff7a2f 0%, #ff6b1a 100%);
+  border-color: rgba(255, 138, 76, 0.5);
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(255, 107, 26, 0.28);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, border-color 0.16s ease, filter 0.16s ease;
+}
+
+html .btn-primary:hover:not(:disabled),
+html .btn.btn-primary:hover:not(:disabled),
+html a.btn-primary:hover {
+  background: linear-gradient(135deg, #ff8a45, #ff7a2f);
+  border-color: rgba(255, 138, 76, 0.5);
+  color: #ffffff;
+  box-shadow: 0 8px 22px rgba(255, 107, 26, 0.38);
+  transform: translateY(-1px);
+  filter: none;
+}
+
+html .btn-primary:active:not(:disabled),
+html .btn.btn-primary:active:not(:disabled),
+html a.btn-primary:active {
+  background: linear-gradient(135deg, #ff7a2f 0%, #ff6b1a 100%);
+  border-color: rgba(255, 138, 76, 0.5);
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(255, 107, 26, 0.28);
+  transform: none;
+  filter: none;
+}

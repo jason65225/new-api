@@ -14,6 +14,7 @@ import {
   adminResolveDispute,
 } from '@/features/nocto-console/api/statements'
 import { handleServerError } from '@/lib/handle-server-error'
+import '@/features/nocto-console/statement-summary.css'
 
 type DisputeRecord = {
   ticket_no?: string

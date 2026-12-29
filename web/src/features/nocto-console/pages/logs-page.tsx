@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { getPublicCapabilities } from '@/features/capabilities/api'
@@ -51,13 +51,33 @@ function formatUsageCostUsd(quota: number): string {
   const usd = quota / unit
   const abs = Math.abs(usd)
   let digits = 2
-  if (abs > 0 && abs < 0.01) {
-    const trimmed = abs.toFixed(6).replace(/0+$/, '').replace(/\.$/, '')
+  if (abs > 0 && abs < 1) {
+    const trimmed = abs.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')
     const frac = trimmed.split('.')[1] || ''
-    digits = Math.min(6, Math.max(4, frac.length))
+    digits = Math.max(2, frac.length)
   }
   const sign = usd < 0 ? '-' : ''
   return `${sign}$${abs.toFixed(digits)}`
+}
+
+function usageDetail(
+  log: UsageLog,
+  t: (key: string) => string
+): string {
+  if (log.prompt_tokens + log.completion_tokens > 0) {
+    return `${t('Tokens')} · ${log.prompt_tokens} / ${log.completion_tokens}`
+  }
+  if (log.use_time > 0) {
+    return `${t('Latency')} · ${log.use_time}s`
+  }
+  return t('1 call')
+}
+
+function defaultLogRange(): { start: string; end: string } {
+  const end = new Date()
+  const start = new Date()
+  start.setDate(end.getDate() - 7)
+  return { start: toDateInput(start), end: toDateInput(end) }
 }
 
 export function NoctoLogsPage() {
@@ -73,33 +93,55 @@ export function NoctoLogsPage() {
     end?: string
   }
   const [logs, setLogs] = useState<UsageLog[]>([])
-  const [loading, setLoading] = useState(true)
+  const [loadedKey, setLoadedKey] = useState('')
   const [quota, setQuota] = useState(0)
-  const [capability, setCapability] = useState(search.capability || '')
-  const [token, setToken] = useState(search.token || '')
-  const [status, setStatus] = useState(search.status || '')
-  const [requestId, setRequestId] = useState(search.request_id || '')
+  const defaults = defaultLogRange()
+  const capability = search.capability || ''
+  const token = search.token || ''
+  const status = search.status || ''
+  const requestId = search.request_id || ''
+  const start = search.start || (search.month ? `${search.month}-01` : defaults.start)
+  const end = search.end || (search.month
+    ? new Date(Date.UTC(Number(search.month.slice(0, 4)), Number(search.month.slice(5, 7)), 0)).toISOString().slice(0, 10)
+    : defaults.end)
+  const [requestDraft, setRequestDraft] = useState(requestId)
+  const [draftFromUrl, setDraftFromUrl] = useState(requestId)
+  const requestTimer = useRef<number | null>(null)
+  if (requestId !== draftFromUrl) {
+    setDraftFromUrl(requestId)
+    setRequestDraft(requestId)
+  }
   const [capabilityOptions, setCapabilityOptions] = useState<string[]>([])
   const [keyOptions, setKeyOptions] = useState<string[]>([])
-  const [start, setStart] = useState(() => {
-    if (search.start) return search.start
-    if (search.month) return `${search.month}-01`
-    const date = new Date()
-    date.setDate(date.getDate() - 7)
-    return toDateInput(date)
-  })
-  const [end, setEnd] = useState(() => {
-    if (search.end) return search.end
-    if (search.month) {
-      const [y, m] = search.month.split('-').map(Number)
-      return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10)
-    }
-    return toDateInput(new Date())
-  })
   const [preset, setPreset] = useState<'7' | '30' | 'month'>('7')
   const [selected, setSelected] = useState<UsageLog | null>(null)
+  const filterKey = [capability, token, status, requestId, start, end].join('|')
+  const loading = loadedKey !== filterKey
 
-  async function load() {
+  function writeSearch(next: {
+    capability?: string
+    token?: string
+    status?: string
+    request_id?: string
+    start?: string
+    end?: string
+  }, replace: boolean) {
+    void navigate({
+      to: '/usage-logs',
+      search: {
+        capability: next.capability || undefined,
+        token: next.token || undefined,
+        status: next.status || undefined,
+        request_id: next.request_id || undefined,
+        start: next.start || undefined,
+        end: next.end || undefined,
+      },
+      replace,
+    })
+  }
+
+  useEffect(() => {
+    let cancelled = false
     const startTs = start ? Math.floor(new Date(`${start}T00:00:00Z`).getTime() / 1000) : undefined
     const endTs = end ? Math.floor(new Date(`${end}T23:59:59Z`).getTime() / 1000) : undefined
     const base = {
@@ -111,61 +153,49 @@ export function NoctoLogsPage() {
       start_timestamp: startTs,
       end_timestamp: endTs,
     }
-    let responses
-    if (status === 'err') {
-      responses = [await getUserLogs({ ...base, type: LOG_TYPE_ENUM.ERROR })]
-    } else if (status === 'ok') {
-      responses = [await getUserLogs({ ...base, type: LOG_TYPE_ENUM.CONSUME })]
-    } else if (status === 'refund') {
-      responses = [await getUserLogs({ ...base, type: LOG_TYPE_ENUM.REFUND })]
-    } else {
-      responses = await Promise.all([
-        getUserLogs({ ...base, type: LOG_TYPE_ENUM.CONSUME }),
-        getUserLogs({ ...base, type: LOG_TYPE_ENUM.ERROR }),
-        getUserLogs({ ...base, type: LOG_TYPE_ENUM.REFUND }),
-      ])
+    void (async () => {
+      let responses
+      if (status === 'err') {
+        responses = [await getUserLogs({ ...base, type: LOG_TYPE_ENUM.ERROR })]
+      } else if (status === 'ok') {
+        responses = [await getUserLogs({ ...base, type: LOG_TYPE_ENUM.CONSUME })]
+      } else if (status === 'refund') {
+        responses = [await getUserLogs({ ...base, type: LOG_TYPE_ENUM.REFUND })]
+      } else {
+        responses = await Promise.all([
+          getUserLogs({ ...base, type: LOG_TYPE_ENUM.CONSUME }),
+          getUserLogs({ ...base, type: LOG_TYPE_ENUM.ERROR }),
+          getUserLogs({ ...base, type: LOG_TYPE_ENUM.REFUND }),
+        ])
+      }
+      if (cancelled) return
+      const failed = responses.find((item) => !item.success)
+      if (failed) {
+        handleServerError(failed, t('Failed to load usage logs'))
+      } else {
+        const items = responses
+          .flatMap((item) => (item.data?.items || []) as UsageLog[])
+          .filter(
+            (item) =>
+              item.type === LOG_TYPE_ENUM.CONSUME ||
+              item.type === LOG_TYPE_ENUM.ERROR ||
+              item.type === LOG_TYPE_ENUM.REFUND
+          )
+          .sort((a, b) => b.created_at - a.created_at)
+        setLogs(items)
+      }
+      const stats = await getUserLogStats({
+        start_timestamp: startTs,
+        end_timestamp: endTs,
+      })
+      if (cancelled) return
+      if (stats.success && stats.data) setQuota(stats.data.quota || 0)
+      setLoadedKey(filterKey)
+    })()
+    return () => {
+      cancelled = true
     }
-    const failed = responses.find((item) => !item.success)
-    if (failed) {
-      handleServerError(failed, t('Failed to load usage logs'))
-    } else {
-      const items = responses
-        .flatMap((item) => (item.data?.items || []) as UsageLog[])
-        .filter(
-          (item) =>
-            item.type === LOG_TYPE_ENUM.CONSUME ||
-            item.type === LOG_TYPE_ENUM.ERROR ||
-            item.type === LOG_TYPE_ENUM.REFUND
-        )
-        .sort((a, b) => b.created_at - a.created_at)
-      setLogs(items)
-    }
-    const stats = await getUserLogStats({
-      start_timestamp: startTs,
-      end_timestamp: endTs,
-    })
-    if (stats.success && stats.data) setQuota(stats.data.quota || 0)
-    setLoading(false)
-  }
-
-  useEffect(() => {
-    void load()
-  }, [capability, token, status, requestId, start, end])
-
-  useEffect(() => {
-    void navigate({
-      to: '/usage-logs',
-      search: {
-        capability: capability || undefined,
-        token: token || undefined,
-        status: status || undefined,
-        request_id: requestId || undefined,
-        start: start || undefined,
-        end: end || undefined,
-      },
-      replace: true,
-    })
-  }, [capability, token, status, requestId, start, end, navigate])
+  }, [capability, token, status, requestId, start, end, filterKey, t])
 
   useEffect(() => {
     void getPublicCapabilities(i18n.language).then((response) => {
@@ -191,8 +221,14 @@ export function NoctoLogsPage() {
     if (next === '30') from.setDate(now.getDate() - 30)
     if (next === 'month') from.setDate(1)
     setPreset(next)
-    setStart(toDateInput(from))
-    setEnd(toDateInput(now))
+    writeSearch({
+      capability,
+      token,
+      status,
+      request_id: requestId,
+      start: toDateInput(from),
+      end: toDateInput(now),
+    }, false)
   }
 
   function exportCsv() {
@@ -254,7 +290,7 @@ export function NoctoLogsPage() {
         </div>
       </div>
       <div className='toolbar filter-bar'>
-        <select className='select' value={capability} onChange={(event) => setCapability(event.target.value)}>
+        <select className='select' value={capability} onChange={(event) => writeSearch({ capability: event.target.value, token, status, request_id: requestId, start, end }, false)}>
           <option value=''>{t('All capabilities')}</option>
           {capabilities.map((item) => (
             <option key={item} value={item}>
@@ -262,7 +298,7 @@ export function NoctoLogsPage() {
             </option>
           ))}
         </select>
-        <select className='select' value={token} onChange={(event) => setToken(event.target.value)}>
+        <select className='select' value={token} onChange={(event) => writeSearch({ capability, token: event.target.value, status, request_id: requestId, start, end }, false)}>
           <option value=''>{t('All keys')}</option>
           {tokens.map((item) => (
             <option key={item} value={item}>
@@ -270,7 +306,7 @@ export function NoctoLogsPage() {
             </option>
           ))}
         </select>
-        <select className='select' value={status} onChange={(event) => setStatus(event.target.value)}>
+        <select className='select' value={status} onChange={(event) => writeSearch({ capability, token, status: event.target.value, request_id: requestId, start, end }, false)}>
           <option value=''>{t('All statuses')}</option>
           <option value='ok'>{t('Success (2xx)')}</option>
           <option value='err'>{t('Failed (4xx / 5xx)')}</option>
@@ -278,9 +314,9 @@ export function NoctoLogsPage() {
         </select>
         <div className='date-range-wrap'>
           <span style={{ fontSize: 12, color: 'var(--text-3)' }}>{t('Date')}</span>
-          <input type='date' className='date-input' value={start} onChange={(event) => setStart(event.target.value)} />
+          <input type='date' className='date-input' value={start} onChange={(event) => writeSearch({ capability, token, status, request_id: requestId, start: event.target.value, end }, false)} />
           <span className='date-sep'>→</span>
-          <input type='date' className='date-input' value={end} onChange={(event) => setEnd(event.target.value)} />
+          <input type='date' className='date-input' value={end} onChange={(event) => writeSearch({ capability, token, status, request_id: requestId, start, end: event.target.value }, false)} />
         </div>
         <button className={`date-preset${preset === '7' ? ' active' : ''}`} type='button' onClick={() => applyPreset('7')}>
           {t('Last 7 days')}
@@ -295,17 +331,24 @@ export function NoctoLogsPage() {
           className='input mono'
           style={{ width: 180 }}
           placeholder={t('Search Request ID…')}
-          value={requestId}
-          onChange={(event) => setRequestId(event.target.value)}
+          value={requestDraft}
+          onChange={(event) => {
+            const value = event.target.value
+            setRequestDraft(value)
+            if (requestTimer.current) window.clearTimeout(requestTimer.current)
+            requestTimer.current = window.setTimeout(() => {
+              writeSearch({ capability, token, status, request_id: value, start, end }, true)
+            }, 400)
+          }}
         />
         <button
           className='btn btn-sm'
           type='button'
           onClick={() => {
-            setCapability('')
-            setToken('')
-            setStatus('')
-            setRequestId('')
+            const range = defaultLogRange()
+            setRequestDraft('')
+            setPreset('7')
+            writeSearch({ start: range.start, end: range.end }, false)
           }}
         >
           {t('Clear filters')}
@@ -326,17 +369,23 @@ export function NoctoLogsPage() {
           </thead>
           <tbody>
             {loading ? (
-              <tr>
-                <td colSpan={7} className='empty'>{t('Loading...')}</td>
-              </tr>
-            ) : logs.length === 0 ? (
+              Array.from({ length: 6 }, (_, index) => (
+                <tr key={`skeleton-${index}`}>
+                  <td colSpan={7}>
+                    <div className='skeleton-line' />
+                  </td>
+                </tr>
+              ))
+            ) : null}
+            {!loading && logs.length === 0 ? (
               <tr>
                 <td colSpan={7} className='empty'>
                   {filtersActive ? t('No usage logs match these filters') : t('No usage logs yet')}
                 </td>
               </tr>
-            ) : (
-              logs.map((log) => (
+            ) : null}
+            {!loading && logs.length > 0
+              ? logs.map((log) => (
                 <tr key={log.id} onClick={() => setSelected(log)} style={{ cursor: 'pointer' }}>
                   <td className='mono muted'>
                     {new Date(log.created_at * 1000).toISOString().slice(0, 19).replace('T', ' ')} UTC
@@ -345,13 +394,7 @@ export function NoctoLogsPage() {
                     <strong>{log.model_name || t('Capability')}</strong>
                   </td>
                   <td className='mono muted'>{log.token_name}</td>
-                  <td className='mono'>
-                    {log.prompt_tokens + log.completion_tokens > 0
-                      ? `${t('Tokens')} · ${log.prompt_tokens} / ${log.completion_tokens}`
-                      : log.use_time > 0
-                        ? `${t('Latency')} · ${log.use_time}s`
-                        : t('1 call')}
-                  </td>
+                  <td className='mono'>{usageDetail(log, t)}</td>
                   <td className='mono' style={{ fontWeight: 600 }}>
                     {formatUsageCostUsd(log.quota)}
                   </td>
@@ -363,7 +406,7 @@ export function NoctoLogsPage() {
                   </td>
                 </tr>
               ))
-            )}
+              : null}
           </tbody>
         </table>
       </div>
