@@ -109,3 +109,12 @@ statement.dispute_received_followup: "Nous répondrons par e-mail sous 2 jours o
 statement.dispute_resolved_subject: "{{.SystemName}} contestation {{.Ticket}} résolue"
 statement.dispute_resolved_body: "La contestation {{.Ticket}} pour {{.Month}} a été résolue."
 statement.dispute_resolved_adjustment: "Ajustement du portefeuille : {{.Amount}} USD. Ce changement est enregistré dans le mois en cours et ne réécrit pas le relevé réglé."
+
+topup.amount_below_minimum: "Recharge minimale ${{.Amount}}"
+topup.amount_too_many_decimals: "Le montant peut avoir au plus 2 décimales"
+topup.amount_invalid_format: "Format de montant invalide"
+topup.payment_method_required: "Sélectionnez un moyen de paiement"
+topup.payment_method_disabled: "Ce moyen de paiement n'est pas activé"
+topup.cashier_creation_failed: "Impossible de créer la page de paiement"
+topup.amount_above_maximum: "Le montant ne peut pas dépasser {{.Max}}"
+topup.amount_decimal_not_allowed: "Ce moyen de paiement n'accepte que des montants entiers"

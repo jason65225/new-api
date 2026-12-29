@@ -18,6 +18,8 @@ type TopUp struct {
 	Id     int   `json:"id"`
 	UserId int   `json:"user_id" gorm:"index"`
 	Amount int64 `json:"amount"`
+	// USD amount in integer cents. NULL keeps pre-upgrade whole-unit rows valid.
+	AmountCents *int64 `json:"amount_cents,omitempty" gorm:"type:bigint"`
 	// Exact wallet credit agreed at checkout. NULL keeps pre-upgrade orders
 	// on their original provider-specific conversion.
 	CreditQuota *int `json:"-" gorm:"type:bigint"`
@@ -106,10 +108,16 @@ func (topUp *TopUp) creditedQuota() (int, error) {
 		}
 		amount = decimal.NewFromFloat(topUp.Money).Mul(decimal.NewFromFloat(quotaPerUnit))
 	default:
-		if !quotaPerUnitValid || topUp.Amount <= 0 {
+		if !quotaPerUnitValid {
 			return 0, ErrInvalidTopUpQuota
 		}
-		amount = decimal.NewFromInt(topUp.Amount).Mul(decimal.NewFromFloat(quotaPerUnit))
+		if topUp.Amount > 0 {
+			amount = decimal.NewFromInt(topUp.Amount).Mul(decimal.NewFromFloat(quotaPerUnit))
+		} else if topUp.AmountCents != nil && *topUp.AmountCents > 0 {
+			amount = decimal.NewFromInt(*topUp.AmountCents).Mul(decimal.NewFromFloat(quotaPerUnit)).Div(decimal.NewFromInt(100))
+		} else {
+			return 0, ErrInvalidTopUpQuota
+		}
 	}
 
 	quota, err := common.WalletQuotaFromDecimalStrict(amount)

@@ -109,3 +109,12 @@ statement.dispute_received_followup: "Мы ответим по эл. почте 
 statement.dispute_resolved_subject: "{{.SystemName}}: спор {{.Ticket}} решён"
 statement.dispute_resolved_body: "Спор {{.Ticket}} за {{.Month}} решён."
 statement.dispute_resolved_adjustment: "Корректировка кошелька: {{.Amount}} USD. Изменение учитывается в текущем месяце и не переписывает закрытую выписку."
+
+topup.amount_below_minimum: "Минимальное пополнение ${{.Amount}}"
+topup.amount_too_many_decimals: "Сумма может содержать не больше 2 знаков после запятой"
+topup.amount_invalid_format: "Неверный формат суммы"
+topup.payment_method_required: "Выберите способ оплаты"
+topup.payment_method_disabled: "Этот способ оплаты не включён"
+topup.cashier_creation_failed: "Не удалось создать страницу оплаты"
+topup.amount_above_maximum: "Сумма не может превышать {{.Max}}"
+topup.amount_decimal_not_allowed: "Этот способ оплаты принимает только целые суммы"

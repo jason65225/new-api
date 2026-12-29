@@ -125,7 +125,7 @@ func GetTopUpInfo(c *gin.Context) {
 		"creem_products":          setting.CreemProducts,
 		"pay_methods":             payMethods,
 		"epay_usd_pay_methods":    slices.Clone(operation_setting.EpayUsdPayMethods),
-		"min_topup":               minimumTopUp(operation_setting.MinTopUp),
+		"min_topup":               noctoWalletMinTopUpAmount(),
 		"stripe_min_topup":        stripeMin,
 		"waffo_min_topup":         setting.WaffoMinTopUp,
 		"waffo_pancake_min_topup": setting.WaffoPancakeMinTopUp,
@@ -137,13 +137,13 @@ func GetTopUpInfo(c *gin.Context) {
 }
 
 type EpayRequest struct {
-	Amount        int64  `json:"amount"`
-	PaymentMethod string `json:"payment_method"`
+	Amount        common.RawMessage `json:"amount"`
+	PaymentMethod string            `json:"payment_method"`
 }
 
 type AmountRequest struct {
-	Amount        int64  `json:"amount"`
-	PaymentMethod string `json:"payment_method"`
+	Amount        common.RawMessage `json:"amount"`
+	PaymentMethod string            `json:"payment_method"`
 }
 
 func purchaseEpay(client *epay.Client, args *epay.PurchaseArgs, moneyType string) (string, map[string]string, error) {
@@ -185,14 +185,12 @@ func epayNotifyMatchesOrder(c *gin.Context, params map[string]string, verifyInfo
 	if receivedMoney == "" {
 		receivedMoney = strings.TrimSpace(params["money"])
 	}
-	received, parseErr := decimal.NewFromString(receivedMoney)
-	expected := decimal.NewFromFloat(order.Money)
 	callbackType := strings.TrimSpace(params["type"])
 	if callbackType == "" {
 		callbackType = strings.TrimSpace(verifyInfo.Type)
 	}
 	callbackMoneyType := strings.TrimSpace(params["money_type"])
-	mismatch := parseErr != nil || received.Sub(expected).Abs().GreaterThan(decimal.NewFromFloat(0.01))
+	mismatch := !EpayCallbackAmountMatches(receivedMoney, orderCheckoutCents(order))
 	if !mismatch && callbackType != "" && order.PaymentMethod != "" && !strings.EqualFold(callbackType, order.PaymentMethod) {
 		mismatch = true
 	}
@@ -246,6 +244,7 @@ func epayCallbackPartnerMatches(client *epay.Client, params map[string]string) b
 // units for the payment gateway, and the exact integer wallet credit.
 type topUpQuantity struct {
 	requested      int64
+	cents          int64
 	units          decimal.Decimal
 	unroundedQuota decimal.Decimal
 	quota          int
@@ -263,7 +262,11 @@ func unroundedTopUpQuantity(amount int64) (topUpQuantity, error) {
 		credit = units
 		units = credit.Div(rate)
 	}
-	return topUpQuantity{requested: amount, units: units, unroundedQuota: credit}, nil
+	cents := int64(0)
+	if operation_setting.GetQuotaDisplayType() != operation_setting.QuotaDisplayTypeTokens {
+		cents = amount * topUpCentsPerUnit
+	}
+	return topUpQuantity{requested: amount, cents: cents, units: units, unroundedQuota: credit}, nil
 }
 
 func parseTopUpQuantity(amount int64) (topUpQuantity, error) {
@@ -298,6 +301,13 @@ func (q topUpQuantity) wholeUnits() int64 {
 func (q topUpQuantity) setOrderQuantity(order *model.TopUp) {
 	order.Amount = q.wholeUnits()
 	order.CreditQuota = &q.quota
+	cents := q.cents
+	if cents == 0 && q.requested > 0 {
+		cents = q.requested * topUpCentsPerUnit
+	}
+	if cents > 0 {
+		order.AmountCents = &cents
+	}
 	if order.Amount == 0 {
 		order.FractionalUnits = new(q.units.InexactFloat64())
 	}
@@ -403,16 +413,21 @@ func RequestEpay(c *gin.Context) {
 	var req EpayRequest
 	err := c.ShouldBindJSON(&req)
 	if err != nil {
-		paymentError(c, common.NewMessage("Invalid parameters"))
-		return
-	}
-	if minimum := minimumTopUp(operation_setting.MinTopUp); req.Amount < minimum {
-		paymentError(c, common.NewMessage("Top-up amount cannot be less than {{min}}", map[string]any{"min": minimum}))
+		topUpPaymentError(c, newTopUpClientError(topUpErrInvalidFormat, "Invalid top-up amount format", "topup.amount_invalid_format", nil))
 		return
 	}
 	id := c.GetInt("id")
-	quantity, ok := checkedTopUpQuantity(c, id, req.Amount)
+	quantity, ok := checkedEpayTopUpQuantity(c, id, req.Amount)
 	if !ok {
+		return
+	}
+
+	if strings.TrimSpace(req.PaymentMethod) == "" {
+		topUpPaymentError(c, newTopUpClientError(topUpErrMethodRequired, "Select a payment method", "topup.payment_method_required", nil))
+		return
+	}
+	if !operation_setting.ContainsPayMethod(req.PaymentMethod) {
+		topUpPaymentError(c, newTopUpClientError(topUpErrMethodDisabled, "This payment method is not enabled", "topup.payment_method_disabled", nil))
 		return
 	}
 
@@ -427,14 +442,10 @@ func RequestEpay(c *gin.Context) {
 		unitPrice = 1
 		moneyType = "USD"
 	}
-	payMoney := quantity.payMoney(unitPrice, group)
-	if payMoney < 0.01 {
+	payCents, payTotal := quantity.payMoneyCents(unitPrice, group)
+	payMoney := payTotal.InexactFloat64()
+	if payCents < 1 {
 		paymentError(c, common.NewMessage("Payment amount is too low"))
-		return
-	}
-
-	if !operation_setting.ContainsPayMethod(req.PaymentMethod) {
-		paymentError(c, common.NewMessage("Payment method does not exist"))
 		return
 	}
 
@@ -451,15 +462,15 @@ func RequestEpay(c *gin.Context) {
 	uri, params, err := purchaseEpay(client, &epay.PurchaseArgs{
 		Type:           req.PaymentMethod,
 		ServiceTradeNo: tradeNo,
-		Name:           epayCheckoutName(payMoney, moneyType),
-		Money:          strconv.FormatFloat(payMoney, 'f', 2, 64),
+		Name:           epayCheckoutNameFromCents(payCents, moneyType),
+		Money:          FormatEpayMoneyFromCents(payCents),
 		Device:         epay.PC,
 		NotifyUrl:      notifyUrl,
 		ReturnUrl:      returnUrl,
 	}, moneyType)
 	if err != nil {
-		logger.LogError(c.Request.Context(), common.LogText("Epay failed to start payment user_id=%d trade_no=%s payment_method=%s amount=%d error=%q", id, tradeNo, req.PaymentMethod, req.Amount, err.Error()))
-		paymentError(c, common.NewMessage("Failed to start payment"))
+		logger.LogError(c.Request.Context(), common.LogText("Epay failed to start payment user_id=%d trade_no=%s payment_method=%s amount=%s error=%q", id, tradeNo, req.PaymentMethod, FormatTopUpCents(quantity.cents), err.Error()))
+		topUpPaymentError(c, newTopUpClientError(topUpErrCashierFailed, "Failed to create the payment cashier", "topup.cashier_creation_failed", nil))
 		return
 	}
 	topUp := &model.TopUp{
@@ -475,11 +486,11 @@ func RequestEpay(c *gin.Context) {
 	quantity.setOrderQuantity(topUp)
 	err = topUp.Insert()
 	if err != nil {
-		logger.LogError(c.Request.Context(), common.LogText("Epay failed to create top-up order user_id=%d trade_no=%s payment_method=%s amount=%d error=%q", id, tradeNo, req.PaymentMethod, req.Amount, err.Error()))
+		logger.LogError(c.Request.Context(), common.LogText("Epay failed to create top-up order user_id=%d trade_no=%s payment_method=%s amount=%s error=%q", id, tradeNo, req.PaymentMethod, FormatTopUpCents(quantity.cents), err.Error()))
 		paymentError(c, common.NewMessage("Failed to create order"))
 		return
 	}
-	logger.LogInfo(c.Request.Context(), common.LogText("Epay top-up order created user_id=%d trade_no=%s payment_method=%s amount=%d money=%.2f uri=%q params=%q", id, tradeNo, req.PaymentMethod, req.Amount, payMoney, uri, common.GetJsonString(params)))
+	logger.LogInfo(c.Request.Context(), common.LogText("Epay top-up order created user_id=%d trade_no=%s payment_method=%s amount=%s money=%s uri=%q params=%q", id, tradeNo, req.PaymentMethod, FormatTopUpCents(quantity.cents), FormatEpayMoneyFromCents(payCents), uri, common.GetJsonString(params)))
 	c.JSON(http.StatusOK, gin.H{"message": "success", "data": params, "url": uri})
 }
 
@@ -630,14 +641,6 @@ func EpayNotify(c *gin.Context) {
 	}
 }
 
-func epayCheckoutName(money float64, moneyType string) string {
-	charged := decimal.NewFromFloat(money)
-	if !strings.EqualFold(moneyType, "USD") && operation_setting.Price > 0 {
-		charged = charged.Div(decimal.NewFromFloat(operation_setting.Price))
-	}
-	return "Nocto Top-up $" + charged.StringFixed(2)
-}
-
 func GetTopUpCashier(c *gin.Context) {
 	tradeNo := strings.TrimSpace(c.Query("trade_no"))
 	if tradeNo == "" {
@@ -672,15 +675,15 @@ func GetTopUpCashier(c *gin.Context) {
 	uri, params, err := purchaseEpay(client, &epay.PurchaseArgs{
 		Type:           order.PaymentMethod,
 		ServiceTradeNo: order.TradeNo,
-		Name:           epayCheckoutName(order.Money, order.MoneyType),
-		Money:          strconv.FormatFloat(order.Money, 'f', 2, 64),
+		Name:           epayCheckoutNameFromCents(orderCheckoutCents(order), order.MoneyType),
+		Money:          FormatEpayMoneyFromCents(orderCheckoutCents(order)),
 		Device:         epay.PC,
 		NotifyUrl:      notifyUrl,
 		ReturnUrl:      returnUrl,
 	}, moneyType)
 	if err != nil {
 		logger.LogError(c.Request.Context(), common.LogText("Epay failed to rebuild cashier trade_no=%s error=%q", order.TradeNo, err.Error()))
-		paymentError(c, common.NewMessage("Failed to start payment"))
+		topUpPaymentError(c, newTopUpClientError(topUpErrCashierFailed, "Failed to create the payment cashier", "topup.cashier_creation_failed", nil))
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"message": "success", "data": params, "url": uri})
@@ -748,16 +751,12 @@ func RequestAmount(c *gin.Context) {
 	var req AmountRequest
 	err := c.ShouldBindJSON(&req)
 	if err != nil {
-		paymentError(c, common.NewMessage("Invalid parameters"))
+		topUpPaymentError(c, newTopUpClientError(topUpErrInvalidFormat, "Invalid top-up amount format", "topup.amount_invalid_format", nil))
 		return
 	}
 
-	if minimum := minimumTopUp(operation_setting.MinTopUp); req.Amount < minimum {
-		paymentError(c, common.NewMessage("Top-up amount cannot be less than {{min}}", map[string]any{"min": minimum}))
-		return
-	}
 	id := c.GetInt("id")
-	quantity, ok := checkedTopUpQuantity(c, id, req.Amount)
+	quantity, ok := checkedEpayTopUpQuantity(c, id, req.Amount)
 	if !ok {
 		return
 	}
@@ -770,12 +769,12 @@ func RequestAmount(c *gin.Context) {
 	if req.PaymentMethod != "" && operation_setting.ContainsEpayUsdPayMethod(req.PaymentMethod) {
 		unitPrice = 1
 	}
-	payMoney := quantity.payMoney(unitPrice, group)
-	if payMoney < 0.01 {
+	payCents, _ := quantity.payMoneyCents(unitPrice, group)
+	if payCents < 1 {
 		paymentError(c, common.NewMessage("Payment amount is too low"))
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"message": "success", "data": strconv.FormatFloat(payMoney, 'f', 2, 64)})
+	c.JSON(http.StatusOK, gin.H{"message": "success", "data": FormatEpayMoneyFromCents(payCents)})
 }
 
 // The history API exposes price units, including fractional token purchases.
@@ -794,6 +793,8 @@ func topUpHistory(orders []*model.TopUp) []topUpHistoryItem {
 			amount = order.Money
 		} else if order.FractionalUnits != nil {
 			amount = *order.FractionalUnits
+		} else if order.AmountCents != nil {
+			amount = decimal.NewFromInt(*order.AmountCents).Div(decimal.NewFromInt(topUpCentsPerUnit)).InexactFloat64()
 		}
 		items[i] = topUpHistoryItem{
 			TopUp:       order,

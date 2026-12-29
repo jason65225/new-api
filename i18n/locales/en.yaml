@@ -117,3 +117,12 @@ statement.dispute_received_followup: "We will reply by email within 2 business d
 statement.dispute_resolved_subject: "{{.SystemName}} dispute {{.Ticket}} resolved"
 statement.dispute_resolved_body: "Dispute {{.Ticket}} for {{.Month}} has been resolved."
 statement.dispute_resolved_adjustment: "Wallet adjustment: {{.Amount}} USD. This change is recorded in the current month and does not rewrite the settled statement."
+
+topup.amount_below_minimum: "Minimum top-up ${{.Amount}}"
+topup.amount_too_many_decimals: "Top-up amount can have at most 2 decimal places"
+topup.amount_invalid_format: "Invalid top-up amount format"
+topup.payment_method_required: "Select a payment method"
+topup.payment_method_disabled: "This payment method is not enabled"
+topup.cashier_creation_failed: "Failed to create the payment cashier"
+topup.amount_above_maximum: "Top-up amount cannot exceed {{.Max}}"
+topup.amount_decimal_not_allowed: "This payment method only accepts whole amounts"

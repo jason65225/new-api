@@ -109,3 +109,12 @@ statement.dispute_received_followup: "2営業日以内にメールで返信し�
 statement.dispute_resolved_subject: "{{.SystemName}} 異議 {{.Ticket}} が解決しました"
 statement.dispute_resolved_body: "{{.Month}} の異議 {{.Ticket}} が解決しました。"
 statement.dispute_resolved_adjustment: "ウォレット調整: {{.Amount}} USD。この変更は当月に記録され、確定済み明細は書き換えません。"
+
+topup.amount_below_minimum: "最低チャージ ${{.Amount}}"
+topup.amount_too_many_decimals: "金額は小数点以下2桁までです"
+topup.amount_invalid_format: "金額の形式が無効です"
+topup.payment_method_required: "支払い方法を選択してください"
+topup.payment_method_disabled: "この支払い方法は有効ではありません"
+topup.cashier_creation_failed: "支払い画面を作成できませんでした"
+topup.amount_above_maximum: "チャージ金額は {{.Max}} を超えられません"
+topup.amount_decimal_not_allowed: "この支払い方法は整数の金額のみ受け付けます"

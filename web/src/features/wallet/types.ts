@@ -27,6 +27,9 @@ export interface ApiResponse<T = unknown> {
   success?: boolean
   message?: string
   data?: T
+  error_code?: string
+  message_key?: string
+  message_params?: Record<string, unknown>
 }
 
 /**
@@ -185,7 +188,7 @@ export interface RedemptionRequest {
  */
 export interface PaymentRequest {
   /** Topup amount */
-  amount: number
+  amount: number | string
   /** Payment method identifier */
   payment_method: string
 }

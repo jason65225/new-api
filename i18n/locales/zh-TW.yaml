@@ -118,3 +118,12 @@ statement.dispute_received_followup: "我們將在 2 個工作日內透過郵件
 statement.dispute_resolved_subject: "{{.SystemName}} 異議 {{.Ticket}} 已處理"
 statement.dispute_resolved_body: "{{.Month}} 的異議 {{.Ticket}} 已處理完成。"
 statement.dispute_resolved_adjustment: "錢包調整：{{.Amount}} USD。該變動記入目前月份，不會改寫已結算對帳單。"
+
+topup.amount_below_minimum: "最低儲值 ${{.Amount}}"
+topup.amount_too_many_decimals: "儲值金額最多 2 位小數"
+topup.amount_invalid_format: "儲值金額格式無效"
+topup.payment_method_required: "請選擇付款方式"
+topup.payment_method_disabled: "此付款方式未啟用"
+topup.cashier_creation_failed: "無法建立付款收銀台"
+topup.amount_above_maximum: "儲值金額不能超過 {{.Max}}"
+topup.amount_decimal_not_allowed: "此付款方式只接受整數金額"

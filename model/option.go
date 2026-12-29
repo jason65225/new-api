@@ -94,7 +94,7 @@ func InitOptionMap() {
 	common.OptionMap["NoctoEnterpriseEmail"] = ""
 	common.OptionMap["NoctoEnterpriseTelegram"] = ""
 	common.OptionMap["NoctoWalletTopupPresets"] = "10,50,100,500"
-	common.OptionMap["NoctoWalletMinTopup"] = "5"
+	common.OptionMap["NoctoWalletMinTopup"] = "0.10"
 	common.OptionMap["NoctoBrandCopyright"] = ""
 	common.OptionMap["NoctoLegalEmail"] = ""
 	common.OptionMap["NoctoAnnouncementEnabled"] = "false"
@@ -301,6 +301,12 @@ func validateOptionValue(key string, value string) error {
 	}
 	if key == "MaxTokenAutoGroups" {
 		return setting.ValidateMaxTokenAutoGroups(value)
+	}
+	if key == "NoctoWalletMinTopup" {
+		return validateNoctoWalletMinTopUp(value)
+	}
+	if key == "NoctoWalletTopupPresets" {
+		return validateNoctoWalletTopUpPresets(value)
 	}
 	return nil
 }
@@ -774,4 +780,77 @@ func handleConfigUpdate(key, value string) bool {
 	}
 
 	return true // 已处理
+}
+
+func validateNoctoWalletMinTopUp(value string) error {
+	cents, err := parseNoctoWalletCents(value)
+	if err != nil || cents <= 0 {
+		return common.NewMessage("Minimum top-up amount must be a USD value with at most 2 decimal places")
+	}
+	return nil
+}
+
+func validateNoctoWalletTopUpPresets(value string) error {
+	parts := strings.Split(value, ",")
+	valid := 0
+	for _, part := range parts {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		cents, err := parseNoctoWalletCents(part)
+		if err != nil || cents <= 0 {
+			return common.NewMessage("Preset top-up amounts must be USD values with at most 2 decimal places")
+		}
+		valid++
+	}
+	if valid == 0 {
+		return common.NewMessage("Preset top-up amounts must be USD values with at most 2 decimal places")
+	}
+	return nil
+}
+
+func parseNoctoWalletCents(text string) (int64, error) {
+	text = strings.TrimSpace(text)
+	if text == "" || strings.HasPrefix(text, "-") || strings.ContainsAny(text, "eE+") {
+		return 0, strconv.ErrSyntax
+	}
+	whole, frac, hasDot := strings.Cut(text, ".")
+	if whole == "" {
+		whole = "0"
+	}
+	if !noctoWalletDigits(whole) {
+		return 0, strconv.ErrSyntax
+	}
+	if hasDot {
+		if frac == "" || !noctoWalletDigits(frac) || len(frac) > 2 {
+			return 0, strconv.ErrSyntax
+		}
+		if len(frac) == 1 {
+			frac += "0"
+		}
+	} else {
+		frac = "00"
+	}
+	dollars, err := strconv.ParseInt(whole, 10, 64)
+	if err != nil {
+		return 0, err
+	}
+	fracCents, err := strconv.ParseInt(frac, 10, 64)
+	if err != nil {
+		return 0, err
+	}
+	return dollars*100 + fracCents, nil
+}
+
+func noctoWalletDigits(value string) bool {
+	if value == "" {
+		return false
+	}
+	for i := range value {
+		if value[i] < '0' || value[i] > '9' {
+			return false
+		}
+	}
+	return true
 }

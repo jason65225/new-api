@@ -47,10 +47,9 @@ import type {
   UserWalletData,
 } from '@/features/wallet/types'
 import { useStatus } from '@/hooks/use-status'
-import { toIntlLocale } from '@/i18n/languages'
 import { getSelf } from '@/lib/api'
 import { getCurrencyDisplay } from '@/lib/currency'
-import { formatNumber, formatQuota } from '@/lib/format'
+import { formatQuota } from '@/lib/format'
 
 function statusRecord(status: unknown): Record<string, unknown> | null {
   if (!status || typeof status !== 'object') return null
@@ -70,12 +69,44 @@ function statusText(status: unknown, key: string, fallback: string): string {
   return typeof value === 'string' && value.trim() ? value.trim() : fallback
 }
 
+function parseUsdCents(raw: string): number | null {
+  const text = raw.trim()
+  if (!/^\d+(?:\.\d{1,2})?$/.test(text)) return null
+  const [whole, frac = ''] = text.split('.')
+  const cents = Number(whole) * 100 + Number((frac + '00').slice(0, 2))
+  return Number.isSafeInteger(cents) ? cents : null
+}
+
+function formatUsdCents(cents: number): string {
+  const sign = cents < 0 ? '-' : ''
+  const abs = Math.abs(cents)
+  return `${sign}${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, '0')}`
+}
+
 function parsePresets(raw: string): number[] {
   const values = raw
     .split(',')
-    .map((item) => Number(item.trim()))
-    .filter((item) => Number.isFinite(item) && item > 0)
+    .map((item) => parseUsdCents(item))
+    .filter((item): item is number => item != null && item > 0)
+    .map((cents) => cents / 100)
   return values.length ? values : [10, 50, 100, 500]
+}
+
+function paymentFailureToast(
+  response: {
+    data?: unknown
+    message_key?: string
+    message_params?: Record<string, unknown>
+  },
+  t: (key: string, options?: Record<string, unknown>) => string
+): string {
+  if (response.message_key) {
+    return t(response.message_key, response.message_params)
+  }
+  if (typeof response.data === 'string' && response.data.trim()) {
+    return response.data
+  }
+  return t('Payment request failed')
 }
 
 function formatLedgerUsd(usd: number, positive: boolean): string {
@@ -237,22 +268,22 @@ type WaitingOrder = {
 }
 
 export function NoctoWalletPage() {
-  const { t, i18n } = useTranslation()
-  const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
+  const { t } = useTranslation()
   const search = useSearch({ from: '/_authenticated/wallet/' })
   const navigate = useNavigate()
   const { status } = useStatus()
   const presets = parsePresets(
     statusText(status, 'nocto_wallet_topup_presets', '10,50,100,500')
   )
-  const minTopup =
-    Number(statusText(status, 'nocto_wallet_min_topup', '5')) || 5
+  const minTopupCents =
+    parseUsdCents(statusText(status, 'nocto_wallet_min_topup', '0.10')) || 10
+  const minTopup = minTopupCents / 100
   const { topupInfo } = useTopupInfo()
   const { redeemCode, redeeming } = useRedemption()
   const [user, setUser] = useState<UserWalletData | null>(null)
   const [keyCount, setKeyCount] = useState<number | null>(null)
   const [amount, setAmount] = useState(presets[0] || minTopup)
-  const [custom, setCustom] = useState(String(presets[0] || minTopup))
+  const [custom, setCustom] = useState((presets[0] || minTopup).toFixed(2))
   const [method, setMethod] = useState<PaymentMethod | null>(null)
   const [redeem, setRedeem] = useState('')
   const [topups, setTopups] = useState<TopupRecord[]>([])
@@ -527,19 +558,37 @@ export function NoctoWalletPage() {
     setCashierBlocked(true)
   }
 
+  const customCents = parseUsdCents(custom)
+  const customHasTooManyDecimals = /^\d+\.\d{3,}$/.test(custom.trim())
+  let amountError = ''
+  if (custom.trim() === '' || (customCents == null && !customHasTooManyDecimals)) {
+    amountError = t('Invalid top-up amount format')
+  } else if (customHasTooManyDecimals) {
+    amountError = t('Top-up amount can have at most 2 decimal places')
+  } else if (customCents != null && customCents < minTopupCents) {
+    amountError = t('Minimum top-up ${{amount}}', {
+      amount: formatUsdCents(minTopupCents),
+    })
+  } else if (!method?.type) {
+    amountError = t('Select a payment method')
+  } else if (
+    customCents != null &&
+    customCents % 100 !== 0 &&
+    isStripePayment(method.type)
+  ) {
+    amountError = t('This payment method only accepts whole amounts')
+  }
+  const payDisabled = methods.length === 0 || paying || Boolean(amountError)
+
   async function pay() {
     if (paying) return
-    if (amount < minTopup) {
-      toast.error(
-        t('Minimum top-up is ${{amount}}', { amount: minTopup.toFixed(2) })
-      )
+    if (amountError) {
+      toast.error(amountError)
       return
     }
     const paymentType = method?.type || getDefaultPaymentType(topupInfo, amount)
     if (!onlineTopupEnabled || methods.length === 0 || !paymentType) {
-      toast.error(
-        t('Online top-up is not enabled. Use a redemption code first.')
-      )
+      toast.error(t('Select a payment method'))
       return
     }
     const windowName = `nocto_cashier_${Date.now()}`
@@ -557,7 +606,7 @@ export function NoctoWalletPage() {
             : ''
         if (!isApiSuccess(response) || !payLink) {
           popup?.close()
-          toast.error(t('Payment request failed'))
+          toast.error(paymentFailureToast(response, t))
           return
         }
         if (popup && !popup.closed) popup.location.href = payLink
@@ -565,12 +614,12 @@ export function NoctoWalletPage() {
         return
       }
       const response = await requestPayment({
-        amount: Math.floor(amount),
+        amount: custom.trim(),
         payment_method: paymentType,
       })
       if (!isApiSuccess(response) || !response.data) {
         popup?.close()
-        toast.error(t('Payment request failed'))
+        toast.error(paymentFailureToast(response, t))
         return
       }
       const url = response.url
@@ -579,7 +628,7 @@ export function NoctoWalletPage() {
         typeof params.out_trade_no === 'string' ? params.out_trade_no : ''
       if (!url || !tradeNo) {
         popup?.close()
-        toast.error(t('Payment request failed'))
+        toast.error(paymentFailureToast(response, t))
         return
       }
       const session = { url, params, windowName }
@@ -698,7 +747,7 @@ export function NoctoWalletPage() {
       const statusResponse = await getTopupStatus(tradeNo)
       if (!statusResponse.success || !statusResponse.data) {
         popup?.close()
-        toast.error(t('Payment request failed'))
+        toast.error(paymentFailureToast(statusResponse, t))
         return
       }
       pollStartedAt.current = Date.now()
@@ -721,7 +770,7 @@ export function NoctoWalletPage() {
       if (!isApiSuccess(response) || !response.data || !response.url) {
         popup?.close()
         setCashierUnavailable(true)
-        toast.error(t('Payment request failed'))
+        toast.error(paymentFailureToast(response, t))
         return
       }
       const session = {
@@ -829,10 +878,10 @@ export function NoctoWalletPage() {
                     type='button'
                     onClick={() => {
                       setAmount(value)
-                      setCustom(String(value))
+                      setCustom(value.toFixed(2))
                     }}
                   >
-                    ${formatNumber(value, locale)}
+                    ${value.toFixed(2)}
                   </button>
                 ))}
               </div>
@@ -854,22 +903,19 @@ export function NoctoWalletPage() {
                 <input
                   className='input mono'
                   style={{ width: 150 }}
+                  inputMode='decimal'
                   value={custom}
                   onChange={(event) => {
-                    setCustom(event.target.value)
-                    const next = Math.max(
-                      minTopup,
-                      Number.parseInt(
-                        event.target.value || String(minTopup),
-                        10
-                      ) || minTopup
-                    )
-                    setAmount(next)
+                    const next = event.target.value
+                    if (next !== '' && !/^\d*\.?\d{0,2}$/.test(next)) return
+                    setCustom(next)
+                    const cents = parseUsdCents(next)
+                    if (cents != null) setAmount(cents / 100)
                   }}
                 />
                 <span className='muted' style={{ fontSize: 12 }}>
-                  {t('Minimum top-up ${{amount}}', {
-                    amount: minTopup.toFixed(2),
+                  {t('Minimum ${{amount}}, at most 2 decimal places', {
+                    amount: formatUsdCents(minTopupCents),
                   })}
                 </span>
               </div>
@@ -893,14 +939,19 @@ export function NoctoWalletPage() {
                   ))
                 )}
               </div>
+              {amountError ? (
+                <p className='muted' style={{ fontSize: 12, marginBottom: 8 }}>
+                  {amountError}
+                </p>
+              ) : null}
               <button
                 className='btn btn-primary'
                 style={{ width: '100%', padding: 11 }}
                 type='button'
-                disabled={methods.length === 0 || paying}
+                disabled={payDisabled}
                 onClick={() => void pay()}
               >
-                {t('Top up now')} ${formatNumber(amount, locale)}.00 →
+                {t('Top up now')} ${formatUsdCents(customCents ?? Math.round(amount * 100))} →
               </button>
             </>
           ) : (

@@ -101,6 +101,9 @@ type WaffoPayRequest struct {
 }
 
 func RequestWaffoAmount(c *gin.Context) {
+	if rejectNonWholeTopUpAmount(c) {
+		return
+	}
 	var req WaffoPayRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		paymentError(c, common.NewMessage("Invalid parameters"))
@@ -140,6 +143,9 @@ func RequestWaffoPay(c *gin.Context) {
 		return
 	}
 
+	if rejectNonWholeTopUpAmount(c) {
+		return
+	}
 	var req WaffoPayRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		paymentError(c, common.NewMessage("Invalid parameters"))
