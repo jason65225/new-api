@@ -107,7 +107,7 @@ function AttachmentThumb(props: { attachment: AttachmentInfo; onOpen: (url: stri
   if (!url) return <span className='muted'>{props.attachment.filename}</span>
   return (
     <button type='button' className='btn btn-sm' onClick={() => props.onOpen(url, props.attachment.filename)}>
-      <img src={url} alt={props.attachment.filename} style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 8 }} />
+      <img src={url} alt={props.attachment.filename} style={{ maxWidth: 160, maxHeight: 120, width: 'auto', height: 'auto', objectFit: 'contain', borderRadius: 8 }} />
     </button>
   )
 }
@@ -150,11 +150,20 @@ export function StatementDisputeDetailPage() {
       return
     }
     toast.success(t('Dispute resolved'))
-    if (res.data && data) {
-      setData({ ...data, dispute: { ...(data.dispute as Record<string, unknown>), ...res.data } })
+    if (res.data?.dispute && data) {
+      setData({
+        ...data,
+        dispute: { ...(data.dispute as Record<string, unknown>), ...res.data.dispute },
+        resolver: res.data.resolver || data.resolver,
+      })
     }
     const refreshed = await adminGetDispute(id)
-    if (refreshed.success) setData(refreshed.data)
+    if (refreshed.success) {
+      setData({
+        ...refreshed.data,
+        resolver: refreshed.data.resolver || res.data?.resolver || '',
+      })
+    }
   }
 
   const dispute = (data?.dispute || {}) as DisputeRecord
@@ -173,7 +182,7 @@ export function StatementDisputeDetailPage() {
       {!data ? (
         <p className='muted'>{t('Loading...')}</p>
       ) : (
-        <div className='card'>
+        <div className='card dispute-detail'>
           <div className='card-head'>
             <div>
               <div className='card-title'>{dispute.ticket_no}</div>
@@ -182,16 +191,14 @@ export function StatementDisputeDetailPage() {
               </div>
             </div>
           </div>
-          <p>{userBits.join(' · ')}</p>
-          <p>
-            {t('Type')}: {disputeTypeLabel(dispute.type || '', t)}
-          </p>
-          <p>
-            {t('Contact email')}: {dispute.contact || t('None')}
-          </p>
-          <p>{dispute.description}</p>
+          <dl className='dispute-fields'>
+            <div><dt>{t('User')}</dt><dd>{userBits.join(' · ')}</dd></div>
+            <div><dt>{t('Type')}</dt><dd>{disputeTypeLabel(dispute.type || '', t)}</dd></div>
+            <div><dt>{t('Contact email')}</dt><dd>{dispute.contact || t('None')}</dd></div>
+            <div><dt>{t('Description')}</dt><dd>{dispute.description}</dd></div>
+          </dl>
 
-          <h3 className='card-title'>{t('Attachments')}</h3>
+          <h3 className='card-title dispute-section'>{t('Attachments')}</h3>
           {attachments.length === 0 ? (
             <p className='muted'>{t('None')}</p>
           ) : (
@@ -202,7 +209,7 @@ export function StatementDisputeDetailPage() {
             </div>
           )}
 
-          <h3 className='card-title'>{t('Referenced requests')}</h3>
+          <h3 className='card-title dispute-section'>{t('Referenced requests')}</h3>
           {requests.length === 0 ? (
             <p className='muted'>{t('None')}</p>
           ) : (
@@ -232,7 +239,7 @@ export function StatementDisputeDetailPage() {
             </div>
           )}
 
-          <h3 className='card-title'>{t('Statement snapshot')}</h3>
+          <h3 className='card-title dispute-section'>{t('Statement snapshot')}</h3>
           <p className='muted'>
             {t('Statement period')}: {formatUtc(statement.period_start)} – {formatUtc(statement.period_end)}
           </p>
@@ -256,8 +263,13 @@ export function StatementDisputeDetailPage() {
             </div>
           ) : null}
           {adjustmentUsd !== 0 ? (
-            <p>
+            <p className='dispute-section'>
               {t('Other adjustments')}: ${summary?.adjustment_usd}
+            </p>
+          ) : null}
+          {adjustmentUsd !== 0 ? (
+            <p className='muted'>
+              {t('Opening')} + {t('Top-ups')} − {t('Spend')} + {t('Refunds')} ± {t('Other adjustments')} = {t('Closing')}
             </p>
           ) : null}
           <div className='table-wrap'>

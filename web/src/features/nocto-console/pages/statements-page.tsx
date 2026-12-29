@@ -331,6 +331,11 @@ export function NoctoStatementsPage() {
             ))}
           </div>
           {adjustment !== 0 ? (
+            <p className='st-equation'>
+              {t('Other adjustments')}: {money(view.summary.adjustment_usd)}
+            </p>
+          ) : null}
+          {adjustment !== 0 ? (
             <div className='st-equation'>
               <span>
                 {t('Opening')} + {t('Top-ups')} − {t('Spend')} + {t('Refunds')} ± {t('Other adjustments')} = {t('Closing')}

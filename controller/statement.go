@@ -245,7 +245,46 @@ func AdminResolveStatementDispute(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
-	common.ApiSuccess(c, dispute)
+	resolver := ""
+	if admin, adminErr := model.GetUserById(c.GetInt("id"), false); adminErr == nil && admin != nil {
+		resolver = admin.Username
+	}
+	common.ApiSuccess(c, gin.H{
+		"dispute":  dispute,
+		"resolver": resolver,
+	})
+}
+
+func GetWalletAdjustments(c *gin.Context) {
+	userID := c.GetInt("id")
+	start, _ := strconv.ParseInt(c.Query("start"), 10, 64)
+	end, _ := strconv.ParseInt(c.Query("end"), 10, 64)
+	if start <= 0 || end <= start {
+		common.ApiErrorT(c, "Invalid parameters")
+		return
+	}
+	rows, err := model.ListWalletLedger(userID, start, end)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	out := make([]gin.H, 0)
+	for _, row := range rows {
+		if row.EventType != model.LedgerEventAdminAdd && row.EventType != model.LedgerEventAdminSubtract && row.EventType != model.LedgerEventAdminOverride {
+			continue
+		}
+		kind := "adjustment"
+		if row.RefType == "statement_dispute" {
+			kind = "dispute_adjustment"
+		}
+		out = append(out, gin.H{
+			"id":         row.ID,
+			"created_at": row.CreatedAt,
+			"amount":     row.Amount,
+			"kind":       kind,
+		})
+	}
+	common.ApiSuccess(c, out)
 }
 
 func AdminSettleStatements(c *gin.Context) {

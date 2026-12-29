@@ -353,6 +353,7 @@ func SetApiRouter(router *gin.Engine) {
 		statementRoute.Use(middleware.UserAuth())
 		{
 			statementRoute.GET("/", controller.GetStatementMonths)
+			statementRoute.GET("/adjustments", controller.GetWalletAdjustments)
 			statementRoute.GET("/attachments/:id", controller.GetStatementDisputeAttachment)
 			statementRoute.GET("/:month", controller.GetStatement)
 			statementRoute.GET("/:month/export.csv", controller.ExportStatementCSV)

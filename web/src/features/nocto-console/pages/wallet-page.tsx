@@ -24,6 +24,7 @@ import { toast } from 'sonner'
 import { LOG_TYPE_ENUM } from '@/features/usage-logs/constants'
 import { getUserLogs } from '@/features/usage-logs/api'
 import type { UsageLog } from '@/features/usage-logs/data/schema'
+import { getWalletAdjustments } from '@/features/nocto-console/api/statements'
 import { getUserBillingHistory } from '@/features/wallet/api'
 import {
   usePayment,
@@ -164,6 +165,7 @@ export function NoctoWalletPage() {
   const [redeem, setRedeem] = useState('')
   const [topups, setTopups] = useState<TopupRecord[]>([])
   const [logs, setLogs] = useState<UsageLog[]>([])
+  const [adjustments, setAdjustments] = useState<{ id: number; created_at: number; amount: number; kind: string }[]>([])
   const [ledgerType, setLedgerType] = useState<'all' | LedgerRow['type']>('all')
   const [start, setStart] = useState(() => {
     const date = new Date()
@@ -185,6 +187,19 @@ export function NoctoWalletPage() {
   useEffect(() => {
     void refresh()
   }, [])
+
+  useEffect(() => {
+    const from = Math.floor(new Date(`${start}T00:00:00Z`).getTime() / 1000)
+    const to = Math.floor(new Date(`${end}T23:59:59Z`).getTime() / 1000) + 1
+    let cancelled = false
+    void getWalletAdjustments(from, to).then((ledger) => {
+      if (cancelled) return
+      if (ledger.success && ledger.data) setAdjustments(ledger.data)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [end, start])
 
   const onlineTopupEnabled = Boolean(
     statusFlag(status, 'online_topup_enabled') ||
@@ -301,11 +316,24 @@ export function NoctoWalletPage() {
         positive,
       })
     }
+    for (const item of adjustments) {
+      const positive = item.amount > 0
+      ledger.push({
+        id: `adjust-${item.id}`,
+        time: item.created_at,
+        date: new Date(item.created_at * 1000).toISOString().slice(0, 10),
+        type: 'refund',
+        label: t('Adjustment'),
+        detail: item.kind === 'dispute_adjustment' ? t('Statement dispute adjustment') : t('Balance adjustment'),
+        amount: formatLedgerUsd(quotaToUsd(Math.abs(item.amount)), positive),
+        positive,
+      })
+    }
     return ledger
       .filter((row) => (ledgerType === 'all' ? true : row.type === ledgerType))
       .filter((row) => (!start || row.date >= start) && (!end || row.date <= end))
       .sort((a, b) => b.time - a.time)
-  }, [end, ledgerType, logs, start, t, topups])
+  }, [adjustments, end, ledgerType, logs, start, t, topups])
 
   function applyPreset(next: '7' | '30' | 'month') {
     const now = new Date()

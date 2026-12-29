@@ -322,6 +322,11 @@ func drawPDFSummary(pdf *fpdf.Fpdf, view *StatementView, copy map[string]string)
 		pdf.CellFormat(w-3, 3.6, feet[i], "", 0, "L", false, 0, "")
 	}
 	pdf.SetY(y + 18.5)
+	if view.AdjustmentQuota != 0 {
+		pdf.SetFont("noto", "", 7.4)
+		pdf.SetTextColor(77, 82, 86)
+		pdf.CellFormat(0, 5, copy["adjust"]+": "+moneyUSD(view.AdjustmentQuota, view.QuotaPerUnit), "", 1, "L", false, 0, "")
+	}
 	pdf.SetDrawColor(225, 226, 225)
 	pdf.Line(14, pdf.GetY(), 196, pdf.GetY())
 	pdf.Ln(1.4)

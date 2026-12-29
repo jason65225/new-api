@@ -258,13 +258,15 @@ func aggregateLedger(userID int, rows []model.WalletLedger, start, end time.Time
 			continue
 		}
 		switch row.EventType {
-		case model.LedgerEventTopup, model.LedgerEventRedemption, model.LedgerEventAdminAdd:
+		case model.LedgerEventTopup, model.LedgerEventRedemption:
 			if row.Amount > 0 {
 				totals.topup += row.Amount
 				totals.topupCount++
 			} else {
 				totals.adjust += row.Amount
 			}
+		case model.LedgerEventAdminAdd, model.LedgerEventAdminSubtract, model.LedgerEventAdminOverride:
+			totals.adjust += row.Amount
 		case model.LedgerEventReserve, model.LedgerEventConsume, model.LedgerEventOtherDebit:
 			if row.Amount < 0 {
 				totals.consume += -row.Amount
