@@ -60,6 +60,23 @@ export async function getTopupInfo(): Promise<TopupInfoResponse> {
   return res.data
 }
 
+export type TopupStatusResponse = ApiResponse<{
+  trade_no: string
+  status: string
+  amount: number
+  currency: string
+}>
+
+export async function getTopupStatus(
+  tradeNo: string
+): Promise<TopupStatusResponse> {
+  const res = await api.get('/api/user/topup/status', {
+    params: { trade_no: tradeNo },
+    skipBusinessError: true,
+  } as Record<string, unknown>)
+  return res.data
+}
+
 /**
  * Redeem a topup code
  */

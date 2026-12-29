@@ -16,27 +16,35 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Link } from '@tanstack/react-router'
-import { useEffect, useMemo, useState } from 'react'
+import { Link, useSearch } from '@tanstack/react-router'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-import { LOG_TYPE_ENUM } from '@/features/usage-logs/constants'
-import { getUserLogs } from '@/features/usage-logs/api'
-import type { UsageLog } from '@/features/usage-logs/data/schema'
-import { getWalletAdjustments } from '@/features/nocto-console/api/statements'
-import { getUserBillingHistory } from '@/features/wallet/api'
-import {
-  usePayment,
-  useRedemption,
-  useTopupInfo,
-} from '@/features/wallet/hooks'
-import { dispatchSelectedPayment, getDefaultPaymentType } from '@/features/wallet/lib'
-import { getPaymentMethodName } from '@/features/wallet/lib/billing'
-import type { PaymentMethod, TopupRecord, UserWalletData } from '@/features/wallet/types'
-import { toIntlLocale } from '@/i18n/languages'
-import { useStatus } from '@/hooks/use-status'
 import { getApiKeys } from '@/features/keys/api'
+import { getWalletAdjustments } from '@/features/nocto-console/api/statements'
+import { getUserLogs } from '@/features/usage-logs/api'
+import { LOG_TYPE_ENUM } from '@/features/usage-logs/constants'
+import type { UsageLog } from '@/features/usage-logs/data/schema'
+import {
+  getTopupStatus,
+  getUserBillingHistory,
+  isApiSuccess,
+  requestPayment,
+} from '@/features/wallet/api'
+import { useRedemption, useTopupInfo } from '@/features/wallet/hooks'
+import {
+  getDefaultPaymentType,
+  submitPaymentForm,
+} from '@/features/wallet/lib'
+import { getPaymentMethodName } from '@/features/wallet/lib/billing'
+import type {
+  PaymentMethod,
+  TopupRecord,
+  UserWalletData,
+} from '@/features/wallet/types'
+import { useStatus } from '@/hooks/use-status'
+import { toIntlLocale } from '@/i18n/languages'
 import { getSelf } from '@/lib/api'
 import { getCurrencyDisplay } from '@/lib/currency'
 import { formatNumber, formatQuota } from '@/lib/format'
@@ -141,18 +149,61 @@ function isPlaceholderPayMethod(method: PaymentMethod): boolean {
   return /自定义|自定義|custom\s*\d*/i.test(name)
 }
 
+const PAY_METHOD_FALLBACK: Record<string, string> = {
+  wxpay: 'WeChat Pay',
+  alipay: 'Alipay',
+  paynow: 'PayNow',
+  crypto: 'Cryptocurrency',
+  usdt_direct: 'USDT',
+}
+
+function payMethodLabel(
+  method: PaymentMethod | string,
+  methods: PaymentMethod[],
+  t: (key: string) => string
+): string {
+  const type = typeof method === 'string' ? method : method.type
+  const configured =
+    typeof method === 'string'
+      ? methods.find((item) => item.type === method)?.name
+      : method.name
+  if (configured?.trim()) return configured.trim()
+  const fallback = PAY_METHOD_FALLBACK[type]
+  if (fallback) return t(fallback)
+  return getPaymentMethodName(type, t)
+}
+
+function formatOrderAmount(amount: number, currency: string): string {
+  const value = Number.isFinite(amount) ? amount.toFixed(2) : '0.00'
+  if (currency === 'USD') return `$${value}`
+  if (currency === 'CNY') return `¥${value}`
+  return `${value} ${currency}`
+}
+
+type CashierSession = {
+  url: string
+  params: Record<string, unknown>
+  windowName: string
+}
+
+type WaitingOrder = {
+  tradeNo: string
+  amount: number
+  currency: string
+  status: string
+}
+
 export function NoctoWalletPage() {
   const { t, i18n } = useTranslation()
   const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
+  const search = useSearch({ from: '/_authenticated/wallet/' })
   const { status } = useStatus()
   const presets = parsePresets(
     statusText(status, 'nocto_wallet_topup_presets', '10,50,100,500')
   )
-  const minTopup = Number(
-    statusText(status, 'nocto_wallet_min_topup', '5')
-  ) || 5
+  const minTopup =
+    Number(statusText(status, 'nocto_wallet_min_topup', '5')) || 5
   const { topupInfo } = useTopupInfo()
-  const { processPayment } = usePayment()
   const { redeemCode, redeeming } = useRedemption()
   const [user, setUser] = useState<UserWalletData | null>(null)
   const [keyCount, setKeyCount] = useState<number | null>(null)
@@ -162,7 +213,9 @@ export function NoctoWalletPage() {
   const [redeem, setRedeem] = useState('')
   const [topups, setTopups] = useState<TopupRecord[]>([])
   const [logs, setLogs] = useState<UsageLog[]>([])
-  const [adjustments, setAdjustments] = useState<{ id: number; created_at: number; amount: number; kind: string }[]>([])
+  const [adjustments, setAdjustments] = useState<
+    { id: number; created_at: number; amount: number; kind: string }[]
+  >([])
   const [ledgerType, setLedgerType] = useState<'all' | LedgerRow['type']>('all')
   const [start, setStart] = useState(() => {
     const date = new Date()
@@ -171,6 +224,11 @@ export function NoctoWalletPage() {
   })
   const [end, setEnd] = useState(() => toDateInput(new Date()))
   const [preset, setPreset] = useState<'7' | '30' | 'month'>('7')
+  const [waiting, setWaiting] = useState<WaitingOrder | null>(null)
+  const [cashier, setCashier] = useState<CashierSession | null>(null)
+  const [cashierBlocked, setCashierBlocked] = useState(false)
+  const [pendingNote, setPendingNote] = useState(false)
+  const pollStartedAt = useRef(0)
 
   async function refresh() {
     const self = await getSelf()
@@ -178,7 +236,8 @@ export function NoctoWalletPage() {
     const history = await getUserBillingHistory(1, 100)
     if (history.success && history.data) setTopups(history.data.items || [])
     const usage = await getUserLogs({ p: 1, page_size: 100 })
-    if (usage.success && usage.data) setLogs((usage.data.items || []) as UsageLog[])
+    if (usage.success && usage.data)
+      setLogs((usage.data.items || []) as UsageLog[])
     const keys = await getApiKeys({ p: 1, size: 1 })
     if (keys.success && keys.data) setKeyCount(keys.data.total || 0)
   }
@@ -186,6 +245,43 @@ export function NoctoWalletPage() {
   useEffect(() => {
     void refresh()
   }, [])
+
+  useEffect(() => {
+    const tradeNo = search.topup?.trim()
+    if (!tradeNo) return
+    pollStartedAt.current = Date.now()
+    void getTopupStatus(tradeNo).then((response) => {
+      if (!response.success || !response.data) return
+      setWaiting({
+        tradeNo: response.data.trade_no,
+        amount: response.data.amount,
+        currency: response.data.currency,
+        status: response.data.status,
+      })
+    })
+  }, [search.topup])
+
+  useEffect(() => {
+    if (!waiting || waiting.status !== 'pending') return
+    const tradeNo = waiting.tradeNo
+    const timer = window.setInterval(() => {
+      if (Date.now() - pollStartedAt.current > 15 * 60 * 1000) {
+        window.clearInterval(timer)
+        return
+      }
+      void applyOrderStatus(tradeNo)
+    }, 3000)
+    return () => window.clearInterval(timer)
+  }, [waiting?.status, waiting?.tradeNo])
+
+  useEffect(() => {
+    const pending = topups.filter((item) => item.status === 'pending')
+    if (pending.length === 0) return
+    const timer = window.setInterval(() => {
+      void refresh()
+    }, 3000)
+    return () => window.clearInterval(timer)
+  }, [topups])
 
   useEffect(() => {
     const from = Math.floor(new Date(`${start}T00:00:00Z`).getTime() / 1000)
@@ -202,15 +298,17 @@ export function NoctoWalletPage() {
 
   const onlineTopupEnabled = Boolean(
     statusFlag(status, 'online_topup_enabled') ||
-      topupInfo?.online_topup_enabled ||
-      topupInfo?.enable_online_topup ||
-      topupInfo?.enable_stripe_topup ||
-      topupInfo?.enable_creem_topup ||
-      topupInfo?.enable_waffo_topup ||
-      topupInfo?.enable_waffo_pancake_topup
+    topupInfo?.online_topup_enabled ||
+    topupInfo?.enable_online_topup ||
+    topupInfo?.enable_stripe_topup ||
+    topupInfo?.enable_creem_topup ||
+    topupInfo?.enable_waffo_topup ||
+    topupInfo?.enable_waffo_pancake_topup
   )
   const methods = onlineTopupEnabled
-    ? (topupInfo?.pay_methods ?? []).filter((item) => !isPlaceholderPayMethod(item))
+    ? (topupInfo?.pay_methods ?? []).filter(
+        (item) => !isPlaceholderPayMethod(item)
+      )
     : []
 
   useEffect(() => {
@@ -223,7 +321,9 @@ export function NoctoWalletPage() {
     const ledger: LedgerRow[] = []
     for (const item of topups) {
       const time = item.complete_time || item.create_time
-      const redeemLike = (item.payment_method || '').toLowerCase().includes('redeem')
+      const redeemLike = (item.payment_method || '')
+        .toLowerCase()
+        .includes('redeem')
       ledger.push({
         id: `topup-${item.id}`,
         time,
@@ -232,7 +332,9 @@ export function NoctoWalletPage() {
         label: redeemLike ? t('Redemption code') : t('Online top-up'),
         detail: redeemLike
           ? t('Redemption code top-up')
-          : `${getPaymentMethodName(item.payment_method, t)} · ${item.trade_no}`,
+          : `${payMethodLabel(item.payment_method, topupInfo?.pay_methods ?? [], t)} · ${item.trade_no}${
+              item.status === 'pending' ? ` · ${t('Waiting for payment')}` : ''
+            }`,
         amount: formatLedgerUsd(
           item.credit_quota != null
             ? quotaToUsd(item.credit_quota)
@@ -273,7 +375,10 @@ export function NoctoWalletPage() {
           amount = formatUsdAmount(usd, positive)
         } else if (quotaDelta) {
           positive = quotaDelta.increase
-          amount = formatLedgerUsd(quotaToUsd(quotaDelta.quota), quotaDelta.increase)
+          amount = formatLedgerUsd(
+            quotaToUsd(quotaDelta.quota),
+            quotaDelta.increase
+          )
         }
       } else if (isManualAdjust) {
         positive = quotaDelta
@@ -323,16 +428,30 @@ export function NoctoWalletPage() {
         date: new Date(item.created_at * 1000).toISOString().slice(0, 10),
         type: 'refund',
         label: t('Adjustment'),
-        detail: item.kind === 'dispute_adjustment' ? t('Statement dispute adjustment') : t('Balance adjustment'),
+        detail:
+          item.kind === 'dispute_adjustment'
+            ? t('Statement dispute adjustment')
+            : t('Balance adjustment'),
         amount: formatLedgerUsd(quotaToUsd(Math.abs(item.amount)), positive),
         positive,
       })
     }
     return ledger
       .filter((row) => (ledgerType === 'all' ? true : row.type === ledgerType))
-      .filter((row) => (!start || row.date >= start) && (!end || row.date <= end))
+      .filter(
+        (row) => (!start || row.date >= start) && (!end || row.date <= end)
+      )
       .sort((a, b) => b.time - a.time)
-  }, [adjustments, end, ledgerType, logs, start, t, topups])
+  }, [
+    adjustments,
+    end,
+    ledgerType,
+    logs,
+    start,
+    t,
+    topupInfo?.pay_methods,
+    topups,
+  ])
 
   function applyPreset(next: '7' | '30' | 'month') {
     const now = new Date()
@@ -345,23 +464,94 @@ export function NoctoWalletPage() {
     setEnd(toDateInput(now))
   }
 
+  function openCashier(session: CashierSession, popup: Window | null) {
+    if (popup && !popup.closed) {
+      submitPaymentForm(session.url, session.params, session.windowName)
+      setCashierBlocked(false)
+      return
+    }
+    setCashierBlocked(true)
+  }
+
   async function pay() {
     if (amount < minTopup) {
-      toast.error(t('Minimum top-up is ${{amount}}', { amount: minTopup.toFixed(2) }))
+      toast.error(
+        t('Minimum top-up is ${{amount}}', { amount: minTopup.toFixed(2) })
+      )
       return
     }
     const paymentType = method?.type || getDefaultPaymentType(topupInfo, amount)
     if (!onlineTopupEnabled || methods.length === 0 || !paymentType) {
-      toast.error(t('Online top-up is not enabled. Use a redemption code first.'))
+      toast.error(
+        t('Online top-up is not enabled. Use a redemption code first.')
+      )
       return
     }
-    const selected = method ?? { name: paymentType, type: paymentType }
-    await dispatchSelectedPayment(selected, amount, null, {
-      regular: processPayment,
-      waffo: async () => false,
-      waffoPancake: async () => false,
-    })
-    await refresh()
+    const windowName = `nocto_cashier_${Date.now()}`
+    const popup = window.open('about:blank', windowName)
+    try {
+      const response = await requestPayment({
+        amount: Math.floor(amount),
+        payment_method: paymentType,
+      })
+      if (!isApiSuccess(response) || !response.data) {
+        popup?.close()
+        toast.error(t('Payment request failed'))
+        return
+      }
+      const url = response.url
+      const params = response.data
+      const tradeNo =
+        typeof params.out_trade_no === 'string' ? params.out_trade_no : ''
+      if (!url || !tradeNo) {
+        popup?.close()
+        toast.error(t('Payment request failed'))
+        return
+      }
+      const session = { url, params, windowName }
+      setCashier(session)
+      openCashier(session, popup)
+      const money = Number(params.money)
+      const currency = params.money_type === 'USD' ? 'USD' : 'CNY'
+      pollStartedAt.current = Date.now()
+      setWaiting({
+        tradeNo,
+        amount: Number.isFinite(money) ? money : amount,
+        currency,
+        status: 'pending',
+      })
+      setPendingNote(false)
+    } catch {
+      popup?.close()
+      toast.error(t('Payment request failed'))
+    }
+  }
+
+  function closeWaiting() {
+    if (waiting?.status === 'pending') setPendingNote(true)
+    setWaiting(null)
+    setCashierBlocked(false)
+  }
+
+  async function applyOrderStatus(tradeNo: string) {
+    const response = await getTopupStatus(tradeNo)
+    if (!response.success || !response.data) return
+    const next = response.data
+    setWaiting((current) =>
+      current && current.tradeNo === tradeNo
+        ? {
+            tradeNo,
+            amount: next.amount,
+            currency: next.currency,
+            status: next.status,
+          }
+        : current
+    )
+    if (next.status === 'success') {
+      await refresh()
+      window.dispatchEvent(new Event('nocto-balance-changed'))
+      setPendingNote(false)
+    }
   }
 
   async function redeemNow() {
@@ -388,7 +578,9 @@ export function NoctoWalletPage() {
         <div>
           <h1 className='page-title'>{t('Wallet & Recharge')}</h1>
           <p className='page-sub'>
-            {t('Top up online, redeem codes, and track every balance change in one ledger.')}
+            {t(
+              'Top up online, redeem codes, and track every balance change in one ledger.'
+            )}
           </p>
         </div>
       </div>
@@ -397,11 +589,16 @@ export function NoctoWalletPage() {
           <div className='card-head'>
             <div>
               <div className='card-title'>{t('Online top-up')}</div>
-              <div className='card-sub'>{t(' credited instantly · billed in USD by actual usage')}</div>
+              <div className='card-sub'>
+                {t(' credited instantly · billed in USD by actual usage')}
+              </div>
             </div>
             <div style={{ textAlign: 'right' }}>
               <div className='card-sub'>{t('Current balance')}</div>
-              <div className='mono' style={{ fontSize: 22, fontWeight: 700, color: '#fff' }}>
+              <div
+                className='mono'
+                style={{ fontSize: 22, fontWeight: 700, color: '#fff' }}
+              >
                 {user ? formatQuota(user.quota) : '—'}
               </div>
             </div>
@@ -423,8 +620,19 @@ export function NoctoWalletPage() {
                   </button>
                 ))}
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10, flexWrap: 'wrap' }}>
-                <span className='muted' style={{ fontSize: 12.5, whiteSpace: 'nowrap' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  marginBottom: 10,
+                  flexWrap: 'wrap',
+                }}
+              >
+                <span
+                  className='muted'
+                  style={{ fontSize: 12.5, whiteSpace: 'nowrap' }}
+                >
                   {t('Custom amount (USD)')}
                 </span>
                 <input
@@ -435,20 +643,26 @@ export function NoctoWalletPage() {
                     setCustom(event.target.value)
                     const next = Math.max(
                       minTopup,
-                      Number.parseInt(event.target.value || String(minTopup), 10) ||
-                        minTopup
+                      Number.parseInt(
+                        event.target.value || String(minTopup),
+                        10
+                      ) || minTopup
                     )
                     setAmount(next)
                   }}
                 />
                 <span className='muted' style={{ fontSize: 12 }}>
-                  {t('Minimum top-up ${{amount}}', { amount: minTopup.toFixed(2) })}
+                  {t('Minimum top-up ${{amount}}', {
+                    amount: minTopup.toFixed(2),
+                  })}
                 </span>
               </div>
               <div className='pay-methods'>
                 {methods.length === 0 ? (
                   <span className='muted'>
-                    {t('Online top-up is not enabled. Use a redemption code first.')}
+                    {t(
+                      'Online top-up is not enabled. Use a redemption code first.'
+                    )}
                   </span>
                 ) : (
                   methods.map((item) => (
@@ -458,7 +672,7 @@ export function NoctoWalletPage() {
                       type='button'
                       onClick={() => setMethod(item)}
                     >
-                      {getPaymentMethodName(item.type, t) || item.name}
+                      {payMethodLabel(item, methods, t)}
                     </button>
                   ))
                 )}
@@ -483,7 +697,9 @@ export function NoctoWalletPage() {
                 border: '1px solid rgba(255,107,26,0.22)',
               }}
             >
-              <p style={{ margin: '0 0 10px', color: '#FFD0B5', fontSize: 13.5 }}>
+              <p
+                style={{ margin: '0 0 10px', color: '#FFD0B5', fontSize: 13.5 }}
+              >
                 {t(
                   'Online top-up is temporarily unavailable. Redeem a code or contact us for an enterprise top-up.'
                 )}
@@ -499,11 +715,21 @@ export function NoctoWalletPage() {
             </div>
           )}
         </div>
-        <div id='redeem-code' className='card' style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+        <div
+          id='redeem-code'
+          className='card'
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+          }}
+        >
           <div>
             <div className='card-title'>{t('Redeem a code')}</div>
             <p className='card-sub' style={{ margin: '4px 0 16px' }}>
-              {t('Enter a promotional or business redemption code. Credit is written to the balance immediately.')}
+              {t(
+                'Enter a promotional or business redemption code. Credit is written to the balance immediately.'
+              )}
             </p>
             <div className='field'>
               <label>{t('Redemption code')}</label>
@@ -514,19 +740,37 @@ export function NoctoWalletPage() {
                 placeholder={t('Enter the 32-character redemption code')}
               />
             </div>
-            <button className='btn btn-primary' style={{ width: '100%' }} type='button' disabled={redeeming || !redeem.trim()} onClick={() => void redeemNow()}>
+            <button
+              className='btn btn-primary'
+              style={{ width: '100%' }}
+              type='button'
+              disabled={redeeming || !redeem.trim()}
+              onClick={() => void redeemNow()}
+            >
               {t('Redeem now')}
             </button>
           </div>
           {keyCount === 0 ? (
-          <div style={{ marginTop: 18, padding: '12px 14px', borderRadius: 10, background: 'rgba(255,107,26,0.08)', border: '1px solid rgba(255,107,26,0.22)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-            <span style={{ fontSize: 12.5, color: '#FFD0B5' }}>
-              {t('After topping up, remember to create an API key')}
-            </span>
-            <Link to='/keys' className='btn btn-sm'>
-              {t('Go to keys')} →
-            </Link>
-          </div>
+            <div
+              style={{
+                marginTop: 18,
+                padding: '12px 14px',
+                borderRadius: 10,
+                background: 'rgba(255,107,26,0.08)',
+                border: '1px solid rgba(255,107,26,0.22)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 10,
+              }}
+            >
+              <span style={{ fontSize: 12.5, color: '#FFD0B5' }}>
+                {t('After topping up, remember to create an API key')}
+              </span>
+              <Link to='/keys' className='btn btn-sm'>
+                {t('Go to keys')} →
+              </Link>
+            </div>
           ) : null}
         </div>
       </div>
@@ -535,8 +779,15 @@ export function NoctoWalletPage() {
           <div>
             <div className='card-title'>{t('Balance history')}</div>
             <div className='card-sub'>
-              {t('Online top-ups, redemption codes, admin adjustments, usage charges, and refunds')}
+              {t(
+                'Online top-ups, redemption codes, admin adjustments, usage charges, and refunds'
+              )}
             </div>
+            {pendingNote ? (
+              <div className='hint'>
+                {t('Pending orders update automatically.')}
+              </div>
+            ) : null}
           </div>
           <div className='filter-pills'>
             {(
@@ -559,20 +810,47 @@ export function NoctoWalletPage() {
             ))}
           </div>
         </div>
-        <div className='toolbar' style={{ marginBottom: 14, justifyContent: 'flex-end' }}>
+        <div
+          className='toolbar'
+          style={{ marginBottom: 14, justifyContent: 'flex-end' }}
+        >
           <div className='date-range-wrap'>
-            <span style={{ fontSize: 12, color: 'var(--text-3)' }}>{t('Date range')}</span>
-            <input type='date' className='date-input' value={start} onChange={(event) => setStart(event.target.value)} />
+            <span style={{ fontSize: 12, color: 'var(--text-3)' }}>
+              {t('Date range')}
+            </span>
+            <input
+              type='date'
+              className='date-input'
+              value={start}
+              onChange={(event) => setStart(event.target.value)}
+            />
             <span className='date-sep'>→</span>
-            <input type='date' className='date-input' value={end} onChange={(event) => setEnd(event.target.value)} />
+            <input
+              type='date'
+              className='date-input'
+              value={end}
+              onChange={(event) => setEnd(event.target.value)}
+            />
           </div>
-          <button className={`date-preset${preset === '7' ? ' active' : ''}`} type='button' onClick={() => applyPreset('7')}>
+          <button
+            className={`date-preset${preset === '7' ? ' active' : ''}`}
+            type='button'
+            onClick={() => applyPreset('7')}
+          >
             {t('Last 7 days')}
           </button>
-          <button className={`date-preset${preset === '30' ? ' active' : ''}`} type='button' onClick={() => applyPreset('30')}>
+          <button
+            className={`date-preset${preset === '30' ? ' active' : ''}`}
+            type='button'
+            onClick={() => applyPreset('30')}
+          >
             {t('Last 30 days')}
           </button>
-          <button className={`date-preset${preset === 'month' ? ' active' : ''}`} type='button' onClick={() => applyPreset('month')}>
+          <button
+            className={`date-preset${preset === 'month' ? ' active' : ''}`}
+            type='button'
+            onClick={() => applyPreset('month')}
+          >
             {t('This month')}
           </button>
         </div>
@@ -601,7 +879,14 @@ export function NoctoWalletPage() {
                       <span className='badge b-slate'>{row.label}</span>
                     </td>
                     <td>{row.detail}</td>
-                    <td className='mono' style={{ textAlign: 'right', color: row.positive ? '#34D399' : '#CBD5E1', fontWeight: row.positive ? 600 : 400 }}>
+                    <td
+                      className='mono'
+                      style={{
+                        textAlign: 'right',
+                        color: row.positive ? '#34D399' : '#CBD5E1',
+                        fontWeight: row.positive ? 600 : 400,
+                      }}
+                    >
                       {row.amount}
                     </td>
                   </tr>
@@ -611,6 +896,98 @@ export function NoctoWalletPage() {
           </table>
         </div>
       </div>
+      {waiting ? (
+        <div className='modal-backdrop open' role='presentation'>
+          <div
+            className='modal kd'
+            role='dialog'
+            aria-modal='true'
+            aria-labelledby='topup-wait-title'
+          >
+            <div className='kd-head'>
+              <h2 id='topup-wait-title'>
+                {waiting.status === 'success'
+                  ? t('Top-up successful')
+                  : t('Waiting for payment')}
+              </h2>
+              <button
+                className='kd-close'
+                type='button'
+                aria-label={t('Close')}
+                onClick={closeWaiting}
+              >
+                ×
+              </button>
+            </div>
+            <div className='kd-body'>
+              <dl className='success-summary'>
+                <div>
+                  <dt>{t('Order number')}</dt>
+                  <dd className='mono'>{waiting.tradeNo}</dd>
+                </div>
+                <div>
+                  <dt>{t('Amount')}</dt>
+                  <dd className='mono'>
+                    {formatOrderAmount(waiting.amount, waiting.currency)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t('Status')}</dt>
+                  <dd>
+                    {waiting.status === 'success'
+                      ? t('Top-up successful')
+                      : t('Waiting for payment')}
+                  </dd>
+                </div>
+              </dl>
+              {cashierBlocked && cashier ? (
+                <button
+                  className='btn btn-primary'
+                  style={{ width: '100%', marginTop: 14 }}
+                  type='button'
+                  onClick={() => {
+                    const popup = window.open('about:blank', cashier.windowName)
+                    openCashier(cashier, popup)
+                  }}
+                >
+                  {t('Open cashier')}
+                </button>
+              ) : null}
+            </div>
+            <div className='kd-foot'>
+              {waiting.status !== 'success' ? (
+                <>
+                  <button
+                    className='btn'
+                    type='button'
+                    onClick={() => {
+                      if (!cashier) return
+                      const popup = window.open(
+                        'about:blank',
+                        cashier.windowName
+                      )
+                      openCashier(cashier, popup)
+                    }}
+                  >
+                    {t('Reopen cashier')}
+                  </button>
+                  <button className='btn' type='button' onClick={closeWaiting}>
+                    {t('Cancel and use another method')}
+                  </button>
+                </>
+              ) : (
+                <button
+                  className='btn btn-primary'
+                  type='button'
+                  onClick={closeWaiting}
+                >
+                  {t('Close')}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : null}
     </>
   )
 }

@@ -23,6 +23,7 @@ import { NoctoWalletPage } from '@/features/nocto-console/pages/wallet-page'
 
 const walletSearchSchema = z.object({
   show_history: z.boolean().optional(),
+  topup: z.string().optional(),
 })
 
 export const Route = createFileRoute('/_authenticated/wallet/')({

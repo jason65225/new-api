@@ -439,10 +439,10 @@ func RequestEpay(c *gin.Context) {
 	}
 
 	callBackAddress := service.GetCallbackAddress()
-	returnUrl, _ := url.Parse(paymentReturnPath("/usage-logs"))
 	notifyUrl, _ := url.Parse(callBackAddress + "/api/user/epay/notify")
 	tradeNo := fmt.Sprintf("%s%d", common.GetRandomString(6), time.Now().Unix())
 	tradeNo = fmt.Sprintf("USR%dNO%s", id, tradeNo)
+	returnUrl, _ := url.Parse(paymentReturnPath("/wallet?topup=" + url.QueryEscape(tradeNo)))
 	client := GetEpayClient()
 	if client == nil {
 		paymentError(c, common.NewMessage("Payment information has not been configured by administrator"))
@@ -451,7 +451,7 @@ func RequestEpay(c *gin.Context) {
 	uri, params, err := purchaseEpay(client, &epay.PurchaseArgs{
 		Type:           req.PaymentMethod,
 		ServiceTradeNo: tradeNo,
-		Name:           fmt.Sprintf("TUC%d", req.Amount),
+		Name:           fmt.Sprintf("Nocto Top-up $%s", quantity.units.StringFixed(2)),
 		Money:          strconv.FormatFloat(payMoney, 'f', 2, 64),
 		Device:         epay.PC,
 		NotifyUrl:      notifyUrl,
@@ -628,6 +628,33 @@ func EpayNotify(c *gin.Context) {
 	if _, writeErr := c.Writer.Write([]byte("success")); writeErr != nil {
 		logger.LogError(c.Request.Context(), common.LogText("Epay webhook failed to write response trade_no=%s client_ip=%s error=%q", verifyInfo.ServiceTradeNo, c.ClientIP(), writeErr.Error()))
 	}
+}
+
+func GetTopUpStatus(c *gin.Context) {
+	tradeNo := strings.TrimSpace(c.Query("trade_no"))
+	if tradeNo == "" {
+		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "not found"})
+		return
+	}
+	order, err := model.FindTopUpByTradeNo(tradeNo)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	if order == nil || order.UserId != c.GetInt("id") {
+		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "not found"})
+		return
+	}
+	currency := "CNY"
+	if strings.EqualFold(order.MoneyType, "USD") {
+		currency = "USD"
+	}
+	common.ApiSuccess(c, gin.H{
+		"trade_no": order.TradeNo,
+		"status":   order.Status,
+		"amount":   order.Money,
+		"currency": currency,
+	})
 }
 
 func RequestAmount(c *gin.Context) {

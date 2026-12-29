@@ -3,7 +3,9 @@ package model
 import (
 	"errors"
 	"fmt"
+	"net"
 	"strings"
+	"unicode"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
@@ -85,26 +87,53 @@ func (token *Token) GetMaskedKey() string {
 	return MaskTokenKey(token.Key)
 }
 
-func (token *Token) GetIpLimits() []string {
-	// delete empty spaces
-	//split with \n
-	ipLimits := make([]string, 0)
-	if token.AllowIps == nil {
-		return ipLimits
+func SplitAllowIps(raw string) []string {
+	parts := strings.FieldsFunc(raw, func(r rune) bool {
+		return r == ',' || unicode.IsSpace(r)
+	})
+	entries := make([]string, 0, len(parts))
+	seen := make(map[string]struct{}, len(parts))
+	for _, part := range parts {
+		if part == "" {
+			continue
+		}
+		if _, ok := seen[part]; ok {
+			continue
+		}
+		seen[part] = struct{}{}
+		entries = append(entries, part)
 	}
-	cleanIps := strings.ReplaceAll(*token.AllowIps, " ", "")
-	if cleanIps == "" {
-		return ipLimits
+	return entries
+}
+
+func ValidAllowIp(entry string) bool {
+	if net.ParseIP(entry) != nil {
+		return true
 	}
-	ips := strings.SplitSeq(cleanIps, "\n")
-	for ip := range ips {
-		ip = strings.TrimSpace(ip)
-		ip = strings.ReplaceAll(ip, ",", "")
-		if ip != "" {
-			ipLimits = append(ipLimits, ip)
+	_, _, err := net.ParseCIDR(entry)
+	return err == nil
+}
+
+// NormalizeAllowIps splits stored or submitted allowlist text and joins valid
+// entries with newlines. invalid is the first entry that is not an IP or CIDR.
+func NormalizeAllowIps(raw *string) (normalized string, invalid string) {
+	if raw == nil {
+		return "", ""
+	}
+	entries := SplitAllowIps(*raw)
+	for _, entry := range entries {
+		if !ValidAllowIp(entry) {
+			return "", entry
 		}
 	}
-	return ipLimits
+	return strings.Join(entries, "\n"), ""
+}
+
+func (token *Token) GetIpLimits() []string {
+	if token.AllowIps == nil {
+		return []string{}
+	}
+	return SplitAllowIps(*token.AllowIps)
 }
 
 func GetAllUserTokens(userId int, startIdx int, num int) ([]*Token, error) {
