@@ -73,7 +73,7 @@ func SettleMidjourneyTaskBilling(relayInfo *relaycommon.RelayInfo, task *model.M
 
 	// Legacy Midjourney persists a separate refund marker for each applied
 	// stage, including the case where only the wallet was charged.
-	billingErr := model.DecreaseUserQuota(relayInfo.UserId, task.Quota, false)
+	billingErr := model.DecreaseUserQuotaWithMeta(relayInfo.UserId, task.Quota, false, model.WalletLedgerMeta{EventType: model.LedgerEventConsume, CapabilityID: relayInfo.OriginModelName, RequestID: relayInfo.RequestId})
 	if billingErr != nil {
 		task.Quota = 0
 		task.TokenId = 0
@@ -107,7 +107,7 @@ func RefundMidjourneyQuota(ctx context.Context, task *model.Midjourney, reason s
 		return true
 	}
 
-	if err := model.IncreaseUserQuota(task.UserId, quota, false); err != nil {
+	if err := model.IncreaseUserQuotaWithMeta(task.UserId, quota, false, model.WalletLedgerMeta{EventType: model.LedgerEventRefund, TaskID: task.MjId}); err != nil {
 		logger.LogWarn(ctx, common.LogText("failed to refund Midjourney user quota, task %s: %s", task.MjId, err.Error()))
 		return false
 	}

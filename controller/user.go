@@ -843,6 +843,30 @@ func UpdateSelf(c *gin.Context) {
 		return
 	}
 
+	if raw, exists := requestData["statement_email_enabled"]; exists && !passwordRequested {
+		userId := c.GetInt("id")
+		user, err := model.GetUserById(userId, false)
+		if err != nil {
+			common.ApiError(c, err)
+			return
+		}
+		currentSetting := user.GetSetting()
+		enabled := true
+		switch v := raw.(type) {
+		case bool:
+			enabled = v
+		case string:
+			enabled = v != "false" && v != "0"
+		}
+		currentSetting.StatementEmailEnabled = &enabled
+		if err := model.UpdateUserSetting(user.Id, currentSetting); err != nil {
+			common.ApiErrorT(c, "Update failed")
+			return
+		}
+		common.ApiSuccessT(c, "Update successful", nil)
+		return
+	}
+
 	// 检查是否是语言偏好更新请求
 	if language, langExists := requestData["language"]; langExists && !passwordRequested {
 		userId := c.GetInt("id")

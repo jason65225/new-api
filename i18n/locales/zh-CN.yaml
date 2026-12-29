@@ -102,3 +102,16 @@ channel.upstream_update_failed_channels: "失败渠道 ID（展示 {{.Shown}}/{{
 channel.upstream_update_more_omitted: "（其余 {{.Count}} 个已省略）"
 
 channel.notify_scheduled_subject: "渠道“{{.Name}}” (#{{.Id}}) 插件通知"
+
+statement.ready_subject: "{{.SystemName}} {{.Month}} 对账单已生成"
+statement.ready_intro: "您的 {{.Month}} 月对账单已生成。"
+statement.ready_spend: "消费"
+statement.ready_refund: "退款"
+statement.ready_closing: "期末余额"
+statement.ready_dispute: "结算后 15 天内可提出异议。"
+statement.ready_link: "查看对账单"
+statement.dispute_received_subject: "{{.SystemName}} 异议 {{.Ticket}} 已收到"
+statement.dispute_received_body: "我们已收到 {{.Month}} 的异议 {{.Ticket}}。"
+statement.dispute_received_followup: "我们将在 2 个工作日内通过邮件回复。"
+statement.dispute_resolved_subject: "{{.SystemName}} 异议 {{.Ticket}} 已处理"
+statement.dispute_resolved_body: "{{.Month}} 的异议 {{.Ticket}} 已处理完成。"

@@ -68,6 +68,16 @@ func AdjustUserQuota(userID, operatorRole int, mode string, value int) (*UserQuo
 			}
 		}
 		adjustment = UserQuotaAdjustment{UserID: user.Id, Username: user.Username, Before: user.Quota, After: after}
+		if after != user.Quota {
+			eventType := LedgerEventAdminOverride
+			switch mode {
+			case "add":
+				eventType = LedgerEventAdminAdd
+			case "subtract":
+				eventType = LedgerEventAdminSubtract
+			}
+			RecordWalletLedgerTx(tx, user.Id, after-user.Quota, user.Quota, WalletLedgerMeta{EventType: eventType, RefType: "admin"})
+		}
 		return nil
 	})
 	if err != nil {
