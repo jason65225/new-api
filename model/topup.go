@@ -25,6 +25,8 @@ type TopUp struct {
 	// This is for display. Settlement always uses CreditQuota for these rows.
 	FractionalUnits *float64 `json:"-"`
 	Money           float64  `json:"money"`
+	// Currency sent to Epay for this order. Empty means CNY for legacy rows.
+	MoneyType string `json:"money_type" gorm:"type:varchar(16);default:''"`
 	// Stripe's Money holds credited units for older fulfillment nodes. Keep
 	// the local-currency checkout price separate so they cannot credit it.
 	CheckoutMoney   *float64 `json:"-"`

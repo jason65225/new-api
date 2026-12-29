@@ -47,6 +47,7 @@ import {
   getMinTopupAmount,
   getPaymentMinimum,
   dispatchSelectedPayment,
+  isEpayUsdPayMethod,
 } from './lib'
 import type {
   UserWalletData,
@@ -340,6 +341,10 @@ export function Wallet(props: WalletProps) {
                   enableWaffoPancakeTopup={
                     topupInfo?.enable_waffo_pancake_topup
                   }
+                  payInUsd={isEpayUsdPayMethod(
+                    topupInfo,
+                    getCurrentPaymentType(topupAmount)
+                  )}
                 />
               </div>
 
@@ -375,6 +380,7 @@ export function Wallet(props: WalletProps) {
         processing={processing || waffoProcessing || pancakeProcessing}
         discountRate={getDiscountRate()}
         usdExchangeRate={effectiveUsdExchangeRate}
+        payInUsd={isEpayUsdPayMethod(topupInfo, selectedPaymentMethod?.type)}
       />
 
       <TransferDialog

@@ -41,6 +41,7 @@ const defaults: PaymentValues = {
   MinTopUp: 1,
   CustomCallbackAddress: '',
   PayMethods: '[]',
+  EpayUsdPayMethods: '[]',
   AmountOptions: '[]',
   AmountDiscount: '{}',
   StripeApiSecret: '',
