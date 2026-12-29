@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"encoding/json"
 	"net/http"
 	"strconv"
 	"strings"
@@ -38,6 +39,22 @@ type tokenRequest struct {
 	AutoGroups tokenAutoGroupsInput `json:"auto_groups"`
 	// 指针区分“未传”和显式 false：新建时未传即开启，更新时未传则保留原值。
 	AllowUserQuotaQuery *bool `json:"allow_user_quota_query"`
+	GroupPresent        bool  `json:"-"`
+}
+
+func (r *tokenRequest) UnmarshalJSON(data []byte) error {
+	var raw map[string]json.RawMessage
+	if err := common.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	type tokenRequestAlias tokenRequest
+	var decoded tokenRequestAlias
+	if err := common.Unmarshal(data, &decoded); err != nil {
+		return err
+	}
+	*r = tokenRequest(decoded)
+	_, r.GroupPresent = raw["group"]
+	return nil
 }
 
 type tokenResponse struct {
@@ -504,8 +521,15 @@ func UpdateToken(c *gin.Context) {
 	if statusOnly != "" {
 		cleanToken.Status = token.Status
 	} else {
-		if !normalizeTokenAllowIps(c, &token) || !normalizeTokenGroup(c, &token) {
+		if !normalizeTokenAllowIps(c, &token) {
 			return
+		}
+		if request.GroupPresent {
+			if !normalizeTokenGroup(c, &token) {
+				return
+			}
+		} else {
+			token.Group = cleanToken.Group
 		}
 		// If you add more fields, please also update token.Update()
 		cleanToken.Name = token.Name

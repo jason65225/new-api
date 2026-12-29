@@ -83,24 +83,38 @@ function splitAllowIps(raw: string): string[] {
     .filter(Boolean)
 }
 
+function isStrictIPv4(entry: string): boolean {
+  const parts = entry.split('.')
+  if (parts.length !== 4) return false
+  return parts.every(
+    (part) => /^(0|[1-9]\d{0,2})$/.test(part) && Number(part) <= 255
+  )
+}
+
+function isStrictIPv6(entry: string): boolean {
+  if (!entry.includes(':') || entry.includes('.')) {
+    const mapped = entry.match(/^(.*:)(\d{1,3}(?:\.\d{1,3}){3})$/)
+    if (!mapped || !isStrictIPv4(mapped[2])) return false
+    entry = `${mapped[1]}0:0`
+  }
+  if ((entry.match(/::/g) || []).length > 1) return false
+  const halves = entry.split('::')
+  const head = halves[0] ? halves[0].split(':') : []
+  const tail = halves.length === 2 && halves[1] ? halves[1].split(':') : []
+  if (halves.length === 1 && head.length !== 8) return false
+  if (halves.length === 2 && head.length + tail.length >= 8) return false
+  return [...head, ...tail].every((part) => /^[0-9a-fA-F]{1,4}$/.test(part))
+}
+
 function isValidAllowIp(entry: string): boolean {
-  if (/^(?:\d{1,3}\.){3}\d{1,3}$/.test(entry)) {
-    return entry.split('.').every((part) => Number(part) <= 255)
-  }
-  if (entry.includes(':') && !entry.includes('/')) {
-    try {
-      return Boolean(new URL(`http://[${entry}]`).hostname)
-    } catch {
-      return false
-    }
-  }
-  const cidr = entry.split('/')
-  if (cidr.length !== 2) return false
-  const prefix = Number(cidr[1])
-  if (!Number.isInteger(prefix) || prefix < 0) return false
-  if (isValidAllowIp(cidr[0]) && !cidr[0].includes('/')) {
-    return cidr[0].includes(':') ? prefix <= 128 : prefix <= 32
-  }
+  const slash = entry.indexOf('/')
+  if (slash === -1) return isStrictIPv4(entry) || isStrictIPv6(entry)
+  const address = entry.slice(0, slash)
+  const prefix = entry.slice(slash + 1)
+  if (!/^(0|[1-9]\d{0,2})$/.test(prefix)) return false
+  const bits = Number(prefix)
+  if (isStrictIPv4(address)) return bits <= 32
+  if (isStrictIPv6(address)) return bits <= 128
   return false
 }
 
@@ -197,12 +211,17 @@ export function NoctoKeysPage() {
     if (!isAdmin) return
     void getGroups().then((response) => {
       if (response.success && Array.isArray(response.data)) {
-        setGroups(response.data)
+        const next = [...response.data]
+        if (!next.includes('auto')) next.push('auto')
+        setGroups(next)
         return
       }
       void getUserGroups().then((fallback) => {
-        if (fallback.success && fallback.data)
-          setGroups(Object.keys(fallback.data))
+        if (fallback.success && fallback.data) {
+          const next = Object.keys(fallback.data)
+          if (!next.includes('auto')) next.push('auto')
+          setGroups(next)
+        }
       })
     })
   }, [isAdmin])
@@ -270,6 +289,10 @@ export function NoctoKeysPage() {
     if (invalidIp)
       next.allowIps = t('Invalid IP or CIDR: {{entry}}', { entry: invalidIp })
     setErrors(next)
+    if (next.allowIps) {
+      const advanced = document.getElementById('key-advanced-settings')
+      if (advanced instanceof HTMLDetailsElement) advanced.open = true
+    }
     return Object.keys(next).length === 0
   }
 
@@ -288,10 +311,10 @@ export function NoctoKeysPage() {
       model_limits: form.scope.join(','),
       allow_ips: splitAllowIps(form.allowIps).join('\n'),
       allow_user_quota_query: false,
-      group: isAdmin ? form.group : '',
       auto_groups: [],
       cross_group_retry: false,
     }
+    if (isAdmin) payload.group = form.group
     const response = editing
       ? await updateApiKey({ ...payload, id: editing.id })
       : await createApiKey(payload)
@@ -967,7 +990,7 @@ export function NoctoKeysPage() {
                         })}
                 </div>
               </fieldset>
-              <details className='field last'>
+              <details className='field last' id='key-advanced-settings'>
                 <summary>{t('Advanced settings')}</summary>
                 {isAdmin ? (
                   <div className='field'>
@@ -1018,6 +1041,20 @@ export function NoctoKeysPage() {
                             }
                           >
                             <span className='cap-chip-text'>{entry}</span>
+                            <button
+                              type='button'
+                              aria-label={`${t('Remove')} ${entry}`}
+                              onClick={() =>
+                                setForm({
+                                  ...form,
+                                  allowIps: splitAllowIps(form.allowIps)
+                                    .filter((item) => item !== entry)
+                                    .join('\n'),
+                                })
+                              }
+                            >
+                              ×
+                            </button>
                           </span>
                         )
                       })}

@@ -77,6 +77,19 @@ export async function getTopupStatus(
   return res.data
 }
 
+export async function getTopupCashier(
+  tradeNo: string
+): Promise<PaymentResponse> {
+  const res = await api.get('/api/user/topup/cashier', {
+    params: { trade_no: tradeNo },
+    skipBusinessError: true,
+  } as Record<string, unknown>)
+  return {
+    ...res.data,
+    url: res.data.url || (res as unknown as { url?: string }).url,
+  }
+}
+
 /**
  * Redeem a topup code
  */

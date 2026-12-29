@@ -451,7 +451,7 @@ func RequestEpay(c *gin.Context) {
 	uri, params, err := purchaseEpay(client, &epay.PurchaseArgs{
 		Type:           req.PaymentMethod,
 		ServiceTradeNo: tradeNo,
-		Name:           fmt.Sprintf("Nocto Top-up $%s", quantity.units.StringFixed(2)),
+		Name:           epayCheckoutName(payMoney, moneyType),
 		Money:          strconv.FormatFloat(payMoney, 'f', 2, 64),
 		Device:         epay.PC,
 		NotifyUrl:      notifyUrl,
@@ -628,6 +628,62 @@ func EpayNotify(c *gin.Context) {
 	if _, writeErr := c.Writer.Write([]byte("success")); writeErr != nil {
 		logger.LogError(c.Request.Context(), common.LogText("Epay webhook failed to write response trade_no=%s client_ip=%s error=%q", verifyInfo.ServiceTradeNo, c.ClientIP(), writeErr.Error()))
 	}
+}
+
+func epayCheckoutName(money float64, moneyType string) string {
+	charged := decimal.NewFromFloat(money)
+	if !strings.EqualFold(moneyType, "USD") && operation_setting.Price > 0 {
+		charged = charged.Div(decimal.NewFromFloat(operation_setting.Price))
+	}
+	return "Nocto Top-up $" + charged.StringFixed(2)
+}
+
+func GetTopUpCashier(c *gin.Context) {
+	tradeNo := strings.TrimSpace(c.Query("trade_no"))
+	if tradeNo == "" {
+		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "not found"})
+		return
+	}
+	order, err := model.FindTopUpByTradeNo(tradeNo)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	if order == nil || order.UserId != c.GetInt("id") {
+		c.JSON(http.StatusNotFound, gin.H{"success": false, "message": "not found"})
+		return
+	}
+	if order.Status != common.TopUpStatusPending || order.PaymentProvider != model.PaymentProviderEpay {
+		paymentError(c, common.NewMessage("Payment request failed"))
+		return
+	}
+	client := GetEpayClient()
+	if client == nil {
+		paymentError(c, common.NewMessage("Payment information has not been configured by administrator"))
+		return
+	}
+	callBackAddress := service.GetCallbackAddress()
+	notifyUrl, _ := url.Parse(callBackAddress + "/api/user/epay/notify")
+	returnUrl, _ := url.Parse(paymentReturnPath("/wallet?topup=" + url.QueryEscape(order.TradeNo)))
+	moneyType := ""
+	if strings.EqualFold(order.MoneyType, "USD") {
+		moneyType = "USD"
+	}
+	uri, params, err := purchaseEpay(client, &epay.PurchaseArgs{
+		Type:           order.PaymentMethod,
+		ServiceTradeNo: order.TradeNo,
+		Name:           epayCheckoutName(order.Money, order.MoneyType),
+		Money:          strconv.FormatFloat(order.Money, 'f', 2, 64),
+		Device:         epay.PC,
+		NotifyUrl:      notifyUrl,
+		ReturnUrl:      returnUrl,
+	}, moneyType)
+	if err != nil {
+		logger.LogError(c.Request.Context(), common.LogText("Epay failed to rebuild cashier trade_no=%s error=%q", order.TradeNo, err.Error()))
+		paymentError(c, common.NewMessage("Failed to start payment"))
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "success", "data": params, "url": uri})
 }
 
 func GetTopUpStatus(c *gin.Context) {

@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Link, useSearch } from '@tanstack/react-router'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -27,17 +27,19 @@ import { getUserLogs } from '@/features/usage-logs/api'
 import { LOG_TYPE_ENUM } from '@/features/usage-logs/constants'
 import type { UsageLog } from '@/features/usage-logs/data/schema'
 import {
+  getTopupCashier,
   getTopupStatus,
   getUserBillingHistory,
   isApiSuccess,
   requestPayment,
+  requestStripePayment,
 } from '@/features/wallet/api'
 import { useRedemption, useTopupInfo } from '@/features/wallet/hooks'
 import {
   getDefaultPaymentType,
+  isStripePayment,
   submitPaymentForm,
 } from '@/features/wallet/lib'
-import { getPaymentMethodName } from '@/features/wallet/lib/billing'
 import type {
   PaymentMethod,
   TopupRecord,
@@ -170,7 +172,8 @@ function payMethodLabel(
   if (configured?.trim()) return configured.trim()
   const fallback = PAY_METHOD_FALLBACK[type]
   if (fallback) return t(fallback)
-  return getPaymentMethodName(type, t)
+  if (type === 'stripe') return 'Stripe'
+  return t('Online payment')
 }
 
 function formatOrderAmount(amount: number, currency: string): string {
@@ -197,6 +200,7 @@ export function NoctoWalletPage() {
   const { t, i18n } = useTranslation()
   const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
   const search = useSearch({ from: '/_authenticated/wallet/' })
+  const navigate = useNavigate()
   const { status } = useStatus()
   const presets = parsePresets(
     statusText(status, 'nocto_wallet_topup_presets', '10,50,100,500')
@@ -228,6 +232,9 @@ export function NoctoWalletPage() {
   const [cashier, setCashier] = useState<CashierSession | null>(null)
   const [cashierBlocked, setCashierBlocked] = useState(false)
   const [pendingNote, setPendingNote] = useState(false)
+  const [paying, setPaying] = useState(false)
+  const [pollStopped, setPollStopped] = useState(false)
+  const [cashierUnavailable, setCashierUnavailable] = useState(false)
   const pollStartedAt = useRef(0)
 
   async function refresh() {
@@ -250,38 +257,37 @@ export function NoctoWalletPage() {
     const tradeNo = search.topup?.trim()
     if (!tradeNo) return
     pollStartedAt.current = Date.now()
-    void getTopupStatus(tradeNo).then((response) => {
-      if (!response.success || !response.data) return
-      setWaiting({
-        tradeNo: response.data.trade_no,
-        amount: response.data.amount,
-        currency: response.data.currency,
-        status: response.data.status,
+    setPollStopped(false)
+    void getTopupStatus(tradeNo)
+      .then((response) => {
+        if (!response.success || !response.data) return
+        setWaiting({
+          tradeNo: response.data.trade_no,
+          amount: response.data.amount,
+          currency: response.data.currency,
+          status: response.data.status,
+        })
+        if (response.data.status === 'success') {
+          void refresh()
+          window.dispatchEvent(new Event('nocto-balance-changed'))
+        }
       })
-    })
+      .catch(() => undefined)
   }, [search.topup])
 
   useEffect(() => {
-    if (!waiting || waiting.status !== 'pending') return
+    if (!waiting || waiting.status !== 'pending' || pollStopped) return
     const tradeNo = waiting.tradeNo
     const timer = window.setInterval(() => {
       if (Date.now() - pollStartedAt.current > 15 * 60 * 1000) {
         window.clearInterval(timer)
+        setPollStopped(true)
         return
       }
       void applyOrderStatus(tradeNo)
     }, 3000)
     return () => window.clearInterval(timer)
-  }, [waiting?.status, waiting?.tradeNo])
-
-  useEffect(() => {
-    const pending = topups.filter((item) => item.status === 'pending')
-    if (pending.length === 0) return
-    const timer = window.setInterval(() => {
-      void refresh()
-    }, 3000)
-    return () => window.clearInterval(timer)
-  }, [topups])
+  }, [pollStopped, waiting?.status, waiting?.tradeNo])
 
   useEffect(() => {
     const from = Math.floor(new Date(`${start}T00:00:00Z`).getTime() / 1000)
@@ -474,6 +480,7 @@ export function NoctoWalletPage() {
   }
 
   async function pay() {
+    if (paying) return
     if (amount < minTopup) {
       toast.error(
         t('Minimum top-up is ${{amount}}', { amount: minTopup.toFixed(2) })
@@ -489,7 +496,26 @@ export function NoctoWalletPage() {
     }
     const windowName = `nocto_cashier_${Date.now()}`
     const popup = window.open('about:blank', windowName)
+    setPaying(true)
     try {
+      if (isStripePayment(paymentType)) {
+        const response = await requestStripePayment({
+          amount: Math.floor(amount),
+          payment_method: 'stripe',
+        })
+        const payLink =
+          response.data && typeof response.data.pay_link === 'string'
+            ? response.data.pay_link
+            : ''
+        if (!isApiSuccess(response) || !payLink) {
+          popup?.close()
+          toast.error(t('Payment request failed'))
+          return
+        }
+        if (popup && !popup.closed) popup.location.href = payLink
+        else window.open(payLink, '_blank')
+        return
+      }
       const response = await requestPayment({
         amount: Math.floor(amount),
         payment_method: paymentType,
@@ -510,10 +536,12 @@ export function NoctoWalletPage() {
       }
       const session = { url, params, windowName }
       setCashier(session)
+      setCashierUnavailable(false)
       openCashier(session, popup)
       const money = Number(params.money)
       const currency = params.money_type === 'USD' ? 'USD' : 'CNY'
       pollStartedAt.current = Date.now()
+      setPollStopped(false)
       setWaiting({
         tradeNo,
         amount: Number.isFinite(money) ? money : amount,
@@ -524,6 +552,8 @@ export function NoctoWalletPage() {
     } catch {
       popup?.close()
       toast.error(t('Payment request failed'))
+    } finally {
+      setPaying(false)
     }
   }
 
@@ -531,27 +561,77 @@ export function NoctoWalletPage() {
     if (waiting?.status === 'pending') setPendingNote(true)
     setWaiting(null)
     setCashierBlocked(false)
+    setCashierUnavailable(false)
+    setPollStopped(false)
+    if (search.topup) {
+      void navigate({
+        to: '/wallet',
+        search: search.show_history ? { show_history: true } : {},
+        replace: true,
+      })
+    }
   }
 
   async function applyOrderStatus(tradeNo: string) {
-    const response = await getTopupStatus(tradeNo)
-    if (!response.success || !response.data) return
-    const next = response.data
-    setWaiting((current) =>
-      current && current.tradeNo === tradeNo
-        ? {
-            tradeNo,
-            amount: next.amount,
-            currency: next.currency,
-            status: next.status,
-          }
-        : current
-    )
-    if (next.status === 'success') {
-      await refresh()
-      window.dispatchEvent(new Event('nocto-balance-changed'))
-      setPendingNote(false)
+    try {
+      const response = await getTopupStatus(tradeNo)
+      if (!response.success || !response.data) return
+      const next = response.data
+      setWaiting((current) =>
+        current && current.tradeNo === tradeNo
+          ? {
+              tradeNo,
+              amount: next.amount,
+              currency: next.currency,
+              status: next.status,
+            }
+          : current
+      )
+      if (next.status === 'success') {
+        await refresh()
+        window.dispatchEvent(new Event('nocto-balance-changed'))
+        setPendingNote(false)
+        setPollStopped(false)
+      }
+    } catch {
+      // Retry on the next poll tick.
     }
+  }
+
+  async function reopenCashier() {
+    if (!waiting) return
+    const windowName = cashier?.windowName || `nocto_cashier_${Date.now()}`
+    const popup = window.open('about:blank', windowName)
+    try {
+      if (cashier) {
+        openCashier(cashier, popup)
+        return
+      }
+      const response = await getTopupCashier(waiting.tradeNo)
+      if (!isApiSuccess(response) || !response.data || !response.url) {
+        popup?.close()
+        setCashierUnavailable(true)
+        return
+      }
+      const session = {
+        url: response.url,
+        params: response.data,
+        windowName,
+      }
+      setCashier(session)
+      setCashierUnavailable(false)
+      openCashier(session, popup)
+    } catch {
+      popup?.close()
+      setCashierUnavailable(true)
+    }
+  }
+
+  function waitingStatusText(status: string): string {
+    if (status === 'success') return t('Top-up successful')
+    if (status === 'failed') return t('Payment failed')
+    if (status === 'expired') return t('Top-up expired')
+    return t('Waiting for payment')
   }
 
   async function redeemNow() {
@@ -681,7 +761,7 @@ export function NoctoWalletPage() {
                 className='btn btn-primary'
                 style={{ width: '100%', padding: 11 }}
                 type='button'
-                disabled={methods.length === 0}
+                disabled={methods.length === 0 || paying}
                 onClick={() => void pay()}
               >
                 {t('Top up now')} ${formatNumber(amount, locale)}.00 →
@@ -905,11 +985,7 @@ export function NoctoWalletPage() {
             aria-labelledby='topup-wait-title'
           >
             <div className='kd-head'>
-              <h2 id='topup-wait-title'>
-                {waiting.status === 'success'
-                  ? t('Top-up successful')
-                  : t('Waiting for payment')}
-              </h2>
+              <h2 id='topup-wait-title'>{waitingStatusText(waiting.status)}</h2>
               <button
                 className='kd-close'
                 type='button'
@@ -933,13 +1009,37 @@ export function NoctoWalletPage() {
                 </div>
                 <div>
                   <dt>{t('Status')}</dt>
-                  <dd>
-                    {waiting.status === 'success'
-                      ? t('Top-up successful')
-                      : t('Waiting for payment')}
-                  </dd>
+                  <dd>{waitingStatusText(waiting.status)}</dd>
                 </div>
+                {waiting.status === 'success' && user ? (
+                  <div>
+                    <dt>{t('Current balance')}</dt>
+                    <dd className='mono'>{formatQuota(user.quota)}</dd>
+                  </div>
+                ) : null}
               </dl>
+              {pollStopped && waiting.status === 'pending' ? (
+                <div className='hint' style={{ marginTop: 12 }}>
+                  {t('Automatic status checks stopped')}
+                  <button
+                    className='btn btn-sm'
+                    style={{ marginLeft: 8 }}
+                    type='button'
+                    onClick={() => {
+                      pollStartedAt.current = Date.now()
+                      setPollStopped(false)
+                      void applyOrderStatus(waiting.tradeNo)
+                    }}
+                  >
+                    {t('Query again')}
+                  </button>
+                </div>
+              ) : null}
+              {cashierUnavailable ? (
+                <div className='hint' style={{ marginTop: 12 }}>
+                  {t('The cashier cannot be reopened for this order.')}
+                </div>
+              ) : null}
               {cashierBlocked && cashier ? (
                 <button
                   className='btn btn-primary'
@@ -955,22 +1055,17 @@ export function NoctoWalletPage() {
               ) : null}
             </div>
             <div className='kd-foot'>
-              {waiting.status !== 'success' ? (
+              {waiting.status === 'pending' ? (
                 <>
-                  <button
-                    className='btn'
-                    type='button'
-                    onClick={() => {
-                      if (!cashier) return
-                      const popup = window.open(
-                        'about:blank',
-                        cashier.windowName
-                      )
-                      openCashier(cashier, popup)
-                    }}
-                  >
-                    {t('Reopen cashier')}
-                  </button>
+                  {cashierUnavailable ? null : (
+                    <button
+                      className='btn'
+                      type='button'
+                      onClick={() => void reopenCashier()}
+                    >
+                      {t('Reopen cashier')}
+                    </button>
+                  )}
                   <button className='btn' type='button' onClick={closeWaiting}>
                     {t('Cancel and use another method')}
                   </button>
