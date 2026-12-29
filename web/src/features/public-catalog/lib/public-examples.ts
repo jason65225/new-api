@@ -59,7 +59,11 @@ export function localizedExampleText(
 ): string {
   const locale = (language || 'en').toLowerCase()
   if (kind === 'hello') {
-    if (locale.startsWith('zh-tw') || locale === 'zhtw' || locale === 'zh-hant') {
+    if (
+      locale.startsWith('zh-tw') ||
+      locale === 'zhtw' ||
+      locale === 'zh-hant'
+    ) {
       return '你好，歡迎使用 Nocto。'
     }
     if (locale.startsWith('zh')) return '你好，欢迎使用 Nocto。'
@@ -72,9 +76,7 @@ export function localizedExampleText(
   return 'The weather is nice today.'
 }
 
-export function moderationRequest(
-  language?: string
-): Record<string, unknown> {
+export function moderationRequest(language?: string): Record<string, unknown> {
   return {
     model: MODERATION_CAPABILITY_ID,
     input: localizedExampleText(language, 'weather'),
@@ -82,7 +84,9 @@ export function moderationRequest(
 }
 
 export function supportedResolutions(values: string[]): string[] {
-  const unique = [...new Set(values.map((value) => value.trim()).filter(Boolean))]
+  const unique = [
+    ...new Set(values.map((value) => value.trim()).filter(Boolean)),
+  ]
   return unique.sort((left, right) => {
     const leftIndex = RESOLUTION_ORDER.indexOf(left)
     const rightIndex = RESOLUTION_ORDER.indexOf(right)
@@ -98,7 +102,6 @@ export function defaultResolutionForCapability(options: {
   category?: string
   endpoint?: string
   resolutions: string[]
-  defaultResolution?: string
 }): string | null {
   const publicId = options.publicId.toLowerCase()
   const endpoint = (options.endpoint || '').toLowerCase()
@@ -112,12 +115,6 @@ export function defaultResolutionForCapability(options: {
   }
   const resolutions = supportedResolutions(options.resolutions)
   if (resolutions.length > 0) {
-    if (
-      options.defaultResolution &&
-      resolutions.includes(options.defaultResolution)
-    ) {
-      return options.defaultResolution
-    }
     if (resolutions.includes(DEFAULT_VIDEO_RESOLUTION)) {
       return DEFAULT_VIDEO_RESOLUTION
     }

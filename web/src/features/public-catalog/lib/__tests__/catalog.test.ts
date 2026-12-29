@@ -22,7 +22,7 @@ import type { PublicCapability } from '@/features/capabilities/types'
 
 import { capabilityCardPriceLabel, capabilityPriceSummary } from '../billing'
 import { filterPublicCapabilities } from '../catalog'
-import { capabilityCodeSample } from '../code-samples'
+import { capabilityCodeSample, capabilityRequestExample } from '../code-samples'
 import { resolveCapabilityDocSchema } from '../doc-fallback'
 import { localizedCapabilityText } from '../locale'
 
@@ -188,5 +188,145 @@ describe('public catalog helpers', () => {
     const summary = capabilityPriceSummary(ranged)
     expect(summary.hasDistinctSkuPrices).toBe(true)
     expect(capabilityCardPriceLabel(ranged, (key) => key)).toContain('–')
+  })
+
+  test('keeps video prompt options inside prompt and lifts only video_url', () => {
+    const subtitle = {
+      ...watermark,
+      public_id: 'video-subtitle-render',
+      sku_prices: [{ value: '720p', label: '720p', price_per_unit: 0.1 }],
+      doc_schema: {
+        endpoint: '/v1/videos',
+        parameters: [{ name: 'model', type: 'string', required: true }],
+        example_request: JSON.stringify({
+          model: 'video-subtitle-render',
+          prompt: JSON.stringify({
+            video_url: 'https://cdn.example.com/sample.mp4',
+            cues: [{ start: 0, end: 1, text: 'Hello' }],
+            style: { font_size: 24 },
+          }),
+          resolution: '720p',
+        }),
+      },
+    }
+    const example = capabilityRequestExample(
+      resolveCapabilityDocSchema(subtitle),
+      subtitle.public_id,
+      subtitle,
+      'zh-TW'
+    )
+    expect(example.video_url).toBe('https://cdn.example.com/sample.mp4')
+    expect(example.resolution).toBeUndefined()
+    expect(example.cues).toBeUndefined()
+    expect(example.style).toBeUndefined()
+    expect(example.prompt).toEqual({
+      video_url: 'https://cdn.example.com/sample.mp4',
+      cues: [{ start: 0, end: 1, text: 'Hello' }],
+      style: { font_size: 24 },
+    })
+  })
+
+  test('forces 480p when the capability supports that tier', () => {
+    const vsr = {
+      ...watermark,
+      public_id: 'video-watermark-remove-vsr',
+      sku_prices: [
+        {
+          value: '480p',
+          label: '480p',
+          price_per_unit: 0.02,
+          is_default: false,
+        },
+        {
+          value: '720p',
+          label: '720p',
+          price_per_unit: 0.04,
+          is_default: true,
+        },
+        { value: '1080p', label: '1080p', price_per_unit: 0.08 },
+      ],
+      doc_schema: {
+        endpoint: '/v1/videos',
+        parameters: [{ name: 'model', type: 'string', required: true }],
+        example_request: JSON.stringify({
+          model: 'video-watermark-remove-vsr',
+          prompt: JSON.stringify({
+            video_url: 'https://cdn.example.com/sample.mp4',
+            detection: 'auto',
+            region_x: 12,
+          }),
+          resolution: '1080p',
+        }),
+      },
+    }
+    const example = capabilityRequestExample(
+      resolveCapabilityDocSchema(vsr),
+      vsr.public_id,
+      vsr
+    )
+    expect(example.resolution).toBe('480p')
+    expect(example.detection).toBeUndefined()
+    expect(example.region_x).toBeUndefined()
+    expect(example.prompt).toEqual({
+      video_url: 'https://cdn.example.com/sample.mp4',
+      detection: 'auto',
+      region_x: 12,
+    })
+  })
+
+  test('uses the lowest supported tier when 480p is unavailable', () => {
+    const upscale = {
+      ...watermark,
+      public_id: 'video-upscale',
+      sku_prices: [
+        { value: '1080p', label: '1080p', price_per_unit: 0.1 },
+        { value: '1440p', label: '1440p', price_per_unit: 0.2 },
+        { value: '2160p', label: '2160p', price_per_unit: 0.3 },
+      ],
+      doc_schema: {
+        endpoint: '/v1/videos',
+        parameters: [{ name: 'model', type: 'string', required: true }],
+        example_request: JSON.stringify({
+          model: 'video-upscale',
+          video_url: 'https://cdn.example.com/sample.mp4',
+          resolution: '2160p',
+        }),
+      },
+    }
+    const example = capabilityRequestExample(
+      resolveCapabilityDocSchema(upscale),
+      upscale.public_id,
+      upscale
+    )
+    expect(example.resolution).toBe('1080p')
+    expect(example.prompt).toBeUndefined()
+  })
+
+  test('replaces Simplified brand sample text with the locale greeting', () => {
+    const translate = {
+      ...watermark,
+      public_id: 'audio-subtitles-translate',
+      category: 'audio',
+      endpoint_path: '/v1/chat/completions',
+      protocol_type: 'xingjian_sync_tool',
+      is_async: false,
+      doc_schema: {
+        endpoint: '/v1/chat/completions',
+        parameters: [{ name: 'model', type: 'string', required: true }],
+        example_request: JSON.stringify({
+          model: 'audio-subtitles-translate',
+          messages: [{ role: 'user', content: '你好，欢迎使用灵枭平台。' }],
+        }),
+      },
+    }
+    const example = capabilityRequestExample(
+      resolveCapabilityDocSchema(translate),
+      translate.public_id,
+      translate,
+      'zh-TW'
+    )
+    expect(example.messages).toEqual([
+      { role: 'user', content: '你好，歡迎使用 Nocto。' },
+    ])
   })
 })

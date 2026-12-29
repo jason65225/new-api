@@ -69,7 +69,6 @@ export function capabilityRequestExample(
         category: capability?.category,
         endpoint: schema.endpoint,
         resolutions: capabilityResolutions(capability),
-        defaultResolution: capabilityDefaultResolution(capability),
       })
       if (resolution) body.resolution = resolution
       continue
@@ -292,7 +291,10 @@ function multipartCodeSample(
 
   if (lang === 'python') {
     const dataLines = fields
-      .map(([name, value]) => `        ${JSON.stringify(name)}: ${JSON.stringify(value)},`)
+      .map(
+        ([name, value]) =>
+          `        ${JSON.stringify(name)}: ${JSON.stringify(value)},`
+      )
       .join('\n')
     const fileLines = fileParams
       .map((name) => {
@@ -461,43 +463,94 @@ function capabilityResolutions(capability?: PublicCapability): string[] {
   return (capability.tiers || []).map((tier) => tier.value).filter(Boolean)
 }
 
-function capabilityDefaultResolution(
-  capability?: PublicCapability
-): string | undefined {
-  if (!capability) return undefined
-  const skuPrices = parseSkuPrices(capability.sku_prices)
-  return skuPrices.find((sku) => sku.is_default)?.value
-}
+const VIDEO_TOP_LEVEL_FIELDS = new Set([
+  'model',
+  'prompt',
+  'video_url',
+  'resolution',
+  'seconds',
+  'duration',
+  'sku',
+  'input',
+])
 
-function liftPromptFields(next: Record<string, unknown>) {
-  if (typeof next.prompt !== 'string') return
-  const prompt = next.prompt.trim()
+function parsePromptObject(
+  value: unknown
+): Record<string, unknown> | string | null {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    return value as Record<string, unknown>
+  }
+  if (typeof value !== 'string') return null
+  const prompt = value.trim()
+  if (!prompt) return null
   if (prompt.startsWith('{')) {
     try {
       const parsed = JSON.parse(prompt) as unknown
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        for (const [key, value] of Object.entries(
-          parsed as Record<string, unknown>
-        )) {
-          if (next[key] == null) next[key] = value
-        }
+        return parsed as Record<string, unknown>
       }
     } catch {
-      // Keep going and drop the legacy prompt field below.
+      return null
     }
-  } else if (prompt.startsWith('http://') || prompt.startsWith('https://')) {
-    if (next.video_url == null) next.video_url = prompt
   }
-  delete next.prompt
+  if (prompt.startsWith('http://') || prompt.startsWith('https://')) {
+    return prompt
+  }
+  return null
+}
+
+function normalizeVideoPrompt(next: Record<string, unknown>) {
+  const parsed = parsePromptObject(next.prompt)
+  const promptFields: Record<string, unknown> = {}
+  if (typeof parsed === 'string') {
+    if (next.video_url == null) next.video_url = parsed
+  } else if (parsed) {
+    Object.assign(promptFields, parsed)
+  }
+
+  for (const [key, value] of Object.entries(next)) {
+    if (VIDEO_TOP_LEVEL_FIELDS.has(key)) continue
+    if (promptFields[key] == null) promptFields[key] = value
+    delete next[key]
+  }
+
+  if (typeof promptFields.video_url === 'string' && next.video_url == null) {
+    next.video_url = promptFields.video_url
+  }
+  if (typeof promptFields.resolution === 'string' && next.resolution == null) {
+    next.resolution = promptFields.resolution
+  }
+  delete promptFields.resolution
+
+  const extraKeys = Object.keys(promptFields).filter(
+    (key) => key !== 'video_url'
+  )
+  if (extraKeys.length === 0) {
+    delete next.prompt
+    return
+  }
+  if (typeof next.video_url === 'string' && promptFields.video_url == null) {
+    promptFields.video_url = next.video_url
+  }
+  next.prompt = promptFields
+}
+
+function isHelloSampleText(value: string): boolean {
+  const text = value.trim()
+  if (
+    text === 'Hello from Nocto' ||
+    text === '你好，欢迎使用 Nocto。' ||
+    text === '你好，歡迎使用 Nocto。'
+  ) {
+    return true
+  }
+  if (/灵枭|靈梟|霊梟|lingxiao/i.test(text)) return true
+  return /你好[，,]/.test(text) && /欢迎使用/.test(text)
 }
 
 function normalizeExampleText(value: unknown, language?: string): unknown {
   if (typeof value === 'string') {
-    if (
-      value === 'Hello from Nocto' ||
-      value === '你好，欢迎使用 Nocto。' ||
-      value === '你好，歡迎使用 Nocto。'
-    ) {
+    if (isHelloSampleText(value)) {
       return localizedExampleText(language, 'hello')
     }
     if (
@@ -515,7 +568,9 @@ function normalizeExampleText(value: unknown, language?: string): unknown {
   }
   if (value && typeof value === 'object') {
     const next: Record<string, unknown> = {}
-    for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+    for (const [key, item] of Object.entries(
+      value as Record<string, unknown>
+    )) {
       next[key] = normalizeExampleText(item, language)
     }
     return next
@@ -547,27 +602,20 @@ function normalizeCapabilityExample(
       }
     }
     delete next.input
-    liftPromptFields(next)
+    if (next.video_url == null) {
+      next.video_url = SAMPLE_VIDEO_URL
+    }
+    normalizeVideoPrompt(next)
     const resolution = defaultResolutionForCapability({
       publicId: String(next.model || capability?.public_id || ''),
       category: capability?.category,
       endpoint,
       resolutions: capabilityResolutions(capability),
-      defaultResolution: capabilityDefaultResolution(capability),
     })
     if (resolution) {
-      const supported = capabilityResolutions(capability)
-      if (
-        typeof next.resolution !== 'string' ||
-        (supported.length > 0 && !supported.includes(next.resolution))
-      ) {
-        next.resolution = resolution
-      }
+      next.resolution = resolution
     } else {
       delete next.resolution
-    }
-    if (next.video_url == null) {
-      next.video_url = SAMPLE_VIDEO_URL
     }
   }
   if (endpoint === '/v1/images/edits' || endpoint.includes('watermark')) {
