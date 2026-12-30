@@ -48,11 +48,11 @@ export function TermsFooter({
 
   const agreementLink = {
     label: 'User Agreement',
-    href: '/user-agreement',
+    href: '/terms',
   }
   const privacyLink = {
     label: 'Privacy Policy',
-    href: '/privacy-policy',
+    href: '/privacy',
   }
 
   const activeLinks =

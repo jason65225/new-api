@@ -40,6 +40,7 @@ import {
   checkCapabilityDocsGate,
   docsGateFromCapability,
 } from './components/capability-docs-gate'
+import { HomeFeaturedAdmin } from './components/home-featured-admin'
 import { capabilityDisplayName } from './lib/i18n-fields'
 import { parseSkuPrices } from './lib/sku-prices'
 import type { Capability } from './types'
@@ -157,6 +158,7 @@ export function Capabilities() {
         </SectionPageLayout.Title>
         <SectionPageLayout.Content>
           <div className='nocto-admin-page'>
+            <HomeFeaturedAdmin capabilities={query.data || []} />
             <div className='page-head'>
               <div>
                 <h1 className='page-title'>{t('Capability Management')}</h1>

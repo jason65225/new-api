@@ -30,15 +30,15 @@ export function setNoctoRouteTitle(title: string | null) {
   if (title) document.title = title
 }
 
-export function useNoctoPageTitle(pageTitle: string) {
+export function useNoctoPageTitle(pageTitle: string, exact = false) {
   const { i18n } = useTranslation()
   const language = i18n.resolvedLanguage || i18n.language
 
   useEffect(() => {
-    const next = `${pageTitle} — Nocto`
+    const next = exact ? pageTitle : `${pageTitle} — Nocto`
     setNoctoRouteTitle(next)
     return () => {
       if (getNoctoRouteTitle() === next) setNoctoRouteTitle(null)
     }
-  }, [pageTitle, language])
+  }, [exact, pageTitle, language])
 }

@@ -20,6 +20,7 @@ import { useNavigate, useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { AuthLayout } from '@/features/auth/auth-layout'
 import { cn } from '@/lib/utils'
 
 type GeneralErrorProps = React.HTMLAttributes<HTMLDivElement> & {
@@ -75,15 +76,8 @@ export function GeneralError({
     : t('Please try again later.')
 
   return (
-    <div
-      className={cn('h-svh w-full', className)}
-      style={{
-        background: '#0B0D0F',
-        color: '#F4F5F7',
-        colorScheme: 'dark',
-      }}
-    >
-      <div className='m-auto flex h-full w-full flex-col items-center justify-center gap-2 px-6 text-center'>
+    <AuthLayout>
+      <div className={cn('card-header', className)}>
         {!minimal && status !== undefined && (
           <h1
             className='text-[7rem] leading-tight font-bold'
@@ -92,11 +86,9 @@ export function GeneralError({
             {status}
           </h1>
         )}
-        <span className='font-medium' style={{ color: '#F4F5F7' }}>
-          {title}
-        </span>
-        <p className='text-center' style={{ color: '#9CA3AF' }}>
-          {t('We apologize for the inconvenience.')} <br /> {description}
+        <h2 className='card-title'>{title}</h2>
+        <p className='card-subtitle'>
+          {t('We apologize for the inconvenience.')} {description}
         </p>
         {!minimal && (
           <div className='mt-6 flex flex-wrap justify-center gap-4'>
@@ -133,6 +125,6 @@ export function GeneralError({
           </div>
         )}
       </div>
-    </div>
+    </AuthLayout>
   )
 }

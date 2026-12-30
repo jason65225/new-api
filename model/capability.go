@@ -50,6 +50,8 @@ type Capability struct {
 	ProtocolConfig  string  `json:"protocol_config" gorm:"type:text"`
 	Enabled         bool    `json:"enabled" gorm:"index"`
 	SortOrder       int     `json:"sort_order" gorm:"index"`
+	ShowcaseEnabled bool    `json:"showcase_enabled"`
+	DisplayPattern  string  `json:"display_pattern" gorm:"size:8"`
 	CreatedTime     int64   `json:"created_time" gorm:"bigint"`
 	UpdatedTime     int64   `json:"updated_time" gorm:"bigint"`
 }
@@ -124,6 +126,13 @@ func (capability *Capability) Normalize() {
 	if capability.BillingMode == "" {
 		capability.BillingMode = CapabilityBillingPerCall
 	}
+	capability.DisplayPattern = strings.ToUpper(strings.TrimSpace(capability.DisplayPattern))
+	if capability.DisplayPattern == "" {
+		capability.DisplayPattern = SuggestDisplayPattern(capability)
+	}
+	if IsWatermarkCapability(capability.PublicID) {
+		capability.DisplayPattern = "P1"
+	}
 }
 
 func (capability *Capability) migrateLegacyPricingTiers() {
@@ -181,6 +190,11 @@ func (capability *Capability) Validate() error {
 	case CapabilityBillingPerCall, CapabilityBillingPerSecond, CapabilityBillingPerToken:
 	default:
 		return errors.New("billing_mode must be per_call, per_second, or per_token")
+	}
+	switch capability.DisplayPattern {
+	case "", "P1", "P2", "P3", "P4", "P5":
+	default:
+		return errors.New("display_pattern must be P1, P2, P3, P4, or P5")
 	}
 	if capability.PricePerUnit < 0 || capability.InputPrice < 0 || capability.OutputPrice < 0 {
 		return errors.New("price fields must not be negative")
@@ -410,6 +424,8 @@ func (capability *Capability) Update() error {
 		"protocol_config":  capability.ProtocolConfig,
 		"enabled":          capability.Enabled,
 		"sort_order":       capability.SortOrder,
+		"showcase_enabled": capability.ShowcaseEnabled,
+		"display_pattern":  capability.DisplayPattern,
 		"updated_time":     capability.UpdatedTime,
 	}).Error
 }

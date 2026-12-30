@@ -218,6 +218,17 @@ export function MediaLibrary() {
     .map((item) => item.name || item.public_id)
     .filter(Boolean)
     .join(', ')
+  let deleteDesc = t('This file will be removed from the media library.')
+  let deleteConfirm = t('Delete')
+  if (deleteRow?.locked) {
+    deleteDesc = t('This file is used by showcase samples and cannot be deleted.')
+    deleteConfirm = t('Close')
+  } else if (deleteRow?.in_use || references.length > 0) {
+    deleteDesc = t('This file is used by {{names}}. Delete it anyway?', {
+      names: usedNames,
+    })
+    deleteConfirm = t('Force delete')
+  }
 
   return (
     <>
@@ -231,6 +242,7 @@ export function MediaLibrary() {
             <option value='icon'>{t('Icon')}</option>
             <option value='image'>{t('Image')}</option>
             <option value='video'>{t('Video')}</option>
+            <option value='audio'>{t('Audio')}</option>
           </NativeSelect>
           <Button
             size='sm'
@@ -416,20 +428,14 @@ export function MediaLibrary() {
           }
         }}
         title={t('Delete media')}
-        desc={
-          deleteRow?.in_use || references.length > 0
-            ? t('This file is used by {{names}}. Delete it anyway?', {
-                names: usedNames,
-              })
-            : t('This file will be removed from the media library.')
-        }
-        confirmText={
-          deleteRow?.in_use || references.length > 0
-            ? t('Force delete')
-            : t('Delete')
-        }
+        desc={deleteDesc}
+        confirmText={deleteConfirm}
         isLoading={deleting}
         handleConfirm={() => {
+          if (deleteRow?.locked) {
+            setDeleteRow(undefined)
+            return
+          }
           void confirmDelete(Boolean(deleteRow?.in_use) || references.length > 0)
         }}
       />

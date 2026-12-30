@@ -156,6 +156,9 @@ func GetPublicCapabilities(c *gin.Context) {
 			"is_free":          item.IsFree,
 			"doc_schema":       decodeCapabilityJSON(item.DocSchema),
 			"protocol_type":    sanitizePublicProtocolType(item.ProtocolType),
+			"showcase_enabled": item.ShowcaseEnabled,
+			"display_pattern":  item.DisplayPattern,
+			"showcase_samples": publicShowcaseSamplesFor(item, locale),
 		})
 	}
 	common.ApiSuccess(c, result)

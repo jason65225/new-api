@@ -60,6 +60,7 @@ import {
 } from './capability-docs-gate'
 import { CapabilityI18nModal } from './capability-i18n-modal'
 import { CapabilityMediaPreview } from './capability-media-preview'
+import { CapabilityShowcaseAdmin } from './capability-showcase-admin'
 import { CapabilitySkuTable } from './capability-sku-table'
 import '../nocto-admin.css'
 
@@ -141,7 +142,7 @@ const emptyForm = {
 
 function publicIdHasUpstreamPrefix(value: string): boolean {
   const pid = value.trim()
-  return /\//.test(pid) || /^(xj|xingjian)[-_]/i.test(pid)
+  return /\//.test(pid)
 }
 
 export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
@@ -481,6 +482,10 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
               </div>
             </div>
           </div>
+
+          {props.currentRow?.id ? (
+            <CapabilityShowcaseAdmin capability={props.currentRow} />
+          ) : null}
 
           <div className='form-sec'>
             <div className='sec-head'>

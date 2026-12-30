@@ -20,7 +20,7 @@ import {
   CHANNEL_TYPES,
   CHANNEL_TYPE_VLLM,
   CHANNEL_TYPE_SGLANG,
-  CHANNEL_TYPE_XINGJIAN,
+  CHANNEL_TYPE_MEDIA_TOOLS,
 } from '../constants'
 
 // ============================================================================
@@ -50,15 +50,15 @@ export interface ChannelTypeConfig {
  * Configuration for each channel type
  */
 export const CHANNEL_TYPE_CONFIGS: Record<number, ChannelTypeConfig> = {
-  [CHANNEL_TYPE_XINGJIAN]: {
-    id: CHANNEL_TYPE_XINGJIAN,
-    name: CHANNEL_TYPES[CHANNEL_TYPE_XINGJIAN],
+  [CHANNEL_TYPE_MEDIA_TOOLS]: {
+    id: CHANNEL_TYPE_MEDIA_TOOLS,
+    name: CHANNEL_TYPES[CHANNEL_TYPE_MEDIA_TOOLS],
     icon: 'OpenAI',
     hints: {
-      baseUrl: 'https://nova.miaojiang.ai',
-      key: 'Xingjian API key, sent as Authorization: Bearer',
+      baseUrl: 'Upstream API base URL',
+      key: 'Media tools API key, sent as Authorization: Bearer',
       models:
-        'xj/moderation,xj/video_remove_watermark,xj/video_remove_watermark_vsr,xj/video_upscale,xj/xingjian_subtitle_render,xj/image_remove_watermark,xj/audio_subtitles_asr,xj/audio_subtitles_auto,xj/audio_subtitles_translate',
+        'One upstream capability ID per line',
     },
   },
   [CHANNEL_TYPE_SGLANG]: {

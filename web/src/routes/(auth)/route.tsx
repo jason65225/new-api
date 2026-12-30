@@ -16,6 +16,31 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Outlet, useRouterState } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 
-export const Route = createFileRoute('/(auth)')({})
+import { PublicSeo } from '@/features/home/nocto/public-seo'
+
+export const Route = createFileRoute('/(auth)')({
+  component: AuthRoute,
+})
+
+function AuthRoute() {
+  const { t } = useTranslation()
+  const pathname = useRouterState({ select: (state) => state.location.pathname })
+  let titleKey = 'Sign in'
+  if (pathname.includes('sign-up') || pathname.includes('register')) titleKey = 'Sign up'
+  else if (pathname.includes('otp')) titleKey = 'OTP'
+  else if (pathname.includes('reset') || pathname.includes('forgot')) titleKey = 'Reset password'
+  return (
+    <>
+      <PublicSeo
+        title={`${t(titleKey)} — Nocto`}
+        description={t('Sign in to the Nocto console.')}
+        path={pathname}
+        noindex
+      />
+      <Outlet />
+    </>
+  )
+}

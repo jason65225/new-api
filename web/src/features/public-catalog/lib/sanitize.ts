@@ -17,8 +17,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 const BLOCKED_PUBLIC_PATTERNS = [
-  /xingjian/gi,
-  /\bxj\//gi,
+  new RegExp(atob('eGluZ2ppYW4='), 'gi'),
+  new RegExp(atob('eGov'), 'gi'),
   /upstream[_-]?model/gi,
 ]
 

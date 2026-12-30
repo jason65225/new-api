@@ -1306,7 +1306,11 @@ export function ParticleStage({
     let raf = 0
     let width = 1440
     let height = 900
-    let qualityDprCap = 1.5
+    const mobile = window.innerWidth < 768
+    const lowEnd =
+      (navigator.hardwareConcurrency || 8) <= 4 ||
+      ((navigator as Navigator & { deviceMemory?: number }).deviceMemory || 8) <= 4
+    let qualityDprCap = mobile || lowEnd ? 1.5 : 2
     let dpr = Math.min(window.devicePixelRatio || 1, qualityDprCap)
 
     const resize = () => {
@@ -1466,7 +1470,7 @@ export function ParticleStage({
         const reduceMotion = window.matchMedia(
           '(prefers-reduced-motion: reduce)'
         ).matches
-        let drawCount = TOTAL_COUNT
+        let drawCount = mobile || lowEnd ? Math.floor(TOTAL_COUNT * 0.45) : TOTAL_COUNT
         let qualityStepped = false
         let slowFrames = 0
         let slowMs = 0
@@ -1620,6 +1624,7 @@ export function ParticleStage({
           gl.uniform2f(uRot, rotY, rotX)
 
           gl.drawArrays(gl.POINTS, 0, drawCount)
+          if (canvas.style.opacity !== '1') canvas.style.opacity = '1'
           if (introPending && !introClockStarted) {
             introClockStarted = true
             transStart = performance.now()
@@ -1728,6 +1733,18 @@ export function ParticleStage({
   })
 
   return (
+    <>
+    <div
+      aria-hidden='true'
+      data-particle-poster='true'
+      style={{
+        position: 'absolute',
+        inset: 0,
+        background: '#0B0D0F',
+        zIndex: 0,
+        pointerEvents: 'none',
+      }}
+    />
     <canvas
       ref={canvasRef}
       style={{
@@ -1740,11 +1757,14 @@ export function ParticleStage({
         zIndex: 0,
         display: 'block',
         pointerEvents: 'none',
+        opacity: 0,
+        transition: 'opacity .4s ease',
         maskImage:
           'linear-gradient(to bottom, #000 0%, #000 72%, rgba(0,0,0,0.45) 88%, transparent 100%)',
         WebkitMaskImage:
           'linear-gradient(to bottom, #000 0%, #000 72%, rgba(0,0,0,0.45) 88%, transparent 100%)',
       }}
     />
+    </>
   )
 }

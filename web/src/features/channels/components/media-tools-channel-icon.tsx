@@ -16,9 +16,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-export function XingjianChannelIcon(props: { size?: number; idSuffix?: string }) {
+export function MediaToolsChannelIcon(props: { size?: number; idSuffix?: string }) {
   const size = props.size ?? 24
-  const suffix = props.idSuffix || 'xj'
+  const suffix = props.idSuffix || 'mt'
   return (
     <svg
       width={size}

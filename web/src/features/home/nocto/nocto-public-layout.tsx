@@ -16,9 +16,14 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { useRouterState } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { NoctoAnnouncementBar } from './nocto-announcement'
+import { PublicSeo } from './public-seo'
+import { siteOrigin } from './site-origin'
+import { useStatus } from '@/hooks/use-status'
 import { NoctoFooter } from './nocto-footer'
 import { NoctoHeader } from './nocto-header'
 import { WingSolid } from './nocto-visuals'
@@ -28,6 +33,12 @@ type NoctoPublicLayoutProps = {
 }
 
 export function NoctoPublicLayout(props: NoctoPublicLayoutProps) {
+  const { t } = useTranslation()
+  const pathname = useRouterState({ select: (state) => state.location.pathname })
+  const search = useRouterState({ select: (state) => state.location.searchStr })
+  const { status } = useStatus()
+  const origin = siteOrigin(status as Record<string, unknown> | undefined)
+  const seo = publicSeoForPath(pathname, t)
   return (
     <div
       className='nocto-public nocto-subpage'
@@ -41,6 +52,12 @@ export function NoctoPublicLayout(props: NoctoPublicLayoutProps) {
         overflowX: 'clip',
       }}
     >
+      <PublicSeo
+        title={seo.title}
+        description={seo.description}
+        path={`${pathname}${search || ''}`}
+        jsonLd={seo.jsonLd(origin)}
+      />
       <div className='ambient nocto-subpage-ambient' aria-hidden='true' />
       <div className='nocto-subpage-wing' aria-hidden='true'>
         <WingSolid fill='#ffffff' />
@@ -51,4 +68,57 @@ export function NoctoPublicLayout(props: NoctoPublicLayoutProps) {
       <NoctoFooter />
     </div>
   )
+}
+
+function publicSeoForPath(
+  pathname: string,
+  t: (key: string) => string
+) {
+  if (pathname.startsWith('/docs')) {
+    return {
+      title: `${t('API Docs')} — Nocto`,
+      description: t('Nocto API documentation for published capabilities.'),
+      jsonLd: (origin: string) => ({
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Nocto', item: origin || '/' },
+          { '@type': 'ListItem', position: 2, name: t('API Docs'), item: `${origin}/docs` },
+        ],
+      }),
+    }
+  }
+  if (pathname.startsWith('/capabilities')) {
+    return {
+      title: `${t('Capabilities')} — Nocto`,
+      description: t('Browse published Nocto capabilities.'),
+      jsonLd: () => undefined,
+    }
+  }
+  if (pathname.startsWith('/pricing')) {
+    return {
+      title: `${t('Pricing')} — Nocto`,
+      description: t('Public unit prices for Nocto capabilities.'),
+      jsonLd: () => undefined,
+    }
+  }
+  if (pathname.startsWith('/contact')) {
+    return {
+      title: `${t('Contact')} — Nocto`,
+      description: t('Contact Nocto.'),
+      jsonLd: () => undefined,
+    }
+  }
+  if (pathname.startsWith('/privacy') || pathname.startsWith('/terms')) {
+    return {
+      title: `${pathname.startsWith('/privacy') ? t('Privacy') : t('Terms')} — Nocto`,
+      description: t('Nocto legal information.'),
+      jsonLd: () => undefined,
+    }
+  }
+  return {
+    title: 'Nocto',
+    description: t('Unified AI capability gateway.'),
+    jsonLd: () => undefined,
+  }
 }

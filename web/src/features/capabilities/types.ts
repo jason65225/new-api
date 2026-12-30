@@ -63,6 +63,8 @@ export type Capability = {
   protocol_config: string
   enabled: boolean
   sort_order: number
+  showcase_enabled?: boolean
+  display_pattern?: string
 }
 
 export type ProtocolTemplate = {
@@ -104,4 +106,32 @@ export type PublicCapability = {
   is_free: boolean
   doc_schema: unknown
   protocol_type: string
+  showcase_enabled?: boolean
+  display_pattern?: string
+  showcase_samples?: PublicShowcaseSample[]
+}
+
+export type PublicShowcaseMedia = {
+  role: string
+  type: string
+  url?: string
+  text?: string
+}
+
+export type PublicShowcaseSample = {
+  id: number
+  title: string
+  caption: string
+  title_i18n?: Record<string, string>
+  caption_i18n?: Record<string, string>
+  inputs: PublicShowcaseMedia[]
+  outputs: PublicShowcaseMedia[]
+  poster_url?: string
+  subtitle_tracks?: Array<{ language: string; text: string; speaker?: string }>
+  response_snapshot?: unknown
+  highlight_paths?: string[]
+  request_params?: Record<string, unknown>
+  charge_usd: number
+  charge_formula?: string
+  elapsed_ms?: number | null
 }
