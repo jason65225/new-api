@@ -277,7 +277,14 @@ func TestPublicEmailResponsesDoNotWaitForDelivery(t *testing.T) {
 		t.Run(path, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				release := make(chan struct{})
-				defer close(release)
+				released := false
+				releaseProvider := func() {
+					if !released {
+						released = true
+						close(release)
+					}
+				}
+				defer releaseProvider()
 				var delivering bool
 				http.DefaultTransport = emailHTTPTransport(func(req *http.Request) (*http.Response, error) {
 					delivering = true
@@ -292,6 +299,16 @@ func TestPublicEmailResponsesDoNotWaitForDelivery(t *testing.T) {
 				}()
 				synctest.Wait()
 				require.True(t, delivering)
+				if strings.HasPrefix(path, "/api/verification") {
+					// Registration verification waits for the provider and reports the delivery result.
+					require.Nil(t, result, "registration verification must wait until delivery finishes")
+					releaseProvider()
+					synctest.Wait()
+					require.NotNil(t, result)
+					assert.Equal(t, http.StatusOK, result.Code)
+					assert.JSONEq(t, `{"success":true,"message":""}`, result.Body.String())
+					return
+				}
 				require.NotNil(t, result, "the handler must return while the provider is still blocked")
 				assert.Equal(t, http.StatusOK, result.Code)
 				assert.JSONEq(t, `{"success":true,"message":""}`, result.Body.String())
@@ -340,14 +357,19 @@ func TestRegistrationEmailRequiresSuccessfulLookupAndSingleUseCode(t *testing.T)
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
 	require.NoError(t, WaitForAccountEmails(t.Context()))
 	model.DB = db
-	assert.JSONEq(t, accepted, rec.Body.String())
+	const unavailable = "Failed to send verification email. Please try again later."
+	assert.Equal(t, http.StatusServiceUnavailable, rec.Code)
+	assert.Contains(t, rec.Body.String(), unavailable)
+	assert.NotContains(t, rec.Body.String(), "lookup unavailable")
 	assert.Empty(t, code, "lookup failures must not trigger delivery")
 
 	rec = httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
 	require.NoError(t, WaitForAccountEmails(t.Context()))
 	require.NotEmpty(t, code)
-	assert.JSONEq(t, accepted, rec.Body.String())
+	assert.Equal(t, http.StatusServiceUnavailable, rec.Code)
+	assert.Contains(t, rec.Body.String(), unavailable)
+	assert.NotContains(t, rec.Body.String(), "delivery unavailable")
 	assert.False(t, common.VerifyCodeWithKey(email, code, common.EmailVerificationPurpose))
 
 	failDelivery = false

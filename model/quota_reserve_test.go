@@ -279,7 +279,10 @@ func TestRejectedWalletReservationPreservesConcurrentBatchDebit(t *testing.T) {
 	// between our Redis reservation and the failed conditional UPDATE.
 	const callback = "test:batch_settlement_during_reservation"
 	updates := DB.Callback().Update()
-	require.NoError(t, updates.Before("gorm:update").Register(callback, func(tx *gorm.DB) {
+	// Run after the conditional UPDATE finishes. A Before callback runs while
+	// SQLite still holds the write lock, and the ledger insert inside
+	// SettleWalletQuota then waits for a second connection forever.
+	require.NoError(t, updates.After("gorm:update").Register(callback, func(tx *gorm.DB) {
 		common.BatchUpdateEnabled = true
 		defer func() { common.BatchUpdateEnabled = false }()
 		require.NoError(t, SettleWalletQuota(user.Id, 60, nil))

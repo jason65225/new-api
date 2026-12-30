@@ -20,6 +20,7 @@ import (
 	"github.com/QuantumNous/new-api/middleware"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/setting"
 	"github.com/gin-gonic/gin"
 	"github.com/glebarez/sqlite"
 	"github.com/stretchr/testify/assert"
@@ -521,6 +522,8 @@ func TestGetTokenMasksKeyInResponse(t *testing.T) {
 
 func TestUpdateTokenMasksKeyInResponse(t *testing.T) {
 	db := setupTokenControllerTestDB(t)
+	require.NoError(t, db.AutoMigrate(&model.User{}))
+	require.NoError(t, db.Create(&model.User{Id: 1, Username: "token-owner", Password: "password", Group: "default", Status: common.UserStatusEnabled}).Error)
 	token := seedToken(t, db, 1, "editable-token", "yzab1234cdef5678")
 
 	body := map[string]any{
@@ -737,6 +740,13 @@ func TestAPITokenAuditDatabaseMatrix(t *testing.T) {
 				model.DB = db
 				common.SetDatabaseTypes(database.typ, database.typ)
 				require.NoError(t, db.AutoMigrate(&model.User{}, &model.UserSession{}, &model.Token{}))
+				// Ordinary users may only assign groups they can use. These cases keep an
+				// existing auto-group key, so auto must be selectable for this user.
+				originalUsableGroups := setting.UserUsableGroups2JSONString()
+				require.NoError(t, setting.UpdateUserUsableGroupsByJSONString(`{"auto":"Auto","default":"Default","vip":"VIP"}`))
+				t.Cleanup(func() {
+					require.NoError(t, setting.UpdateUserUsableGroupsByJSONString(originalUsableGroups))
+				})
 				// Initialize production column quoting as well as the existing audit table.
 				require.NoError(t, model.InitLogDB())
 				if separateLog {
