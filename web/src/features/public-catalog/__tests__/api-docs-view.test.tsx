@@ -114,7 +114,7 @@ describe('ApiDocsView', () => {
     expect(
       screen.getByRole('heading', { name: 'Nocto Chat' })
     ).toBeInTheDocument()
-    expect(screen.getByText('Billing notes')).toBeInTheDocument()
+    expect(screen.getByText('Request parameters')).toBeInTheDocument()
     expect(
       screen.getByText('Request example').closest('.nocto-docs-main')
     ).not.toBeNull()

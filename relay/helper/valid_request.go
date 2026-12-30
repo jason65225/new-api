@@ -107,7 +107,11 @@ func GetAndValidateEmbeddingRequest(c *gin.Context, relayMode int) (*dto.Embeddi
 		return nil, types.NewError(err, types.ErrorCodeInvalidRequest, types.ErrOptionWithSkipRetry())
 	}
 
-	if embeddingRequest.Input == nil {
+	if relayMode == relayconstant.RelayModeModerations {
+		if moderationInputMissing(embeddingRequest.Input) {
+			return nil, fmt.Errorf("input is empty")
+		}
+	} else if embeddingRequest.Input == nil {
 		return nil, fmt.Errorf("input is empty")
 	}
 	if relayMode == relayconstant.RelayModeModerations && embeddingRequest.Model == "" {
@@ -251,6 +255,9 @@ func GetAndValidOpenAIImageRequest(c *gin.Context, relayMode int) (*dto.ImageReq
 			if imageRequest.N == nil || *imageRequest.N == 0 {
 				imageRequest.N = common.GetPointer(uint(1))
 			}
+			if !imageEditHasSource(c, imageRequest) {
+				return nil, errors.New("image is required")
+			}
 
 			hasWatermark := formData.Has("watermark")
 			if hasWatermark {
@@ -276,6 +283,10 @@ func GetAndValidOpenAIImageRequest(c *gin.Context, relayMode int) (*dto.ImageReq
 
 		if imageRequest.N != nil && *imageRequest.N > dto.MaxImageN {
 			return nil, fmt.Errorf("n must be an integer between 1 and %d", dto.MaxImageN)
+		}
+
+		if relayMode == relayconstant.RelayModeImagesEdits && !imageEditHasSource(c, imageRequest) {
+			return nil, errors.New("image is required")
 		}
 
 		if err := imageRequest.NormalizeLegacyDalleImageRequest(); err != nil {
@@ -385,7 +396,7 @@ func GetAndValidateTextRequest(c *gin.Context, relayMode int) (*dto.GeneralOpenA
 		}
 	case relayconstant.RelayModeEmbeddings:
 	case relayconstant.RelayModeModerations:
-		if textRequest.Input == nil || textRequest.Input == "" {
+		if moderationInputMissing(textRequest.Input) {
 			return nil, errors.New("field input is required")
 		}
 	case relayconstant.RelayModeEdits:
@@ -432,4 +443,68 @@ func GetAndValidateGeminiBatchEmbeddingRequest(c *gin.Context) (*dto.GeminiBatch
 		return nil, err
 	}
 	return request, nil
+}
+
+func moderationInputMissing(input any) bool {
+	if input == nil {
+		return true
+	}
+	switch value := input.(type) {
+	case string:
+		return strings.TrimSpace(value) == ""
+	case []any:
+		if len(value) == 0 {
+			return true
+		}
+		for _, item := range value {
+			if !moderationInputMissing(item) {
+				return false
+			}
+		}
+		return true
+	case map[string]any:
+		if text, ok := value["text"]; ok && !moderationInputMissing(text) {
+			return false
+		}
+		if image, ok := value["image_url"]; ok && !moderationInputMissing(image) {
+			return false
+		}
+		if image, ok := value["image"]; ok && !moderationInputMissing(image) {
+			return false
+		}
+		return len(value) == 0
+	default:
+		return false
+	}
+}
+
+func imageEditHasSource(c *gin.Context, imageRequest *dto.ImageRequest) bool {
+	if imageRequest == nil {
+		return false
+	}
+	if jsonRawPresent(imageRequest.Image) || jsonRawPresent(imageRequest.Images) {
+		return true
+	}
+	if imageRequest.Extra != nil {
+		if jsonRawPresent(imageRequest.Extra["image_url"]) || jsonRawPresent(imageRequest.Extra["image"]) {
+			return true
+		}
+	}
+	if c != nil && c.Request != nil && c.Request.MultipartForm != nil {
+		if files := c.Request.MultipartForm.File["image"]; len(files) > 0 {
+			return true
+		}
+		if files := c.Request.MultipartForm.File["image[]"]; len(files) > 0 {
+			return true
+		}
+		if strings.TrimSpace(c.Request.FormValue("image_url")) != "" {
+			return true
+		}
+	}
+	return false
+}
+
+func jsonRawPresent(raw []byte) bool {
+	trimmed := strings.TrimSpace(string(raw))
+	return trimmed != "" && trimmed != "null" && trimmed != `""` && trimmed != "[]" && trimmed != "{}"
 }

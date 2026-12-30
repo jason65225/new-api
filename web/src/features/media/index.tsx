@@ -231,6 +231,7 @@ export function MediaLibrary() {
             <option value='icon'>{t('Icon')}</option>
             <option value='image'>{t('Image')}</option>
             <option value='video'>{t('Video')}</option>
+            <option value='audio'>{t('Audio')}</option>
           </NativeSelect>
           <Button
             size='sm'

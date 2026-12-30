@@ -22,10 +22,19 @@ func SetWebRouter(router *gin.Engine, assets WebAssets, pluginDispatcher gin.Han
 	frontendFS := common.EmbedFolder(assets.BuildFS, "web/dist")
 	compress := gzip.Gzip(gzip.DefaultCompression)
 
+	router.GET("/robots.txt", controller.GetRobotsTxt)
+	router.HEAD("/robots.txt", controller.GetRobotsTxt)
+	router.GET("/sitemap.xml", controller.GetSitemapXML)
+	router.HEAD("/sitemap.xml", controller.GetSitemapXML)
+
 	router.NoRoute(
 		pluginDispatcher,
 		middleware.RouteTag("web"),
 		func(c *gin.Context) {
+			if controller.PublicPathRedirect(c) {
+				c.Abort()
+				return
+			}
 			// ServeFrontendFiles sends build files already compressed.
 			if !frontendFS.Exists("/", c.Request.URL.Path) {
 				compress(c)
@@ -41,7 +50,11 @@ func SetWebRouter(router *gin.Engine, assets WebAssets, pluginDispatcher gin.Han
 				return
 			}
 			c.Header("Cache-Control", "no-cache")
-			c.Data(http.StatusOK, "text/html; charset=utf-8", assets.IndexPage)
+			status := http.StatusOK
+			if !controller.IsPublicSPAPath(c.Request.URL.Path) {
+				status = http.StatusNotFound
+			}
+			c.Data(status, "text/html; charset=utf-8", assets.IndexPage)
 		},
 	)
 }

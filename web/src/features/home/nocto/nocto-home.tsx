@@ -38,20 +38,16 @@ import { useNoctoCopy } from './nocto-copy'
 import { NOCTO_HOME_CSS } from './nocto-css'
 import { NoctoFooter } from './nocto-footer'
 import { NoctoHeader } from './nocto-header'
-import { CapIcon, Hairline, V19CardArt, WingSolid } from './nocto-visuals'
+import { Hairline, WingSolid } from './nocto-visuals'
+import { FeaturedCoverflow } from './featured-coverflow'
 import { ParticleStage } from './particle-engine'
+import { PublicSeo } from './public-seo'
+import { siteOrigin } from './site-origin'
 import { useNoctoPageTitle } from './use-nocto-page-title'
+import { useStatus } from '@/hooks/use-status'
 
 const SLIDE_COUNT = 4
 const AUTOPLAY_MS = 6000
-
-const V19_FAMILIES = [
-  { id: 'moderation' as const, cover: 'moderation' as const },
-  { id: 'watermark' as const, cover: 'videoWm' as const },
-  { id: 'upscale' as const, cover: 'imageWm' as const },
-  { id: 'subtitle' as const, cover: 'subtitle' as const },
-  { id: 'voice' as const, cover: 'voice' as const },
-]
 
 function endpointPath(endpoint: EndpointId): string {
   if (endpoint === 'moderation') return 'moderations'
@@ -60,7 +56,10 @@ function endpointPath(endpoint: EndpointId): string {
 
 export function NoctoHome() {
   const copy = useNoctoCopy()
-  useNoctoPageTitle(copy.ui.navCaps)
+  const homeTitle = copy.locale === 'zh-Hant' ? '首頁 — Nocto' : 'Home — Nocto'
+  useNoctoPageTitle(copy.locale === 'zh-Hant' ? '首頁' : 'Home')
+  const { status } = useStatus()
+  const origin = siteOrigin(status as Record<string, unknown> | undefined)
   const user = useAuthStore((s) => s.auth.user)
   const apiBaseUrl = usePublicApiBaseUrl()
   const capabilitiesQuery = usePublicCapabilities()
@@ -80,7 +79,6 @@ export function NoctoHome() {
   const [paused, setPaused] = useState(false)
   const [hovering, setHovering] = useState(false)
   const [progressEpoch, setProgressEpoch] = useState(0)
-  const [hoveredCard, setHoveredCard] = useState<string | null>(null)
   const [codeLang, setCodeLang] = useState<CodeLang>('curl')
   const [endpoint, setEndpoint] = useState<EndpointId>('video')
   const [copied, setCopied] = useState(false)
@@ -96,7 +94,6 @@ export function NoctoHome() {
   const slides = copy.slides
   const active = slides[copySlide] ?? slides[0]
   const page = copy.page
-  const families = copy.families
 
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -225,6 +222,25 @@ export function NoctoHome() {
         overflowX: 'clip',
       }}
     >
+      <PublicSeo
+        title={homeTitle}
+        description={copy.ui.heroSecondary}
+        path='/'
+        jsonLd={[
+          {
+            '@context': 'https://schema.org',
+            '@type': 'Organization',
+            name: 'Nocto',
+            url: origin || '/',
+          },
+          {
+            '@context': 'https://schema.org',
+            '@type': 'WebSite',
+            name: 'Nocto',
+            url: origin || '/',
+          },
+        ]}
+      />
       <style>{NOCTO_HOME_CSS}</style>
       <div
         className='nocto-ambient'
@@ -934,373 +950,7 @@ export function NoctoHome() {
         </NoctoContainer>
       </section>
 
-      <section
-        id='capabilities'
-        style={{
-          position: 'relative',
-          zIndex: 1,
-          padding: narrow ? '72px 0' : '104px 0 96px',
-          borderTop: '1px solid rgba(255, 255, 255, 0.065)',
-          borderBottom: '1px solid rgba(255, 255, 255, 0.065)',
-          overflow: 'hidden',
-        }}
-      >
-        <div
-          aria-hidden='true'
-          style={{
-            position: 'absolute',
-            inset: 0,
-            zIndex: 0,
-            pointerEvents: 'none',
-            overflow: 'hidden',
-          }}
-        >
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              backgroundImage:
-                'radial-gradient(ellipse 46% 60% at 82% 30%, rgba(255,107,26,0.22), transparent 72%), radial-gradient(ellipse 44% 60% at 12% 78%, rgba(72,110,170,0.20), transparent 74%)',
-            }}
-          />
-          <div
-            style={{
-              position: 'absolute',
-              left: '-8%',
-              top: '-10%',
-              width: 500,
-              height: 770,
-              transform: 'rotate(10deg)',
-            }}
-          >
-            <WingSolid fill='rgba(255,255,255,0.14)' />
-          </div>
-        </div>
-        <div
-          aria-hidden='true'
-          style={{
-            position: 'absolute',
-            inset: 0,
-            zIndex: 0,
-            pointerEvents: 'none',
-            background: 'rgba(19, 24, 31, 0.90)',
-          }}
-        />
-        <NoctoContainer
-          style={{
-            position: 'relative',
-            zIndex: 1,
-          }}
-        >
-          <div style={{ textAlign: 'center', marginBottom: 40 }}>
-            <h2
-              style={{
-                margin: 0,
-                fontSize: narrow ? 30 : 44,
-                letterSpacing: '-0.035em',
-                fontWeight: 700,
-              }}
-            >
-              {page.b3Title}
-              {copy.locale === 'zh-Hant' ||
-              copy.locale === 'zh-Hans' ||
-              copy.locale === 'ja'
-                ? null
-                : ' '}
-              <span
-                style={{
-                  background:
-                    'linear-gradient(125deg, #FFB87A 0%, #FF7422 48%, #DE4400 100%)',
-                  WebkitBackgroundClip: 'text',
-                  backgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                  color: 'transparent',
-                }}
-              >
-                {page.b3Accent}
-              </span>
-            </h2>
-            <div
-              aria-hidden='true'
-              style={{
-                width: 88,
-                height: 2,
-                margin: '16px auto 14px',
-                borderRadius: 99,
-                background:
-                  'linear-gradient(90deg, transparent, #FF6B1A, transparent)',
-                boxShadow: '0 0 16px rgba(255,107,26,0.55)',
-              }}
-            />
-            <p style={{ margin: 0, color: '#8E9AAB', fontSize: 15 }}>
-              {page.b3Intro}
-            </p>
-          </div>
-          <div className='nocto-home-caps'>
-            {V19_FAMILIES.map((card) => {
-              const revealed = hoveredCard === card.id
-              const nm = families.cards[card.id].name
-              const summary = families.cards[card.id].sum
-              const isSplit = card.id === 'watermark' || card.id === 'upscale'
-              return (
-                <div
-                  className='nocto-cap'
-                  key={card.id}
-                  onMouseEnter={() => setHoveredCard(card.id)}
-                  onMouseLeave={() => setHoveredCard(null)}
-                  style={{ borderRadius: 18 }}
-                >
-                  <Hairline
-                    radius={18}
-                    tone={revealed || narrow ? 'warm' : 'subtle'}
-                  >
-                    <div
-                      style={{
-                        position: 'relative',
-                        aspectRatio: '16 / 9',
-                        background: '#101318',
-                      }}
-                    >
-                      <V19CardArt id={card.id} locale={copy.locale} />
-                      {!isSplit ? (
-                        <span
-                          style={{
-                            position: 'absolute',
-                            top: 10,
-                            right: 10,
-                            zIndex: 2,
-                            fontSize: 10,
-                            letterSpacing: '0.12em',
-                            color: '#FFD7B8',
-                            border: '1px solid rgba(255,176,120,0.35)',
-                            background: 'rgba(11,13,15,0.55)',
-                            borderRadius: 999,
-                            padding: '3px 7px',
-                            fontFamily:
-                              'ui-monospace, SFMono-Regular, Menlo, monospace',
-                          }}
-                        >
-                          {card.id.toUpperCase()}
-                        </span>
-                      ) : null}
-                      <span
-                        aria-hidden='true'
-                        style={{
-                          position: 'absolute',
-                          inset: 0,
-                          pointerEvents: 'none',
-                          boxShadow:
-                            'inset 0 0 0 1px rgba(255,255,255,0.06), inset 0 1px 0 rgba(255,255,255,0.10)',
-                          borderRadius: 17,
-                          zIndex: 6,
-                        }}
-                      />
-                      {narrow ? null : (
-                        <div
-                          style={{
-                            position: 'absolute',
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
-                            zIndex: 7,
-                            padding: '28px 14px 12px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 8,
-                            background:
-                              'linear-gradient(180deg, transparent, rgba(8,10,13,0.88))',
-                            opacity: revealed ? 0 : 1,
-                            transition: 'opacity 0.28s ease',
-                            pointerEvents: 'none',
-                          }}
-                        >
-                          <CapIcon kind={card.cover} />
-                          <span
-                            style={{
-                              fontSize: 14.5,
-                              fontWeight: 600,
-                              whiteSpace: 'nowrap',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                            }}
-                          >
-                            {nm}
-                          </span>
-                        </div>
-                      )}
-                      {narrow ? null : (
-                        <div
-                          style={{
-                            position: 'absolute',
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
-                            zIndex: 8,
-                            display: 'flex',
-                            flexDirection: 'column',
-                            justifyContent: 'flex-end',
-                            padding: '12px 14px',
-                            background:
-                              'linear-gradient(180deg, transparent, rgba(8,10,13,0.92) 60%)',
-                            opacity: revealed ? 1 : 0,
-                            transition: 'opacity 0.28s ease',
-                            pointerEvents: 'none',
-                          }}
-                        >
-                          <div
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: 8,
-                              marginBottom: 8,
-                            }}
-                          >
-                            <CapIcon kind={card.cover} />
-                            <span
-                              style={{
-                                fontWeight: 600,
-                                whiteSpace: 'nowrap',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                              }}
-                            >
-                              {nm}
-                            </span>
-                          </div>
-                          <div
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              gap: 8,
-                            }}
-                          >
-                            <span
-                              style={{
-                                color: '#FFD2B0',
-                                fontSize: 12,
-                                fontWeight: 600,
-                                letterSpacing: '0.02em',
-                                border: '1px solid rgba(255,176,120,0.28)',
-                                background: 'rgba(255,107,26,0.10)',
-                                borderRadius: 999,
-                                padding: '4px 9px',
-                                whiteSpace: 'nowrap',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                              }}
-                            >
-                              {summary}
-                            </span>
-                            <Link
-                              to='/capabilities'
-                              search={{ category: card.id }}
-                              style={{
-                                textDecoration: 'none',
-                                border: '1px solid rgba(255,176,120,0.45)',
-                                background: 'rgba(255,107,26,0.16)',
-                                color: '#FFE6D4',
-                                borderRadius: 999,
-                                padding: '6px 12px',
-                                fontSize: 12.5,
-                                whiteSpace: 'nowrap',
-                                pointerEvents: revealed ? 'auto' : 'none',
-                              }}
-                            >
-                              {families.cta}
-                            </Link>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                    {narrow ? (
-                      <div style={{ padding: '12px 14px 14px' }}>
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 8,
-                          }}
-                        >
-                          <CapIcon kind={card.cover} />
-                          <span style={{ fontWeight: 600 }}>{nm}</span>
-                        </div>
-                        <div
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            gap: 8,
-                            marginTop: 8,
-                          }}
-                        >
-                          <span
-                            style={{
-                              color: '#FFD2B0',
-                              fontSize: 12,
-                              fontWeight: 600,
-                              border: '1px solid rgba(255,176,120,0.28)',
-                              background: 'rgba(255,107,26,0.10)',
-                              borderRadius: 999,
-                              padding: '4px 9px',
-                            }}
-                          >
-                            {summary}
-                          </span>
-                          <Link
-                            to='/capabilities'
-                            search={{ category: card.id }}
-                            style={{
-                              textDecoration: 'none',
-                              border: '1px solid rgba(255,176,120,0.45)',
-                              background: 'rgba(255,107,26,0.16)',
-                              color: '#FFE6D4',
-                              borderRadius: 999,
-                              padding: '6px 12px',
-                              fontSize: 12.5,
-                              whiteSpace: 'nowrap',
-                            }}
-                          >
-                            {families.cta}
-                          </Link>
-                        </div>
-                      </div>
-                    ) : null}
-                  </Hairline>
-                </div>
-              )
-            })}
-          </div>
-          <div
-            style={{ display: 'flex', justifyContent: 'center', marginTop: 36 }}
-          >
-            <span
-              className='nocto-browse-all'
-              style={{
-                padding: 1,
-                borderRadius: 999,
-                background:
-                  'linear-gradient(90deg, rgba(255,255,255,0.16), rgba(255,107,26,0.7), rgba(255,255,255,0.12))',
-                display: 'inline-flex',
-              }}
-            >
-              <Link
-                to='/capabilities'
-                style={{
-                  display: 'inline-block',
-                  textDecoration: 'none',
-                  borderRadius: 999,
-                  padding: '11px 22px',
-                  background: '#101318',
-                  color: '#F4E6DC',
-                  fontSize: 14,
-                }}
-              >
-                {page.browseAll}
-              </Link>
-            </span>
-          </div>
-        </NoctoContainer>
-      </section>
+      <FeaturedCoverflow />
 
       <section
         id='api-playground'

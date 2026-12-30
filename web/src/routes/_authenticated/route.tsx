@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { createFileRoute, redirect } from '@tanstack/react-router'
 
 import { AuthenticatedLayout } from '@/components/layout'
+import { PublicSeo } from '@/features/home/nocto/public-seo'
 import { resolveAuthentication } from '@/lib/auth-session'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -39,5 +40,19 @@ export const Route = createFileRoute('/_authenticated')({
       })
     }
   },
-  component: AuthenticatedLayout,
+  component: AuthenticatedRoute,
 })
+
+function AuthenticatedRoute() {
+  return (
+    <>
+      <PublicSeo
+        title='Console — Nocto'
+        description='Nocto console'
+        path='/dashboard'
+        noindex
+      />
+      <AuthenticatedLayout />
+    </>
+  )
+}

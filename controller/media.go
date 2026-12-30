@@ -22,6 +22,7 @@ const (
 	mediaIconMaxBytes  = 2 << 20
 	mediaImageMaxBytes = 5 << 20
 	mediaVideoMaxBytes = 20 << 20
+	mediaAudioMaxBytes = 20 << 20
 )
 
 var mediaAllowedExt = map[string]map[string]string{
@@ -42,6 +43,11 @@ var mediaAllowedExt = map[string]map[string]string{
 		".mp4":  "video/mp4",
 		".webm": "video/webm",
 		".mov":  "video/quicktime",
+	},
+	model.MediaKindAudio: {
+		".mp3": "audio/mpeg",
+		".wav": "audio/wav",
+		".m4a": "audio/mp4",
 	},
 }
 
@@ -64,7 +70,7 @@ func UploadMediaAsset(c *gin.Context) {
 	c.Request.Body = http.MaxBytesReader(
 		c.Writer,
 		c.Request.Body,
-		mediaVideoMaxBytes+(1<<20),
+		mediaAudioMaxBytes+(1<<20),
 	)
 	kind := strings.TrimSpace(c.PostForm("kind"))
 	if kind == "" {
@@ -72,7 +78,7 @@ func UploadMediaAsset(c *gin.Context) {
 	}
 	allowed, ok := mediaAllowedExt[kind]
 	if !ok {
-		common.ApiErrorT(c, "Media kind must be icon, image, or video")
+		common.ApiErrorT(c, "Media kind must be icon, image, video, or audio")
 		return
 	}
 	file, header, err := c.Request.FormFile("file")
@@ -241,6 +247,15 @@ func mediaPayloadMatchesExt(ext string, payload []byte) bool {
 		return hasISOBaseMediaFTYP(payload) || hasQuickTimeAtom(payload)
 	case ".webm":
 		return bytes.HasPrefix(payload, []byte{0x1a, 0x45, 0xdf, 0xa3})
+	case ".mp3":
+		return bytes.HasPrefix(payload, []byte("ID3")) ||
+			(len(payload) >= 2 && payload[0] == 0xff && payload[1]&0xe0 == 0xe0)
+	case ".wav":
+		return len(payload) >= 12 &&
+			bytes.Equal(payload[0:4], []byte("RIFF")) &&
+			bytes.Equal(payload[8:12], []byte("WAVE"))
+	case ".m4a":
+		return hasISOBaseMediaFTYP(payload)
 	default:
 		return false
 	}
@@ -278,6 +293,8 @@ func mediaMaxBytes(kind string) int64 {
 		return mediaIconMaxBytes
 	case model.MediaKindImage:
 		return mediaImageMaxBytes
+	case model.MediaKindAudio:
+		return mediaAudioMaxBytes
 	default:
 		return mediaVideoMaxBytes
 	}

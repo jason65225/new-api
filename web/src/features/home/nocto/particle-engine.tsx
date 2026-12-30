@@ -1306,7 +1306,11 @@ export function ParticleStage({
     let raf = 0
     let width = 1440
     let height = 900
-    let qualityDprCap = 1.5
+    const mobile = window.innerWidth < 768
+    const lowEnd =
+      (navigator.hardwareConcurrency || 8) <= 4 ||
+      ((navigator as Navigator & { deviceMemory?: number }).deviceMemory || 8) <= 4
+    let qualityDprCap = mobile || lowEnd ? 1.5 : 2
     let dpr = Math.min(window.devicePixelRatio || 1, qualityDprCap)
 
     const resize = () => {
@@ -1728,6 +1732,18 @@ export function ParticleStage({
   })
 
   return (
+    <>
+    <div
+      aria-hidden='true'
+      data-particle-poster='true'
+      style={{
+        position: 'absolute',
+        inset: 0,
+        background: '#0B0D0F',
+        zIndex: 0,
+        pointerEvents: 'none',
+      }}
+    />
     <canvas
       ref={canvasRef}
       style={{
@@ -1738,13 +1754,20 @@ export function ParticleStage({
         width: '100%',
         height: 'calc(100% + 260px)',
         zIndex: 0,
-        display: 'block',
+        display:
+          typeof window !== 'undefined' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            ? 'none'
+            : 'block',
         pointerEvents: 'none',
+        opacity: 0,
+        transition: 'opacity .4s ease',
         maskImage:
           'linear-gradient(to bottom, #000 0%, #000 72%, rgba(0,0,0,0.45) 88%, transparent 100%)',
         WebkitMaskImage:
           'linear-gradient(to bottom, #000 0%, #000 72%, rgba(0,0,0,0.45) 88%, transparent 100%)',
       }}
     />
+    </>
   )
 }

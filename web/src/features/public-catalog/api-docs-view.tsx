@@ -36,10 +36,10 @@ import {
   notesUseListFormat,
   useResultRetentionHours,
 } from './components/docs-notes'
+import { CapabilityShowcase, DocsPriceRow } from './components/capability-showcase'
 import { DocsParameterTable } from './components/docs-parameter-table'
 import { usePublicCapabilities } from './hooks/use-public-capabilities'
 import { usePublicApiBaseUrl } from './lib/api-base-url'
-import { capabilityPriceSummary } from './lib/billing'
 import {
   accountGetCurl,
   invalidKeyCurl,
@@ -553,7 +553,11 @@ function CapabilityDoc(props: {
         apiBaseUrl={props.apiBaseUrl}
         onSelect={props.onSelect}
       />
-      <CapabilityPricingBlock capability={props.capability} />
+      <DocsPriceRow capability={props.capability} />
+      <CapabilityShowcase
+        capability={props.capability}
+        apiBaseUrl={props.apiBaseUrl}
+      />
       {schema.extra.input_limits_i18n ? (
         <p>
           {localizedCapabilityText(
@@ -595,7 +599,7 @@ function isAsyncVideoCapability(
   schema: ReturnType<typeof resolveCapabilityDocSchema>
 ): boolean {
   const isAsync =
-    capability.protocol_type === 'xingjian_async_task' ||
+    capability.protocol_type === 'async_task' ||
     capability.is_async ||
     schema.execution_mode === 'async'
   if (!isAsync) return false
@@ -730,65 +734,6 @@ function AsyncTaskPollingDoc(props: {
       </p>
       <AsyncTaskCallbackSlot />
     </article>
-  )
-}
-
-function CapabilityPricingBlock(props: { capability: PublicCapability }) {
-  const { t } = useTranslation()
-  const price = capabilityPriceSummary(props.capability)
-  const multiSku = price.skuLines.length > 1
-  return (
-    <section className='nocto-docs-pricing'>
-      <h3>{multiSku ? t('Pricing tiers') : t('Billing notes')}</h3>
-      {price.status === 'free' ? <p>{t('Capability free')}</p> : null}
-      {price.status === 'tbd' ? <p>{t('Price TBD')}</p> : null}
-      {price.status === 'priced' && !multiSku ? (
-        <p>
-          {props.capability.billing_mode === 'per_token'
-            ? `${t(price.billingKey)} · ${price.priceLabel}`
-            : `${t(price.billingKey)} · ${price.priceLabel} / ${t(price.unitKey)}`}
-        </p>
-      ) : null}
-      {multiSku ? (
-        <>
-          <p>
-            {t('Tier is selected by the {{key}} parameter.', {
-              key: price.skuMatchKey || 'resolution',
-            })}
-          </p>
-          <div className='nocto-docs-sku-list'>
-            {price.skuLines.map((sku) => (
-              <div key={sku.value} className='nocto-docs-sku-row'>
-                <code>{sku.value}</code>
-                {sku.label !== sku.value ? <span>{sku.label}</span> : null}
-                <strong>
-                  {skuPriceText(price, sku.price, sku.priceLabel, t)}
-                </strong>
-                {sku.isDefault ||
-                (!price.skuLines.some((item) => item.isDefault) &&
-                  sku.value === price.skuLines[0]?.value) ? (
-                  <span className='nocto-docs-sku-default'>{t('Default')}</span>
-                ) : null}
-              </div>
-            ))}
-          </div>
-        </>
-      ) : null}
-      <p>
-        {t(
-          'Amounts are USD. See usage logs for the actual charge. Responses do not include a cost field.'
-        )}
-      </p>
-      <p>
-        {props.capability.is_async
-          ? t(
-              'The gateway holds an estimated charge at submit, settles after completion, and refunds a failed task in full.'
-            )
-          : t(
-              'A synchronous call is charged when it succeeds. Check usage logs for the amount.'
-            )}
-      </p>
-    </section>
   )
 }
 
@@ -1349,17 +1294,6 @@ function docsCrumbLabel(
   if (isCapabilityDoc) return t('Capability Endpoints')
   if (isToolDoc) return t('Tools & Agent integration')
   return t('Integration guide')
-}
-
-function skuPriceText(
-  price: ReturnType<typeof capabilityPriceSummary>,
-  amount: number,
-  priceLabel: string,
-  t: (key: string) => string
-): string {
-  if (price.status === 'free') return t('Capability free')
-  if (amount > 0) return `${priceLabel} / ${t(price.unitKey)}`
-  return t('Price TBD')
 }
 
 function toolEntryCopy(id: string, t: (key: string) => string): string {

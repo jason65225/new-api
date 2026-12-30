@@ -16,6 +16,24 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Outlet } from '@tanstack/react-router'
 
-export const Route = createFileRoute('/(auth)')({})
+import { PublicSeo } from '@/features/home/nocto/public-seo'
+
+export const Route = createFileRoute('/(auth)')({
+  component: AuthRoute,
+})
+
+function AuthRoute() {
+  return (
+    <>
+      <PublicSeo
+        title='Sign in — Nocto'
+        description='Sign in to the Nocto console.'
+        path='/sign-in'
+        noindex
+      />
+      <Outlet />
+    </>
+  )
+}

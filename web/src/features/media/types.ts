@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-export type MediaKind = 'icon' | 'image' | 'video'
+export type MediaKind = 'icon' | 'image' | 'video' | 'audio'
 
 export type MediaAsset = {
   id: number
