@@ -62,8 +62,7 @@ function SettingsPageFrame(props: SettingsPageFrameProps) {
   const [titleStatusContainer, setTitleStatusContainer] =
     useState<HTMLSpanElement | null>(null)
   const [hasHeaderContent, setHasHeaderContent] = useState(false)
-  const titleText = typeof props.title === 'string' ? props.title.trim() : ''
-  const showHeader = titleText !== '' || hasHeaderContent
+  const showHeader = hasHeaderContent
 
   useEffect(() => {
     if (!actionsContainer && !titleStatusContainer) return
