@@ -241,6 +241,21 @@ function payMethodLabel(
     typeof method === 'string'
       ? methods.find((item) => item.type === method)?.name
       : method.name
+  let brand: string | null = null
+  if (type === 'wxpay') brand = 'WeChat Pay'
+  else if (type === 'alipay') brand = 'Alipay'
+  if (brand) {
+    const name = configured?.trim()
+    if (
+      !name ||
+      ['微信支付', '微信', '支付宝', '支付寶', 'Alipay', 'WeChat Pay'].includes(
+        name
+      )
+    ) {
+      return brand
+    }
+    return name
+  }
   if (configured?.trim()) return configured.trim()
   const fallback = PAY_METHOD_FALLBACK[type]
   if (fallback) return t(fallback)

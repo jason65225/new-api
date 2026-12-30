@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { AlertTriangle, KeyRound, Loader2, ShieldAlert } from 'lucide-react'
+import { KeyRound, Loader2, ShieldAlert } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -190,7 +190,7 @@ export function PasskeyCard({ loading: pageLoading }: PasskeyCardProps) {
                 </IconBadge>
                 <div className='space-y-1'>
                   <div className='flex flex-wrap items-center gap-2'>
-                    <p className='font-medium'>{t('Passkey Authentication')}</p>
+                    <p className='font-medium'>{t('Passkey')}</p>
                     <StatusBadge
                       label={enabled ? t('Enabled') : t('Disabled')}
                       variant={enabled ? 'success' : 'neutral'}
@@ -227,22 +227,20 @@ export function PasskeyCard({ loading: pageLoading }: PasskeyCardProps) {
             </div>
 
             {enabled && (
-              <div className='flex flex-col gap-3 border-t pt-6 sm:flex-row xl:flex-col 2xl:flex-row'>
+              <div className='sec-card-actions'>
                 <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
                   <AlertDialogTrigger
                     render={
                       <Button
                         variant='destructive'
-                        className='flex-1'
+                        className='sec-action sec-action-danger'
                         disabled={removing}
                       />
                     }
                   >
                     {removing ? (
-                      <Loader2 className='mr-2 h-4 w-4 animate-spin' />
-                    ) : (
-                      <AlertTriangle className='mr-2 h-4 w-4' />
-                    )}
+                      <Loader2 className='h-4 w-4 animate-spin' />
+                    ) : null}
                     {t('Remove Passkey')}
                   </AlertDialogTrigger>
                   <AlertDialogContent>
