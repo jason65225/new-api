@@ -781,15 +781,24 @@
 }
 
 .nocto-console .pay-chip-icon img,
-.nocto-console .pay-chip-icon svg {
+.nocto-console .pay-chip-icon svg,
+.nocto-console .pay-chip-glyph {
   width: 16px;
   height: 16px;
   color: currentColor;
 }
 
-.nocto-console .pay-chip-icon img {
-  object-fit: contain;
-  filter: grayscale(1);
+.nocto-console .pay-chip-mask {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
 }
 
 .nocto-console .pay-chip.active {
@@ -801,10 +810,6 @@
 
 .nocto-console .pay-chip.active .pay-chip-icon {
   color: #ff6b1a;
-}
-
-.nocto-console .pay-chip.active .pay-chip-icon img {
-  filter: grayscale(1) sepia(1) saturate(8) hue-rotate(-10deg);
 }
 
 .nocto-console .settings-grid {

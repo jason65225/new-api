@@ -316,6 +316,25 @@ func ConsumeActiveAuthFlowsForSession(purpose string, userID int, sessionID stri
 		Update("consumed_at", now).Error
 }
 
+// GetLatestAuthFlowForUser returns the newest flow of one purpose for a user,
+// including a consumed flow, so a resend cooldown can outlive the code itself.
+func GetLatestAuthFlowForUser(purpose string, userID int) (*AuthFlow, error) {
+	if purpose == "" || userID <= 0 {
+		return nil, ErrAuthFlowInvalid
+	}
+	var flow AuthFlow
+	err := DB.Where("purpose = ? AND user_id = ?", purpose, userID).
+		Order("id DESC").
+		First(&flow).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, ErrAuthFlowInvalid
+		}
+		return nil, err
+	}
+	return &flow, nil
+}
+
 // GetActiveAuthFlowForSession returns the newest unconsumed flow of one purpose
 // bound to the current user session.
 func GetActiveAuthFlowForSession(purpose string, userID int, sessionID string) (*AuthFlow, error) {

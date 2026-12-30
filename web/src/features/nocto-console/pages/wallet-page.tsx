@@ -41,7 +41,7 @@ import {
   isStripePayment,
   submitPaymentForm,
 } from '@/features/wallet/lib'
-import { getPaymentIcon } from '@/features/wallet/lib/ui'
+import { PayMethodChipIcon } from '@/features/nocto-console/components/pay-method-chip-icon'
 import type {
   PaymentMethod,
   TopupRecord,
@@ -946,9 +946,15 @@ export function NoctoWalletPage() {
                       type='button'
                       onClick={() => setMethod(item)}
                     >
-                      <span className='pay-chip-icon' aria-hidden='true'>
-                        {getPaymentIcon(item.type, 'pay-chip-glyph', item.icon, item.name)}
-                      </span>
+                      {item.icon?.trim() ? (
+                        <span className='pay-chip-icon' aria-hidden='true'>
+                          <PayMethodChipIcon
+                            type={item.type}
+                            icon={item.icon}
+                            name={item.name}
+                          />
+                        </span>
+                      ) : null}
                       {payMethodLabel(item, methods, t)}
                     </button>
                   ))

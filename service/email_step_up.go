@@ -75,9 +75,9 @@ func SendEmailStepUpCode(identity AuthIdentity, operation VerificationOperation,
 	if email == "" {
 		return nil, ErrVerificationUnavailable
 	}
-	if existing, err := model.GetActiveAuthFlowForSession(model.AuthFlowPurposeEmailStepUp, identity.UserID, identity.SessionID); err == nil {
+	if latest, err := model.GetLatestAuthFlowForUser(model.AuthFlowPurposeEmailStepUp, identity.UserID); err == nil {
 		var previous EmailStepUpState
-		if common.UnmarshalJsonStr(existing.Payload, &previous) == nil && previous.ResendAt > time.Now().Unix() {
+		if common.UnmarshalJsonStr(latest.Payload, &previous) == nil && previous.ResendAt > time.Now().Unix() {
 			return nil, ErrEmailStepUpWait
 		}
 	}
@@ -126,27 +126,56 @@ func verifyEmailStepUpCode(identity AuthIdentity, binding VerificationBinding, c
 	if state.Scope != binding.Scope || state.ContextHash != binding.ContextHash {
 		return ErrVerificationContextInvalid
 	}
-	if state.FailedAttempts >= EmailStepUpMaxAttempts {
-		return ErrEmailStepUpLocked
+	user, err := model.GetUserById(identity.UserID, false)
+	if err != nil {
+		return err
+	}
+	if model.NormalizeEmail(user.Email) != state.Email {
+		return ErrVerificationUnavailable
 	}
 	code = strings.TrimSpace(code)
 	if _, err := common.ValidateNumericCode(code); err != nil || !common.ValidatePasswordAndHash(code, state.CodeHash) {
-		state.FailedAttempts++
-		next, marshalErr := common.Marshal(state)
-		if marshalErr != nil {
-			return marshalErr
-		}
-		_, _ = model.UpdateAuthFlowPayloadByID(flow.Id, flow.Payload, string(next))
-		if state.FailedAttempts >= EmailStepUpMaxAttempts {
-			_, _ = model.ConsumeAuthFlowByID(flow.Id, model.AuthFlowMatch{Purpose: model.AuthFlowPurposeEmailStepUp, UserId: identity.UserID, SessionId: identity.SessionID})
-			return ErrEmailStepUpLocked
-		}
-		return ErrEmailStepUpInvalid
+		return recordEmailStepUpFailure(identity, flow)
 	}
 	if _, err := model.ConsumeAuthFlowByID(flow.Id, model.AuthFlowMatch{Purpose: model.AuthFlowPurposeEmailStepUp, UserId: identity.UserID, SessionId: identity.SessionID}); err != nil {
 		return err
 	}
 	return nil
+}
+
+func recordEmailStepUpFailure(identity AuthIdentity, flow *model.AuthFlow) error {
+	for range 8 {
+		current, err := model.GetActiveAuthFlowForSession(model.AuthFlowPurposeEmailStepUp, identity.UserID, identity.SessionID)
+		if err != nil || current.Id != flow.Id {
+			return ErrEmailStepUpRequired
+		}
+		var state EmailStepUpState
+		if common.UnmarshalJsonStr(current.Payload, &state) != nil {
+			return model.ErrAuthFlowInvalid
+		}
+		if state.FailedAttempts >= EmailStepUpMaxAttempts {
+			_, _ = model.ConsumeAuthFlowByID(current.Id, model.AuthFlowMatch{Purpose: model.AuthFlowPurposeEmailStepUp, UserId: identity.UserID, SessionId: identity.SessionID})
+			return ErrEmailStepUpLocked
+		}
+		state.FailedAttempts++
+		next, marshalErr := common.Marshal(state)
+		if marshalErr != nil {
+			return marshalErr
+		}
+		updated, updateErr := model.UpdateAuthFlowPayloadByID(current.Id, current.Payload, string(next))
+		if updateErr != nil {
+			return updateErr
+		}
+		if !updated {
+			continue
+		}
+		if state.FailedAttempts >= EmailStepUpMaxAttempts {
+			_, _ = model.ConsumeAuthFlowByID(current.Id, model.AuthFlowMatch{Purpose: model.AuthFlowPurposeEmailStepUp, UserId: identity.UserID, SessionId: identity.SessionID})
+			return ErrEmailStepUpLocked
+		}
+		return ErrEmailStepUpInvalid
+	}
+	return ErrEmailStepUpInvalid
 }
 
 func generateEmailStepUpCode() (string, string, error) {

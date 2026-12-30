@@ -119,24 +119,10 @@ const methodLabels: Record<VerificationMethod, string> = {
   session: 'Login session',
 }
 
-function setupHint(
-  scope: string,
-  t: (key: string) => string
-): { text: string; toSecurity: boolean } {
-  if (scope === 'account.binding.bind') {
-    return {
-      text: t(
-        'No verification method is available. Contact an administrator to finish this action.'
-      ),
-      toSecurity: false,
-    }
-  }
-  return {
-    text: t(
-      'No verification method is available. Set a password, bind an email, or enable two-factor authentication in Security.'
-    ),
-    toSecurity: true,
-  }
+function setupHint(t: (key: string) => string): string {
+  return t(
+    'No verification method is available. Contact an administrator to finish this action.'
+  )
 }
 
 export function SecureVerificationDialog(props: SecureVerificationDialogProps) {
@@ -147,11 +133,31 @@ export function SecureVerificationDialog(props: SecureVerificationDialogProps) {
   const [emailSent, setEmailSent] = useState(false)
   const [emailError, setEmailError] = useState<string>()
   const [resendAt, setResendAt] = useState(0)
+  const [now, setNow] = useState(() => Math.floor(Date.now() / 1000))
   const state = props.state
   const ready =
     state.phase === 'ready' || state.phase === 'verifying' ? state : null
   const input = ready?.input
   const verifying = state.phase === 'verifying'
+
+  useEffect(() => {
+    setSendingEmail(false)
+    setEmailSent(false)
+    setEmailError(undefined)
+    setResendAt(0)
+    autoSubmitted.current = ''
+  }, [
+    state.phase === 'idle' ? 'idle' : state.request.scope,
+    state.phase === 'loading',
+  ])
+
+  useEffect(() => {
+    if (resendAt <= Math.floor(Date.now() / 1000)) return
+    const timer = window.setInterval(() => {
+      setNow(Math.floor(Date.now() / 1000))
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [resendAt])
 
   useEffect(() => {
     if (input?.method !== '2fa' || verifying) return
@@ -219,8 +225,8 @@ export function SecureVerificationDialog(props: SecureVerificationDialogProps) {
     availableMethods.length === 2 &&
     availableMethods.some((option) => option.method === '2fa') &&
     availableMethods.some((option) => option.method === 'passkey')
-  const hint = setupHint(state.request.scope, t)
-  const waitSeconds = Math.max(0, resendAt - Math.floor(Date.now() / 1000))
+  const hint = setupHint(t)
+  const waitSeconds = Math.max(0, resendAt - now)
 
   const selectMethod = (method: string) => {
     switch (method) {
@@ -255,6 +261,7 @@ export function SecureVerificationDialog(props: SecureVerificationDialogProps) {
       const result = await sendEmailStepUpCode(request as VerificationOperation)
       setEmailSent(true)
       setResendAt(result.resend_at)
+      setNow(Math.floor(Date.now() / 1000))
     } catch (caught) {
       setEmailError(AuthOperationError.from(caught).message)
     } finally {
@@ -323,7 +330,7 @@ export function SecureVerificationDialog(props: SecureVerificationDialogProps) {
         >
           {!input ? (
             <div className='space-y-3 text-sm'>
-              <p>{hint.text}</p>
+              <p>{hint}</p>
               {ready.requirements.methods.map(
                 (option) =>
                   option.reason && (
@@ -332,15 +339,9 @@ export function SecureVerificationDialog(props: SecureVerificationDialogProps) {
                     </p>
                   )
               )}
-              {hint.toSecurity ? (
-                <Link to='/security' className='text-primary underline'>
-                  {t('Open Security settings')}
-                </Link>
-              ) : (
-                <Link to='/contact' className='text-primary underline'>
-                  {t('Contact support')}
-                </Link>
-              )}
+              <Link to='/contact' className='text-primary underline'>
+                {t('Contact support')}
+              </Link>
             </div>
           ) : (
             <Tabs value={input.method} onValueChange={selectMethod}>
@@ -402,7 +403,11 @@ export function SecureVerificationDialog(props: SecureVerificationDialogProps) {
                   onClick={() => void sendCode()}
                 >
                   {sendingEmail && <Loader2 className='size-4 animate-spin' />}
-                  {emailSent ? t('Resend code') : t('Send code')}
+                  {waitSeconds > 0
+                    ? t('Resend in {{seconds}}s', { seconds: waitSeconds })
+                    : emailSent
+                      ? t('Resend code')
+                      : t('Send code')}
                 </Button>
                 {emailError && (
                   <p role='alert' className='text-destructive text-sm'>

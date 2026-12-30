@@ -368,9 +368,11 @@ func securityVerificationPolicy(scope string, state model.UserVerificationState)
 	if scope != VerificationScopeLogin {
 		if passwordStepUpAvailable(state) {
 			methods = appendUniqueMethod(methods, VerificationMethodPassword)
-		} else if state.HasEmail && common.EmailDeliveryConfigured() {
+		}
+		if state.HasEmail && common.EmailDeliveryConfigured() {
 			methods = appendUniqueMethod(methods, VerificationMethodEmail)
-		} else if len(methods) == 0 {
+		}
+		if len(methods) == 0 {
 			methods = append(methods, VerificationMethodOAuth)
 		}
 	}

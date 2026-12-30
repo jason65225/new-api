@@ -27,18 +27,13 @@ export async function syncAuthenticatedUser(
       return useAuthStore.getState().auth.user
     }
     if (!response?.success || !response.data) {
-      if (patch) {
-        useAuthStore.getState().auth.setUser(current)
-      }
-      return current
+      return useAuthStore.getState().auth.user
     }
-    const next = { ...current, ...(response.data as AuthUser) }
+    const latest = useAuthStore.getState().auth.user ?? current
+    const next = { ...latest, ...(response.data as AuthUser) }
     useAuthStore.getState().auth.setUser(next)
     return next
   } catch {
-    if (generation === syncGeneration && patch) {
-      useAuthStore.getState().auth.setUser(current)
-    }
-    return current
+    return useAuthStore.getState().auth.user
   }
 }

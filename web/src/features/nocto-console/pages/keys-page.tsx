@@ -534,7 +534,7 @@ export function NoctoKeysPage() {
                     <td className='muted'>{lastUsed(item)}</td>
                     <td className='desktop-actions'>
                       <button
-                        className='btn btn-sm'
+                        className={`btn btn-sm${item.status === API_KEY_STATUS.ENABLED ? ' btn-danger' : ''}`}
                         type='button'
                         onClick={() => void toggleKey(item)}
                       >
@@ -606,6 +606,11 @@ export function NoctoKeysPage() {
                           <button
                             type='button'
                             role='menuitem'
+                            className={
+                              item.status === API_KEY_STATUS.ENABLED
+                                ? 'danger'
+                                : undefined
+                            }
                             onClick={() => void toggleKey(item)}
                           >
                             {item.status === API_KEY_STATUS.ENABLED

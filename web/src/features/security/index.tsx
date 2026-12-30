@@ -151,7 +151,7 @@ export function Security() {
       setRenameOpen(false)
       setNextUsername('')
       await syncAuthenticatedUser({ username: nextUsername.trim() })
-      await refreshAccount()
+      await refreshProfile()
     } finally {
       setRenameSaving(false)
     }

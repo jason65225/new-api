@@ -150,11 +150,7 @@ export function TwoFACard({ loading: pageLoading }: TwoFACardProps) {
                         count: status.backup_codes_remaining,
                       })}
                     </p>
-                  ) : (
-                    <p className='text-muted-foreground text-sm'>
-                      {t('Add an extra layer of security to your account')}
-                    </p>
-                  )}
+                  ) : null}
                 </div>
               </div>
 

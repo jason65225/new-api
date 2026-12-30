@@ -44,6 +44,7 @@ import {
 import { IconBadge } from '@/components/ui/icon-badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePasskeyManagement } from '@/features/auth/passkey'
+import { useStatus } from '@/hooks/use-status'
 import {
   SecureVerificationDialog,
   useSecureVerification,
@@ -77,6 +78,10 @@ export function PasskeyCard({ loading: pageLoading }: PasskeyCardProps) {
   } = usePasskeyManagement()
 
   const verification = useSecureVerification()
+  const { status: siteStatus } = useStatus()
+  const passkeySiteEnabled = Boolean(
+    siteStatus?.passkey_login ?? siteStatus?.data?.passkey_login
+  )
 
   const handleRegister = useCallback(async () => {
     if (registering || removing || verification.isActive) return
@@ -207,7 +212,7 @@ export function PasskeyCard({ loading: pageLoading }: PasskeyCardProps) {
                 </div>
               </div>
 
-              {!enabled && (
+              {!enabled && passkeySiteEnabled && (
                 <Button
                   className='w-full sm:w-auto xl:w-full 2xl:w-auto'
                   onClick={handleRegister}

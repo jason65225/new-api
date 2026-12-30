@@ -404,7 +404,7 @@ export function AccountBindings({ profile, onUpdate }: AccountBindingsProps) {
               </div>
               {isBound ? (
                 <button
-                  className='btn btn-sm'
+                  className='btn btn-sm btn-danger'
                   type='button'
                   onClick={() => setUnbindTarget(binding)}
                   disabled={bindingsLocked}
