@@ -16,6 +16,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import {
+  buildNoctoAccessTokensSection,
+  type NoctoSettings,
+} from '../nocto/section-registry.tsx'
 import type { AuthSettings } from '../types'
 import { createSectionRegistry } from '../utils/section-registry'
 import { BasicAuthSection } from './basic-auth-section'
@@ -23,6 +27,9 @@ import { BotProtectionSection } from './bot-protection-section'
 import { CustomOAuthSection } from './custom-oauth/custom-oauth-section'
 import { OAuthSection } from './oauth-section'
 import { PasskeySection } from './passkey-section'
+
+export type AuthPageSettings = AuthSettings &
+  Pick<NoctoSettings, 'NoctoUserAccessTokensEnabled'>
 
 const AUTH_SECTIONS = [
   {
@@ -122,11 +129,17 @@ const AUTH_SECTIONS = [
       <CustomOAuthSection serverAddress={settings.ServerAddress} />
     ),
   },
+  {
+    id: 'access-tokens',
+    titleKey: 'User access tokens',
+    build: (settings: AuthPageSettings) =>
+      buildNoctoAccessTokensSection(settings as NoctoSettings),
+  },
 ] as const
 
 export type AuthSectionId = (typeof AUTH_SECTIONS)[number]['id']
 
-const authRegistry = createSectionRegistry<AuthSectionId, AuthSettings>({
+const authRegistry = createSectionRegistry<AuthSectionId, AuthPageSettings>({
   sections: AUTH_SECTIONS,
   defaultSection: 'basic-auth',
   basePath: '/system-settings/auth',

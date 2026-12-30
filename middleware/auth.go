@@ -655,6 +655,7 @@ func TokenAuth() func(c *gin.Context) {
 			return
 		}
 		model.TouchTokenAccessedTime(token)
+		service.RecordTokenClientIP(token.Id, c.ClientIP())
 		c.Next()
 	}
 }

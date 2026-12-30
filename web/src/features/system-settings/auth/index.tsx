@@ -17,14 +17,14 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { SettingsPage } from '../components/settings-page'
-import type { AuthSettings } from '../types'
 import {
   AUTH_DEFAULT_SECTION,
   getAuthSectionContent,
   getAuthSectionMeta,
+  type AuthPageSettings,
 } from './section-registry.tsx'
 
-const defaultAuthSettings: AuthSettings = {
+const defaultAuthSettings: AuthPageSettings = {
   PasswordLoginEnabled: true,
   PasswordRegisterEnabled: true,
   EmailVerificationEnabled: false,
@@ -71,6 +71,7 @@ const defaultAuthSettings: AuthSettings = {
   'passkey.allow_insecure_origin': false,
   'passkey.user_verification': 'preferred',
   'passkey.attachment_preference': '',
+  NoctoUserAccessTokensEnabled: 'false',
 }
 
 export function AuthSettings() {

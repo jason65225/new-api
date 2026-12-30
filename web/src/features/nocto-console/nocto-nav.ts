@@ -83,7 +83,7 @@ export const ADMIN_GROUPS = [
   {
     label: 'System & security',
     items: [
-      { to: '/system-settings/nocto', label: 'System Settings', icon: IconSettings, minRole: ROLE.SUPER_ADMIN },
+      { to: '/system-settings/site', label: 'System Settings', icon: IconSettings, minRole: ROLE.SUPER_ADMIN },
       { to: '/request-processing', label: 'Request processing', icon: IconRequest, minRole: ROLE.SUPER_ADMIN },
       { to: '/system-info', label: 'System Info', icon: IconSystem, minRole: ROLE.SUPER_ADMIN },
     ],
@@ -93,7 +93,7 @@ export const ADMIN_GROUPS = [
 export function navPathMatches(pathname: string, to: string): boolean {
   if (pathname === to) return true
   if (to === '/') return false
-  if (to === '/system-settings/nocto' && pathname.startsWith('/system-settings/')) {
+  if (to === '/system-settings/site' && pathname.startsWith('/system-settings/')) {
     return true
   }
   return pathname.startsWith(`${to}/`)

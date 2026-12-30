@@ -146,3 +146,8 @@ const (
 	MsgStatementDisputeResolvedBody       = "statement.dispute_resolved_body"
 	MsgStatementDisputeResolvedAdjustment = "statement.dispute_resolved_adjustment"
 )
+
+const (
+	MsgTokenKeyAlertSubject = "token.key_alert_subject"
+	MsgTokenKeyAlertBody    = "token.key_alert_body"
+)

@@ -21,7 +21,8 @@ import { createFileRoute, redirect } from '@tanstack/react-router'
 export const Route = createFileRoute('/_authenticated/system-settings/')({
   beforeLoad: () => {
     throw redirect({
-      to: '/system-settings/nocto',
+      to: '/system-settings/site/$section',
+      params: { section: 'system-info' },
     })
   },
 })

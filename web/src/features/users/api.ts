@@ -256,6 +256,27 @@ export async function adminClearUserBinding(
  * Unbind custom OAuth for a user (admin); requires an
  * `admin.user.binding.clear` proof bound to the provider ID
  */
+export async function getAdminUserTokens(userId: number): Promise<{
+  success: boolean
+  message?: string
+  data?: Array<{
+    id: number
+    name: string
+    status: number
+    source_ips: Array<{
+      ip: string
+      country: string
+      asn: number
+      as_org: string
+      count: number
+      last_seen: number
+    }>
+  }>
+}> {
+  const res = await api.get(`/api/user/${userId}/tokens`)
+  return res.data
+}
+
 export async function adminUnbindCustomOAuth(
   userId: number,
   providerId: number,

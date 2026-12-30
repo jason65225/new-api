@@ -121,3 +121,6 @@ topup.payment_method_disabled: "Этот способ оплаты не вклю
 topup.cashier_creation_failed: "Не удалось создать страницу оплаты"
 topup.amount_above_maximum: "Сумма не может превышать {{.Max}}"
 topup.amount_decimal_not_allowed: "Этот способ оплаты принимает только целые суммы"
+
+token.key_alert_subject: "{{.SystemName}}: предупреждение об аномалии API-ключа"
+token.key_alert_body: "Ваш API-ключ {{.KeyName}} использовался из новой страны.<br/>Новые страны: {{.Countries}}<br/>Исходные IP: {{.IPs}}<br/>Расход за сегодня: ${{.TodaySpend}} USD<br/>Базовый дневной расход: ${{.Baseline}} USD<br/>Открыть ключ: <a href='{{.Link}}'>{{.Link}}</a><br/>Если эта активность неожиданна, задайте белый список IP или удалите ключ."

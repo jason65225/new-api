@@ -39,6 +39,10 @@ const defaultSecuritySettings: SecuritySettings = {
   'fetch_setting.allowed_ports': [],
   'fetch_setting.apply_ip_filter_for_domain': false,
   'token_setting.max_user_tokens': 1000,
+  'key_alert_setting.enabled': true,
+  'key_alert_setting.spend_multiplier': 3,
+  'key_alert_setting.baseline_days': 14,
+  'key_alert_setting.min_days': 7,
 }
 
 export function SecuritySettings() {

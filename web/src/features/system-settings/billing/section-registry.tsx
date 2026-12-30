@@ -23,6 +23,10 @@ import { PricingSection } from '../general/pricing-section'
 import { QuotaSettingsSection } from '../general/quota-settings-section'
 import { PaymentSettingsSection } from '../integrations/payment-settings-section'
 import { RatioSettingsCard } from '../models/ratio-settings-card'
+import {
+  buildNoctoWalletSection,
+  type NoctoSettings,
+} from '../nocto/section-registry.tsx'
 import type { BillingSettings } from '../types'
 import { createSectionRegistry } from '../utils/section-registry'
 
@@ -52,6 +56,9 @@ const getGroupDefaults = (settings: BillingSettings) => ({
   GroupSpecialUsableGroup:
     settings['group_ratio_setting.group_special_usable_group'],
 })
+
+export type BillingPageSettings = BillingSettings &
+  Pick<NoctoSettings, 'NoctoWalletTopupPresets' | 'NoctoWalletMinTopup'>
 
 const BILLING_SECTIONS = [
   {
@@ -207,13 +214,19 @@ const BILLING_SECTIONS = [
       />
     ),
   },
+  {
+    id: 'wallet',
+    titleKey: 'Wallet top-up',
+    build: (settings: BillingPageSettings) =>
+      buildNoctoWalletSection(settings as NoctoSettings),
+  },
 ] as const
 
 export type BillingSectionId = (typeof BILLING_SECTIONS)[number]['id']
 
 const billingRegistry = createSectionRegistry<
   BillingSectionId,
-  BillingSettings
+  BillingPageSettings
 >({
   sections: BILLING_SECTIONS,
   defaultSection: 'quota',

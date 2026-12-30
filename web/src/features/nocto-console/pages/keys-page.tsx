@@ -27,10 +27,15 @@ import {
   createApiKey,
   deleteApiKey,
   getApiKeys,
+  getTokenSourceIps,
   searchApiKeys,
   updateApiKey,
   updateApiKeyStatus,
 } from '@/features/keys/api'
+import {
+  SourceIpTable,
+  type TokenSourceIp,
+} from '@/features/keys/components/source-ip-table'
 import { API_KEY_STATUS } from '@/features/keys/constants'
 import type { ApiKey, ApiKeyFormData } from '@/features/keys/types'
 import { getGroups } from '@/features/users/api'
@@ -191,6 +196,7 @@ export function NoctoKeysPage() {
   const [copied, setCopied] = useState(false)
   const [menuId, setMenuId] = useState<number | null>(null)
   const [savedLimit, setSavedLimit] = useState('20.00')
+  const [sourceIps, setSourceIps] = useState<TokenSourceIp[]>([])
 
   async function load(keyword = query) {
     const response = keyword
@@ -283,7 +289,11 @@ export function NoctoKeysPage() {
     setPickerOpen(false)
     setCapQuery('')
     setMenuId(null)
+    setSourceIps([])
     setMode('edit')
+    void getTokenSourceIps(item.id).then((response) => {
+      if (response.success) setSourceIps(response.data || [])
+    })
   }
 
   function validate(): boolean {
@@ -713,6 +723,12 @@ export function NoctoKeysPage() {
                       {money2(editing.used_quota)}
                     </strong>
                   </div>
+                </div>
+              ) : null}
+              {mode === 'edit' && editing ? (
+                <div className='field'>
+                  <div className='flabel'>{t('Recent source IPs')}</div>
+                  <SourceIpTable rows={sourceIps} />
                 </div>
               ) : null}
               <div className='field'>

@@ -17,14 +17,15 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { SettingsPage } from '../components/settings-page'
-import type { ContentSettings, SystemOption } from '../types'
+import type { SystemOption } from '../types'
 import {
   CONTENT_DEFAULT_SECTION,
   getContentSectionContent,
   getContentSectionMeta,
+  type ContentPageSettings,
 } from './section-registry.tsx'
 
-const defaultContentSettings: ContentSettings = {
+const defaultContentSettings: ContentPageSettings = {
   'console_setting.api_info': '[]',
   'console_setting.announcements': '[]',
   'console_setting.faq': '[]',
@@ -43,12 +44,19 @@ const defaultContentSettings: ContentSettings = {
   MjForwardUrlEnabled: false,
   MjModeClearEnabled: false,
   MjActionCheckSuccessEnabled: false,
+  NoctoContactEmail: 'noctoapi@gmail.com',
+  NoctoContactTelegram: '@noctoapi',
+  NoctoContactGithub: 'https://github.com/NoCtoApi',
+  NoctoContactDiscord: 'https://discord.gg/er6jfuvgh',
+  NoctoContactX: '@noctoapi',
+  NoctoEnterpriseEmail: '',
+  NoctoEnterpriseTelegram: '',
 }
 
 function resolveContentSettings(
-  settings: ContentSettings,
+  settings: ContentPageSettings,
   raw: SystemOption[] | undefined
-): ContentSettings {
+): ContentPageSettings {
   if (!raw || raw.length === 0) return settings
 
   const optionMap = new Map(raw.map((item) => [item.key, item.value]))

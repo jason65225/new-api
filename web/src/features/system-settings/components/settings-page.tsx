@@ -69,13 +69,11 @@ function SettingsPageFrame(props: SettingsPageFrameProps) {
     >
       <SectionPageLayout>
         <SectionPageLayout.Title>
-          <span className='inline-flex max-w-full min-w-0 items-center gap-2 align-middle'>
-            <span className='truncate'>{props.title}</span>
-            <span
-              ref={setTitleStatusContainer}
-              className='inline-flex min-w-0 shrink-0 items-center'
-            />
-          </span>
+          <span className='sr-only'>{props.title}</span>
+          <span
+            ref={setTitleStatusContainer}
+            className='inline-flex min-w-0 shrink-0 items-center'
+          />
         </SectionPageLayout.Title>
         <SectionPageLayout.Actions>
           <div

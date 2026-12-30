@@ -393,6 +393,8 @@ func migrateDB() error {
 		&BillingStatementDispute{},
 		&BillingStatementAttachment{},
 		&StatementTicketSeq{},
+		&TokenIpStat{},
+		&TokenAlertState{},
 	)
 	if err != nil {
 		return err

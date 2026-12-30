@@ -16,6 +16,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import {
+  buildNoctoContactSection,
+  type NoctoSettings,
+} from '../nocto/section-registry.tsx'
 import type { ContentSettings } from '../types'
 import { createSectionRegistry } from '../utils/section-registry'
 import { AnnouncementsSection } from './announcements-section'
@@ -36,6 +40,18 @@ function validateDataExportDefaultTime(value: string): 'week' | 'hour' | 'day' {
   // Default to 'hour' if value is unexpected
   return 'hour'
 }
+
+export type ContentPageSettings = ContentSettings &
+  Pick<
+    NoctoSettings,
+    | 'NoctoContactEmail'
+    | 'NoctoContactTelegram'
+    | 'NoctoContactGithub'
+    | 'NoctoContactDiscord'
+    | 'NoctoContactX'
+    | 'NoctoEnterpriseEmail'
+    | 'NoctoEnterpriseTelegram'
+  >
 
 const CONTENT_SECTIONS = [
   {
@@ -116,13 +132,19 @@ const CONTENT_SECTIONS = [
       />
     ),
   },
+  {
+    id: 'contact',
+    titleKey: 'Contact',
+    build: (settings: ContentPageSettings) =>
+      buildNoctoContactSection(settings as NoctoSettings),
+  },
 ] as const
 
 export type ContentSectionId = (typeof CONTENT_SECTIONS)[number]['id']
 
 const contentRegistry = createSectionRegistry<
   ContentSectionId,
-  ContentSettings
+  ContentPageSettings
 >({
   sections: CONTENT_SECTIONS,
   defaultSection: 'dashboard',

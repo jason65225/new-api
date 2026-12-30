@@ -121,3 +121,6 @@ topup.payment_method_disabled: "Ce moyen de paiement n'est pas activé"
 topup.cashier_creation_failed: "Impossible de créer la page de paiement"
 topup.amount_above_maximum: "Le montant ne peut pas dépasser {{.Max}}"
 topup.amount_decimal_not_allowed: "Ce moyen de paiement n'accepte que des montants entiers"
+
+token.key_alert_subject: "{{.SystemName}} alerte d’anomalie de clé API"
+token.key_alert_body: "Votre clé API {{.KeyName}} a été utilisée depuis un nouveau pays.<br/>Nouveaux pays : {{.Countries}}<br/>IP sources : {{.IPs}}<br/>Dépense du jour : ${{.TodaySpend}} USD<br/>Dépense quotidienne de référence : ${{.Baseline}} USD<br/>Voir la clé : <a href='{{.Link}}'>{{.Link}}</a><br/>Envisagez une liste d’IP autorisées ou la suppression de la clé si cette activité est inattendue."
