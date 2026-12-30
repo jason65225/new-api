@@ -59,6 +59,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"GET /api/oauth/:provider":            accessTokenSessionRule,
 	"GET /api/verify/methods":             accessTokenAnyRule,
 	"POST /api/verify":                    accessTokenAnyRule,
+	"POST /api/verify/email":              accessTokenSessionRule,
 
 	// router/api-router.go: /api/user (self)
 	"GET /api/user/sessions":                       accessTokenSessionRule,
@@ -68,6 +69,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"GET /api/user/self":                           accessTokenScopeRule("profile:read"),
 	"GET /api/user/models":                         accessTokenScopeRule("profile:read"),
 	"PUT /api/user/self":                           accessTokenScopeRule("profile:write"),
+	"PUT /api/user/self/username":                  accessTokenSessionRule,
 	"DELETE /api/user/self":                        accessTokenScopeRule("account_security:write"),
 	"GET /api/user/access_tokens":                  accessTokenSessionRule,
 	"GET /api/user/access_tokens/catalog":          accessTokenSessionRule,
@@ -86,6 +88,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"GET /api/user/topup/info":                     accessTokenScopeRule("wallet:read"),
 	"GET /api/user/topup/self":                     accessTokenScopeRule("wallet:read"),
 	"GET /api/user/topup/status":                   accessTokenScopeRule("wallet:read"),
+	"POST /api/user/topup/cancel":                  accessTokenSessionRule,
 	"GET /api/user/topup/cashier":                  accessTokenScopeRule("wallet:write"),
 	"POST /api/user/topup":                         accessTokenScopeRule("wallet:write"),
 	"POST /api/user/pay":                           accessTokenScopeRule("wallet:write"),
@@ -233,6 +236,20 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"DELETE /api/token/:id":         accessTokenScopeRule("api_key:write"),
 	"POST /api/token/batch":         accessTokenScopeRule("api_key:write"),
 	"POST /api/token/batch/keys":    accessTokenScopeRule("api_key:reveal"),
+
+	// router/api-router.go: /api/billing/statements and /api/admin/billing
+	"GET /api/billing/statements/":                      accessTokenScopeRule("wallet:read"),
+	"GET /api/billing/statements/adjustments":           accessTokenScopeRule("wallet:read"),
+	"GET /api/billing/statements/attachments/:id":       accessTokenScopeRule("wallet:read"),
+	"GET /api/billing/statements/:month":                accessTokenScopeRule("wallet:read"),
+	"GET /api/billing/statements/:month/export.csv":     accessTokenScopeRule("wallet:read"),
+	"GET /api/billing/statements/:month/export.pdf":     accessTokenScopeRule("wallet:read"),
+	"POST /api/billing/statements/:month/disputes":      accessTokenSessionRule,
+	"GET /api/admin/billing/disputes":                   accessTokenScopeRule("billing:read"),
+	"GET /api/admin/billing/disputes/:id":               accessTokenScopeRule("billing:read"),
+	"POST /api/admin/billing/disputes/:id/resolve":      accessTokenSessionRule,
+	"POST /api/admin/billing/statements/settle":         accessTokenSessionRule,
+	"GET /api/admin/billing/statements/attachments/:id": accessTokenScopeRule("billing:read"),
 
 	// router/api-router.go: /api/capability
 	"GET /api/capability/protocols":      accessTokenScopeRule("capability:read"),
