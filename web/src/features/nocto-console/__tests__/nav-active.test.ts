@@ -15,7 +15,7 @@ const PATHS = [
   '/usage-logs/task',
   '/usage-logs/audit',
   '/statement-disputes',
-  '/system-settings/nocto',
+  '/system-settings/site',
 ]
 
 describe('longestMatchingNavPath', () => {
@@ -28,8 +28,8 @@ describe('longestMatchingNavPath', () => {
     ['/dashboard/models', '/dashboard/models'],
     ['/statements', '/statements'],
     ['/statement-disputes/12', '/statement-disputes'],
-    ['/system-settings/nocto', '/system-settings/nocto'],
-    ['/system-settings/billing/payment', '/system-settings/nocto'],
+    ['/system-settings/site', '/system-settings/site'],
+    ['/system-settings/billing/payment', '/system-settings/site'],
     ['/security', '/security'],
   ])('highlights only %s as %s', (pathname, expected) => {
     expect(longestMatchingNavPath(pathname, PATHS)).toBe(expected)

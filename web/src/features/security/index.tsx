@@ -260,7 +260,7 @@ export function Security() {
                   </div>
                 </div>
                 <button
-                  className='btn btn-sm btn-danger'
+                  className='btn btn-sm btn-danger sec-action sec-action-danger'
                   type='button'
                   onClick={() => setDeleteOpen(true)}
                 >

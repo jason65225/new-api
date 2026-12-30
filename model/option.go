@@ -310,6 +310,9 @@ func validateOptionValue(key string, value string) error {
 	if key == "NoctoWalletTopupPresets" {
 		return validateNoctoWalletTopUpPresets(value)
 	}
+	if strings.HasPrefix(key, "key_alert_setting.") {
+		return operation_setting.ValidateKeyAlertOption(key, value)
+	}
 	return nil
 }
 

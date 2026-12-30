@@ -18,13 +18,12 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { createFileRoute, redirect } from '@tanstack/react-router'
 
-import { NOCTO_DEFAULT_SECTION } from '@/features/system-settings/nocto/section-registry.tsx'
-
 export const Route = createFileRoute('/_authenticated/system-settings/nocto/')({
   beforeLoad: () => {
     throw redirect({
-      to: '/system-settings/nocto/$section',
-      params: { section: NOCTO_DEFAULT_SECTION },
+      to: '/system-settings/site/$section',
+      params: { section: 'system-info' },
+      replace: true,
     })
   },
 })

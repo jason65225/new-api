@@ -18,23 +18,39 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { createFileRoute, redirect } from '@tanstack/react-router'
 
-import { NoctoSettingsPage } from '@/features/system-settings/nocto'
-import {
-  NOCTO_DEFAULT_SECTION,
-  NOCTO_SECTION_IDS,
-} from '@/features/system-settings/nocto/section-registry.tsx'
+const NOCTO_SECTION_REDIRECTS: Record<
+  string,
+  | { to: '/system-settings/site/$section'; section: string }
+  | { to: '/system-settings/content/$section'; section: string }
+  | { to: '/system-settings/billing/$section'; section: string }
+  | { to: '/system-settings/auth/$section'; section: string }
+> = {
+  'api-base-url': { to: '/system-settings/site/$section', section: 'api-base-url' },
+  brand: { to: '/system-settings/site/$section', section: 'brand' },
+  contact: { to: '/system-settings/content/$section', section: 'contact' },
+  wallet: { to: '/system-settings/billing/$section', section: 'wallet' },
+  'access-tokens': {
+    to: '/system-settings/auth/$section',
+    section: 'access-tokens',
+  },
+}
 
 export const Route = createFileRoute(
   '/_authenticated/system-settings/nocto/$section'
 )({
   beforeLoad: ({ params }) => {
-    const validSections = NOCTO_SECTION_IDS as unknown as string[]
-    if (!validSections.includes(params.section)) {
+    const target = NOCTO_SECTION_REDIRECTS[params.section]
+    if (!target) {
       throw redirect({
-        to: '/system-settings/nocto/$section',
-        params: { section: NOCTO_DEFAULT_SECTION },
+        to: '/system-settings/site/$section',
+        params: { section: 'system-info' },
+        replace: true,
       })
     }
+    throw redirect({
+      to: target.to,
+      params: { section: target.section },
+      replace: true,
+    })
   },
-  component: NoctoSettingsPage,
 })

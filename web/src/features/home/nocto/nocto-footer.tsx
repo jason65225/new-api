@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { useStatus } from '@/hooks/use-status'
 
@@ -55,6 +56,7 @@ function mapFooterHref(href: string): string {
 }
 
 export function NoctoFooter(props: NoctoFooterProps) {
+  const { t } = useTranslation()
   const copy = useNoctoCopy()
   const page = copy.page
   const { status } = useStatus()
@@ -173,6 +175,26 @@ export function NoctoFooter(props: NoctoFooterProps) {
         }}
       >
         <span>{copyright}</span>
+        <span>
+          {t('IP geolocation by')}{' '}
+          <a
+            href='https://db-ip.com'
+            target='_blank'
+            rel='noopener noreferrer'
+            className='underline-offset-2 hover:underline'
+          >
+            DB-IP
+          </a>
+          {' · '}
+          <a
+            href='https://creativecommons.org/licenses/by/4.0/'
+            target='_blank'
+            rel='noopener noreferrer'
+            className='underline-offset-2 hover:underline'
+          >
+            CC BY 4.0
+          </a>
+        </span>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           {socials.map(([name, href, icon]) => (
             <a

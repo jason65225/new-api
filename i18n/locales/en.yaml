@@ -129,3 +129,7 @@ topup.payment_method_disabled: "This payment method is not enabled"
 topup.cashier_creation_failed: "Failed to create the payment cashier"
 topup.amount_above_maximum: "Top-up amount cannot exceed {{.Max}}"
 topup.amount_decimal_not_allowed: "This payment method only accepts whole amounts"
+
+token.key_alert_subject: "{{.SystemName}} API key anomaly alert"
+token.key_alert_body: "Your API key {{.KeyName}} was used from a new country.<br/>New countries: {{.Countries}}<br/>Source IPs: {{.IPs}}<br/>Today spend: ${{.TodaySpend}} USD<br/>Baseline daily spend: ${{.Baseline}} USD<br/>Review the key: <a href='{{.Link}}'>{{.Link}}</a><br/>Consider setting an IP allowlist or deleting the key if this activity is unexpected."
+token.key_alert_multi_body: "Several of your API keys triggered anomaly alerts.<br/>{{.Keys}}<br/>Review the keys: <a href='{{.Link}}'>{{.Link}}</a><br/>Consider setting an IP allowlist or deleting a key if this activity is unexpected."

@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useParams } from '@tanstack/react-router'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ErrorState } from '@/components/error-state'
@@ -61,6 +61,39 @@ function SettingsPageFrame(props: SettingsPageFrameProps) {
     useState<HTMLDivElement | null>(null)
   const [titleStatusContainer, setTitleStatusContainer] =
     useState<HTMLSpanElement | null>(null)
+  const [hasHeaderContent, setHasHeaderContent] = useState(false)
+  const showHeader = hasHeaderContent
+
+  useEffect(() => {
+    if (!actionsContainer && !titleStatusContainer) return
+    const update = () => {
+      const actionCount = actionsContainer?.childElementCount ?? 0
+      const statusCount = titleStatusContainer?.childElementCount ?? 0
+      setHasHeaderContent(actionCount > 0 || statusCount > 0)
+    }
+    update()
+    const observer = new MutationObserver(update)
+    if (actionsContainer) {
+      observer.observe(actionsContainer, { childList: true, subtree: true })
+    }
+    if (titleStatusContainer) {
+      observer.observe(titleStatusContainer, { childList: true, subtree: true })
+    }
+    return () => observer.disconnect()
+  }, [actionsContainer, titleStatusContainer, showHeader])
+
+  const headerSlots = (
+    <>
+      <span
+        ref={setTitleStatusContainer}
+        className='inline-flex min-w-0 shrink-0 items-center'
+      />
+      <div
+        ref={setActionsContainer}
+        className='flex flex-wrap items-center justify-end gap-2'
+      />
+    </>
+  )
 
   return (
     <SettingsPageProvider
@@ -68,27 +101,16 @@ function SettingsPageFrame(props: SettingsPageFrameProps) {
       titleStatusContainer={titleStatusContainer}
     >
       <SectionPageLayout>
-        <SectionPageLayout.Title>
-          <span className='inline-flex max-w-full min-w-0 items-center gap-2 align-middle'>
-            <span className='truncate'>{props.title}</span>
-            <span
-              ref={setTitleStatusContainer}
-              className='inline-flex min-w-0 shrink-0 items-center'
-            />
-          </span>
-        </SectionPageLayout.Title>
-        <SectionPageLayout.Actions>
-          <div
-            ref={setActionsContainer}
-            className='flex flex-wrap items-center justify-end gap-2'
-          />
-        </SectionPageLayout.Actions>
+        {showHeader ? (
+          <SectionPageLayout.Actions>{headerSlots}</SectionPageLayout.Actions>
+        ) : null}
         <SectionPageLayout.Content>
           <div className='flex h-full min-h-0 w-full flex-col gap-4'>
             {props.children}
           </div>
         </SectionPageLayout.Content>
       </SectionPageLayout>
+      {showHeader ? null : <div hidden>{headerSlots}</div>}
     </SettingsPageProvider>
   )
 }

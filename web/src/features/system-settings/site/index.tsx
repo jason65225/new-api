@@ -17,14 +17,14 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { SettingsPage } from '../components/settings-page'
-import type { SiteSettings } from '../types'
 import {
   SITE_DEFAULT_SECTION,
   getSiteSectionContent,
   getSiteSectionMeta,
+  type SitePageSettings,
 } from './section-registry.tsx'
 
-const defaultSiteSettings: SiteSettings = {
+const defaultSiteSettings: SitePageSettings = {
   Notice: '',
   SystemName: 'Nocto 灵枭',
   Logo: '',
@@ -39,6 +39,11 @@ const defaultSiteSettings: SiteSettings = {
   'legal.privacy_policy': '',
   HeaderNavModules: '',
   SidebarModulesAdmin: '',
+  NoctoBrandCopyright: '',
+  NoctoLegalEmail: '',
+  NoctoAnnouncementEnabled: 'false',
+  NoctoAnnouncementText: '',
+  NoctoAnnouncementLink: '',
 }
 
 export function SiteSettings() {

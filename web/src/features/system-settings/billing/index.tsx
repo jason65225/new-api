@@ -17,14 +17,14 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { SettingsPage } from '../components/settings-page'
-import type { BillingSettings } from '../types'
 import {
   BILLING_DEFAULT_SECTION,
   getBillingSectionContent,
   getBillingSectionMeta,
+  type BillingPageSettings,
 } from './section-registry.tsx'
 
-const defaultBillingSettings: BillingSettings = {
+const defaultBillingSettings: BillingPageSettings = {
   QuotaForNewUser: 0,
   QuotaForInviter: 0,
   QuotaForInvitee: 0,
@@ -111,6 +111,8 @@ const defaultBillingSettings: BillingSettings = {
   'checkin_setting.enabled': false,
   'checkin_setting.min_quota': 1000,
   'checkin_setting.max_quota': 10000,
+  NoctoWalletTopupPresets: '10,50,100,500',
+  NoctoWalletMinTopup: '0.10',
 }
 
 export function BillingSettings() {

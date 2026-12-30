@@ -170,6 +170,9 @@ func main() {
 	// Subscription quota reset task (daily/weekly/monthly/custom)
 	service.StartSubscriptionQuotaResetTask()
 
+	service.StartGeoIPUpdater()
+	service.StartTokenKeyAlertTask()
+
 	// Report this process as a system instance so the System Info page can show
 	// all currently alive nodes in multi-instance deployments.
 	service.StartSystemInstanceReporter()
@@ -199,13 +202,25 @@ func main() {
 		stopTasks:   service.StopSystemTaskRunner,
 		waitEmails:  controller.WaitForAccountEmails,
 		waitRefunds: service.WaitBillingRefunds,
+		flush: func(context.Context) error {
+			service.FlushTokenIPStats()
+			return nil
+		},
 	}
 	if common.BatchUpdateEnabled {
 		common.SysLog(common.LogText("batch update enabled with interval %ss", strconv.Itoa(common.BatchUpdateInterval)))
 		ctx, cancel := context.WithCancel(context.Background())
 		shutdown.stopUpdater = cancel
 		shutdown.updaterDone = model.InitBatchUpdater(ctx)
-		shutdown.flush = model.FlushBatchUpdate
+		previousFlush := shutdown.flush
+		shutdown.flush = func(ctx context.Context) error {
+			if previousFlush != nil {
+				if err := previousFlush(ctx); err != nil {
+					return err
+				}
+			}
+			return model.FlushBatchUpdate(ctx)
+		}
 	}
 
 	host := os.Getenv("HOST")

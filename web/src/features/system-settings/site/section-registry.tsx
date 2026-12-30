@@ -26,8 +26,23 @@ import {
 import { HeaderNavigationSection } from '../maintenance/header-navigation-section'
 import { NoticeSection } from '../maintenance/notice-section'
 import { SidebarModulesSection } from '../maintenance/sidebar-modules-section'
+import {
+  buildNoctoApiBaseUrlSection,
+  buildNoctoBrandSection,
+  type NoctoSettings,
+} from '../nocto/section-registry.tsx'
 import type { SiteSettings } from '../types'
 import { createSectionRegistry } from '../utils/section-registry'
+
+export type SitePageSettings = SiteSettings &
+  Pick<
+    NoctoSettings,
+    | 'NoctoBrandCopyright'
+    | 'NoctoLegalEmail'
+    | 'NoctoAnnouncementEnabled'
+    | 'NoctoAnnouncementText'
+    | 'NoctoAnnouncementLink'
+  >
 
 const SITE_SECTIONS = [
   {
@@ -92,11 +107,21 @@ const SITE_SECTIONS = [
       )
     },
   },
+  {
+    id: 'api-base-url',
+    titleKey: 'API Base URL',
+    build: (settings: SitePageSettings) => buildNoctoApiBaseUrlSection(settings),
+  },
+  {
+    id: 'brand',
+    titleKey: 'Brand and announcement',
+    build: (settings: SitePageSettings) => buildNoctoBrandSection(settings),
+  },
 ] as const
 
 export type SiteSectionId = (typeof SITE_SECTIONS)[number]['id']
 
-const siteRegistry = createSectionRegistry<SiteSectionId, SiteSettings>({
+const siteRegistry = createSectionRegistry<SiteSectionId, SitePageSettings>({
   sections: SITE_SECTIONS,
   defaultSection: 'system-info',
   basePath: '/system-settings/site',

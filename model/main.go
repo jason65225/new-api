@@ -227,6 +227,9 @@ func InitDB() (err error) {
 			if err := EnsureLegacyAccessTokenRetireAt(common.GetTimestamp()); err != nil {
 				common.SysError(common.LogText("initialize legacy access token deadline: %s", err.Error()))
 			}
+			if err := EnsureKeyGuardStartedAt(common.GetTimestamp()); err != nil {
+				common.SysError(common.LogText("initialize key guard start time: %s", err.Error()))
+			}
 			return nil
 		}
 		if common.UsingMainDatabase(common.DatabaseTypeMySQL) {
@@ -393,6 +396,9 @@ func migrateDB() error {
 		&BillingStatementDispute{},
 		&BillingStatementAttachment{},
 		&StatementTicketSeq{},
+		&TokenIpStat{},
+		&TokenAlertState{},
+		&UserKeyAlertMail{},
 	)
 	if err != nil {
 		return err
@@ -411,6 +417,9 @@ func migrateDB() error {
 	}
 	if err := EnsureLegacyAccessTokenRetireAt(common.GetTimestamp()); err != nil {
 		return fmt.Errorf("initialize legacy access token deadline: %w", err)
+	}
+	if err := EnsureKeyGuardStartedAt(common.GetTimestamp()); err != nil {
+		return fmt.Errorf("initialize key guard start time: %w", err)
 	}
 	if err := InitializeExternalIdentityClaims(); err != nil {
 		return err

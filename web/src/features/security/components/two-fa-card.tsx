@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Shield, AlertTriangle, RefreshCw } from 'lucide-react'
+import { Shield } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { StatusBadge } from '@/components/status-badge'
@@ -167,21 +167,19 @@ export function TwoFACard({ loading: pageLoading }: TwoFACardProps) {
 
             {/* Actions Section - Only show when enabled */}
             {status.enabled && (
-              <div className='flex flex-col items-stretch gap-3 border-t pt-6 sm:flex-row'>
+              <div className='sec-card-actions'>
                 <Button
                   variant='outline'
-                  className='h-auto min-h-8 flex-1 whitespace-normal'
+                  className='sec-action'
                   onClick={() => dialogs.open('backup')}
                 >
-                  <RefreshCw className='mr-2 h-4 w-4' />
                   {t('Regenerate Backup Codes')}
                 </Button>
                 <Button
                   variant='destructive'
-                  className='h-auto min-h-8 flex-1 whitespace-normal'
+                  className='sec-action sec-action-danger'
                   onClick={() => dialogs.open('disable')}
                 >
-                  <AlertTriangle className='mr-2 h-4 w-4' />
                   {t('Disable two-factor authentication')}
                 </Button>
               </div>

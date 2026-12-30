@@ -420,7 +420,10 @@ func (token *Token) Delete() (err error) {
 	if cacheErr := invalidateTokenCacheForMutation(token.Key); cacheErr != nil {
 		common.SysLog(common.LogText("failed to invalidate token cache before delete: %s", cacheErr.Error()))
 	}
-	return DB.Delete(token).Error
+	if err := DB.Delete(token).Error; err != nil {
+		return err
+	}
+	return DeleteTokenIpStatsByTokenIds([]int{token.Id})
 }
 
 func (token *Token) IsModelLimitsEnabled() bool {
@@ -550,6 +553,14 @@ func BatchDeleteTokens(ids []int, userId int) (int, error) {
 	}
 
 	if err := tx.Where("user_id = ? AND id IN (?)", userId, ids).Delete(&Token{}).Error; err != nil {
+		tx.Rollback()
+		return 0, err
+	}
+	deletedIds := make([]int, 0, len(tokens))
+	for i := range tokens {
+		deletedIds = append(deletedIds, tokens[i].Id)
+	}
+	if err := deleteTokenIpStatsWithTx(tx, deletedIds); err != nil {
 		tx.Rollback()
 		return 0, err
 	}

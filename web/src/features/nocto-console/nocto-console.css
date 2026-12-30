@@ -1409,3 +1409,79 @@ html:has(.nocto-console) {
 .picker-search-inner{padding:7px}
 .nocto-console .picker-search-inner input{width:100%;min-height:34px;padding:5px 9px}
 @media(max-width:1100px){.complete-list{grid-template-columns:1fr}.sec-grid{grid-template-columns:1fr}}
+
+.nocto-console .topbar-right,
+.nocto-console .lang-chip,
+.nocto-console .user-chip {
+  flex-shrink: 0;
+}
+
+.nocto-console .lang-chip > button {
+  flex-shrink: 0;
+  font: inherit;
+  line-height: inherit;
+  padding: 0;
+  white-space: nowrap;
+}
+
+.nocto-console .lang-chip > button > svg {
+  flex-shrink: 0;
+  color: #D5DCE6;
+}
+
+.nocto-console .crumb {
+  min-width: 0;
+  margin-right: 8px;
+}
+
+.nocto-console .sec-card-actions {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  border-top: 1px solid rgba(255, 255, 255, .07);
+  padding-top: 20px;
+}
+
+.nocto-console .sec-grid .sec-action {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  gap: 7px;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  min-height: 0;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, .04);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: normal;
+  text-align: center;
+  cursor: pointer;
+}
+
+.nocto-console .sec-grid .sec-action:hover:not(:disabled) {
+  background: rgba(255, 255, 255, .08);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.nocto-console .sec-grid .sec-action.sec-action-danger {
+  background: transparent;
+  border-color: rgba(239, 68, 68, .6);
+  color: #ef4444;
+}
+
+.nocto-console .sec-grid .sec-action.sec-action-danger:hover:not(:disabled) {
+  background: rgba(239, 68, 68, .10);
+  border-color: rgba(239, 68, 68, .6);
+  color: #ef4444;
+}

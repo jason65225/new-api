@@ -68,7 +68,28 @@ export function CommandMenu() {
       const area = settings[1]
       const section = settings[2]
       if (area === 'nocto') {
-        return navigate({ to: '/system-settings/nocto/$section', params: { section } })
+        if (section === 'contact') {
+          return navigate({
+            to: '/system-settings/content/$section',
+            params: { section: 'contact' },
+          })
+        }
+        if (section === 'wallet') {
+          return navigate({
+            to: '/system-settings/billing/$section',
+            params: { section: 'wallet' },
+          })
+        }
+        if (section === 'access-tokens') {
+          return navigate({
+            to: '/system-settings/auth/$section',
+            params: { section: 'access-tokens' },
+          })
+        }
+        return navigate({
+          to: '/system-settings/site/$section',
+          params: { section: section === 'brand' ? 'brand' : 'api-base-url' },
+        })
       }
       if (area === 'site') {
         return navigate({ to: '/system-settings/site/$section', params: { section } })
