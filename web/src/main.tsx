@@ -22,7 +22,7 @@ import { StrictMode } from 'react'
 import ReactDOM from 'react-dom/client'
 
 import { NoctoIconSprite } from '@/components/nocto-icon'
-import i18n from '@/i18n/config'
+import i18n, { ensureI18n } from '@/i18n/config'
 import { installBuildMetadata } from '@/lib/build-metadata'
 import {
   DEFAULT_FAVICON,
@@ -40,7 +40,6 @@ import { getNoctoRouteTitle } from '@/features/home/nocto/use-nocto-page-title'
 import { DirectionProvider } from './context/direction-provider'
 import { FontProvider } from './context/font-provider'
 import { ThemeProvider } from './context/theme-provider'
-import './i18n/config'
 // Generated Routes
 import { routeTree } from './routeTree.gen'
 
@@ -127,7 +126,7 @@ if (!rootElement) {
 })()
 if (!rootElement.innerHTML) {
   const root = ReactDOM.createRoot(rootElement)
-  root.render(
+  void ensureI18n().then(() => root.render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>
         <NoctoIconSprite />
@@ -140,5 +139,5 @@ if (!rootElement.innerHTML) {
         </ThemeProvider>
       </QueryClientProvider>
     </StrictMode>
-  )
+  ))
 }

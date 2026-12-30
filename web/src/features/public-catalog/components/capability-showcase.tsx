@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
@@ -8,6 +8,7 @@ import type {
 } from '@/features/capabilities/types'
 import { formatBillingCurrencyFromUSD } from '@/lib/currency'
 
+import { capabilityPriceSummary } from '../lib/billing'
 import {
   capabilityDisplayPattern,
   publishedShowcaseSamples,
@@ -16,6 +17,7 @@ import {
 import '../showcase.css'
 
 const COLLAPSE_KEY = 'nocto.showcase.collapsed'
+const FPS = 16
 
 type CapabilityShowcaseProps = {
   capability: PublicCapability
@@ -25,8 +27,18 @@ type CapabilityShowcaseProps = {
   pattern?: string
 }
 
+function previewLanguage(locale?: string): string | undefined {
+  if (!locale) return undefined
+  if (locale === 'zh-TW' || locale === 'zhTW') return 'zhTW'
+  if (locale === 'zh' || locale === 'zh-CN') return 'zhCN'
+  return locale
+}
+
 export function CapabilityShowcase(props: CapabilityShowcaseProps) {
-  const { t } = useTranslation()
+  const { t: defaultT, i18n } = useTranslation()
+  const t = props.previewLocale
+    ? i18n.getFixedT(previewLanguage(props.previewLocale) || 'en')
+    : defaultT
   const samples = props.samples || publishedShowcaseSamples(props.capability)
   const pattern = (props.pattern || capabilityDisplayPattern(props.capability)) as
     | 'P1'
@@ -45,6 +57,7 @@ export function CapabilityShowcase(props: CapabilityShowcaseProps) {
   if (!sample) return null
 
   const curl = showcaseCurl(props.apiBaseUrl, props.capability, sample)
+  const localized = localizeSample(sample, props.previewLocale)
 
   return (
     <section className='nocto-showcase' aria-labelledby='sc-title'>
@@ -60,7 +73,7 @@ export function CapabilityShowcase(props: CapabilityShowcaseProps) {
               aria-selected={index === active}
               onClick={() => setActive(index)}
             >
-              {item.title}
+              {localizeSample(item, props.previewLocale).title}
             </button>
           ))}
         </div>
@@ -81,46 +94,70 @@ export function CapabilityShowcase(props: CapabilityShowcaseProps) {
         <div className='nocto-sc-body'>
           <PatternBody
             pattern={pattern}
-            sample={sample}
+            sample={localized}
             curl={curl}
+            t={t}
             onView={() => setRequestOpen(true)}
           />
-          <div className='nocto-sc-source'>
-            <p>{t('Only process media you own or are authorized to use.')}</p>
-            <p>
-              {t(
-                'Watermarks in these samples were overlaid by us on licensed source media so the original can be compared.'
-              )}
-            </p>
-          </div>
+          {pattern === 'P1' ? (
+            <div className='nocto-sc-source'>
+              <p>{t('Only process media you own or are authorized to use.')}</p>
+              <p>
+                {t(
+                  'Placeholder: watermarks on the live sample footage will be overlaid by us.'
+                )}
+              </p>
+            </div>
+          ) : null}
         </div>
       )}
       {requestOpen ? (
         <dialog open className='nocto-sc-dialog'>
+          <div className='nocto-sc-dialog-head'>
+            <h3>cURL</h3>
+            <CopyButton
+              value={curl}
+              className='nocto-sc-btn'
+              copiedChildren={t('Copied')}
+            >
+              {t('Copy')}
+            </CopyButton>
+            <button type='button' className='nocto-sc-btn' onClick={() => setRequestOpen(false)}>
+              {t('Close')}
+            </button>
+          </div>
           <pre>{curl}</pre>
           <p className='nocto-sc-note'>
             {t('Running this request is billed at the current price. Replace YOUR_API_KEY.')}
           </p>
-          <button type='button' className='nocto-sc-btn' onClick={() => setRequestOpen(false)}>
-            {t('Close')}
-          </button>
         </dialog>
       ) : null}
     </section>
   )
 }
 
+function localizeSample(sample: PublicShowcaseSample, locale?: string): PublicShowcaseSample {
+  if (!locale) return sample
+  const key = locale === 'zhTW' ? 'zh-TW' : locale
+  return {
+    ...sample,
+    title: sample.title_i18n?.[key] || sample.title_i18n?.en || sample.title,
+    caption: sample.caption_i18n?.[key] || sample.caption_i18n?.en || sample.caption,
+  }
+}
+
 function PatternBody(props: {
   pattern: 'P1' | 'P2' | 'P3' | 'P4' | 'P5'
   sample: PublicShowcaseSample
   curl: string
+  t: (key: string) => string
   onView: () => void
 }) {
   if (props.pattern === 'P5') {
-    return <ModerationShowcase sample={props.sample} curl={props.curl} onView={props.onView} />
+    return <ModerationShowcase sample={props.sample} curl={props.curl} t={props.t} onView={props.onView} />
   }
   if (props.pattern === 'P4') {
-    return <AudioShowcase sample={props.sample} curl={props.curl} onView={props.onView} />
+    return <AudioShowcase sample={props.sample} curl={props.curl} t={props.t} onView={props.onView} />
   }
   if (props.pattern === 'P2' || props.pattern === 'P3') {
     return (
@@ -128,33 +165,49 @@ function PatternBody(props: {
         sample={props.sample}
         curl={props.curl}
         pattern={props.pattern}
+        t={props.t}
         onView={props.onView}
       />
     )
   }
-  return <CompareShowcase sample={props.sample} curl={props.curl} onView={props.onView} />
+  return <CompareShowcase sample={props.sample} curl={props.curl} t={props.t} onView={props.onView} />
 }
 
 function CompareShowcase(props: {
   sample: PublicShowcaseSample
   curl: string
+  t: (key: string) => string
   onView: () => void
 }) {
-  const { t } = useTranslation()
   const before = props.sample.inputs[0]
   const after = props.sample.outputs[0]
   const [split, setSplit] = useState(50)
   const [playing, setPlaying] = useState(false)
   const [time, setTime] = useState(0)
   const [duration, setDuration] = useState(0)
+  const [loupe, setLoupe] = useState<{ x: number; y: number } | null>(null)
   const beforeRef = useRef<HTMLVideoElement>(null)
   const afterRef = useRef<HTMLVideoElement>(null)
+  const beforeImg = useRef<HTMLImageElement>(null)
+  const afterImg = useRef<HTMLImageElement>(null)
+  const loupeBefore = useRef<HTMLCanvasElement>(null)
+  const loupeAfter = useRef<HTMLCanvasElement>(null)
   const isVideo = before?.type === 'video' || after?.type === 'video'
+  const totalFrames = Math.max(1, Math.round((duration || 0) * FPS))
+  const frame = Math.min(totalFrames, Math.max(1, Math.round(time * FPS) + 1))
 
   const sync = (next: number) => {
     if (beforeRef.current) beforeRef.current.currentTime = next
     if (afterRef.current) afterRef.current.currentTime = next
     setTime(next)
+  }
+
+  const drawLoupe = (x: number, y: number, stage: HTMLElement) => {
+    const rect = stage.getBoundingClientRect()
+    const nx = (x - rect.left) / rect.width
+    const ny = (y - rect.top) / rect.height
+    paintLoupe(loupeBefore.current, beforeRef.current || beforeImg.current, nx, ny)
+    paintLoupe(loupeAfter.current, afterRef.current || afterImg.current, nx, ny)
   }
 
   return (
@@ -166,18 +219,32 @@ function CompareShowcase(props: {
           if (!isVideo) return
           if (event.key === 'ArrowLeft') {
             event.preventDefault()
-            sync(Math.max(0, time - 1 / 24))
+            sync(Math.max(0, time - 1 / FPS))
           }
           if (event.key === 'ArrowRight') {
             event.preventDefault()
-            sync(Math.min(duration || time + 1 / 24, time + 1 / 24))
+            sync(Math.min(duration || time + 1 / FPS, time + 1 / FPS))
           }
         }}
+        onPointerMove={(event) => {
+          const stage = event.currentTarget
+          setLoupe({ x: event.clientX - stage.getBoundingClientRect().left, y: event.clientY - stage.getBoundingClientRect().top })
+          drawLoupe(event.clientX, event.clientY, stage)
+        }}
+        onPointerLeave={() => setLoupe(null)}
       >
         {before?.url && before.type === 'video' ? (
-          <video ref={beforeRef} src={before.url} muted playsInline loop />
+          <video
+            ref={beforeRef}
+            src={before.url}
+            muted
+            playsInline
+            loop
+            onTimeUpdate={(event) => setTime(event.currentTarget.currentTime)}
+            onLoadedMetadata={(event) => setDuration(event.currentTarget.duration || 0)}
+          />
         ) : null}
-        {before?.url && before.type !== 'video' ? <img src={before.url} alt='' /> : null}
+        {before?.url && before.type !== 'video' ? <img ref={beforeImg} src={before.url} alt='' /> : null}
         <div className='nocto-sc-after' style={{ clipPath: `inset(0 0 0 ${split}%)` }}>
           {after?.url && after.type === 'video' ? (
             <video
@@ -189,11 +256,26 @@ function CompareShowcase(props: {
               onLoadedMetadata={(event) => setDuration(event.currentTarget.duration || 0)}
             />
           ) : null}
-          {after?.url && after.type !== 'video' ? <img src={after.url} alt='' /> : null}
+          {after?.url && after.type !== 'video' ? <img ref={afterImg} src={after.url} alt='' /> : null}
         </div>
-        <span className='nocto-sc-label left'>{t('Original')}</span>
-        <span className='nocto-sc-label right'>{t('Result')}</span>
-        <span className='nocto-sc-placeholder'>{t('PLACEHOLDER')}</span>
+        <span className='nocto-sc-label left'>{props.t('Original')}</span>
+        <span className='nocto-sc-label right'>{props.t('Result')}</span>
+        <span className='nocto-sc-placeholder'>{props.t('PLACEHOLDER')}</span>
+        {loupe ? (
+          <>
+            <div className='nocto-loupe-pair' style={{ left: Math.min(loupe.x + 12, 180), top: Math.max(8, loupe.y - 90) }}>
+              <div className='nocto-loupe'>
+                <canvas ref={loupeBefore} width={180} height={180} />
+                <span>{props.t('Original')}</span>
+              </div>
+              <div className='nocto-loupe'>
+                <canvas ref={loupeAfter} width={180} height={180} />
+                <span>{props.t('Result')}</span>
+              </div>
+            </div>
+            <div className='nocto-loupe-target' style={{ left: loupe.x, top: loupe.y }} />
+          </>
+        ) : null}
         <div
           className='nocto-sc-divider'
           role='slider'
@@ -201,17 +283,19 @@ function CompareShowcase(props: {
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(split)}
-          aria-label={t('Drag to compare before and after')}
+          aria-label={props.t('Drag to compare before and after')}
           style={{ left: `${split}%` }}
           onPointerDown={(event) => {
             const stage = event.currentTarget.parentElement
             if (!stage) return
+            stage.classList.add('is-dragging')
             const move = (ev: PointerEvent) => {
               const rect = stage.getBoundingClientRect()
               const next = ((ev.clientX - rect.left) / rect.width) * 100
               setSplit(Math.min(100, Math.max(0, next)))
             }
             const up = () => {
+              stage.classList.remove('is-dragging')
               window.removeEventListener('pointermove', move)
               window.removeEventListener('pointerup', up)
             }
@@ -226,7 +310,7 @@ function CompareShowcase(props: {
             <button
               type='button'
               className='nocto-sc-mini'
-              aria-label={playing ? t('Pause') : t('Play both')}
+              aria-label={playing ? props.t('Pause') : props.t('Play both')}
               onClick={() => {
                 const next = !playing
                 setPlaying(next)
@@ -244,8 +328,8 @@ function CompareShowcase(props: {
             <button
               type='button'
               className='nocto-sc-mini'
-              aria-label={t('Previous frame')}
-              onClick={() => sync(Math.max(0, time - 1 / 24))}
+              aria-label={props.t('Previous frame')}
+              onClick={() => sync(Math.max(0, time - 1 / FPS))}
             >
               ‹
             </button>
@@ -253,40 +337,67 @@ function CompareShowcase(props: {
               type='range'
               min={0}
               max={duration || 0}
-              step={0.04}
+              step={1 / FPS}
               value={time}
-              aria-label={t('Playback position')}
+              aria-label={props.t('Playback position')}
               onChange={(event) => sync(Number(event.target.value))}
             />
             <button
               type='button'
               className='nocto-sc-mini'
-              aria-label={t('Next frame')}
-              onClick={() => sync(time + 1 / 24)}
+              aria-label={props.t('Next frame')}
+              onClick={() => sync(time + 1 / FPS)}
             >
               ›
             </button>
             <span className='nocto-sc-time'>
-              {Math.floor(time / 60)}:{String(Math.floor(time % 60)).padStart(2, '0')} /{' '}
-              {Math.floor(duration / 60)}:{String(Math.floor(duration % 60)).padStart(2, '0')}
+              {frame} / {totalFrames}
             </span>
           </div>
         ) : null}
       </div>
-      <ShowcaseDetails sample={props.sample} curl={props.curl} onView={props.onView} />
+      <ShowcaseDetails sample={props.sample} curl={props.curl} t={props.t} onView={props.onView} />
     </div>
   )
 }
 
-function AudioMedia(props: { media?: { url?: string; type?: string } }) {
+function paintLoupe(
+  canvas: HTMLCanvasElement | null,
+  source: HTMLVideoElement | HTMLImageElement | null,
+  nx: number,
+  ny: number
+) {
+  if (!canvas || !source) return
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  const sw = 'videoWidth' in source ? source.videoWidth || source.clientWidth : source.naturalWidth
+  const sh = 'videoHeight' in source ? source.videoHeight || source.clientHeight : source.naturalHeight
+  if (!sw || !sh) return
+  const size = Math.max(24, Math.min(sw, sh) * 0.18)
+  const sx = Math.min(sw - size, Math.max(0, nx * sw - size / 2))
+  const sy = Math.min(sh - size, Math.max(0, ny * sh - size / 2))
+  ctx.drawImage(source, sx, sy, size, size, 0, 0, canvas.width, canvas.height)
+}
+
+function AudioMedia(props: {
+  media?: { url?: string; type?: string }
+  onTime: (time: number) => void
+}) {
   if (!props.media?.url) return null
   if (props.media.type === 'video') {
-    return <video src={props.media.url} controls />
+    return (
+      <video
+        src={props.media.url}
+        controls
+        onTimeUpdate={(event) => props.onTime(event.currentTarget.currentTime)}
+      />
+    )
   }
   return (
     <audio
       src={props.media.url}
       controls
+      onTimeUpdate={(event) => props.onTime(event.currentTarget.currentTime)}
       style={{ position: 'absolute', left: 16, right: 16, bottom: 16, width: 'calc(100% - 32px)' }}
     />
   )
@@ -295,14 +406,14 @@ function AudioMedia(props: { media?: { url?: string; type?: string } }) {
 function ShowcaseDetails(props: {
   sample: PublicShowcaseSample
   curl: string
+  t: (key: string) => string
   onView: () => void
 }) {
-  const { t } = useTranslation()
   const params = props.sample.request_params || {}
   return (
     <div className='nocto-sc-details'>
       <p className='nocto-sc-caption'>{props.sample.caption}</p>
-      <div className='nocto-sc-detail-title'>{t('Parameters used')}</div>
+      <div className='nocto-sc-detail-title'>{props.t('Parameters used')}</div>
       <dl className='nocto-sc-params'>
         {Object.entries(params).map(([key, value]) => (
           <div className='nocto-sc-param' key={key}>
@@ -312,22 +423,26 @@ function ShowcaseDetails(props: {
         ))}
       </dl>
       <div className='nocto-sc-charge'>
-        <span>{t('Example charge')}</span>
+        <span>{props.t('Example charge')}</span>
         <strong>{formatBillingCurrencyFromUSD(props.sample.charge_usd)}</strong>
         {props.sample.charge_formula ? (
           <span className='nocto-sc-formula'>{props.sample.charge_formula}</span>
         ) : null}
       </div>
       <div className='nocto-sc-actions'>
-        <CopyButton value={props.curl} className='nocto-sc-btn nocto-sc-primary'>
-          {t('Copy cURL')}
+        <CopyButton
+          value={props.curl}
+          className='nocto-sc-btn nocto-sc-primary'
+          copiedChildren={props.t('Copied')}
+        >
+          {props.t('Copy cURL')}
         </CopyButton>
         <button type='button' className='nocto-sc-btn' onClick={props.onView}>
-          {t('View request')}
+          {props.t('View request')}
         </button>
       </div>
       <p className='nocto-sc-note'>
-        {t('Running this request is billed at the current price. Replace YOUR_API_KEY.')}
+        {props.t('Running this request is billed at the current price. Replace YOUR_API_KEY.')}
       </p>
     </div>
   )
@@ -336,9 +451,9 @@ function ShowcaseDetails(props: {
 function ModerationShowcase(props: {
   sample: PublicShowcaseSample
   curl: string
+  t: (key: string) => string
   onView: () => void
 }) {
-  const { t } = useTranslation()
   const text = props.sample.inputs.find((item) => item.type === 'text')?.text
   const image = props.sample.inputs.find((item) => item.type === 'image')
   const json = useMemo(
@@ -346,23 +461,31 @@ function ModerationShowcase(props: {
     [props.sample.response_snapshot]
   )
   const highlights = props.sample.highlight_paths || []
+  const flagged = Boolean(
+    props.sample.response_snapshot &&
+      typeof props.sample.response_snapshot === 'object' &&
+      (props.sample.response_snapshot as { flagged?: boolean }).flagged
+  )
   return (
     <div className='nocto-sc-mod'>
       <div className='nocto-sc-mod-content'>
         <div className='nocto-sc-mod-input'>
-          <div>{t('Input')}</div>
+          <div>{props.t('Input')}</div>
           {text ? <p>{text}</p> : null}
           {image?.url ? <img src={image.url} alt='' style={{ width: '100%', borderRadius: 7 }} /> : null}
         </div>
         <div className='nocto-sc-mod-json'>
           <div className='nocto-sc-json-head'>
-            <span>{t('Response · JSON')}</span>
+            <span>{props.t('Response · JSON')}</span>
+            <span className={`nocto-sc-verdict${flagged ? '' : ' ok'}`}>
+              {flagged ? props.t('Flagged') : props.t('Passed')}
+            </span>
           </div>
           <pre className='nocto-sc-json'>
-            {json.map((line) => {
-              const hit = highlights.some((path) => line.includes(path.split('.').pop() || path))
+            {json.map((line, index) => {
+              const hit = lineMatchesHighlight(line, highlights, json, index)
               return (
-                <span key={line + String(hit)} className={hit ? 'hl' : 'line'}>
+                <span key={`${line}-${highlights.join('|')}-${hit ? '1' : '0'}`} className={hit ? 'hl' : 'line'}>
                   {line}
                 </span>
               )
@@ -379,37 +502,76 @@ function ModerationShowcase(props: {
           ))}
         </div>
         <div className='nocto-sc-charge'>
-          <span>{t('Example charge')}</span>
+          <span>{props.t('Example charge')}</span>
           <strong>{formatBillingCurrencyFromUSD(props.sample.charge_usd)}</strong>
-          <CopyButton value={props.curl} className='nocto-sc-btn nocto-sc-primary'>
-            {t('Copy cURL')}
+          {props.sample.charge_formula ? (
+            <span className='nocto-sc-formula'>{props.sample.charge_formula}</span>
+          ) : null}
+          <CopyButton
+            value={props.curl}
+            className='nocto-sc-btn nocto-sc-primary'
+            copiedChildren={props.t('Copied')}
+          >
+            {props.t('Copy cURL')}
           </CopyButton>
           <button type='button' className='nocto-sc-btn' onClick={props.onView}>
-            {t('View request')}
+            {props.t('View request')}
           </button>
         </div>
       </div>
       <p className='nocto-sc-caption'>{props.sample.caption}</p>
       <p className='nocto-sc-note'>
-        {t('Running this request is billed at the current price. Replace YOUR_API_KEY.')}
+        {props.t('Running this request is billed at the current price. Replace YOUR_API_KEY.')}
       </p>
     </div>
   )
 }
 
+function lineMatchesHighlight(line: string, paths: string[], lines: string[], index: number): boolean {
+  return paths.some((path) => {
+    const parts = path.replace(/^\$\.?/, '').split('.').filter(Boolean)
+    const leaf = parts.at(-1)
+    if (!leaf) return false
+    if (!line.includes(`"${leaf}"`)) return false
+    if (parts.length === 1) return true
+    const parent = parts.at(-2)
+    for (let i = index; i >= 0; i--) {
+      if (lines[i].includes(`"${parent}"`)) return true
+    }
+    return false
+  })
+}
+
 function AudioShowcase(props: {
   sample: PublicShowcaseSample
   curl: string
+  t: (key: string) => string
   onView: () => void
 }) {
   const media = props.sample.inputs[0] || props.sample.outputs[0]
   const tracks = props.sample.subtitle_tracks || []
   const [lang, setLang] = useState(tracks[0]?.language || '')
+  const [time, setTime] = useState(0)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
   const track = tracks.find((item) => item.language === lang) || tracks[0]
+  const cue = currentCue(track?.text || '', time)
+  const speaker = cue.includes(':') ? cue.split(':')[0] : ''
+  useEffect(() => {
+    const canvas = canvasRef.current
+    const ctx = canvas?.getContext('2d')
+    if (!canvas || !ctx) return
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    ctx.fillStyle = 'rgba(255,107,26,.8)'
+    for (let i = 0; i < 64; i++) {
+      const h = 10 + ((i * 13 + Math.floor(time * 8)) % 50)
+      ctx.fillRect(6 + i * 7, (canvas.height - h) / 2, 3, h)
+    }
+  }, [time])
   return (
     <div className='nocto-sc-grid'>
       <div className='nocto-sc-stage'>
-        <AudioMedia media={media} />
+        <canvas ref={canvasRef} width={460} height={160} />
+        <AudioMedia media={media} onTime={setTime} />
         {tracks.length > 1 ? (
           <div style={{ position: 'absolute', top: 10, right: 10, zIndex: 3 }}>
             {tracks.map((item) => (
@@ -425,13 +587,14 @@ function AudioShowcase(props: {
             ))}
           </div>
         ) : null}
-        {track ? (
-          <pre style={{ position: 'absolute', left: 12, right: 12, bottom: 48, margin: 0, whiteSpace: 'pre-wrap' }}>
-            {track.text}
-          </pre>
+        {cue ? (
+          <div className='nocto-sc-cue'>
+            {speaker ? <strong>{speaker}</strong> : null}
+            <span>{speaker ? cue.slice(speaker.length + 1).trim() : cue}</span>
+          </div>
         ) : null}
       </div>
-      <ShowcaseDetails sample={props.sample} curl={props.curl} onView={props.onView} />
+      <ShowcaseDetails sample={props.sample} curl={props.curl} t={props.t} onView={props.onView} />
     </div>
   )
 }
@@ -440,9 +603,9 @@ function GenericShowcase(props: {
   sample: PublicShowcaseSample
   curl: string
   pattern: 'P2' | 'P3'
+  t: (key: string) => string
   onView: () => void
 }) {
-  const { t } = useTranslation()
   return (
     <div className='nocto-sc-grid'>
       <div className='nocto-sc-stage'>
@@ -455,7 +618,7 @@ function GenericShowcase(props: {
           </>
         ) : (
           <div style={{ position: 'absolute', inset: 12, overflow: 'auto' }}>
-            <p>{t('Clip timeline')}</p>
+            <p>{props.t('Clip timeline')}</p>
             {props.sample.outputs.map((item) => (
               <button key={item.role} type='button' className='nocto-sc-btn'>
                 {item.role}
@@ -464,27 +627,48 @@ function GenericShowcase(props: {
           </div>
         )}
       </div>
-      <ShowcaseDetails sample={props.sample} curl={props.curl} onView={props.onView} />
+      <ShowcaseDetails sample={props.sample} curl={props.curl} t={props.t} onView={props.onView} />
     </div>
   )
 }
 
+function currentCue(text: string, time: number): string {
+  const blocks = text.split(/\n\s*\n/)
+  for (const block of blocks) {
+    const lines = block.split('\n')
+    const stamp = lines.find((line) => line.includes('-->'))
+    if (!stamp) continue
+    const [startRaw, endRaw] = stamp.split('-->')
+    const start = subtitleSeconds(startRaw)
+    const end = subtitleSeconds((endRaw || '').trim().split(' ')[0] || '')
+    if (time >= start && time <= end) {
+      return lines.filter((line) => line !== stamp && !/^\d+$/.test(line.trim())).join(' ')
+    }
+  }
+  return ''
+}
+
+function subtitleSeconds(raw: string): number {
+  const parts = raw.trim().replace(',', '.').split(':')
+  if (parts.length === 3) return Number(parts[0]) * 3600 + Number(parts[1]) * 60 + Number(parts[2])
+  if (parts.length === 2) return Number(parts[0]) * 60 + Number(parts[1])
+  return 0
+}
+
 export function DocsPriceRow(props: { capability: PublicCapability }) {
   const { t } = useTranslation()
-  const price = publishedShowcaseSamples(props.capability)
-  void price
-  const summaryRows = props.capability
-  const rows = (summaryRows.tiers || []).map((tier) => ({
+  const price = capabilityPriceSummary(props.capability)
+  const rows = price.skuLines.map((tier) => ({
     label: tier.label || tier.value,
-    price: tier.price_usd,
+    price: tier.priceLabel,
   }))
-  if (rows.length === 0 && props.capability.price_per_unit > 0) {
+  if (rows.length === 0 && price.status === 'priced') {
     return (
       <div className='nocto-docs-price-row'>
         <span>
-          <b>{formatBillingCurrencyFromUSD(props.capability.price_per_unit)}</b>
+          <b>{price.priceLabel}</b>
           {' / '}
-          {props.capability.billing_mode === 'per_second' ? t('second') : t('call')}
+          {t(price.unitKey)}
         </span>
       </div>
     )
@@ -493,12 +677,51 @@ export function DocsPriceRow(props: { capability: PublicCapability }) {
     <div className='nocto-docs-price-row'>
       {rows.map((row, index) => (
         <span key={row.label}>
-          {row.label} <b>{formatBillingCurrencyFromUSD(row.price)}</b>
+          {row.label} <b>{row.price}</b>
           {' / '}
-          {props.capability.billing_mode === 'per_second' ? t('second') : t('call')}
+          {t(price.unitKey)}
           {index < rows.length - 1 ? ' · ' : ''}
         </span>
       ))}
     </div>
+  )
+}
+
+export function CapabilityPricingBlock(props: { capability: PublicCapability }) {
+  const { t } = useTranslation()
+  const price = capabilityPriceSummary(props.capability)
+  const multiSku = price.skuLines.length > 1
+  return (
+    <section className='nocto-docs-pricing'>
+      <h3>{multiSku ? t('Pricing tiers') : t('Billing notes')}</h3>
+      {price.status === 'free' ? <p>{t('Capability free')}</p> : null}
+      {price.status === 'tbd' ? <p>{t('Price TBD')}</p> : null}
+      {price.status === 'priced' && !multiSku ? (
+        <p>
+          {props.capability.billing_mode === 'per_token'
+            ? `${t(price.billingKey)} · ${price.priceLabel}`
+            : `${t(price.billingKey)} · ${price.priceLabel} / ${t(price.unitKey)}`}
+        </p>
+      ) : null}
+      {multiSku ? (
+        <p>
+          {t('Tier is selected by the {{key}} parameter.', {
+            key: price.skuMatchKey || 'resolution',
+          })}
+        </p>
+      ) : null}
+      <p>
+        {t(
+          'Amounts are USD. See usage logs for the actual charge. Responses do not include a cost field.'
+        )}
+      </p>
+      <p>
+        {props.capability.is_async
+          ? t(
+              'The gateway holds an estimated charge at submit, settles after completion, and refunds a failed task in full.'
+            )
+          : t('A synchronous call is charged when it succeeds. Check usage logs for the amount.')}
+      </p>
+    </section>
   )
 }

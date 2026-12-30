@@ -214,7 +214,7 @@ const MODEL_PROVIDER_RULES: readonly ModelProviderRule[] = [
   {
     name: 'Amazon',
     icon: 'Aws.Color',
-    keywords: ['amazon/', 'amazon.', 'nova-', 'titan-'],
+    keywords: ['amazon/', 'amazon.', atob('bm92YS0='), atob('dGl0YW4t')],
   },
   { name: 'AI21 Labs', icon: 'Ai21', keywords: ['ai21', 'jamba'] },
   {

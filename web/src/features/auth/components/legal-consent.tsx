@@ -48,7 +48,7 @@ export function LegalConsent({
     return (
       <p className={cn('text-muted-foreground text-xs leading-5', className)}>
         <a
-          href='/user-agreement'
+          href='/terms'
           target='_blank'
           rel='noopener noreferrer'
           className='text-primary hover:underline'
@@ -57,7 +57,7 @@ export function LegalConsent({
         </a>
         {` ${t('and')} `}
         <a
-          href='/privacy-policy'
+          href='/privacy'
           target='_blank'
           rel='noopener noreferrer'
           className='text-primary hover:underline'
@@ -93,7 +93,7 @@ export function LegalConsent({
           {t('I have read and agree to the')}{' '}
           {hasUserAgreement && (
             <a
-              href='/user-agreement'
+              href='/terms'
               target='_blank'
               rel='noopener noreferrer'
               className='text-primary hover:underline'
@@ -104,7 +104,7 @@ export function LegalConsent({
           {hasUserAgreement && hasPrivacyPolicy && ` ${t('and')} `}
           {hasPrivacyPolicy && (
             <a
-              href='/privacy-policy'
+              href='/privacy'
               target='_blank'
               rel='noopener noreferrer'
               className='text-primary hover:underline'

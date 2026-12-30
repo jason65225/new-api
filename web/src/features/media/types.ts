@@ -29,6 +29,7 @@ export type MediaAsset = {
   created_time: number
   url?: string
   in_use?: boolean
+  locked?: boolean
   used_by?: MediaReference[]
 }
 

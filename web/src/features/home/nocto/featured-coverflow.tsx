@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { PublicCapability, PublicShowcaseSample } from '@/features/capabilities/types'
+import { NoctoContainer } from '@/features/home/nocto/nocto-container'
 import { usePublicCapabilities } from '@/features/public-catalog/hooks/use-public-capabilities'
 import { capabilityDisplayPattern, featuredPriceLine } from '@/features/public-catalog/lib/showcase'
 import { api } from '@/lib/api'
@@ -28,10 +29,17 @@ export function FeaturedCoverflow() {
   const [items, setItems] = useState<FeaturedItem[]>([])
   const [active, setActive] = useState(0)
   const [paused, setPaused] = useState(false)
+  const [offscreen, setOffscreen] = useState(false)
+  const [hidden, setHidden] = useState(false)
+  const [stageSize, setStageSize] = useState({ width: 1200, card: 436 })
+  const [progressKey, setProgressKey] = useState(0)
   const sectionRef = useRef<HTMLElement | null>(null)
+  const stageRef = useRef<HTMLDivElement | null>(null)
   const reduced =
     typeof window !== 'undefined' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const mobile =
+    typeof window !== 'undefined' && window.matchMedia('(max-width:699px)').matches
 
   useEffect(() => {
     let mounted = true
@@ -52,21 +60,66 @@ export function FeaturedCoverflow() {
   }, [i18n.language, i18n.resolvedLanguage])
 
   useEffect(() => {
-    if (reduced || paused || items.length < 2) return
+    const node = sectionRef.current
+    if (!node) return
+    const io = new IntersectionObserver(
+      (entries) => setOffscreen(!entries[0]?.isIntersecting),
+      { threshold: 0.15 }
+    )
+    io.observe(node)
+    const onVis = () => setHidden(document.hidden)
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      io.disconnect()
+      document.removeEventListener('visibilitychange', onVis)
+    }
+  }, [items.length])
+
+  useEffect(() => {
+    const measure = () => {
+      const stage = stageRef.current
+      const card = stage?.querySelector('.b6-card') as HTMLElement | null
+      setStageSize({
+        width: stage?.clientWidth || 1200,
+        card: card?.offsetWidth || 436,
+      })
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [items.length])
+
+  const autoplayPaused = reduced || paused || offscreen || hidden || items.length < 2
+
+  useEffect(() => {
+    if (autoplayPaused) return
     const id = window.setInterval(() => {
       setActive((current) => (current + 1) % items.length)
+      setProgressKey((value) => value + 1)
     }, 6000)
     return () => window.clearInterval(id)
-  }, [items.length, paused, reduced])
+  }, [autoplayPaused, items.length])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'ArrowRight') setActive((current) => (current + 1) % items.length)
-      if (event.key === 'ArrowLeft') setActive((current) => (current - 1 + items.length) % items.length)
+      if (items.length === 0 || offscreen) return
+      const target = event.target as HTMLElement | null
+      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return
+      if (!sectionRef.current?.contains(document.activeElement) && document.activeElement !== document.body) {
+        return
+      }
+      if (event.key === 'ArrowRight') {
+        setActive((current) => (current + 1) % items.length)
+        setProgressKey((value) => value + 1)
+      }
+      if (event.key === 'ArrowLeft') {
+        setActive((current) => (current - 1 + items.length) % items.length)
+        setProgressKey((value) => value + 1)
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [items.length])
+  }, [items.length, offscreen])
 
   const capabilities = capabilitiesQuery.data
   const byId = useMemo(() => {
@@ -77,6 +130,11 @@ export function FeaturedCoverflow() {
 
   if (items.length < 3) return null
 
+  const go = (index: number) => {
+    setActive(index)
+    setProgressKey((value) => value + 1)
+  }
+
   return (
     <section
       id='capabilities'
@@ -85,111 +143,156 @@ export function FeaturedCoverflow() {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
     >
-      <div style={{ textAlign: 'center', marginBottom: 28 }}>
-        <h2 style={{ margin: 0, fontSize: 44, letterSpacing: '-0.035em', fontWeight: 700 }}>
-          {t('Featured capabilities title')}
-          <span style={{ color: '#FF6B1A' }}>{t('Featured capabilities accent')}</span>
-        </h2>
-        <div
-          aria-hidden='true'
-          style={{
-            width: 88,
-            height: 2,
-            margin: '16px auto 14px',
-            borderRadius: 99,
-            background: 'linear-gradient(90deg, transparent, #FF6B1A, transparent)',
-          }}
-        />
-        <p style={{ margin: 0, color: '#8E9AAB', fontSize: 15 }}>
-          {t('Six flagship capabilities. See the result, then decide what to integrate.')}
-        </p>
-      </div>
-      <div className='b6-layout'>
-        <div
-          className='b6-stage'
-          onPointerDown={(event) => {
-            const startX = event.clientX
-            const up = (ev: PointerEvent) => {
-              const dx = ev.clientX - startX
-              if (dx > 40) setActive((current) => (current - 1 + items.length) % items.length)
-              if (dx < -40) setActive((current) => (current + 1) % items.length)
-              window.removeEventListener('pointerup', up)
-            }
-            window.addEventListener('pointerup', up)
-          }}
-        >
-          {items.map((item, index) => {
-            const offset = coverflowOffset(index, active, items.length)
-            const capability = byId.get(item.public_id)
-            return (
-              <article
-                key={item.public_id}
-                className={`b6-card${index === active ? ' is-active' : ''}${offset > 0 ? ' b6-right' : ''}`}
-                style={cardStyle(offset, reduced)}
-              >
-                <div className='b6-inner'>
-                  <div className='b6-media'>
-                    <FeaturedMedia item={item} active={index === active} capability={capability} />
-                    <Link
-                      to='/docs'
-                      search={{ capability: item.public_id }}
-                      className='b6-pill'
-                      tabIndex={index === active ? 0 : -1}
-                      aria-disabled={index !== active}
-                      onClick={(event) => {
-                        if (index !== active) event.preventDefault()
-                      }}
-                    >
-                      {t('View API docs pill')}
-                    </Link>
-                  </div>
-                  <div className='b6-panel'>
-                    <div className='b6-titlerow'>
-                      <h3>{item.name}</h3>
-                      {index === active ? (
-                        <span className='b6-counter'>
-                          {index + 1} / {items.length}
-                        </span>
+      <NoctoContainer>
+        <div style={{ textAlign: 'center', marginBottom: 28 }}>
+          <h2 style={{ margin: 0, fontSize: 44, letterSpacing: '-0.035em', fontWeight: 700 }}>
+            {t('Featured capabilities title')}
+            <span style={{ color: '#FF6B1A' }}>{t('Featured capabilities accent')}</span>
+          </h2>
+          <div
+            aria-hidden='true'
+            style={{
+              width: 88,
+              height: 2,
+              margin: '16px auto 14px',
+              borderRadius: 99,
+              background: 'linear-gradient(90deg, transparent, #FF6B1A, transparent)',
+            }}
+          />
+          <p style={{ margin: 0, color: '#8E9AAB', fontSize: 15 }}>
+            {t('Six flagship capabilities. See the result, then decide what to integrate.')}
+          </p>
+        </div>
+        <div className='b6-layout'>
+          <div
+            className='b6-stage'
+            ref={stageRef}
+            onPointerDown={(event) => {
+              const startX = event.clientX
+              const up = (ev: PointerEvent) => {
+                const dx = ev.clientX - startX
+                if (items.length > 0 && dx > 40) go((active - 1 + items.length) % items.length)
+                if (items.length > 0 && dx < -40) go((active + 1) % items.length)
+                window.removeEventListener('pointerup', up)
+              }
+              window.addEventListener('pointerup', up)
+            }}
+          >
+            {items.map((item, index) => {
+              const offset = coverflowOffset(index, active, items.length)
+              const capability = byId.get(item.public_id)
+              const price = capability ? featuredPriceLine(capability, t) : ''
+              const rest = [item.category, item.endpoint_path].filter(Boolean).join(' · ')
+              return (
+                <article
+                  key={item.public_id}
+                  className={`b6-card${index === active ? ' is-active' : ''}${offset > 0 ? ' b6-right' : ''}`}
+                  style={cardStyle(offset, reduced, mobile, stageSize.width, stageSize.card)}
+                >
+                  <div className='b6-inner'>
+                    <BleedCanvas item={item} />
+                    <div className='b6-media'>
+                      <FeaturedMedia item={item} active={index === active} capability={capability} />
+                      <Link
+                        to='/docs'
+                        search={{ capability: item.public_id }}
+                        className='b6-pill'
+                        tabIndex={index === active ? 0 : -1}
+                        aria-disabled={index !== active}
+                        onClick={(event) => {
+                          if (index !== active) event.preventDefault()
+                        }}
+                      >
+                        ⤢ {t('View API docs pill')}
+                      </Link>
+                    </div>
+                    <div className='b6-panel'>
+                      <div className='b6-titlerow'>
+                        <h3>{item.name}</h3>
+                        {index === active ? (
+                          <span className='b6-counter'>
+                            {index + 1} / {items.length}
+                          </span>
+                        ) : null}
+                      </div>
+                      <div className='b6-sub'>{item.description}</div>
+                      <p className='b6-benefit'>{item.description}</p>
+                      {capability ? (
+                        <div className='b6-meta'>
+                          <span>
+                            <svg viewBox='0 0 24 24' aria-hidden='true'>
+                              <path d='M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z' />
+                              <circle cx='12' cy='11' r='2.2' />
+                            </svg>
+                            {price}
+                          </span>
+                          {rest ? <span className='b6-meta-2'>{rest}</span> : null}
+                        </div>
                       ) : null}
                     </div>
-                    <div className='b6-sub'>{item.description}</div>
-                    <p className='b6-benefit'>{item.description}</p>
-                    {capability ? (
-                      <div className='b6-meta'>
-                        <span>{featuredPriceLine(capability, t)}</span>
-                      </div>
-                    ) : null}
                   </div>
-                </div>
-                <button
-                  type='button'
-                  className='b6-side'
-                  aria-label={item.name}
-                  onClick={() => setActive(index)}
-                />
-              </article>
-            )
-          })}
+                  <button
+                    type='button'
+                    className='b6-side'
+                    aria-label={item.name}
+                    onClick={() => go(index)}
+                  />
+                </article>
+              )
+            })}
+          </div>
+          <div className='b6-dots' role='tablist'>
+            {items.map((item, index) => (
+              <button
+                key={item.public_id}
+                type='button'
+                className='b6-dot'
+                aria-label={item.name}
+                aria-current={index === active}
+                onClick={() => go(index)}
+              >
+                <span>
+                  <i
+                    key={index === active ? progressKey : 'idle'}
+                    className={index === active && !autoplayPaused ? 'is-running' : ''}
+                    style={{
+                      transform:
+                        index === active && (autoplayPaused || reduced) ? 'scaleX(1)' : undefined,
+                    }}
+                  />
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
-        <div className='b6-dots' role='tablist'>
-          {items.map((item, index) => (
-            <button
-              key={item.public_id}
-              type='button'
-              className='b6-dot'
-              aria-label={item.name}
-              aria-current={index === active}
-              onClick={() => setActive(index)}
-            >
-              <span>
-                <i style={{ transform: index === active ? 'scaleX(1)' : 'scaleX(0)' }} />
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
+      </NoctoContainer>
     </section>
+  )
+}
+
+function BleedCanvas(props: { item: FeaturedItem }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const src =
+    props.item.sample?.outputs[0]?.url ||
+    props.item.sample?.inputs[0]?.url ||
+    props.item.cover_url ||
+    props.item.icon_url
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas || !src) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+    const image = new Image()
+    image.crossOrigin = 'anonymous'
+    image.addEventListener('load', () => ctx.drawImage(image, 0, 0, canvas.width, canvas.height))
+    image.src = src
+  }, [src])
+  return (
+    <div className='b6-bleed' aria-hidden='true'>
+      <canvas ref={canvasRef} width={320} height={200} />
+    </div>
   )
 }
 
@@ -209,20 +312,12 @@ function FeaturedMedia(props: {
     return src ? <img src={src} alt='' /> : null
   }
   if (pattern === 'P5') {
-    const image = sample.inputs.find((entry) => entry.url)
-    return (
-      <>
-        {image?.url ? <img src={image.url} alt='' /> : null}
-        <div className='b6-demo-code' style={{ opacity: 1 }}>
-          {JSON.stringify(sample.response_snapshot ?? {}, null, 0).slice(0, 80)}
-        </div>
-      </>
-    )
+    return <HomeAnalysis sample={sample} />
   }
   if (pattern === 'P4') {
     return <HomeAudio sample={sample} />
   }
-  return <HomeCompare sample={sample} capability={props.capability} t={t} />
+  return <HomeCompare key={sample.id} sample={sample} capability={props.capability} t={t} />
 }
 
 function HomeCompare(props: {
@@ -234,13 +329,17 @@ function HomeCompare(props: {
   const after = props.sample.outputs[0]
   const [phase, setPhase] = useState<'queued' | 'processing' | 'done'>('queued')
   const [split, setSplit] = useState(0)
+  const [settled, setSettled] = useState(false)
+  const stageRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const a = window.setTimeout(() => setPhase('processing'), 700)
+    const settle = window.setTimeout(() => setSettled(true), 750)
+    const a = window.setTimeout(() => setPhase('processing'), 900)
     const b = window.setTimeout(() => {
       setPhase('done')
       setSplit(50)
-    }, 1800)
+    }, 2000)
     return () => {
+      window.clearTimeout(settle)
       window.clearTimeout(a)
       window.clearTimeout(b)
     }
@@ -250,8 +349,11 @@ function HomeCompare(props: {
       ? ` · ${(props.sample.elapsed_ms / 1000).toFixed(1)}s`
       : ''
   const params = props.sample.request_params || {}
+  const extra = Object.entries(params)
+    .filter(([key]) => key !== 'model')
+    .slice(0, 3)
   return (
-    <>
+    <div ref={stageRef} style={{ position: 'absolute', inset: 0 }}>
       <CoverMedia item={before} />
       <div className='b6-after' style={{ position: 'absolute', inset: 0, clipPath: `inset(0 0 0 ${split}%)` }}>
         <CoverMedia item={after} />
@@ -260,16 +362,43 @@ function HomeCompare(props: {
         <div
           role='slider'
           aria-label={props.t('Drag to compare before and after')}
+          onPointerDown={(event) => {
+            const stage = stageRef.current
+            if (!stage) return
+            const move = (ev: PointerEvent) => {
+              const rect = stage.getBoundingClientRect()
+              const next = ((ev.clientX - rect.left) / rect.width) * 100
+              setSplit(Math.min(100, Math.max(0, next)))
+            }
+            const up = () => {
+              window.removeEventListener('pointermove', move)
+              window.removeEventListener('pointerup', up)
+            }
+            window.addEventListener('pointermove', move)
+            window.addEventListener('pointerup', up)
+            event.preventDefault()
+          }}
           style={{
             position: 'absolute',
             top: 0,
             bottom: 0,
             left: `${split}%`,
-            width: 2,
-            background: '#fff',
+            width: 18,
+            marginLeft: -9,
             zIndex: 5,
+            cursor: 'ew-resize',
           }}
         >
+          <span
+            style={{
+              position: 'absolute',
+              top: 0,
+              bottom: 0,
+              left: 8,
+              width: 2,
+              background: '#fff',
+            }}
+          />
           <span
             style={{
               position: 'absolute',
@@ -286,24 +415,74 @@ function HomeCompare(props: {
       ) : (
         <div className='b6-beam' style={{ left: `${phase === 'processing' ? 55 : 8}%` }} />
       )}
-      <div className='b6-demo-code'>
+      <div className={`b6-demo-code${settled ? ' is-in' : ''}`}>
         POST {props.capability?.endpoint_path || ''}
         <div>model: {String(params.model || props.capability?.public_id || '')}</div>
+        {extra.map(([key, value]) => (
+          <div key={key}>
+            {key}: {typeof value === 'string' ? value : JSON.stringify(value)}
+          </div>
+        ))}
       </div>
-      <div className='b6-demo-status'>
+      <div className={`b6-demo-status${settled ? ' is-in' : ''}`}>
         {phase === 'done' ? `succeeded${elapsed}` : phase}
       </div>
+    </div>
+  )
+}
+
+function HomeAnalysis(props: { sample: PublicShowcaseSample }) {
+  const image = props.sample.inputs.find((entry) => entry.url)
+  const snapshot = props.sample.response_snapshot
+  const boxes = detectionBoxes(snapshot)
+  const excerpt = JSON.stringify(snapshot ?? {}, null, 2)
+    .split('\n')
+    .slice(0, 8)
+    .join('\n')
+  return (
+    <>
+      {image?.url ? <img src={image.url} alt='' /> : null}
+      {boxes.map((box) => (
+        <span
+          key={`${box.x}-${box.y}-${box.w}-${box.h}`}
+          className='b6-box'
+          style={{ left: `${box.x}%`, top: `${box.y}%`, width: `${box.w}%`, height: `${box.h}%` }}
+        />
+      ))}
+      <pre className='b6-demo-code is-in'>{excerpt}</pre>
     </>
   )
 }
 
 function HomeAudio(props: { sample: PublicShowcaseSample }) {
   const media = props.sample.inputs[0]
+  const tracks = props.sample.subtitle_tracks || []
   const [playing, setPlaying] = useState(false)
+  const [time, setTime] = useState(0)
   const audioRef = useRef<HTMLAudioElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const canvas = canvasRef.current
+    const ctx = canvas?.getContext('2d')
+    if (!canvas || !ctx) return
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    ctx.fillStyle = 'rgba(255,107,26,.85)'
+    for (let i = 0; i < 48; i++) {
+      const h = 12 + ((i * 17) % 46)
+      ctx.fillRect(8 + i * 8, (canvas.height - h) / 2, 4, h)
+    }
+  }, [])
+  const cue = currentCue(tracks[0]?.text || '', time)
   return (
     <>
-      {media?.url ? <audio ref={audioRef} src={media.url} /> : null}
+      {media?.url ? (
+        <audio
+          ref={audioRef}
+          src={media.url}
+          onTimeUpdate={(event) => setTime(event.currentTarget.currentTime)}
+        />
+      ) : null}
+      <canvas ref={canvasRef} width={400} height={120} />
       <button
         type='button'
         onClick={() => {
@@ -322,6 +501,7 @@ function HomeAudio(props: { sample: PublicShowcaseSample }) {
       >
         {playing ? '❚❚' : '▶'}
       </button>
+      {cue ? <div className='b6-caption'>{cue}</div> : null}
     </>
   )
 }
@@ -340,44 +520,134 @@ function coverflowOffset(index: number, active: number, total: number): number {
   return delta
 }
 
-function cardStyle(offset: number, reduced: boolean): React.CSSProperties {
+function cardStyle(
+  offset: number,
+  reduced: boolean,
+  mobile: boolean,
+  stageWidth: number,
+  cardWidth: number
+): React.CSSProperties {
   const abs = Math.abs(offset)
-  const shown = abs <= 2
+  const shown = abs <= (mobile ? 1 : 2)
   if (offset === 0) {
     return { transform: 'translate3d(0,0,0) rotateY(0deg) scale(1)', opacity: 1, zIndex: 10 }
   }
   const sign = Math.sign(offset)
-  if (reduced) {
+  if (mobile) {
     return {
-      transform: `translate3d(${sign * (abs === 1 ? 64 : 103)}%,0,0) scale(${abs === 1 ? 0.84 : 0.7})`,
+      transform: `translate3d(${sign * (abs === 1 ? 60 : 96)}%,0,${-120 * abs}px) rotateY(${sign * -16}deg) scale(${abs === 1 ? 0.84 : 0.7})`,
       opacity: shown ? 0.7 : 0,
       filter: 'brightness(.6)',
       zIndex: 10 - abs,
       pointerEvents: shown ? 'auto' : 'none',
     }
   }
-  let x = 120
-  let z = -300
-  let rotate = 24
-  let scale = 0.62
-  if (abs === 1) {
-    x = 58
-    z = -100
-    rotate = 18
-    scale = 0.86
-  } else if (abs === 2) {
-    x = 96
-    z = -210
-    rotate = 24
-    scale = 0.72
-  }
+  const transform = desktopTransform(offset, reduced, stageWidth, cardWidth)
   let opacity = 0
   if (shown) opacity = abs === 1 ? 0.92 : 0.74
   return {
-    transform: `translate3d(${sign * x}%,0,${z}px) rotateY(${sign * -rotate}deg) scale(${scale})`,
+    transform,
     opacity,
-    filter: abs === 1 ? 'brightness(.80) saturate(.92)' : 'brightness(.62) saturate(.85)',
+    filter: cardFilter(reduced, abs),
     zIndex: 10 - abs,
     pointerEvents: shown ? 'auto' : 'none',
   }
+}
+
+function desktopTransform(offset: number, flat: boolean, stageWidth: number, cardWidth: number): string {
+  const abs = Math.abs(offset)
+  const sign = Math.sign(offset)
+  const width = cardWidth || 436
+  const stage = stageWidth || width * 3
+  const z = coverflowDepth(flat, abs)
+  const rotate = coverflowRotate(flat, abs)
+  const scale = coverflowScale(abs)
+  const theta = (sign * -rotate * Math.PI) / 180
+  const perspective = 1600
+  const edges = [-width / 2, width / 2].map((local) => {
+    const lx = local * scale
+    return { x: lx * Math.cos(theta), z: z - lx * Math.sin(theta) }
+  })
+  const edge = sign > 0 ? edges[1] : edges[0]
+  const factor = 1 / (1 - edge.z / perspective)
+  const available = Math.max(width * 0.7, stage / 2 - width / 2)
+  const target = width / 2 + available * coverflowSpread(abs)
+  const tx = (sign * target) / factor - edge.x
+  if (flat) return `translate3d(${tx}px,0,0) scale(${scale})`
+  return `translate3d(${tx}px,0,${z}px) rotateY(${sign * -rotate}deg) scale(${scale})`
+}
+
+function cardFilter(reduced: boolean, abs: number): string {
+  if (reduced && abs > 0) return 'brightness(.6)'
+  if (abs === 1) return 'brightness(.80) saturate(.92)'
+  return 'brightness(.62) saturate(.85)'
+}
+
+function coverflowDepth(flat: boolean, abs: number): number {
+  if (flat) return 0
+  if (abs === 1) return -100
+  if (abs === 2) return -210
+  return -300
+}
+
+function coverflowRotate(flat: boolean, abs: number): number {
+  if (flat) return 0
+  if (abs === 1) return 18
+  if (abs === 2) return 24
+  return 28
+}
+
+function coverflowScale(abs: number): number {
+  if (abs === 1) return 0.86
+  if (abs === 2) return 0.72
+  return 0.62
+}
+
+function coverflowSpread(abs: number): number {
+  if (abs === 1) return 0.49
+  if (abs === 2) return 1
+  return 1.12
+}
+
+function detectionBoxes(snapshot: unknown): Array<{ x: number; y: number; w: number; h: number }> {
+  if (!snapshot || typeof snapshot !== 'object') return []
+  const raw = (snapshot as { boxes?: unknown; detections?: unknown }).boxes ||
+    (snapshot as { detections?: unknown }).detections
+  if (!Array.isArray(raw)) return []
+  return raw
+    .map((item) => {
+      const row = item as Record<string, number>
+      return {
+        x: Number(row.x ?? row.left ?? 0),
+        y: Number(row.y ?? row.top ?? 0),
+        w: Number(row.w ?? row.width ?? 0),
+        h: Number(row.h ?? row.height ?? 0),
+      }
+    })
+    .filter((box) => box.w > 0 && box.h > 0)
+}
+
+function currentCue(text: string, time: number): string {
+  const blocks = text.split(/\n\s*\n/)
+  for (const block of blocks) {
+    const lines = block.split('\n')
+    const stamp = lines.find((line) => line.includes('-->'))
+    if (!stamp) continue
+    const [startRaw, endRaw] = stamp.split('-->')
+    const start = subtitleSeconds(startRaw)
+    const end = subtitleSeconds((endRaw || '').trim().split(' ')[0] || '')
+    if (time >= start && time <= end) {
+      return lines.filter((line) => line !== stamp && !/^\d+$/.test(line.trim())).join(' ')
+    }
+  }
+  return ''
+}
+
+function subtitleSeconds(raw: string): number {
+  const parts = raw.trim().replace(',', '.').split(':')
+  if (parts.length === 3) {
+    return Number(parts[0]) * 3600 + Number(parts[1]) * 60 + Number(parts[2])
+  }
+  if (parts.length === 2) return Number(parts[0]) * 60 + Number(parts[1])
+  return 0
 }

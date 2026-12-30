@@ -16,48 +16,58 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Link } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
-import { NoctoPublicLayout } from '@/features/home/nocto/nocto-public-layout'
+import { AuthLayout } from '@/features/auth/auth-layout'
 
 export function NotFoundError() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   return (
-    <NoctoPublicLayout>
-      <div className='nocto-404'>
-        <div>
-          <p className='nocto-404-status'>
-            <span className='nocto-404-status-dot' aria-hidden='true' />
-            {t('HTTP 404 · NOT FOUND')}
-          </p>
-          <strong>404</strong>
-          <h1>{t('Page not found')}</h1>
-          <p>{t('This page does not exist or may have been moved.')}</p>
-          <div className='nocto-404-actions'>
-            <Link to='/' className='nocto-cap-primary'>
-              {t('Back to Home')}
-            </Link>
-            <Link to='/docs' className='nocto-cap-secondary'>
-              {t('Browse API docs')}
-            </Link>
-          </div>
-          <div className='nocto-404-links'>
-            <Link to='/capabilities' className='nocto-404-link-card'>
-              <strong>{t('Capabilities')}</strong>
-              <span>{t('Browse published capabilities')}</span>
-            </Link>
-            <Link to='/docs' className='nocto-404-link-card'>
-              <strong>{t('API Docs')}</strong>
-              <span>{t('Open the integration guides')}</span>
-            </Link>
-            <Link to='/pricing' className='nocto-404-link-card'>
-              <strong>{t('Pricing')}</strong>
-              <span>{t('Review public unit prices')}</span>
-            </Link>
-          </div>
+    <AuthLayout>
+      <div className='card-header'>
+        <h1
+          className='text-[7rem] leading-tight font-bold'
+          style={{ color: '#F8FAFC' }}
+        >
+          404
+        </h1>
+        <h2 className='card-title'>{t('Page not found')}</h2>
+        <p className='card-subtitle'>{t('This page does not exist or may have been moved.')}</p>
+        <div className='mt-6 flex flex-wrap justify-center gap-4'>
+          <button
+            type='button'
+            onClick={() => navigate({ to: '/' })}
+            style={{
+              height: 40,
+              padding: '0 16px',
+              borderRadius: 10,
+              border: '1px solid rgba(255,138,76,0.5)',
+              background: 'linear-gradient(135deg, #FF7A2F 0%, #FF6B1A 100%)',
+              color: '#FFFFFF',
+              cursor: 'pointer',
+            }}
+          >
+            {t('Back to Home')}
+          </button>
+          <button
+            type='button'
+            onClick={() => navigate({ to: '/docs' })}
+            style={{
+              height: 40,
+              padding: '0 16px',
+              borderRadius: 10,
+              border: '1px solid rgba(255,255,255,0.14)',
+              background: 'rgba(255,255,255,0.04)',
+              color: '#F4F5F7',
+              cursor: 'pointer',
+            }}
+          >
+            {t('Browse API docs')}
+          </button>
         </div>
       </div>
-    </NoctoPublicLayout>
+    </AuthLayout>
   )
 }

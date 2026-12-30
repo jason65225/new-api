@@ -142,7 +142,7 @@ const emptyForm = {
 
 function publicIdHasUpstreamPrefix(value: string): boolean {
   const pid = value.trim()
-  return /\//.test(pid) || /^(xj|xingjian)[-_]/i.test(pid)
+  return /\//.test(pid)
 }
 
 export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {

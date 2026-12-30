@@ -54,7 +54,7 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 
 import { getChannel, getCoreChannelTypes } from '../../api'
-import { CHANNEL_TYPE_XINGJIAN } from '../../constants'
+import { CHANNEL_TYPE_MEDIA_TOOLS } from '../../constants'
 import { useChannelMutateForm } from '../../hooks/use-channel-mutate-form'
 import {
   CHANNEL_FORM_DEFAULT_VALUES,
@@ -81,7 +81,7 @@ export function CoreChannelMutateDrawer(props: CoreChannelMutateDrawerProps) {
     resolver: zodResolver(channelFormSchema),
     defaultValues: {
       ...CHANNEL_FORM_DEFAULT_VALUES,
-      type: CHANNEL_TYPE_XINGJIAN,
+      type: CHANNEL_TYPE_MEDIA_TOOLS,
     },
   })
   const coreTypesQuery = useQuery({
@@ -117,14 +117,14 @@ export function CoreChannelMutateDrawer(props: CoreChannelMutateDrawerProps) {
       return
     }
     if (!isEditing) {
-      const xingjian = (coreTypesQuery.data || []).find(
-        (item) => item.type === CHANNEL_TYPE_XINGJIAN
+      const mediaTools = (coreTypesQuery.data || []).find(
+        (item) => item.type === CHANNEL_TYPE_MEDIA_TOOLS
       )
       form.reset({
         ...CHANNEL_FORM_DEFAULT_VALUES,
-        type: CHANNEL_TYPE_XINGJIAN,
-        base_url: xingjian?.default_base_url || 'https://nova.miaojiang.ai',
-        models: xingjian?.default_models || '',
+        type: CHANNEL_TYPE_MEDIA_TOOLS,
+        base_url: mediaTools?.default_base_url || '',
+        models: mediaTools?.default_models || '',
       })
     }
   }, [channelQuery.data, coreTypesQuery.data, form, isEditing, props.open])
@@ -219,7 +219,7 @@ export function CoreChannelMutateDrawer(props: CoreChannelMutateDrawerProps) {
                         {...field}
                         placeholder={
                           selectedCoreType?.default_base_url ||
-                          'https://nova.miaojiang.ai'
+                          ''
                         }
                       />
                     </FormControl>

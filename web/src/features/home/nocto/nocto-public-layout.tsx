@@ -38,7 +38,7 @@ export function NoctoPublicLayout(props: NoctoPublicLayoutProps) {
   const search = useRouterState({ select: (state) => state.location.searchStr })
   const { status } = useStatus()
   const origin = siteOrigin(status as Record<string, unknown> | undefined)
-  const seo = publicSeoForPath(pathname, search, t)
+  const seo = publicSeoForPath(pathname, t)
   return (
     <div
       className='nocto-public nocto-subpage'
@@ -72,13 +72,11 @@ export function NoctoPublicLayout(props: NoctoPublicLayoutProps) {
 
 function publicSeoForPath(
   pathname: string,
-  search: string,
   t: (key: string) => string
 ) {
   if (pathname.startsWith('/docs')) {
-    const capability = new URLSearchParams(search.replace(/^\?/, '')).get('capability')
     return {
-      title: capability ? `${capability} — Nocto` : `${t('API Docs')} — Nocto`,
+      title: `${t('API Docs')} — Nocto`,
       description: t('Nocto API documentation for published capabilities.'),
       jsonLd: (origin: string) => ({
         '@context': 'https://schema.org',

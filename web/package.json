@@ -4,9 +4,9 @@
   "private": false,
   "type": "module",
   "scripts": {
-    "dev": "rsbuild dev",
-    "build": "rsbuild build",
-    "build:check": "bun check -b && rsbuild build",
+    "dev": "node scripts/split-locale-bundles.mjs && rsbuild dev",
+    "build": "node scripts/split-locale-bundles.mjs && rsbuild build",
+    "build:check": "bun check -b && node scripts/split-locale-bundles.mjs && rsbuild build",
     "typecheck": "bun check -b",
     "lint": "oxlint -c .oxlintrc.json .",
     "lint:fix": "oxlint -c .oxlintrc.json . --fix",

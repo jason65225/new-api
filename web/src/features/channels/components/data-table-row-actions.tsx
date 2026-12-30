@@ -71,7 +71,7 @@ import {
   isChannelEnabled,
   isMultiKeyChannel,
 } from '../lib'
-import { CHANNEL_TYPE_XINGJIAN } from '../constants'
+import { CHANNEL_TYPE_MEDIA_TOOLS } from '../constants'
 import type { Channel } from '../types'
 import { ChannelRowActionsLayoutContext } from './channel-row-actions-context'
 import { useChannels } from './channels-provider'
@@ -95,7 +95,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
 
   const isEnabled = isChannelEnabled(channel)
   const isMultiKey = isMultiKeyChannel(channel)
-  const llmChannel = channel.type !== CHANNEL_TYPE_XINGJIAN
+  const llmChannel = channel.type !== CHANNEL_TYPE_MEDIA_TOOLS
   const canEditSensitive = hasPermission(
     currentUser,
     ADMIN_PERMISSION_RESOURCES.CHANNEL,

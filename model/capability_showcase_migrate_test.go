@@ -45,6 +45,9 @@ func TestShowcaseSchemaMigratesOnSupportedDatabases(t *testing.T) {
 			require.True(t, db.Migrator().HasTable(&CapabilityShowcaseSample{}))
 			require.True(t, db.Migrator().HasColumn(&Capability{}, "showcase_enabled"))
 			require.True(t, db.Migrator().HasColumn(&Capability{}, "display_pattern"))
+			require.True(t, db.Migrator().HasColumn(&MediaAsset{}, "width"))
+			require.True(t, db.Migrator().HasColumn(&MediaAsset{}, "duration_ms"))
+			require.True(t, db.Migrator().HasColumn(&CapabilityShowcaseSample{}, "rights_confirmed"))
 		})
 	}
 }

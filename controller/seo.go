@@ -72,26 +72,57 @@ func GetSitemapXML(c *gin.Context) {
 		origin = strings.TrimRight(requestOrigin(c), "/")
 	}
 	now := time.Now().UTC().Format("2006-01-02")
-	urls := []string{"/", "/capabilities", "/docs", "/pricing", "/contact", "/privacy", "/terms"}
+	type sitemapURL struct {
+		path    string
+		lastmod string
+	}
+	urls := []sitemapURL{
+		{"/", now},
+		{"/capabilities", now},
+		{"/docs", now},
+		{"/pricing", now},
+		{"/contact", now},
+		{"/privacy", now},
+		{"/terms", now},
+	}
 	items, err := model.ListEnabledCapabilities()
+	latest := int64(0)
 	if err == nil {
 		for _, item := range items {
 			if strings.TrimSpace(item.PublicID) == "" {
 				continue
 			}
-			urls = append(urls, "/docs?capability="+item.PublicID)
+			stamp := item.UpdatedTime
+			if stamp <= 0 {
+				stamp = item.CreatedTime
+			}
+			if stamp > latest {
+				latest = stamp
+			}
+			lastmod := now
+			if stamp > 0 {
+				lastmod = time.Unix(stamp, 0).UTC().Format("2006-01-02")
+			}
+			urls = append(urls, sitemapURL{"/docs?capability=" + item.PublicID, lastmod})
+		}
+	}
+	if latest > 0 {
+		day := time.Unix(latest, 0).UTC().Format("2006-01-02")
+		for i := range urls {
+			if urls[i].path == "/" || urls[i].path == "/capabilities" || urls[i].path == "/docs" || urls[i].path == "/pricing" {
+				urls[i].lastmod = day
+			}
 		}
 	}
 	var b strings.Builder
 	b.WriteString(`<?xml version="1.0" encoding="UTF-8"?>`)
 	b.WriteString(`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`)
-	for _, path := range urls {
-		loc := origin + path
-		lastmod := now
+	for _, item := range urls {
+		loc := origin + item.path
 		b.WriteString("<url><loc>")
 		b.WriteString(xmlEscape(loc))
 		b.WriteString("</loc><lastmod>")
-		b.WriteString(lastmod)
+		b.WriteString(item.lastmod)
 		b.WriteString("</lastmod></url>")
 	}
 	b.WriteString("</urlset>")

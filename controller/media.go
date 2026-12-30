@@ -142,12 +142,16 @@ func UploadMediaAsset(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
+	probe := model.ProbeMediaPayload(kind, ext, payload)
 	asset := &model.MediaAsset{
 		Filename:     filename,
 		OriginalName: sanitizeOriginalName(header.Filename),
 		MimeType:     mimeType,
 		MediaKind:    kind,
 		SizeBytes:    int64(len(payload)),
+		Width:        probe.Width,
+		Height:       probe.Height,
+		DurationMs:   probe.DurationMs,
 		StoragePath:  storagePath,
 		CreatedBy:    c.GetInt("id"),
 	}
@@ -163,6 +167,9 @@ func UploadMediaAsset(c *gin.Context) {
 		"mime_type":     asset.MimeType,
 		"media_kind":    asset.MediaKind,
 		"size_bytes":    asset.SizeBytes,
+		"width":         asset.Width,
+		"height":        asset.Height,
+		"duration_ms":   asset.DurationMs,
 		"url":           asset.PublicURL(),
 		"created_by":    asset.CreatedBy,
 		"created_time":  asset.CreatedTime,
@@ -178,10 +185,14 @@ func DeleteMediaAsset(c *gin.Context) {
 	force := c.Query("force") == "true" || c.Query("force") == "1"
 	refs, err := model.DeleteMediaAsset(id, force)
 	if err != nil {
-		if len(refs) > 0 && !force {
+		if len(refs) > 0 && (!force || strings.Contains(err.Error(), "showcase")) {
+			message := "Media is still used by capabilities"
+			if strings.Contains(err.Error(), "showcase") {
+				message = "Media is still used by showcase samples"
+			}
 			c.JSON(http.StatusConflict, gin.H{
 				"success":    false,
-				"message":    "Media is still used by capabilities",
+				"message":    message,
 				"references": refs,
 			})
 			return

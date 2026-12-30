@@ -21,7 +21,9 @@ func publicShowcaseSamplesFor(item *model.Capability, locale string) []model.Pub
 	}
 	out := make([]model.PublicShowcaseSample, 0, len(samples))
 	for _, sample := range samples {
-		out = append(out, model.ToPublicShowcaseSample(sample, locale))
+		pub := model.ToPublicShowcaseSample(sample, locale)
+		pub.ChargeFormula = model.ShowcaseChargeFormula(item, sample)
+		out = append(out, pub)
 	}
 	return out
 }
@@ -177,6 +179,40 @@ func ReorderCapabilityShowcaseSamples(c *gin.Context) {
 	common.ApiSuccess(c, nil)
 }
 
+func importedRequestParams(raw any) map[string]any {
+	switch value := raw.(type) {
+	case map[string]any:
+		return value
+	case string:
+		parsed := map[string]any{}
+		if err := common.UnmarshalJsonStr(value, &parsed); err == nil {
+			return parsed
+		}
+	}
+	return map[string]any{}
+}
+
+func publicCapabilityIDForLog(modelName string) string {
+	modelName = strings.TrimSpace(modelName)
+	if modelName == "" {
+		return ""
+	}
+	var items []model.Capability
+	if err := model.DB.Find(&items).Error; err != nil {
+		return ""
+	}
+	for i := range items {
+		item := items[i]
+		if item.PublicID == modelName || item.UpstreamModel == modelName {
+			return item.PublicID
+		}
+	}
+	if strings.Contains(modelName, "/") {
+		return ""
+	}
+	return modelName
+}
+
 func ImportCapabilityShowcaseFromLog(c *gin.Context) {
 	ref := strings.TrimSpace(c.Query("ref"))
 	if ref == "" {
@@ -200,13 +236,13 @@ func ImportCapabilityShowcaseFromLog(c *gin.Context) {
 		ms := log.UseTime * 1000
 		elapsed = &ms
 	}
-	requestParams := gin.H{}
+	requestParams := map[string]any{}
 	responseSnapshot := gin.H{}
 	if strings.TrimSpace(log.Other) != "" {
 		var other map[string]any
 		if err := common.UnmarshalJsonStr(log.Other, &other); err == nil {
 			if raw, ok := other["request"]; ok {
-				requestParams = gin.H{"imported": raw}
+				requestParams = importedRequestParams(raw)
 			}
 			if raw, ok := other["response"]; ok {
 				if mapped, ok := raw.(map[string]any); ok {
@@ -215,8 +251,11 @@ func ImportCapabilityShowcaseFromLog(c *gin.Context) {
 			}
 		}
 	}
-	if _, ok := requestParams["model"]; !ok && log.ModelName != "" && !strings.Contains(strings.ToLower(log.ModelName), "xj/") {
-		requestParams["model"] = log.ModelName
+	publicModel := publicCapabilityIDForLog(log.ModelName)
+	if publicModel != "" {
+		requestParams["model"] = publicModel
+	} else {
+		delete(requestParams, "model")
 	}
 	common.ApiSuccess(c, gin.H{
 		"request_params":    requestParams,

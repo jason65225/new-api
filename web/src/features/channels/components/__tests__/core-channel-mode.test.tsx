@@ -39,9 +39,9 @@ describe('core channel mode', () => {
             data: [
               {
                 type: 64,
-                name: 'Xingjian',
-                default_base_url: 'https://nova.miaojiang.ai',
-                default_models: 'xj/moderation',
+                name: 'Media tools',
+                default_base_url: 'https://upstream.example',
+                default_models: 'moderation',
               },
               {
                 type: 1,
@@ -81,7 +81,7 @@ describe('core channel mode', () => {
       screen.getByRole('button', { name: 'Advanced Settings' })
     ).toBeInTheDocument()
     expect(
-      await screen.findByRole('option', { name: 'Xingjian' })
+      await screen.findByRole('option', { name: 'Media tools' })
     ).toBeInTheDocument()
     expect(
       screen.getByRole('option', { name: 'OpenAI Compatible' })

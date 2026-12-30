@@ -56,7 +56,7 @@ export function getChannelTypeIcon(type: number): string {
     60: 'NewAPI', // New API
     62: 'Vllm', // vLLM
     63: 'SGLang', // SGLang
-    64: 'OpenAI', // Xingjian
+    64: 'OpenAI',
     3: 'Azure', // Azure
 
     // Anthropic

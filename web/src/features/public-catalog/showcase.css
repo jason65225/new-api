@@ -15,7 +15,8 @@
 .nocto-sc-label.left{left:9px}.nocto-sc-label.right{right:9px}
 .nocto-sc-placeholder{position:absolute;right:9px;top:39px;z-index:3;background:rgba(11,13,15,.72);color:#e4e6e8;font-size:10px;letter-spacing:.03em;border-radius:5px;padding:2px 7px;white-space:nowrap;pointer-events:none}
 .nocto-sc-divider{position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:#fff;z-index:4;cursor:ew-resize;touch-action:none}
-.nocto-sc-handle{position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);width:32px;height:32px;border-radius:50%;background:#FF6B1A;color:#fff;display:grid;place-items:center;box-shadow:0 2px 10px #0008}
+.nocto-sc-handle{position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);width:32px;height:32px;border-radius:50%;background:#fff;color:#0B0D0F;display:grid;place-items:center;box-shadow:0 2px 10px #0008}
+.nocto-sc-divider:hover .nocto-sc-handle,.nocto-sc-stage.is-dragging .nocto-sc-handle{background:#FF6B1A;color:#fff}
 .nocto-sc-transport{position:absolute;z-index:5;left:0;right:0;bottom:0;display:flex;align-items:center;gap:6px;padding:17px 7px 8px;background:linear-gradient(transparent,rgba(5,7,8,.88))}
 .nocto-sc-mini{width:25px;height:26px;padding:0;display:inline-grid;place-items:center;background:rgba(11,13,15,.65);border-radius:7px}
 .nocto-sc-transport input{width:100%;min-width:30px;accent-color:#FF6B1A}
@@ -50,6 +51,15 @@
 .nocto-loupe-pair{position:absolute;z-index:6;display:flex;gap:5px;padding:4px;border-radius:14px;background:rgba(11,13,15,.9);border:1px solid rgba(255,255,255,.24);pointer-events:none}
 .nocto-loupe{position:relative;width:76px;height:76px;overflow:hidden;border-radius:9px}
 .nocto-loupe canvas{position:static;width:100%;height:100%}
+.nocto-loupe span{position:absolute;left:0;right:0;bottom:0;background:rgba(11,13,15,.8);font-size:9px;text-align:center;line-height:15px;color:#fff}
+.nocto-loupe-target{position:absolute;z-index:3;width:18px;height:18px;margin:-9px 0 0 -9px;border:1.5px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.5);pointer-events:none}
+.nocto-sc-dialog{border:1px solid rgba(255,255,255,.16);border-radius:14px;background:#12151a;color:#fff;padding:14px;max-width:min(720px,92vw)}
+.nocto-sc-dialog-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.nocto-sc-dialog-head h3{margin:0;flex:1;font-size:14px}
+.nocto-sc-dialog pre{max-height:320px;overflow:auto;white-space:pre-wrap}
+.nocto-sc-verdict{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#2e1b10;color:#ff9b62}
+.nocto-sc-verdict.ok{background:#13271e;color:#8bd5ad}
+.nocto-sc-cue{position:absolute;left:12px;right:12px;bottom:52px;z-index:4;padding:6px 8px;border-radius:8px;background:rgba(11,13,15,.78);font-size:12px;display:flex;gap:8px;justify-content:center}
 @media(max-width:650px){
  .nocto-sc-grid{display:flex;flex-direction:column}
  .nocto-sc-stage{height:auto;aspect-ratio:16/9}

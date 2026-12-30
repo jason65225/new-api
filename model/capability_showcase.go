@@ -3,6 +3,7 @@ package model
 import (
 	"errors"
 	"fmt"
+	"math"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -60,6 +61,7 @@ type CapabilityShowcaseSample struct {
 	ChargedAt        int64   `json:"charged_at" gorm:"bigint"`
 	ElapsedMs        *int    `json:"elapsed_ms"`
 	SourceLogRef     string  `json:"-" gorm:"size:128"`
+	RightsConfirmed  bool    `json:"rights_confirmed"`
 	CreatedBy        int     `json:"created_by"`
 	UpdatedBy        int     `json:"updated_by"`
 	CreatedTime      int64   `json:"created_time" gorm:"bigint"`
@@ -429,10 +431,18 @@ func ListPublicHomeFeatured(locale string) []PublicHomeFeaturedItem {
 		if capability.DisplayPattern == "" {
 			entry.DisplayPattern = SuggestDisplayPattern(capability)
 		}
-		if item.SampleID > 0 {
-			sample, sampleErr := GetShowcaseSampleByID(item.SampleID)
+		sampleID := item.SampleID
+		if sampleID <= 0 {
+			published, pubErr := ListPublishedShowcaseSamples(capability.ID)
+			if pubErr == nil && len(published) > 0 {
+				sampleID = published[0].ID
+			}
+		}
+		if sampleID > 0 {
+			sample, sampleErr := GetShowcaseSampleByID(sampleID)
 			if sampleErr == nil && sample != nil && sample.CapabilityID == capability.ID && sample.Status == ShowcaseStatusPublished {
 				pub := ToPublicShowcaseSample(sample, locale)
+				pub.ChargeFormula = ShowcaseChargeFormula(capability, sample)
 				entry.Sample = &pub
 			}
 		}
@@ -482,6 +492,9 @@ func ValidateShowcaseSample(sample *CapabilityShowcaseSample, capability *Capabi
 		return err
 	}
 	if publishing || sample.Status == ShowcaseStatusPublished {
+		if !sample.RightsConfirmed {
+			return errors.New("confirm the media is cleared for public use")
+		}
 		count, err := CountPublishedShowcaseSamples(capability.ID, sample.ID)
 		if err != nil {
 			return err
@@ -512,6 +525,17 @@ func validateShowcaseMedia(sample *CapabilityShowcaseSample, pattern string) err
 		}
 		if inputs[0].Type != outputs[0].Type {
 			return errors.New("before/after media types must match")
+		}
+		before, beforeErr := GetMediaAssetByID(inputs[0].MediaID)
+		after, afterErr := GetMediaAssetByID(outputs[0].MediaID)
+		if beforeErr != nil || afterErr != nil {
+			return errors.New("showcase media is missing")
+		}
+		if !AspectRatioClose(before.Width, before.Height, after.Width, after.Height) {
+			return errors.New("before/after media must share the same aspect ratio")
+		}
+		if inputs[0].Type == "video" && !DurationClose(before.DurationMs, after.DurationMs, 500) {
+			return errors.New("before/after video duration must differ by at most 0.5 seconds")
 		}
 	case "P4":
 		if len(inputs) == 0 && len(outputs) == 0 {
@@ -551,8 +575,8 @@ func ensureShowcaseMedia(items []ShowcaseMediaRef) error {
 		if item.Type == "audio" && asset.MediaKind != MediaKindAudio {
 			return errors.New("audio slot requires audio")
 		}
-		if containsBanned(asset.OriginalName) || containsBanned(asset.Filename) {
-			return errors.New("media filename contains blocked upstream text")
+		if containsBanned(MediaMetadataText(asset)) {
+			return errors.New("media metadata contains blocked upstream text")
 		}
 	}
 	return nil
@@ -781,6 +805,32 @@ func containsExternalTempURL(text string) bool {
 		}
 	}
 	return false
+}
+
+func ShowcaseChargeFormula(capability *Capability, sample *CapabilityShowcaseSample) string {
+	if capability == nil || sample == nil || sample.ChargeUSD <= 0 {
+		return ""
+	}
+	if capability.BillingMode == CapabilityBillingPerSecond {
+		inputs := ParseShowcaseMediaList(sample.Inputs)
+		if len(inputs) > 0 && inputs[0].MediaID > 0 {
+			asset, err := GetMediaAssetByID(inputs[0].MediaID)
+			if err == nil && asset.DurationMs > 0 {
+				seconds := math.Round(float64(asset.DurationMs)/100.0) / 10
+				if seconds > 0 {
+					unit := sample.ChargeUSD / seconds
+					return fmt.Sprintf("%g × $%.2f", seconds, unit)
+				}
+			}
+		}
+	}
+	if capability.PricePerUnit > 0 {
+		qty := sample.ChargeUSD / capability.PricePerUnit
+		if qty > 0 {
+			return fmt.Sprintf("%g × $%.3f", math.Round(qty*1000)/1000, capability.PricePerUnit)
+		}
+	}
+	return ""
 }
 
 func GetLogByIDOrRequestID(ref string) (*Log, error) {

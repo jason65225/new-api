@@ -56,8 +56,8 @@ function endpointPath(endpoint: EndpointId): string {
 
 export function NoctoHome() {
   const copy = useNoctoCopy()
-  const homeTitle = copy.locale === 'zh-Hant' ? '首頁 — Nocto' : 'Home — Nocto'
-  useNoctoPageTitle(copy.locale === 'zh-Hant' ? '首頁' : 'Home')
+  const homeTitle = `${copy.t('Home')} — Nocto`
+  useNoctoPageTitle(copy.t('Home'))
   const { status } = useStatus()
   const origin = siteOrigin(status as Record<string, unknown> | undefined)
   const user = useAuthStore((s) => s.auth.user)

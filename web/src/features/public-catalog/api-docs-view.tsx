@@ -36,7 +36,7 @@ import {
   notesUseListFormat,
   useResultRetentionHours,
 } from './components/docs-notes'
-import { CapabilityShowcase, DocsPriceRow } from './components/capability-showcase'
+import { CapabilityPricingBlock, CapabilityShowcase, DocsPriceRow } from './components/capability-showcase'
 import { DocsParameterTable } from './components/docs-parameter-table'
 import { usePublicCapabilities } from './hooks/use-public-capabilities'
 import { usePublicApiBaseUrl } from './lib/api-base-url'
@@ -554,6 +554,7 @@ function CapabilityDoc(props: {
         onSelect={props.onSelect}
       />
       <DocsPriceRow capability={props.capability} />
+      <CapabilityPricingBlock capability={props.capability} />
       <CapabilityShowcase
         capability={props.capability}
         apiBaseUrl={props.apiBaseUrl}

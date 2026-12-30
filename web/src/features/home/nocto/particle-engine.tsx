@@ -1470,7 +1470,7 @@ export function ParticleStage({
         const reduceMotion = window.matchMedia(
           '(prefers-reduced-motion: reduce)'
         ).matches
-        let drawCount = TOTAL_COUNT
+        let drawCount = mobile || lowEnd ? Math.floor(TOTAL_COUNT * 0.45) : TOTAL_COUNT
         let qualityStepped = false
         let slowFrames = 0
         let slowMs = 0
@@ -1624,6 +1624,7 @@ export function ParticleStage({
           gl.uniform2f(uRot, rotY, rotX)
 
           gl.drawArrays(gl.POINTS, 0, drawCount)
+          if (canvas.style.opacity !== '1') canvas.style.opacity = '1'
           if (introPending && !introClockStarted) {
             introClockStarted = true
             transStart = performance.now()
@@ -1754,11 +1755,7 @@ export function ParticleStage({
         width: '100%',
         height: 'calc(100% + 260px)',
         zIndex: 0,
-        display:
-          typeof window !== 'undefined' &&
-          window.matchMedia('(prefers-reduced-motion: reduce)').matches
-            ? 'none'
-            : 'block',
+        display: 'block',
         pointerEvents: 'none',
         opacity: 0,
         transition: 'opacity .4s ease',
