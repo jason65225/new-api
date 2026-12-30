@@ -152,3 +152,14 @@ const (
 	MsgTokenKeyAlertBody      = "token.key_alert_body"
 	MsgTokenKeyAlertMultiBody = "token.key_alert_multi_body"
 )
+
+const (
+	MsgTopupAmountBelowMinimum      = "topup.amount_below_minimum"
+	MsgTopupAmountTooManyDecimals   = "topup.amount_too_many_decimals"
+	MsgTopupAmountInvalidFormat     = "topup.amount_invalid_format"
+	MsgTopupPaymentMethodRequired   = "topup.payment_method_required"
+	MsgTopupPaymentMethodDisabled   = "topup.payment_method_disabled"
+	MsgTopupCashierCreationFailed   = "topup.cashier_creation_failed"
+	MsgTopupAmountAboveMaximum      = "topup.amount_above_maximum"
+	MsgTopupAmountDecimalNotAllowed = "topup.amount_decimal_not_allowed"
+)

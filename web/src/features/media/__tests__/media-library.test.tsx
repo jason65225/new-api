@@ -85,7 +85,7 @@ describe('media library', () => {
     await user.click(screen.getByRole('button', { name: 'Delete' }))
     expect(
       await screen.findByText(
-        'This file is used by audio-asr. Delete it anyway?'
+        'This file is used by Audio. Delete it anyway?'
       )
     ).toBeInTheDocument()
     expect(

@@ -214,6 +214,46 @@ function FormLabel({
   )
 }
 
+
+const labelableControlTags = new Set(['input', 'textarea', 'select'])
+
+function isHostWrapper(element: React.ReactElement) {
+  return (
+    typeof element.type === 'string' &&
+    !labelableControlTags.has(element.type) &&
+    element.type !== 'button'
+  )
+}
+
+// Move the field id and aria props onto the real control when FormControl
+// wraps a layout element such as the auth pages' icon wrapper.
+function attachControlProps(
+  node: React.ReactNode,
+  controlProps: Record<string, unknown>,
+  allowButton: boolean
+): [React.ReactNode, boolean] {
+  if (!React.isValidElement(node)) return [node, false]
+  const element = node as React.ReactElement<{ children?: React.ReactNode }>
+  if (typeof element.type !== 'string') {
+    return [React.cloneElement(element, controlProps), true]
+  }
+  if (
+    labelableControlTags.has(element.type) ||
+    (allowButton && element.type === 'button')
+  ) {
+    return [React.cloneElement(element, controlProps), true]
+  }
+  let attached = false
+  const children = React.Children.map(element.props.children, (child) => {
+    if (attached) return child
+    const [next, did] = attachControlProps(child, controlProps, allowButton)
+    if (did) attached = true
+    return next
+  })
+  if (!attached) return [node, false]
+  return [React.cloneElement(element, undefined, children), true]
+}
+
 function FormControl({
   children,
   describedBy,
@@ -232,16 +272,26 @@ function FormControl({
     .filter(Boolean)
     .join(' ')
 
+  const controlProps = {
+    'data-slot': 'form-control',
+    'data-form-root': formContext?.id,
+    id: formItemId,
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': !!error,
+    ...props,
+  }
+
+  if (React.isValidElement(children) && isHostWrapper(children)) {
+    let [next, attached] = attachControlProps(children, controlProps, false)
+    if (!attached) {
+      ;[next, attached] = attachControlProps(children, controlProps, true)
+    }
+    if (attached) return next
+  }
+
   return useRender({
     render: children,
-    props: {
-      'data-slot': 'form-control',
-      'data-form-root': formContext?.id,
-      id: formItemId,
-      'aria-describedby': ariaDescribedBy,
-      'aria-invalid': !!error,
-      ...props,
-    },
+    props: controlProps,
   })
 }
 

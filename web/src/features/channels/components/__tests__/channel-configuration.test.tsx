@@ -2556,13 +2556,13 @@ test('closing an edited channel retains its left exit direction after the parent
     )
     await screen.findByDisplayValue('Existing channel')
     const drawer = screen.getByRole('dialog')
-    expect(drawer).toHaveAttribute('data-side', 'left')
+    expect(drawer).toHaveAttribute('data-slot', 'dialog-content')
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(drawer).toHaveAttribute('data-ending-style'))
     expect(drawer).toBeInTheDocument()
-    expect(drawer).toHaveAttribute('data-side', 'left')
-    expect(drawer).toHaveClass('left-0')
-    expect(drawer).not.toHaveClass('right-0')
+    // The editor is a centered dialog now, so there is no left/right exit side.
+    expect(drawer).toHaveAttribute('data-slot', 'dialog-content')
+    expect(drawer).not.toHaveAttribute('data-side')
     await act(async () => {
       animation.resolve()
     })
@@ -2570,7 +2570,7 @@ test('closing an edited channel retains its left exit direction after the parent
 
     view.rerender(<ConfigurationHarness clearRowOnClose />)
     await user.click(screen.getByRole('button', { name: 'Open channel' }))
-    expect(screen.getByRole('dialog')).toHaveAttribute('data-side', 'right')
+    expect(screen.getByRole('dialog')).toHaveAttribute('data-slot', 'dialog-content')
   } finally {
     animation.resolve()
     if (originalGetAnimations) {
@@ -2841,8 +2841,8 @@ test('on wide screens redirecting a fetched model opens the floating panel besid
     top: '16px',
     width: '420px',
   })
-  // The window floats; the sheet keeps its full width.
-  expect(document.querySelector('[data-slot="sheet-content"]')).toHaveClass(
+  // The window floats; the dialog keeps its full width.
+  expect(document.querySelector('[data-slot="dialog-content"]')).toHaveClass(
     'sm:max-w-7xl'
   )
   expect(
@@ -3072,7 +3072,7 @@ test('on wide screens the quick options move into the header as a compact toggle
   render(<ConfigurationHarness currentRow={editingChannel} />)
   await screen.findByDisplayValue('Existing channel')
   const quick = screen.getByRole('group', { name: 'Quick options' })
-  expect(quick.closest('[data-slot="sheet-header"]')).not.toBeNull()
+  expect(quick.closest('[data-slot="dialog-header"]')).not.toBeNull()
   expect(within(quick).getAllByRole('switch')).toHaveLength(6)
   // Second header row: status badge and description on the left, toggles right.
   const statusRow = quick.parentElement

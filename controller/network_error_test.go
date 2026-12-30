@@ -79,7 +79,7 @@ func TestServiceOutagesHideConnectionDetails(t *testing.T) {
 		{"message parameters", "/error", "", public, func(c *gin.Context) {
 			common.ApiErrorT(c, "Failed to fetch models: {{error}}", map[string]any{"error": cacheErr.Error()})
 		}},
-		{"SMTP", "/api/verification?email=reader@example.org", "", `"success":true`, SendEmailVerification},
+		{"SMTP", "/api/verification?email=reader@example.org", "", "Failed to send verification email. Please try again later.", SendEmailVerification},
 		{"WeChat", "/api/oauth/wechat?code=private-test-code", "", public, WeChatAuth},
 		{"Turnstile", "/api/verification?turnstile=private-test-code", "", "Turnstile verification failed", middleware.TurnstileCheck()},
 		{"OIDC", "/api/custom-oauth-provider/discovery", fmt.Sprintf(`{"well_known_url":%q}`, server.URL+"/private-test-code"), "Unable to connect to OIDC server", FetchCustomOAuthDiscovery},
@@ -98,7 +98,8 @@ func TestServiceOutagesHideConnectionDetails(t *testing.T) {
 			tc.handler(c)
 			if tc.name == "SMTP" {
 				require.NoError(t, WaitForAccountEmails(t.Context()))
-				assert.JSONEq(t, `{"success":true,"message":""}`, rec.Body.String())
+				assert.Equal(t, http.StatusServiceUnavailable, rec.Code)
+				assert.Contains(t, rec.Body.String(), "Failed to send verification email. Please try again later.")
 			}
 			body := rec.Body.String()
 			assert.Contains(t, body, tc.want)

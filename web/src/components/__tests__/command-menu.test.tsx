@@ -36,14 +36,14 @@ import { CommandMenu } from '../command-menu'
 import { Search } from '../search'
 
 const adminEntries = [
-  'Channels',
+  'Upstream channels',
   'Capability Management',
-  'Users',
+  'User management',
   'Redemption Codes',
 ]
 const superAdminEntries = [
   'System Info',
-  'Plugins',
+  'Plugin management',
   'Request processing',
   'System Settings',
 ]
@@ -113,7 +113,7 @@ test('regular users only find their own console pages in search', async () => {
   const entries = await searchEntriesFor(ROLE.USER)
 
   expect(entries).toEqual(
-    expect.arrayContaining(['API Keys', 'Usage Logs', 'Wallet', 'Profile'])
+    expect.arrayContaining(['API Keys', 'Usage Logs', 'Wallet & Recharge'])
   )
   for (const entry of [...adminEntries, ...superAdminEntries]) {
     expect(entries).not.toContain(entry)
@@ -129,12 +129,15 @@ test('admins find admin pages in search but not super admin pages', async () => 
   }
 })
 
-test('super admins find Request processing right after Plugins', async () => {
+test('super admins find Request processing right after System Settings', async () => {
   const entries = await searchEntriesFor(ROLE.SUPER_ADMIN)
 
   expect(entries).toEqual(expect.arrayContaining(superAdminEntries))
   expect(entries.indexOf('Request processing')).toBe(
-    entries.indexOf('Plugins') + 1
+    entries.indexOf('System Settings') + 1
+  )
+  expect(entries.indexOf('Plugin management')).toBeLessThan(
+    entries.indexOf('Request processing')
   )
 })
 
@@ -144,6 +147,7 @@ test('pages hidden in the sidebar settings stay out of search', async () => {
     JSON.stringify({ personal: { enabled: true, topup: false } })
   )
 
+  expect(entries).not.toContain('Wallet & Recharge')
   expect(entries).not.toContain('Wallet')
-  expect(entries).toContain('Profile')
+  expect(entries).toContain('Settings')
 })
