@@ -31,6 +31,7 @@ import {
 import { api, getSelf } from '@/lib/api'
 import { formatQuota } from '@/lib/format'
 import { ROLE } from '@/lib/roles'
+import { accountDisplayName } from '@/lib/sync-auth-user'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { adminGroupsForRole, longestMatchingNavPath, USER_NAV } from './nocto-nav'
@@ -181,7 +182,7 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
     <aside className={`sidebar${drawerOpen ? ' open' : ''}`}>
       <div className='brand-bar'>
         <Link to='/dashboard'>
-          <NoctoBrandLockup height={24} />
+          <NoctoBrandLockup height={34} />
         </Link>
       </div>
       <div className='nav-label'>{t('Workspace')}</div>
@@ -356,7 +357,7 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
                   className='user-chip-btn'
                   aria-haspopup='menu'
                   aria-expanded={userMenuOpen}
-                  aria-label={user?.username || t('Profile')}
+                  aria-label={accountDisplayName(user) || t('Profile')}
                   onClick={() => {
                     setLangMenuPath(null)
                     setUserMenuPath((value) =>
@@ -365,9 +366,9 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
                   }}
                 >
                   <span className='avatar'>
-                    {(user?.username || 'U').slice(0, 1).toUpperCase()}
+                    {(accountDisplayName(user) || 'U').slice(0, 1).toUpperCase()}
                   </span>
-                  <span>{user?.username}</span>
+                  <span>{accountDisplayName(user)}</span>
                 </button>
                 {userMenuOpen ? (
                   <div className='lang-menu user-menu' role='menu'>

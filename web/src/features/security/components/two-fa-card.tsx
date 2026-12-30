@@ -33,6 +33,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { SecureVerificationDialog } from '@/features/auth/secure-verification'
 import { useDialogs } from '@/hooks/use-dialog'
 
+import { syncAuthenticatedUser } from '@/lib/sync-auth-user'
+
 import { useTwoFA } from '../hooks/use-two-fa'
 import { useTwoFASetup } from '../hooks/use-two-fa-setup'
 import { TwoFABackupDialog } from './dialogs/two-fa-backup-dialog'
@@ -52,8 +54,12 @@ type DialogKey = 'disable' | 'backup'
 export function TwoFACard({ loading: pageLoading }: TwoFACardProps) {
   const { t } = useTranslation()
   const { status, loading, error, refetch } = useTwoFA(!pageLoading)
+  async function refreshTwoFA() {
+    await syncAuthenticatedUser()
+    await refetch()
+  }
   const dialogs = useDialogs<DialogKey>()
-  const setup = useTwoFASetup(refetch)
+  const setup = useTwoFASetup(refreshTwoFA)
 
   if (pageLoading || loading) {
     return (
@@ -87,11 +93,38 @@ export function TwoFACard({ loading: pageLoading }: TwoFACardProps) {
     <>
       <Card data-card-hover='false' className='gap-0 overflow-hidden py-0'>
         <CardHeader className='p-3 sm:p-5'>
-          <CardTitle className='text-lg tracking-tight sm:text-xl'>
-            {t('Two-Factor Authentication')}
-          </CardTitle>
+          <div className='flex flex-wrap items-center gap-2'>
+            <CardTitle className='text-lg tracking-tight sm:text-xl'>
+              {t('Two-Factor Authentication')}
+            </CardTitle>
+            {status.enabled ? (
+              <StatusBadge
+                label={t('Enabled')}
+                variant='success'
+                showDot
+                copyable={false}
+              />
+            ) : (
+              <StatusBadge
+                label={t('Disabled')}
+                variant='neutral'
+                showDot
+                copyable={false}
+              />
+            )}
+            {status.locked && (
+              <StatusBadge
+                label={t('Locked')}
+                variant='danger'
+                showDot
+                copyable={false}
+              />
+            )}
+          </div>
           <CardDescription className='text-xs sm:text-sm'>
-            {t('Add an extra layer of security to your account')}
+            {status.enabled
+              ? t('Require an authenticator code in addition to sign-in.')
+              : t('Add an extra layer of security to your account')}
           </CardDescription>
         </CardHeader>
 
@@ -104,39 +137,24 @@ export function TwoFACard({ loading: pageLoading }: TwoFACardProps) {
                   <Shield />
                 </IconBadge>
                 <div className='space-y-1'>
-                  <div className='flex items-center gap-2'>
-                    <p className='font-medium'>{t('Two-Step Verification')}</p>
-                    {status.enabled ? (
-                      <StatusBadge
-                        label={t('Enabled')}
-                        variant='success'
-                        showDot
-                        copyable={false}
-                      />
-                    ) : (
-                      <StatusBadge
-                        label={t('Disabled')}
-                        variant='neutral'
-                        showDot
-                        copyable={false}
-                      />
-                    )}
-                    {status.locked && (
-                      <StatusBadge
-                        label={t('Locked')}
-                        variant='danger'
-                        showDot
-                        copyable={false}
-                      />
-                    )}
-                  </div>
-                  <p className='text-muted-foreground text-sm'>
-                    {status.enabled
-                      ? t('Backup codes remaining: {{count}}', {
-                          count: status.backup_codes_remaining,
-                        })
-                      : t('Add an extra layer of security to your account')}
-                  </p>
+                  {status.enabled ? (
+                    <p
+                      className='text-sm'
+                      style={
+                        status.backup_codes_remaining <= 2
+                          ? { color: '#FF6B1A' }
+                          : undefined
+                      }
+                    >
+                      {t('Backup codes remaining: {{count}}', {
+                        count: status.backup_codes_remaining,
+                      })}
+                    </p>
+                  ) : (
+                    <p className='text-muted-foreground text-sm'>
+                      {t('Add an extra layer of security to your account')}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -153,10 +171,10 @@ export function TwoFACard({ loading: pageLoading }: TwoFACardProps) {
 
             {/* Actions Section - Only show when enabled */}
             {status.enabled && (
-              <div className='flex flex-col gap-3 border-t pt-6 sm:flex-row xl:flex-col 2xl:flex-row'>
+              <div className='flex flex-col items-stretch gap-3 border-t pt-6 sm:flex-row'>
                 <Button
                   variant='outline'
-                  className='flex-1'
+                  className='h-auto min-h-8 flex-1 whitespace-normal'
                   onClick={() => dialogs.open('backup')}
                 >
                   <RefreshCw className='mr-2 h-4 w-4' />
@@ -164,11 +182,11 @@ export function TwoFACard({ loading: pageLoading }: TwoFACardProps) {
                 </Button>
                 <Button
                   variant='destructive'
-                  className='flex-1'
+                  className='h-auto min-h-8 flex-1 whitespace-normal'
                   onClick={() => dialogs.open('disable')}
                 >
                   <AlertTriangle className='mr-2 h-4 w-4' />
-                  {t('Disable 2FA')}
+                  {t('Disable two-factor authentication')}
                 </Button>
               </div>
             )}
@@ -188,7 +206,7 @@ export function TwoFACard({ loading: pageLoading }: TwoFACardProps) {
         onOpenChange={(open) =>
           open ? dialogs.open('disable') : dialogs.close('disable')
         }
-        onSuccess={refetch}
+        onSuccess={refreshTwoFA}
       />
 
       <TwoFABackupDialog
@@ -196,7 +214,7 @@ export function TwoFACard({ loading: pageLoading }: TwoFACardProps) {
         onOpenChange={(open) =>
           open ? dialogs.open('backup') : dialogs.close('backup')
         }
-        onSuccess={refetch}
+        onSuccess={refreshTwoFA}
       />
     </>
   )

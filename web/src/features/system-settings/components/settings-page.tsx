@@ -157,7 +157,7 @@ export function SettingsPage<
 
   return (
     <SettingsPageFrame title={t(sectionMeta.titleKey)}>
-      {sectionContent}
+      <div key={activeSection}>{sectionContent}</div>
     </SettingsPageFrame>
   )
 }

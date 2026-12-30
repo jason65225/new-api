@@ -76,7 +76,7 @@ export function TwoFADisableDialog(props: TwoFADisableDialogProps) {
         desc={t(
           'This action will permanently remove 2FA protection from your account.'
         )}
-        confirmText={t('Disable 2FA')}
+        confirmText={t('Disable two-factor authentication')}
         destructive
         disabled={!confirmed || security.pending}
         isLoading={security.pending}

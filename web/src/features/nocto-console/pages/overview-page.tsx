@@ -32,6 +32,7 @@ import type { UsageLog } from '@/features/usage-logs/data/schema'
 import { getSelf } from '@/lib/api'
 import { copyToClipboard } from '@/lib/copy-to-clipboard'
 import { formatLogQuota, formatQuota } from '@/lib/format'
+import { accountDisplayName } from '@/lib/sync-auth-user'
 import { useAuthStore } from '@/stores/auth-store'
 
 const ONBOARD_COLLAPSE_KEY = 'nocto.console.onboard.collapsed'
@@ -319,8 +320,10 @@ export function NoctoOverviewPage() {
         <div>
           <h1 className='page-title'>
             {hasUsedKey || hasKey || hasTopup
-              ? t('Welcome back, {{name}}', { name: user?.username || '' })
-              : t('Welcome, {{name}}', { name: user?.username || '' })}
+              ? t('Welcome back, {{name}}', {
+                  name: accountDisplayName(user),
+                })
+              : t('Welcome, {{name}}', { name: accountDisplayName(user) })}
           </h1>
           <p className='page-sub'>
             {t('Track balance, capability usage trends, and API key status.')}
@@ -336,7 +339,11 @@ export function NoctoOverviewPage() {
           >
             {collapsed ? t('Show getting started') : t('Hide getting started')}
           </button>
-          <Link to='/keys' className='btn btn-primary'>
+          <Link
+            to='/keys'
+            search={{ create: 1 }}
+            className='btn btn-primary'
+          >
             + {t('Create API key')}
           </Link>
         </div>

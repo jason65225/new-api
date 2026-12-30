@@ -21,6 +21,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { toast } from 'sonner'
 
 import { handleServerError } from '@/lib/handle-server-error'
+import { syncAuthenticatedUser } from '@/lib/sync-auth-user'
 
 import { getUserProfile, updateUserProfile, updateUserSettings } from '../api'
 import type {
@@ -76,6 +77,11 @@ export function useProfile() {
 
         if (response.success) {
           toast.success(i18next.t('Profile updated successfully'))
+          await syncAuthenticatedUser(
+            data.display_name !== undefined
+              ? { display_name: data.display_name }
+              : undefined
+          )
           await refreshProfile() // Refresh profile silently
           return true
         }

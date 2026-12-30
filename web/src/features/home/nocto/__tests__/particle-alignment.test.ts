@@ -105,7 +105,7 @@ describe('computeParticleAlignment', () => {
       expect(first.scale).toBe(second.scale)
       expect(first.centerX).toBeCloseTo(centerX, 5)
       expect(first.centerY).toBeCloseTo(centerY, 5)
-      expect(first.centerX + first.scale * 1.18).toBeLessThanOrEqual(
+      expect(first.centerX + first.scale * 1.357).toBeLessThanOrEqual(
         rightLimit + 1e-6
       )
       expect(first.centerY - first.scale * 1.05).toBeGreaterThanOrEqual(

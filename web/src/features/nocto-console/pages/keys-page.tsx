@@ -16,7 +16,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useEffect, useMemo, useState } from 'react'
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -166,6 +167,9 @@ function expiryUnix(form: KeyForm): number {
 
 export function NoctoKeysPage() {
   const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
+  const search = useSearch({ from: '/_authenticated/keys/' })
+  const openedCreate = useRef(false)
   const role = useAuthStore((state) => state.auth.user?.role ?? 0)
   const isAdmin = role >= ROLE.ADMIN
   const [groups, setGroups] = useState<string[]>([])
@@ -206,6 +210,19 @@ export function NoctoKeysPage() {
       if (response.success) setCapabilities(response.data || [])
     })
   }, [i18n.language])
+
+  useEffect(() => {
+    if (search.create !== 1 && search.create !== '1') return
+    if (openedCreate.current) return
+    openedCreate.current = true
+    openCreate()
+    const { create: _create, ...rest } = search
+    void navigate({
+      to: '/keys',
+      search: rest,
+      replace: true,
+    })
+  }, [navigate, search])
 
   useEffect(() => {
     if (!isAdmin) return

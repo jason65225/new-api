@@ -300,7 +300,7 @@ export function AccountBindings({ profile, onUpdate }: AccountBindingsProps) {
     },
     {
       id: 'oidc',
-      label: t('OIDC'),
+      label: t('OIDC (third-party binding)'),
       icon: Shield,
       value: (profile as unknown as Record<string, unknown>).oidc_id as
         | string

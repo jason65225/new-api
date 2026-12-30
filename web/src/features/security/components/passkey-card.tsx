@@ -52,6 +52,7 @@ import { toIntlLocale } from '@/i18n/languages'
 import { formatTimestampRelative } from '@/lib/format'
 import { handleServerError } from '@/lib/handle-server-error'
 import { AuthOperationError } from '@/lib/secure-verification'
+import { syncAuthenticatedUser } from '@/lib/sync-auth-user'
 
 interface PasskeyCardProps {
   loading: boolean
@@ -85,6 +86,7 @@ export function PasskeyCard({ loading: pageLoading }: PasskeyCardProps) {
     if (!proof) return
     try {
       await register(proof.proof_token)
+      await syncAuthenticatedUser()
       toast.success(t('Passkey registered successfully'))
     } catch (error) {
       const failure = AuthOperationError.from(error)
@@ -101,6 +103,7 @@ export function PasskeyCard({ loading: pageLoading }: PasskeyCardProps) {
     if (!proof) return
     try {
       await remove(proof.proof_token)
+      await syncAuthenticatedUser()
       toast.success(t('Passkey removed successfully'))
     } catch (error) {
       const failure = AuthOperationError.from(error)
