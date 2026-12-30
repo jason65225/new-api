@@ -494,7 +494,7 @@ func PasskeyVerifyBegin(c *gin.Context) {
 		writeSecurityOperationError(c, service.ErrAuthTokenInvalid)
 		return
 	}
-	if _, err := service.RequireVerificationMethod(identity, request.Scope, service.VerificationMethodPasskey); err != nil {
+	if _, err := service.RequireVerificationMethodForOperation(identity, service.VerificationOperation{Scope: request.Scope, Context: request.Context}, service.VerificationMethodPasskey); err != nil {
 		writeSecurityOperationError(c, err)
 		return
 	}
@@ -524,7 +524,7 @@ func PasskeyVerifyBegin(c *gin.Context) {
 
 	flowToken, expiresAt, err := passkeysvc.CreateSessionDataFlow(
 		model.AuthFlowPurposePasskeyStepUp,
-		passkeysvc.FlowSecurity{AuthSessionIdentity: identity, Scope: binding.Scope, ContextHash: binding.ContextHash},
+		passkeysvc.FlowSecurity{AuthSessionIdentity: identity, Scope: binding.Scope, ContextHash: binding.ContextHash, Context: request.Context},
 		sessionData,
 	)
 	if err != nil {
@@ -614,7 +614,7 @@ func PasskeyVerifyFinish(c *gin.Context) {
 		return
 	}
 
-	proof, err := service.CompleteSecurityVerification(identity, service.VerificationBinding{Scope: security.Scope, ContextHash: security.ContextHash}, service.VerificationMethodPasskey)
+	proof, err := service.CompleteSecurityVerification(identity, service.VerificationOperation{Scope: security.Scope, Context: security.Context}, service.VerificationMethodPasskey)
 	if err != nil {
 		writeSecurityOperationError(c, err)
 		return

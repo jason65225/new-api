@@ -1,15 +1,19 @@
 package service
 
-import "errors"
+import (
+	"encoding/json"
+	"errors"
+)
 
 var ErrOAuthAccountMismatch = errors.New("The OAuth account does not match the account linked to your profile.")
 
 type OAuthVerificationFlow struct {
-	Scope           string `json:"scope"`
-	ContextHash     string `json:"context_hash"`
-	ProviderUserID  string `json:"provider_user_id"`
-	UserAuthVersion int64  `json:"auth_version"`
-	SessionVersion  int64  `json:"session_version"`
+	Scope           string          `json:"scope"`
+	ContextHash     string          `json:"context_hash"`
+	Context         json.RawMessage `json:"context,omitempty"`
+	ProviderUserID  string          `json:"provider_user_id"`
+	UserAuthVersion int64           `json:"auth_version"`
+	SessionVersion  int64           `json:"session_version"`
 }
 
 func StartOAuthVerification(identity AuthIdentity, operation VerificationOperation, provider string) (*OAuthVerificationFlow, error) {
@@ -17,12 +21,12 @@ func StartOAuthVerification(identity AuthIdentity, operation VerificationOperati
 	if err != nil {
 		return nil, err
 	}
-	providerUserID, err := GetOAuthVerificationBinding(identity, binding.Scope, provider)
+	providerUserID, err := GetOAuthVerificationBindingForOperation(identity, operation, provider)
 	if err != nil {
 		return nil, err
 	}
 	return &OAuthVerificationFlow{
-		Scope: binding.Scope, ContextHash: binding.ContextHash, ProviderUserID: providerUserID,
+		Scope: binding.Scope, ContextHash: binding.ContextHash, Context: operation.Context, ProviderUserID: providerUserID,
 		UserAuthVersion: identity.UserAuthVersion, SessionVersion: identity.SessionVersion,
 	}, nil
 }
@@ -33,12 +37,12 @@ func FinishOAuthVerification(identity AuthIdentity, provider, actualUserID strin
 	if flow == nil || flow.ContextHash == "" || flow.UserAuthVersion != identity.UserAuthVersion || flow.SessionVersion != identity.SessionVersion {
 		return nil, ErrAuthTokenInvalid
 	}
-	expectedUserID, err := GetOAuthVerificationBinding(identity, flow.Scope, provider)
+	expectedUserID, err := GetOAuthVerificationBindingForOperation(identity, VerificationOperation{Scope: flow.Scope, Context: flow.Context}, provider)
 	if err != nil {
 		return nil, err
 	}
 	if actualUserID == "" || actualUserID != expectedUserID || actualUserID != flow.ProviderUserID {
 		return nil, ErrOAuthAccountMismatch
 	}
-	return CompleteSecurityVerification(identity, VerificationBinding{Scope: flow.Scope, ContextHash: flow.ContextHash}, VerificationMethodOAuth)
+	return CompleteSecurityVerification(identity, VerificationOperation{Scope: flow.Scope, Context: flow.Context}, VerificationMethodOAuth)
 }

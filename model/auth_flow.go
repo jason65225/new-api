@@ -92,10 +92,11 @@ type AuthSessionIdentity struct {
 // after a proof has been consumed. ProofID is a database ID, never the proof token.
 type AuthFlowAuthorization struct {
 	AuthSessionIdentity
-	ProofID     int64  `json:"proof_id"`
-	Scope       string `json:"scope"`
-	ContextHash string `json:"context_hash"`
-	Method      string `json:"method"`
+	ProofID         int64  `json:"proof_id"`
+	Scope           string `json:"scope"`
+	ContextHash     string `json:"context_hash"`
+	Method          string `json:"method"`
+	RequirementHash string `json:"requirement_hash"`
 }
 
 // ValidateAuthSessionWithTx rechecks the authoritative identity while holding the

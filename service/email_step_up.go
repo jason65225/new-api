@@ -64,7 +64,7 @@ func SendEmailStepUpCode(identity AuthIdentity, operation VerificationOperation,
 	if err != nil {
 		return nil, err
 	}
-	if _, err := RequireVerificationMethod(identity, binding.Scope, VerificationMethodEmail); err != nil {
+	if _, err := RequireVerificationMethodForOperation(identity, operation, VerificationMethodEmail); err != nil {
 		return nil, err
 	}
 	user, err := model.GetUserById(identity.UserID, false)

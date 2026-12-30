@@ -25,6 +25,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -37,6 +38,23 @@ import { STATUS_QUERY_KEY } from '@/lib/status-query'
 import { AccountBindings } from '../components/account-bindings'
 import { PasskeyCard } from '../components/passkey-card'
 import { TwoFACard } from '../components/two-fa-card'
+
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
+  Link: ({
+    children,
+    to,
+    className,
+  }: {
+    children: ReactNode
+    to: string
+    className?: string
+  }) => (
+    <a href={to} className={className}>
+      {children}
+    </a>
+  ),
+}))
 
 const credentialsDescriptor = Object.getOwnPropertyDescriptor(
   navigator,
@@ -58,9 +76,18 @@ const credential = {
 }
 
 let client: QueryClient
+function renderWithProviders(ui: ReactNode) {
+  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
+}
+
 beforeEach(() => {
   client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
+  })
+  client.setQueryData(STATUS_QUERY_KEY, {
+    passkey_login: true,
+    passkey_rp_ids: ['localhost'],
+    telegram_oauth: true,
   })
   vi.stubGlobal(
     'PublicKeyCredential',
@@ -110,7 +137,7 @@ it.each(['2fa', 'passkey'] as const)(
     }))
     const post = vi.spyOn(api, 'post')
     const user = userEvent.setup()
-    render(
+    renderWithProviders(
       factor === '2fa' ? (
         <TwoFACard loading={false} />
       ) : (
@@ -260,7 +287,7 @@ it('shows a retry when the 2FA status query fails instead of offering enrollment
     .spyOn(api, 'get')
     .mockRejectedValue(new Error('Status unavailable'))
   const user = userEvent.setup()
-  render(<TwoFACard loading={false} />)
+  renderWithProviders(<TwoFACard loading={false} />)
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Status unavailable'
   )
@@ -353,11 +380,7 @@ it('consumes Passkey authorization at setup and activates using only the dedicat
   const success = vi.spyOn(toast, 'success')
   const user = userEvent.setup()
   client.setQueryData(STATUS_QUERY_KEY, { passkey_rp_ids: ['localhost'] })
-  render(
-    <QueryClientProvider client={client}>
-      <TwoFACard loading={false} />
-    </QueryClientProvider>
-  )
+  renderWithProviders(<TwoFACard loading={false} />)
   await user.click(await screen.findByRole('button', { name: 'Enable' }))
   await screen.findByText(
     'We will prompt your device to confirm using biometrics or your hardware key.'
@@ -458,7 +481,7 @@ it('reports registration failure without treating a successful password check as
   const success = vi.spyOn(toast, 'success')
   const failure = vi.spyOn(toast, 'error')
   const user = userEvent.setup()
-  render(<PasskeyCard loading={false} />)
+  renderWithProviders(<PasskeyCard loading={false} />)
   const enable = await screen.findByRole('button', { name: 'Enable Passkey' })
   await waitFor(() => expect(enable).toBeEnabled())
   await user.click(enable)
@@ -558,7 +581,7 @@ it.each(['proof', 'setup'] as const)(
     const user = userEvent.setup()
     const info = vi.spyOn(toast, 'info')
     const success = vi.spyOn(toast, 'success')
-    render(<TwoFACard loading={false} />)
+    renderWithProviders(<TwoFACard loading={false} />)
     await user.click(await screen.findByRole('button', { name: 'Enable' }))
     await user.type(
       await screen.findByLabelText('Password', { selector: 'input' }),
@@ -682,7 +705,7 @@ it.each(['wrong code', 'response lost'] as const)(
       throw new Error(`Unexpected POST ${url}`)
     })
     const user = userEvent.setup()
-    render(<TwoFACard loading={false} />)
+    renderWithProviders(<TwoFACard loading={false} />)
     await user.click(await screen.findByRole('button', { name: 'Enable' }))
     await user.type(
       await screen.findByLabelText('Password', { selector: 'input' }),

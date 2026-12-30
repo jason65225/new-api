@@ -62,9 +62,7 @@ function verificationReducer(
         (option) => option.available
       )
       const preferred =
-        methods.find((option) => option.method === '2fa') ??
-        methods.find((option) => option.method === 'passkey') ??
-        methods[0]
+        methods.find((option) => option.method === 'passkey') ?? methods[0]
       let input: VerificationInput | null = null
       switch (preferred?.method) {
         case '2fa':
@@ -174,7 +172,8 @@ export function useSecureVerification() {
             )
           : await checkVerificationMethods(
               current.request.scope,
-              current.controller.signal
+              current.controller.signal,
+              current.kind === 'operation' ? current.request.context : undefined
             )
       if (pending.current !== current) return
       const initialPassword = current.initialPassword

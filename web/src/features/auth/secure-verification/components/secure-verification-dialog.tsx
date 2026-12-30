@@ -119,6 +119,16 @@ const methodLabels: Record<VerificationMethod, string> = {
   session: 'Login session',
 }
 
+function emailSendLabel(
+  waitSeconds: number,
+  emailSent: boolean,
+  t: (key: string, options?: { seconds: number }) => string
+): string {
+  if (waitSeconds > 0) return t('Resend in {{seconds}}s', { seconds: waitSeconds })
+  if (emailSent) return t('Resend code')
+  return t('Send code')
+}
+
 function setupHint(t: (key: string) => string): string {
   return t(
     'No verification method is available. Contact an administrator to finish this action.'
@@ -139,17 +149,21 @@ export function SecureVerificationDialog(props: SecureVerificationDialogProps) {
     state.phase === 'ready' || state.phase === 'verifying' ? state : null
   const input = ready?.input
   const verifying = state.phase === 'verifying'
-
-  useEffect(() => {
+  const requestScope = state.phase === 'idle' ? 'idle' : state.request.scope
+  const loadingMethods = state.phase === 'loading'
+  const emailResetKey = `${requestScope}:${loadingMethods}`
+  const [emailResetSeen, setEmailResetSeen] = useState(emailResetKey)
+  if (emailResetSeen !== emailResetKey) {
+    setEmailResetSeen(emailResetKey)
     setSendingEmail(false)
     setEmailSent(false)
     setEmailError(undefined)
     setResendAt(0)
+  }
+
+  useEffect(() => {
     autoSubmitted.current = ''
-  }, [
-    state.phase === 'idle' ? 'idle' : state.request.scope,
-    state.phase === 'loading',
-  ])
+  }, [emailResetKey])
 
   useEffect(() => {
     if (resendAt <= Math.floor(Date.now() / 1000)) return
@@ -213,10 +227,7 @@ export function SecureVerificationDialog(props: SecureVerificationDialogProps) {
   if (input?.method === 'email') {
     canVerify = canVerify && /^\d{6}$/.test(input.code.trim()) && emailSent
   }
-  const showSubmit =
-    state.phase !== 'error' &&
-    Boolean(input) &&
-    input?.method !== 'oauth'
+  const showSubmit = state.phase !== 'error' && input?.method !== 'oauth'
   const error = 'error' in state ? state.error : undefined
   const formId = `${inputId}-form`
   const availableMethods =
@@ -253,7 +264,7 @@ export function SecureVerificationDialog(props: SecureVerificationDialogProps) {
 
   async function sendCode() {
     if (!ready || login || sendingEmail || waitSeconds > 0) return
-    const request = state.request
+    const request = ready.request
     if (request.scope === 'auth.login') return
     setSendingEmail(true)
     setEmailError(undefined)
@@ -403,11 +414,7 @@ export function SecureVerificationDialog(props: SecureVerificationDialogProps) {
                   onClick={() => void sendCode()}
                 >
                   {sendingEmail && <Loader2 className='size-4 animate-spin' />}
-                  {waitSeconds > 0
-                    ? t('Resend in {{seconds}}s', { seconds: waitSeconds })
-                    : emailSent
-                      ? t('Resend code')
-                      : t('Send code')}
+                  {emailSendLabel(waitSeconds, emailSent, t)}
                 </Button>
                 {emailError && (
                   <p role='alert' className='text-destructive text-sm'>
