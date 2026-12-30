@@ -560,15 +560,9 @@ func BatchDeleteTokens(ids []int, userId int) (int, error) {
 	for i := range tokens {
 		deletedIds = append(deletedIds, tokens[i].Id)
 	}
-	if len(deletedIds) > 0 {
-		if err := tx.Where("token_id IN ?", deletedIds).Delete(&TokenIpStat{}).Error; err != nil {
-			tx.Rollback()
-			return 0, err
-		}
-		if err := tx.Where("token_id IN ?", deletedIds).Delete(&TokenAlertState{}).Error; err != nil {
-			tx.Rollback()
-			return 0, err
-		}
+	if err := deleteTokenIpStatsWithTx(tx, deletedIds); err != nil {
+		tx.Rollback()
+		return 0, err
 	}
 
 	if err := tx.Commit().Error; err != nil {

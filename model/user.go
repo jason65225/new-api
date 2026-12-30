@@ -1052,6 +1052,9 @@ func (user *User) HardDelete() (int64, error) {
 }
 
 func deleteUserTokenIpStatsWithTx(tx *gorm.DB, userId int) error {
+	if !tx.Migrator().HasTable(&Token{}) {
+		return nil
+	}
 	var ids []int
 	if err := tx.Unscoped().Model(&Token{}).Where("user_id = ?", userId).Pluck("id", &ids).Error; err != nil {
 		return err
@@ -1059,10 +1062,7 @@ func deleteUserTokenIpStatsWithTx(tx *gorm.DB, userId int) error {
 	if len(ids) == 0 {
 		return nil
 	}
-	if err := tx.Where("token_id IN ?", ids).Delete(&TokenIpStat{}).Error; err != nil {
-		return err
-	}
-	return tx.Where("token_id IN ?", ids).Delete(&TokenAlertState{}).Error
+	return deleteTokenIpStatsWithTx(tx, ids)
 }
 
 func deleteUserAuthenticationData(tx *gorm.DB, userId int) error {

@@ -47,8 +47,10 @@ export function UserTokenSourceIps(props: { userId: number }) {
       ),
   })
 
-  const tokens = tokensQuery.data?.data ?? []
-  const rows = ipsQuery.data?.data?.items ?? []
+  const tokenData = tokensQuery.data?.data
+  const tokens = Array.isArray(tokenData) ? tokenData : []
+  const ipItems = ipsQuery.data?.data?.items
+  const rows = Array.isArray(ipItems) ? ipItems : []
   const total = ipsQuery.data?.data?.total ?? 0
   const pageCount = Math.max(1, Math.ceil(total / 20))
 

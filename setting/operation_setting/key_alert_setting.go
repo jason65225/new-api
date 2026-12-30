@@ -70,7 +70,7 @@ func ValidateKeyAlertOption(key, value string) error {
 	case "key_alert_setting.spend_multiplier":
 		parsed, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
 		if err != nil || parsed < KeyAlertMinSpendMultiplier || parsed > KeyAlertMaxSpendMultiplier {
-			return fmt.Errorf("spend multiplier must be between %.1f and %.0f", KeyAlertMinSpendMultiplier, KeyAlertMaxSpendMultiplier)
+			return fmt.Errorf("spend multiplier must be between %.1f and %d", KeyAlertMinSpendMultiplier, KeyAlertMaxSpendMultiplier)
 		}
 	case "key_alert_setting.baseline_days":
 		parsed, err := strconv.Atoi(strings.TrimSpace(value))

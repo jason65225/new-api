@@ -93,21 +93,29 @@ func ListTokenIpStatsByTokenIds(tokenIds []int) ([]TokenIpStat, error) {
 }
 
 func DeleteTokenIpStatsByTokenIds(tokenIds []int) error {
+	return deleteTokenIpStatsWithTx(DB, tokenIds)
+}
+
+func deleteTokenIpStatsWithTx(tx *gorm.DB, tokenIds []int) error {
 	if len(tokenIds) == 0 {
 		return nil
 	}
-	if err := DB.Where("token_id IN ?", tokenIds).Delete(&TokenIpStat{}).Error; err != nil {
-		return err
+	migrator := tx.Migrator()
+	if migrator.HasTable(&TokenIpStat{}) {
+		if err := tx.Where("token_id IN ?", tokenIds).Delete(&TokenIpStat{}).Error; err != nil {
+			return err
+		}
 	}
-	return DB.Where("token_id IN ?", tokenIds).Delete(&TokenAlertState{}).Error
+	if migrator.HasTable(&TokenAlertState{}) {
+		if err := tx.Where("token_id IN ?", tokenIds).Delete(&TokenAlertState{}).Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func DeleteTokenIpStatsByUserId(userId int) error {
-	var ids []int
-	if err := DB.Model(&Token{}).Where("user_id = ?", userId).Pluck("id", &ids).Error; err != nil {
-		return err
-	}
-	return DeleteTokenIpStatsByTokenIds(ids)
+	return deleteUserTokenIpStatsWithTx(DB, userId)
 }
 
 func DeleteExpiredTokenIpStats(before int64) error {
