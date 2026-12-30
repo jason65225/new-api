@@ -19,6 +19,7 @@ const (
 	VerificationMethodTwoFA              = "2fa"
 	VerificationMethodPasskey            = "passkey"
 	VerificationMethodPassword           = "password"
+	VerificationMethodEmail              = "email"
 	VerificationMethodOAuth              = "oauth"
 	VerificationMethodSession            = "session"
 	VerificationScopeChannelKeyRead      = "channel.key.read"
@@ -306,20 +307,38 @@ type VerificationRequirements struct {
 	Methods                   []VerificationMethodOption  `json:"methods"`
 	OAuthProviders            []VerificationOAuthProvider `json:"oauth_providers"`
 	PasswordEncryptionEnabled bool                        `json:"password_encryption_enabled"`
+	MaskedEmail               string                      `json:"masked_email,omitempty"`
+	EmailResendAt             int64                       `json:"email_resend_at,omitempty"`
+}
+
+func passkeyVerificationEnabled() bool {
+	return system_setting.PasskeySettingsSnapshot().Enabled
+}
+
+func passwordStepUpAvailable(state model.UserVerificationState) bool {
+	return state.HasPassword && common.PasswordLoginEnabled
+}
+
+func appendUniqueMethod(methods []string, method string) []string {
+	if slices.Contains(methods, method) {
+		return methods
+	}
+	return append(methods, method)
 }
 
 // securityVerificationPolicy is the only operation-to-method policy. Device
-// support and disabled providers never turn an enrolled factor into an absent one.
+// support never turns an enrolled factor into an absent one. A globally disabled
+// Passkey is omitted so callers can fall back to another enrolled method.
 func securityVerificationPolicy(scope string, state model.UserVerificationState) ([]VerificationMethodOption, error) {
 	var methods []string
 	if state.HasTwoFA {
 		methods = append(methods, VerificationMethodTwoFA)
 	}
-	if state.HasPasskey {
+	if state.HasPasskey && passkeyVerificationEnabled() {
 		methods = append(methods, VerificationMethodPasskey)
 	}
 	switch scope {
-	case VerificationScopeChannelKeyRead, VerificationScopePasskeyDelete, VerificationScopeLogin:
+	case VerificationScopeLogin, VerificationScopeChannelKeyRead, VerificationScopePasskeyDelete:
 	case VerificationScopeTwoFADisable, VerificationScopeTwoFABackupCodes:
 		if !state.HasTwoFA {
 			return nil, model.ErrTwoFANotEnabled
@@ -337,27 +356,31 @@ func securityVerificationPolicy(scope string, state model.UserVerificationState)
 		if scope == VerificationScopeTwoFASetup && state.HasTwoFA {
 			return nil, model.ErrTwoFAAlreadyEnabled
 		}
+		if scope == VerificationScopePasskeyRegister && !passkeyVerificationEnabled() {
+			return nil, ErrVerificationUnavailable
+		}
 		if (scope == VerificationScopePasswordSet && state.HasPassword) || (scope == VerificationScopePasswordChange && !state.HasPassword) {
 			return nil, ErrVerificationForbidden
 		}
-		if len(methods) == 0 {
-			if state.HasPassword {
-				methods = []string{VerificationMethodPassword}
-			} else {
-				methods = []string{VerificationMethodOAuth}
-			}
-		}
 	default:
 		return nil, ErrProofScope
+	}
+	if scope != VerificationScopeLogin {
+		if passwordStepUpAvailable(state) {
+			methods = appendUniqueMethod(methods, VerificationMethodPassword)
+		}
+		if state.HasEmail && common.EmailDeliveryConfigured() {
+			methods = appendUniqueMethod(methods, VerificationMethodEmail)
+		}
+		if len(methods) == 0 {
+			methods = append(methods, VerificationMethodOAuth)
+		}
 	}
 	options := make([]VerificationMethodOption, 0, len(methods))
 	for _, method := range methods {
 		option := VerificationMethodOption{Method: method, Available: true}
 		if method == VerificationMethodTwoFA && state.TwoFALocked {
 			option.Available, option.Reason = false, ErrVerificationLocked.Error()
-		}
-		if !system_setting.PasskeySettingsSnapshot().Enabled && (method == VerificationMethodPasskey || scope == VerificationScopePasskeyRegister) {
-			option.Available, option.Reason = false, "Passkey authentication is disabled."
 		}
 		options = append(options, option)
 	}
@@ -389,15 +412,17 @@ func GetVerificationRequirements(identity AuthIdentity, scope string) (*Verifica
 		return nil, err
 	}
 	requirements := &VerificationRequirements{Scope: scope, Methods: methods, OAuthProviders: []VerificationOAuthProvider{}, PasswordEncryptionEnabled: common.PasswordLoginEncryptionEnabled}
+	if state.HasEmail {
+		if user, userErr := model.GetUserById(identity.UserID, false); userErr == nil {
+			requirements.MaskedEmail = common.MaskEmail(user.Email)
+		}
+	}
 	for i := range methods {
+		if methods[i].Method == VerificationMethodEmail && !emailStepUpAvailable(identity, *state) {
+			methods[i].Available, methods[i].Reason = false, "Email verification requires a browser sign-in and a configured mail service."
+		}
 		if methods[i].Method == VerificationMethodPassword && !common.PasswordLoginEnabled {
-			switch scope {
-			case VerificationScopeAccountBind, VerificationScopeAccountUnbind, VerificationScopePasswordSet, VerificationScopePasswordChange, VerificationScopeAccountDelete,
-				VerificationScopeAdminUserCreate, VerificationScopeAdminUserUpdate, VerificationScopeAdminUserDelete,
-				VerificationScopeAdminUserManage, VerificationScopeAdminUserPasskeyReset,
-				VerificationScopeAdminUserTwoFADisable, VerificationScopeAdminUserBindingClear:
-				methods[i].Available, methods[i].Reason = false, "Password authentication is disabled."
-			}
+			methods[i].Available, methods[i].Reason = false, "Password authentication is disabled."
 		}
 		if methods[i].Method != VerificationMethodOAuth {
 			continue
@@ -606,6 +631,10 @@ func VerifySecurityInput(identity AuthIdentity, input VerificationInput) (*Secur
 			return nil, err
 		}
 		if err := VerifyTwoFactorCode(twoFA, input.Code); err != nil {
+			return nil, err
+		}
+	case VerificationMethodEmail:
+		if err := verifyEmailStepUpCode(identity, binding, input.Code); err != nil {
 			return nil, err
 		}
 	case VerificationMethodPasskey, VerificationMethodOAuth:

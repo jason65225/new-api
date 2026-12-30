@@ -31,6 +31,7 @@ const apiKeySearchSchema = z.object({
     .catch([]),
   filter: z.string().optional().catch(''),
   token: z.string().optional().catch(''),
+  create: z.union([z.literal(1), z.literal('1')]).optional().catch(undefined),
 })
 
 export const Route = createFileRoute('/_authenticated/keys/')({

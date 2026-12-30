@@ -44,6 +44,7 @@ import {
 import { IconBadge } from '@/components/ui/icon-badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePasskeyManagement } from '@/features/auth/passkey'
+import { useStatus } from '@/hooks/use-status'
 import {
   SecureVerificationDialog,
   useSecureVerification,
@@ -52,6 +53,7 @@ import { toIntlLocale } from '@/i18n/languages'
 import { formatTimestampRelative } from '@/lib/format'
 import { handleServerError } from '@/lib/handle-server-error'
 import { AuthOperationError } from '@/lib/secure-verification'
+import { syncAuthenticatedUser } from '@/lib/sync-auth-user'
 
 interface PasskeyCardProps {
   loading: boolean
@@ -76,6 +78,10 @@ export function PasskeyCard({ loading: pageLoading }: PasskeyCardProps) {
   } = usePasskeyManagement()
 
   const verification = useSecureVerification()
+  const { status: siteStatus } = useStatus()
+  const passkeySiteEnabled = Boolean(
+    siteStatus?.passkey_login ?? siteStatus?.data?.passkey_login
+  )
 
   const handleRegister = useCallback(async () => {
     if (registering || removing || verification.isActive) return
@@ -85,6 +91,7 @@ export function PasskeyCard({ loading: pageLoading }: PasskeyCardProps) {
     if (!proof) return
     try {
       await register(proof.proof_token)
+      await syncAuthenticatedUser()
       toast.success(t('Passkey registered successfully'))
     } catch (error) {
       const failure = AuthOperationError.from(error)
@@ -101,6 +108,7 @@ export function PasskeyCard({ loading: pageLoading }: PasskeyCardProps) {
     if (!proof) return
     try {
       await remove(proof.proof_token)
+      await syncAuthenticatedUser()
       toast.success(t('Passkey removed successfully'))
     } catch (error) {
       const failure = AuthOperationError.from(error)
@@ -204,7 +212,7 @@ export function PasskeyCard({ loading: pageLoading }: PasskeyCardProps) {
                 </div>
               </div>
 
-              {!enabled && (
+              {!enabled && passkeySiteEnabled && (
                 <Button
                   className='w-full sm:w-auto xl:w-full 2xl:w-auto'
                   onClick={handleRegister}

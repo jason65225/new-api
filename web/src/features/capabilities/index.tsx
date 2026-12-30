@@ -373,7 +373,7 @@ export function Capabilities() {
                                   {toggleLabel}
                                 </button>
                                 <button
-                                  className='btn btn-sm'
+                                  className='btn btn-sm btn-danger'
                                   type='button'
                                   onClick={() => setDeleteRow(item)}
                                 >

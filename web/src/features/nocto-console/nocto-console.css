@@ -399,7 +399,7 @@
   border: 1px solid var(--border);
   background: rgba(255, 255, 255, 0.04);
   color: var(--text);
-  white-space: nowrap;
+  white-space: normal;
   flex-shrink: 0;
 }
 
@@ -446,9 +446,9 @@
 }
 
 .nocto-console .btn-danger {
-  color: #fca5a5;
-  border-color: rgba(239, 68, 68, 0.26);
-  background: rgba(239, 68, 68, 0.08);
+  color: #ef4444;
+  border-color: rgba(239, 68, 68, 0.6);
+  background: transparent;
 }
 
 .nocto-console .badge {
@@ -755,6 +755,11 @@
 }
 
 .nocto-console .pay-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
   padding: 8px 13px;
   border-radius: 9px;
   border: 1px solid var(--border);
@@ -763,12 +768,48 @@
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
+  white-space: normal;
+  text-align: center;
+}
+
+.nocto-console .pay-chip-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: var(--text-2);
+}
+
+.nocto-console .pay-chip-icon img,
+.nocto-console .pay-chip-icon svg,
+.nocto-console .pay-chip-glyph {
+  width: 16px;
+  height: 16px;
+  color: currentColor;
+}
+
+.nocto-console .pay-chip-mask {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
 }
 
 .nocto-console .pay-chip.active {
-  border-color: rgba(34, 211, 238, 0.45);
-  background: var(--cyan-soft);
-  color: #a5f3fc;
+  border-color: var(--orange);
+  background: rgba(255, 107, 26, 0.14);
+  color: #ffb48a;
+  box-shadow: 0 0 0 1px rgba(255, 107, 26, 0.25);
+}
+
+.nocto-console .pay-chip.active .pay-chip-icon {
+  color: #ff6b1a;
 }
 
 .nocto-console .settings-grid {

@@ -62,7 +62,9 @@ function verificationReducer(
         (option) => option.available
       )
       const preferred =
-        methods.find((option) => option.method === 'passkey') ?? methods[0]
+        methods.find((option) => option.method === '2fa') ??
+        methods.find((option) => option.method === 'passkey') ??
+        methods[0]
       let input: VerificationInput | null = null
       switch (preferred?.method) {
         case '2fa':
@@ -70,6 +72,9 @@ function verificationReducer(
           break
         case 'password':
           input = { method: 'password', password: '' }
+          break
+        case 'email':
+          input = { method: 'email', code: '' }
           break
         case 'passkey':
           input = { method: 'passkey' }
@@ -105,6 +110,7 @@ function verificationReducer(
         input = { method: 'password', password: '' }
       }
       if (input?.method === '2fa') input = { method: '2fa', code: '' }
+      if (input?.method === 'email') input = { method: 'email', code: '' }
       return { ...state, phase: 'verifying', input, error: undefined }
     }
     case 'error':

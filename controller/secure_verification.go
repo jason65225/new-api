@@ -56,6 +56,17 @@ func writeSecurityOperationError(c *gin.Context, err error) {
 	case errors.Is(err, model.ErrEmailBindingResendWait):
 		status = http.StatusTooManyRequests
 		code, message = "EMAIL_BINDING_RESEND_WAIT", err.Error()
+	case errors.Is(err, service.ErrEmailStepUpDelivery):
+		code, message = "EMAIL_STEP_UP_DELIVERY_FAILED", err.Error()
+	case errors.Is(err, service.ErrEmailStepUpInvalid):
+		code, message = "EMAIL_STEP_UP_CODE_INVALID", err.Error()
+	case errors.Is(err, service.ErrEmailStepUpLocked):
+		code, message = "EMAIL_STEP_UP_LOCKED", err.Error()
+	case errors.Is(err, service.ErrEmailStepUpWait):
+		status = http.StatusTooManyRequests
+		code, message = "EMAIL_STEP_UP_RESEND_WAIT", err.Error()
+	case errors.Is(err, service.ErrEmailStepUpRequired):
+		code, message = "EMAIL_STEP_UP_REQUIRED", err.Error()
 	case errors.Is(err, common.ErrAccountPasswordLength), errors.Is(err, common.ErrAccountPasswordSame), errors.Is(err, common.ErrPasswordLegacyLimit):
 		code, message = "PASSWORD_POLICY_REJECTED", err.Error()
 	case errors.Is(err, model.ErrCurrentPasswordInvalid):
@@ -152,6 +163,26 @@ func requireAdminUserProof(c *gin.Context, scope string, context any) *model.Aut
 		return nil
 	}
 	return middleware.RequireSecurityProof(c, service.VerificationOperation{Scope: scope, Context: payload})
+}
+
+func SendEmailStepUpCode(c *gin.Context) {
+	identity, ok := middleware.GetStepUpIdentity(c)
+	if !ok {
+		writeAccountStatusError(c, http.StatusUnauthorized, "The current sign-in method does not support security verification")
+		return
+	}
+	var request service.VerificationOperation
+	if err := common.DecodeJson(c.Request.Body, &request); err != nil {
+		common.ApiErrorT(c, "Invalid parameters")
+		return
+	}
+	data, err := service.SendEmailStepUpCode(identity, request, service.AccountMailLanguage(c, identity.UserID))
+	if err != nil {
+		writeSecurityOperationError(c, err)
+		return
+	}
+	recordUserSecurityAudit(c, identity.UserID, "user.security_email_code", map[string]any{"scope": request.Scope})
+	common.ApiSuccess(c, data)
 }
 
 func UniversalVerify(c *gin.Context) {

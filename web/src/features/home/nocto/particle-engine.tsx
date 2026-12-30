@@ -19,7 +19,11 @@ For commercial licensing, please contact support@quantumnous.com
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 
 import { fallbackNoctoRailBounds, measureNoctoRailBounds } from './nocto-rail'
-import { computeParticleAlignment } from './particle-alignment'
+import {
+  SOUND_WAVE_SCALE,
+  SOUND_WAVE_SIZE,
+  computeParticleAlignment,
+} from './particle-alignment'
 
 export interface ParticleStageProps {
   slide: number
@@ -715,6 +719,7 @@ uniform float u_dpr;
 uniform vec2 u_res;
 uniform vec2 u_centerNdc;
 uniform float u_scale;
+uniform float u_pointCap;
 uniform vec2 u_rot;
 
 out float v_tone;
@@ -919,7 +924,7 @@ void main() {
   float shimmer = 0.90 + 0.10 * sin(u_time * (1.2 + a_seed.w * 1.4) + idlePhase);
 
   gl_Position = vec4(ndc, 0.0, 1.0);
-  gl_PointSize = clamp(pSize * 0.92 * persp * u_dpr, 0.85 * u_dpr, 3.3 * u_dpr);
+    gl_PointSize = clamp(pSize * 0.92 * persp * u_dpr, 0.85 * u_dpr, u_pointCap * u_dpr);
   v_tone = tone;
   v_alpha = clamp(pAlpha * (0.72 + 0.40 * depthFactor) * shimmer * (1.0 - burst * 0.08), 0.06, 1.0);
   v_depth = depthFactor;
@@ -1063,7 +1068,7 @@ export function ParticleStage({
     ]
     // Normalize SoundWave (idx 2) bounding-box center so it aligns dead-center with left Hero copy
     // and stays clear of the right edge arrow
-    const shapeScales = [1.0, 1.13, 1.18, 1.0]
+    const shapeScales = [1.0, 1.13, SOUND_WAVE_SCALE, 1.0]
     shapes.forEach((sh, idx) => {
       if (idx === 2) {
         let minX = 1e9,
@@ -1081,9 +1086,9 @@ export function ParticleStage({
         const cx = (minX + maxX) * 0.5
         const cy = (minY + maxY) * 0.5
         for (let i = 0; i < sh.pos.length; i += 3) {
-          sh.pos[i] = (sh.pos[i] - cx) * 1.18 - 0.04
-          sh.pos[i + 1] = (sh.pos[i + 1] - cy) * 1.18 - 0.06
-          sh.pos[i + 2] *= 1.18
+          sh.pos[i] = (sh.pos[i] - cx) * SOUND_WAVE_SCALE - 0.04
+          sh.pos[i + 1] = (sh.pos[i + 1] - cy) * SOUND_WAVE_SCALE - 0.06
+          sh.pos[i + 2] *= SOUND_WAVE_SCALE
         }
       } else {
         const mul = shapeScales[idx]
@@ -1105,6 +1110,9 @@ export function ParticleStage({
         sh.pos[i * 3 + 2] *= mul
       }
     })
+    for (let i = 0; i < shapes[2].size.length; i++) {
+      shapes[2].size[i] *= SOUND_WAVE_SIZE
+    }
 
     // Build shared full-bleed ambient stardust + per-particle deterministic seeds
     const rng = makeRng(777777)
@@ -1377,6 +1385,7 @@ export function ParticleStage({
         const uRes = gl.getUniformLocation(prog, 'u_res')
         const uCenterNdc = gl.getUniformLocation(prog, 'u_centerNdc')
         const uScale = gl.getUniformLocation(prog, 'u_scale')
+        const uPointCap = gl.getUniformLocation(prog, 'u_pointCap')
         const uRot = gl.getUniformLocation(prog, 'u_rot')
 
         gl.enable(gl.BLEND)
@@ -1604,6 +1613,10 @@ export function ParticleStage({
           gl.uniform2f(uRes, width, height)
           gl.uniform2f(uCenterNdc, centerNdcX, centerNdcY)
           gl.uniform1f(uScale, scalePx)
+          gl.uniform1f(
+            uPointCap,
+            slideRef.current === 2 ? 3.3 * SOUND_WAVE_SIZE : 3.3
+          )
           gl.uniform2f(uRot, rotY, rotX)
 
           gl.drawArrays(gl.POINTS, 0, drawCount)
@@ -1683,7 +1696,8 @@ export function ParticleStage({
         const t = toTone[i]
         ctx2d.fillStyle =
           t > 0.6 ? 'rgba(255,112,32,0.92)' : 'rgba(236,243,255,0.82)'
-        ctx2d.fillRect(cx + x * sc, cy - y * sc, 1.35, 1.35)
+        const dot = slideRef.current === 2 ? 1.35 * SOUND_WAVE_SIZE : 1.35
+        ctx2d.fillRect(cx + x * sc, cy - y * sc, dot, dot)
       }
       if (
         !(window as unknown as { __noctoParticlesReady?: boolean })

@@ -30,6 +30,7 @@ const (
 	AuthFlowPurposeTwoFASetup        = "2fa_setup"
 	AuthFlowPurposeSecurityProof     = "security_proof"
 	AuthFlowPurposeEmailBinding      = "email_binding"
+	AuthFlowPurposeEmailStepUp       = "email_step_up"
 	AuthFlowPurposePluginLogin       = "plugin_login"
 	AuthFlowTokenBytes               = 32
 	AuthFlowDefaultCleanupRetention  = 24 * time.Hour
@@ -301,6 +302,110 @@ func UpdateAuthFlowPayload(token string, match AuthFlowMatch, expected, payload 
 		return false, result.Error
 	}
 	return result.RowsAffected == 1, nil
+}
+
+// ConsumeActiveAuthFlowsForSession invalidates unused flows of one purpose for
+// a user session so a newly issued code cannot be replayed beside an older one.
+func ConsumeActiveAuthFlowsForSession(purpose string, userID int, sessionID string) error {
+	if purpose == "" || userID <= 0 || sessionID == "" {
+		return ErrAuthFlowInvalid
+	}
+	now := time.Now()
+	return DB.Model(&AuthFlow{}).
+		Where("purpose = ? AND user_id = ? AND session_id = ? AND consumed_at IS NULL AND expires_at > ?", purpose, userID, sessionID, now).
+		Update("consumed_at", now).Error
+}
+
+// GetLatestAuthFlowForUser returns the newest flow of one purpose for a user,
+// including a consumed flow, so a resend cooldown can outlive the code itself.
+func GetLatestAuthFlowForUser(purpose string, userID int) (*AuthFlow, error) {
+	if purpose == "" || userID <= 0 {
+		return nil, ErrAuthFlowInvalid
+	}
+	var flow AuthFlow
+	err := DB.Where("purpose = ? AND user_id = ?", purpose, userID).
+		Order("id DESC").
+		First(&flow).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, ErrAuthFlowInvalid
+		}
+		return nil, err
+	}
+	return &flow, nil
+}
+
+// GetActiveAuthFlowForSession returns the newest unconsumed flow of one purpose
+// bound to the current user session.
+func GetActiveAuthFlowForSession(purpose string, userID int, sessionID string) (*AuthFlow, error) {
+	if purpose == "" || userID <= 0 || sessionID == "" {
+		return nil, ErrAuthFlowInvalid
+	}
+	var flow AuthFlow
+	err := DB.Where("purpose = ? AND user_id = ? AND session_id = ? AND consumed_at IS NULL AND expires_at > ?", purpose, userID, sessionID, time.Now()).
+		Order("id DESC").
+		First(&flow).Error
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, ErrAuthFlowInvalid
+		}
+		return nil, err
+	}
+	return &flow, nil
+}
+
+func UpdateAuthFlowPayloadByID(id int64, expected, payload string) (bool, error) {
+	if id <= 0 {
+		return false, ErrAuthFlowInvalid
+	}
+	result := DB.Model(&AuthFlow{}).
+		Where("id = ? AND consumed_at IS NULL AND expires_at > ? AND payload = ?", id, time.Now(), expected).
+		Update("payload", payload)
+	if result.Error != nil {
+		return false, result.Error
+	}
+	return result.RowsAffected == 1, nil
+}
+
+func ConsumeAuthFlowByID(id int64, match AuthFlowMatch) (*AuthFlow, error) {
+	if id <= 0 || match.Purpose == "" {
+		return nil, ErrAuthFlowInvalid
+	}
+	var consumed AuthFlow
+	err := DB.Transaction(func(tx *gorm.DB) error {
+		now := time.Now()
+		query := tx.Model(&AuthFlow{}).Where("id = ? AND purpose = ?", id, match.Purpose)
+		if match.UserId != 0 {
+			query = query.Where("user_id = ?", match.UserId)
+		}
+		if match.SessionId != "" {
+			query = query.Where("session_id = ?", match.SessionId)
+		}
+		result := query.Where("consumed_at IS NULL AND expires_at > ?", now).Update("consumed_at", now)
+		if result.Error != nil {
+			return result.Error
+		}
+		if err := tx.Where("id = ?", id).First(&consumed).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return ErrAuthFlowInvalid
+			}
+			return err
+		}
+		if result.RowsAffected != 1 && consumed.ConsumedAt != nil {
+			return ErrAuthFlowConsumed
+		}
+		if !consumed.ExpiresAt.After(time.Now()) {
+			return ErrAuthFlowExpired
+		}
+		if result.RowsAffected != 1 {
+			return ErrAuthFlowInvalid
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &consumed, nil
 }
 
 func DeleteExpiredAuthFlows(now time.Time) error {

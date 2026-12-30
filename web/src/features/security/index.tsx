@@ -32,6 +32,7 @@ import { changeUsername } from '@/features/profile/api'
 import { useProfile } from '@/features/profile/hooks/use-profile'
 import { useStatus } from '@/hooks/use-status'
 import { handleServerError } from '@/lib/handle-server-error'
+import { syncAuthenticatedUser } from '@/lib/sync-auth-user'
 
 import { AccessTokensCard } from './components/access-tokens-card'
 import { AccountBindings } from './components/account-bindings'
@@ -106,11 +107,16 @@ export function Security() {
   const { t } = useTranslation()
   const location = useLocation()
   const { profile, loading, refreshProfile, fetchProfile } = useProfile()
+  async function refreshAccount() {
+    await syncAuthenticatedUser()
+    await refreshProfile()
+  }
   const { status } = useStatus()
   const [passwordOpen, setPasswordOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [renameOpen, setRenameOpen] = useState(false)
   const [nextUsername, setNextUsername] = useState('')
+  const [renameSaving, setRenameSaving] = useState(false)
   const tokensEnabled = Boolean(
     status?.nocto_user_access_tokens_enabled ??
       status?.data?.nocto_user_access_tokens_enabled
@@ -122,15 +128,33 @@ export function Security() {
     flashRow(`sec-${hash}`)
   }, [location.hash, loading, profile])
 
+  function usernameDraftError(current: string, draft: string): string | null {
+    const next = draft.trim()
+    if (!next) return t('Enter a new username.')
+    if (next === current) return t('Enter a username that is different from the current one.')
+    if ([...next].length > 20) return t('Username must be 20 characters or fewer.')
+    return null
+  }
+
   async function saveUsername() {
-    const response = await changeUsername(nextUsername.trim())
-    if (!response.success) {
-      handleServerError(response, t('Failed to update username'))
-      return
+    if (!profile || renameSaving) return
+    const error = usernameDraftError(profile.username, nextUsername)
+    if (error) return
+    setRenameSaving(true)
+    try {
+      const response = await changeUsername(nextUsername.trim())
+      if (!response.success) {
+        handleServerError(response, t('Failed to update username'))
+        return
+      }
+      toast.success(t('Username updated'))
+      setRenameOpen(false)
+      setNextUsername('')
+      await syncAuthenticatedUser({ username: nextUsername.trim() })
+      await refreshProfile()
+    } finally {
+      setRenameSaving(false)
     }
-    toast.success(t('Username updated'))
-    setRenameOpen(false)
-    await refreshProfile()
   }
 
   let content: ReactNode
@@ -201,12 +225,13 @@ export function Security() {
                   </div>
                   <div className='rdesc'>{usernameHint(profile, t)}</div>
                 </div>
-                {profile.username_can_change ? (
+                    {profile.username_can_change ? (
                   <button
                     className='btn btn-sm'
                     type='button'
                     onClick={() => {
                       setNextUsername('')
+                      setRenameSaving(false)
                       setRenameOpen(true)
                     }}
                   >
@@ -215,7 +240,7 @@ export function Security() {
                 ) : null}
               </div>
               <div className='sec-divlabel'>{t('Linked sign-in methods')}</div>
-              <AccountBindings profile={profile} onUpdate={refreshProfile} />
+              <AccountBindings profile={profile} onUpdate={refreshAccount} />
             </div>
           </section>
           <section className='sec-section' aria-labelledby='security-sessions'>
@@ -271,7 +296,7 @@ export function Security() {
           onOpenChange={setPasswordOpen}
           username={profile.username}
           hasPassword={profile.has_password}
-          onSuccess={refreshProfile}
+          onSuccess={refreshAccount}
         />
         <DeleteAccountDialog
           open={deleteOpen}
@@ -299,7 +324,10 @@ export function Security() {
                 </button>
               </div>
               <div className='kd-body'>
-                <p className='hint' style={{ margin: '0 0 16px' }}>
+                <p
+                  className='hint'
+                  style={{ margin: '0 0 16px', color: '#FF6B1A' }}
+                >
                   {t('After saving, the username cannot be changed again.')}
                 </p>
                 <div className='field'>
@@ -308,16 +336,30 @@ export function Security() {
                     id='new-username'
                     className='input'
                     value={nextUsername}
+                    placeholder={profile.username}
                     maxLength={20}
                     onChange={(event) => setNextUsername(event.target.value)}
                   />
+                  {nextUsername.trim() &&
+                  usernameDraftError(profile.username, nextUsername) ? (
+                    <p className='hint' style={{ marginTop: 8 }}>
+                      {usernameDraftError(profile.username, nextUsername)}
+                    </p>
+                  ) : null}
                 </div>
               </div>
               <div className='kd-foot'>
                 <button className='btn' type='button' onClick={() => setRenameOpen(false)}>
                   {t('Cancel')}
                 </button>
-                <button className='btn btn-primary' type='submit'>
+                <button
+                  className='btn btn-primary'
+                  type='submit'
+                  disabled={
+                    renameSaving ||
+                    Boolean(usernameDraftError(profile.username, nextUsername))
+                  }
+                >
                   {t('Save')}
                 </button>
               </div>
