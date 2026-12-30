@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { KeyAlertSection } from '../request-limits/key-alert-section'
 import { RateLimitSection } from '../request-limits/rate-limit-section'
 import { SSRFSection } from '../request-limits/ssrf-section'
 import { TokenLimitSection } from '../request-limits/token-limit-section'
@@ -73,6 +74,22 @@ const SECURITY_SECTIONS = [
         defaultValues={{
           'token_setting.max_user_tokens':
             settings['token_setting.max_user_tokens'],
+        }}
+      />
+    ),
+  },
+  {
+    id: 'key-alerts',
+    titleKey: 'Key anomaly alerts',
+    build: (settings: SecuritySettings) => (
+      <KeyAlertSection
+        defaultValues={{
+          'key_alert_setting.enabled': settings['key_alert_setting.enabled'],
+          'key_alert_setting.spend_multiplier':
+            settings['key_alert_setting.spend_multiplier'],
+          'key_alert_setting.baseline_days':
+            settings['key_alert_setting.baseline_days'],
+          'key_alert_setting.min_days': settings['key_alert_setting.min_days'],
         }}
       />
     ),

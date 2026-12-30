@@ -103,13 +103,13 @@ export function PaymentMethodDialog({
     {
       iconName: 'SiAlipay',
       label: `${t('Alipay')} (Epay: alipay)`,
-      name: t('Alipay'),
+      name: 'Alipay',
       value: 'alipay',
     },
     {
       iconName: 'SiWechat',
       label: `${t('WeChat Pay')} (Epay: wxpay)`,
-      name: t('WeChat Pay'),
+      name: 'WeChat Pay',
       value: 'wxpay',
     },
     {

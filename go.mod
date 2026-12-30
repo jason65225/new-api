@@ -174,6 +174,7 @@ require (
 	github.com/QuantumNous/new-api/relaykit v0.3.8
 	github.com/QuantumNous/new-api/tokenkit v0.0.0
 	github.com/go-pdf/fpdf v0.9.0
+	github.com/oschwald/maxminddb-golang v1.13.1
 )
 
 replace github.com/QuantumNous/new-api/pluginkit => ./pluginkit

@@ -99,6 +99,7 @@ import {
 } from '../lib'
 import type { User } from '../types'
 import { UserQuotaDialog } from './user-quota-dialog'
+import { UserTokenSourceIps } from './user-token-source-ips'
 import { useUsers } from './users-provider'
 
 type UsersMutateDrawerProps = {
@@ -562,6 +563,13 @@ export function UsersMutateDrawer({
                     )}
                   </SideDrawerSection>
                 )}
+
+              {isUpdate && currentRow ? (
+                <SideDrawerSection>
+                  <h3 className='text-sm font-medium'>{t('API Keys')}</h3>
+                  <UserTokenSourceIps userId={currentRow.id} />
+                </SideDrawerSection>
+              ) : null}
 
               {/* Binding Information (Read-only) */}
               {isUpdate && (

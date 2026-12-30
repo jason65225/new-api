@@ -116,6 +116,22 @@ export async function fetchTokenKey(
   return res.data
 }
 
+export async function getTokenSourceIps(id: number): Promise<{
+  success: boolean
+  message?: string
+  data?: Array<{
+    ip: string
+    country: string
+    asn: number
+    as_org: string
+    count: number
+    last_seen: number
+  }>
+}> {
+  const res = await api.get(`/api/token/${id}/source-ips`)
+  return res.data
+}
+
 // Batch fetch real (unmasked) keys for multiple tokens
 export async function fetchTokenKeysBatch(ids: number[]): Promise<{
   success: boolean

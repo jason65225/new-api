@@ -121,3 +121,7 @@ topup.payment_method_disabled: "この支払い方法は有効ではありませ
 topup.cashier_creation_failed: "支払い画面を作成できませんでした"
 topup.amount_above_maximum: "チャージ金額は {{.Max}} を超えられません"
 topup.amount_decimal_not_allowed: "この支払い方法は整数の金額のみ受け付けます"
+
+token.key_alert_subject: "{{.SystemName}} APIキー異常アラート"
+token.key_alert_body: "APIキー {{.KeyName}} が新しい国から使用されました。<br/>新しい国: {{.Countries}}<br/>送信元 IP: {{.IPs}}<br/>本日の利用額: ${{.TodaySpend}} USD<br/>基準の日次利用額: ${{.Baseline}} USD<br/>キーを確認: <a href='{{.Link}}'>{{.Link}}</a><br/>想定外の利用であれば、IP 許可リストの設定またはキーの削除を検討してください。"
+token.key_alert_multi_body: "複数の API キーで異常アラートが発生しました。<br/>{{.Keys}}<br/>キーを確認: <a href='{{.Link}}'>{{.Link}}</a><br/>想定外の利用であれば、IP 許可リストの設定またはキーの削除を検討してください。"

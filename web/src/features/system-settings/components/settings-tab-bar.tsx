@@ -18,28 +18,25 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { Link, useLocation } from '@tanstack/react-router'
 import type { TFunction } from 'i18next'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { getAuthSectionNavItems } from '@/features/system-settings/auth/section-registry.tsx'
 import { getBillingSectionNavItems } from '@/features/system-settings/billing/section-registry.tsx'
 import { getContentSectionNavItems } from '@/features/system-settings/content/section-registry.tsx'
 import { getModelsSectionNavItems } from '@/features/system-settings/models/section-registry.tsx'
-import { getNoctoSectionNavItems } from '@/features/system-settings/nocto/section-registry.tsx'
 import { getOperationsSectionNavItems } from '@/features/system-settings/operations/section-registry.tsx'
 import { getPolicySectionNavItems } from '@/features/system-settings/request-policies/section-registry'
 import { getSecuritySectionNavItems } from '@/features/system-settings/security/section-registry.tsx'
 import { getSiteSectionNavItems } from '@/features/system-settings/site/section-registry.tsx'
-import { cn } from '@/lib/utils'
+
+import './settings-tab-bar.css'
 
 type SettingsTab = {
   label: string
   match: string
   exclude?: string[]
   link:
-    | {
-        to: '/system-settings/nocto/$section'
-        params: { section: string }
-      }
     | {
         to: '/system-settings/site/$section'
         params: { section: string }
@@ -76,20 +73,6 @@ type SettingsTab = {
 
 const OPERATIONS_INTEGRATION_SECTIONS = new Set(['email', 'worker'])
 const OPERATIONS_MAINTENANCE_SECTIONS = new Set(['update-checker'])
-
-function noctoTabsFromRegistry(t: TFunction): SettingsTab[] {
-  return getNoctoSectionNavItems(t).map((item) => {
-    const section = item.url.split('/').at(-1) ?? 'api-base-url'
-    return {
-      label: item.title,
-      match: item.url,
-      link: {
-        to: '/system-settings/nocto/$section',
-        params: { section },
-      },
-    }
-  })
-}
 
 const NATIVE_TABS: SettingsTab[] = [
   {
@@ -277,24 +260,140 @@ function nativeSectionLink(url: string): SettingsTab['link'] | null {
   }
 }
 
+function revealActive(container: HTMLElement | null) {
+  if (!container) return
+  const active = container.querySelector('[aria-current="page"]')
+  if (!(active instanceof HTMLElement)) return
+  const containerRect = container.getBoundingClientRect()
+  const activeRect = active.getBoundingClientRect()
+  if (activeRect.left < containerRect.left) {
+    container.scrollLeft -= containerRect.left - activeRect.left + 12
+  } else if (activeRect.right > containerRect.right) {
+    container.scrollLeft += activeRect.right - containerRect.right + 12
+  }
+}
+
 export function SettingsTabBar() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const pathname = useLocation({ select: (location) => location.pathname })
-  const noctoTabs = noctoTabsFromRegistry(t)
   const activeNative = NATIVE_TABS.find((tab) => tabIsActive(pathname, tab))
-  const sectionItems = activeNative
-    ? nativeSectionItems(activeNative, t)
-    : []
+  const sectionItems = activeNative ? nativeSectionItems(activeNative, t) : []
+  const primaryRef = useRef<HTMLElement | null>(null)
+  const wrapRef = useRef<HTMLDivElement | null>(null)
+  const [fade, setFade] = useState({ left: false, right: false })
+  const [overflow, setOverflow] = useState(false)
+
+  useEffect(() => {
+    const nav = primaryRef.current
+    const wrap = wrapRef.current
+    if (!nav || !wrap) return
+
+    const updateFade = () => {
+      const hasOverflow = nav.scrollWidth > nav.clientWidth + 1
+      setOverflow(hasOverflow)
+      setFade({
+        left: hasOverflow && nav.scrollLeft > 1,
+        right:
+          hasOverflow && nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 1,
+      })
+    }
+
+    const onWheel = (event: WheelEvent) => {
+      if (nav.scrollWidth <= nav.clientWidth + 1) return
+      const delta =
+        Math.abs(event.deltaX) > Math.abs(event.deltaY)
+          ? event.deltaX
+          : event.deltaY
+      const before = nav.scrollLeft
+      nav.scrollLeft += delta
+      if (nav.scrollLeft !== before) event.preventDefault()
+    }
+
+    revealActive(nav)
+    updateFade()
+    nav.addEventListener('scroll', updateFade, { passive: true })
+    nav.addEventListener('wheel', onWheel, { passive: false })
+    const observer = new ResizeObserver(updateFade)
+    observer.observe(nav)
+    observer.observe(wrap)
+    window.addEventListener('resize', updateFade)
+    return () => {
+      nav.removeEventListener('scroll', updateFade)
+      nav.removeEventListener('wheel', onWheel)
+      observer.disconnect()
+      window.removeEventListener('resize', updateFade)
+    }
+  }, [pathname, i18n.language])
 
   return (
-    <div className='border-b border-white/10 bg-[#0b0d0f] px-4 pt-3 pb-2'>
-      <div className='flex flex-col gap-2'>
-        <TabRow tabs={noctoTabs} pathname={pathname} t={t} translate={false} />
-        <TabRow tabs={NATIVE_TABS} pathname={pathname} t={t} />
-        {sectionItems.length > 1 ? (
+    <div className='bg-[#0b0d0f] px-4 pt-3'>
+      <div ref={wrapRef} className='settings-primary-wrap'>
+        <div
+          className='settings-primary-scroll'
+          data-fade-left={fade.left ? 'true' : 'false'}
+          data-fade-right={fade.right ? 'true' : 'false'}
+        >
+        <nav
+          ref={primaryRef}
+          aria-label={t('System Settings')}
+          className='settings-primary-nav'
+        >
+          {NATIVE_TABS.map((tab) => {
+            const active = tabIsActive(pathname, tab)
+            return (
+              <Link
+                key={tab.match}
+                to={tab.link.to}
+                params={tab.link.params}
+                aria-current={active ? 'page' : undefined}
+                className='settings-primary-tab'
+              >
+                {t(tab.label)}
+              </Link>
+            )
+          })}
+        </nav>
+        </div>
+        {overflow ? (
+          <div className='settings-primary-arrows'>
+            <button
+              type='button'
+              className='settings-primary-arrow'
+              aria-label={t('Previous categories')}
+              disabled={!fade.left}
+              onClick={() => {
+                const nav = primaryRef.current
+                if (!nav) return
+                nav.scrollBy({ left: -nav.clientWidth, behavior: 'smooth' })
+              }}
+            >
+              <svg viewBox='0 0 24 24' aria-hidden='true'>
+                <path d='m15 18-6-6 6-6' />
+              </svg>
+            </button>
+            <button
+              type='button'
+              className='settings-primary-arrow'
+              aria-label={t('Next categories')}
+              disabled={!fade.right}
+              onClick={() => {
+                const nav = primaryRef.current
+                if (!nav) return
+                nav.scrollBy({ left: nav.clientWidth, behavior: 'smooth' })
+              }}
+            >
+              <svg viewBox='0 0 24 24' aria-hidden='true'>
+                <path d='m9 18 6-6-6-6' />
+              </svg>
+            </button>
+          </div>
+        ) : null}
+      </div>
+      {sectionItems.length > 0 ? (
+        <div className='settings-secondary-row'>
           <nav
             aria-label={t('Settings sections')}
-            className='flex flex-wrap gap-1.5'
+            className='settings-secondary-nav'
           >
             {sectionItems.map((item) => {
               const link = nativeSectionLink(item.url)
@@ -307,51 +406,15 @@ export function SettingsTabBar() {
                   to={link.to}
                   params={link.params}
                   aria-current={active ? 'page' : undefined}
-                  className={cn(
-                    'rounded-full border px-3 py-1 text-xs font-medium whitespace-normal transition-colors',
-                    active
-                      ? 'border-[rgba(255,107,26,0.45)] bg-[rgba(255,107,26,0.16)] text-[#ffb084]'
-                      : 'border-white/10 bg-white/[0.03] text-[#9ca3af] hover:border-white/20 hover:text-white'
-                  )}
+                  className='settings-secondary-tab'
                 >
                   {item.title}
                 </Link>
               )
             })}
           </nav>
-        ) : null}
-      </div>
-    </div>
-  )
-}
-
-function TabRow(props: {
-  tabs: SettingsTab[]
-  pathname: string
-  t: (key: string) => string
-  translate?: boolean
-}) {
-  return (
-    <div className='flex flex-wrap gap-1.5'>
-      {props.tabs.map((tab) => {
-        const active = tabIsActive(props.pathname, tab)
-        return (
-          <Link
-            key={tab.match}
-            to={tab.link.to}
-            params={tab.link.params}
-            aria-current={active ? 'page' : undefined}
-            className={cn(
-              'rounded-full border px-3 py-1 text-xs font-medium whitespace-normal transition-colors',
-              active
-                ? 'border-[rgba(255,107,26,0.45)] bg-[rgba(255,107,26,0.16)] text-[#ffb084]'
-                : 'border-white/10 bg-white/[0.03] text-[#9ca3af] hover:border-white/20 hover:text-white'
-            )}
-          >
-            {props.translate === false ? tab.label : props.t(tab.label)}
-          </Link>
-        )
-      })}
+        </div>
+      ) : null}
     </div>
   )
 }

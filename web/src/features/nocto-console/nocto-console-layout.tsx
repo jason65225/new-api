@@ -330,11 +330,46 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
                     color: 'inherit',
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: 7,
+                    gap: 6,
                     cursor: 'pointer',
                   }}
                 >
-                  <span>{currentLabel}</span>
+                  <svg
+                    viewBox='0 0 24 24'
+                    width='14'
+                    height='14'
+                    fill='none'
+                    aria-hidden='true'
+                  >
+                    <circle
+                      cx='12'
+                      cy='12'
+                      r='8.25'
+                      stroke='currentColor'
+                      strokeWidth='1.6'
+                    />
+                    <path
+                      d='M3.8 12h16.4M12 3.75c2.3 2.4 3.5 5.2 3.5 8.25S14.3 17.85 12 20.25C9.7 17.85 8.5 15.05 8.5 12S9.7 6.15 12 3.75Z'
+                      stroke='currentColor'
+                      strokeWidth='1.6'
+                    />
+                  </svg>
+                  <span style={{ whiteSpace: 'nowrap' }}>{currentLabel}</span>
+                  <svg
+                    viewBox='0 0 12 12'
+                    width='9'
+                    height='9'
+                    fill='none'
+                    aria-hidden='true'
+                  >
+                    <path
+                      d='M2.4 4.3 6 7.8l3.6-3.5'
+                      stroke='currentColor'
+                      strokeWidth='1.5'
+                      strokeLinecap='round'
+                      strokeLinejoin='round'
+                    />
+                  </svg>
                 </button>
                 {langOpen ? (
                   <div className='lang-menu' role='menu'>

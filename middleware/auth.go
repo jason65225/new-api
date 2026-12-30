@@ -528,6 +528,7 @@ func TokenAuthReadOnly() func(c *gin.Context) {
 		c.Set("token_id", token.Id)
 		c.Set("token_key", token.Key)
 		model.TouchTokenAccessedTime(token)
+		service.RecordTokenClientIP(token.Id, c.ClientIP())
 		c.Next()
 	}
 }
@@ -655,6 +656,7 @@ func TokenAuth() func(c *gin.Context) {
 			return
 		}
 		model.TouchTokenAccessedTime(token)
+		service.RecordTokenClientIP(token.Id, c.ClientIP())
 		c.Next()
 	}
 }

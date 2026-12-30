@@ -27,10 +27,15 @@ import {
   createApiKey,
   deleteApiKey,
   getApiKeys,
+  getTokenSourceIps,
   searchApiKeys,
   updateApiKey,
   updateApiKeyStatus,
 } from '@/features/keys/api'
+import {
+  SourceIpTable,
+  type TokenSourceIp,
+} from '@/features/keys/components/source-ip-table'
 import { API_KEY_STATUS } from '@/features/keys/constants'
 import type { ApiKey, ApiKeyFormData } from '@/features/keys/types'
 import { getGroups } from '@/features/users/api'
@@ -191,6 +196,10 @@ export function NoctoKeysPage() {
   const [copied, setCopied] = useState(false)
   const [menuId, setMenuId] = useState<number | null>(null)
   const [savedLimit, setSavedLimit] = useState('20.00')
+  const [sourceIps, setSourceIps] = useState<TokenSourceIp[]>([])
+  const [sourceIpError, setSourceIpError] = useState(false)
+  const [sourceIpLoading, setSourceIpLoading] = useState(false)
+  const sourceIpRequestId = useRef(0)
 
   async function load(keyword = query) {
     const response = keyword
@@ -283,7 +292,33 @@ export function NoctoKeysPage() {
     setPickerOpen(false)
     setCapQuery('')
     setMenuId(null)
+    setSourceIps([])
+    setSourceIpError(false)
     setMode('edit')
+    void loadSourceIps(item.id)
+  }
+
+  async function loadSourceIps(tokenId: number) {
+    const requestId = sourceIpRequestId.current + 1
+    sourceIpRequestId.current = requestId
+    setSourceIpLoading(true)
+    setSourceIpError(false)
+    try {
+      const response = await getTokenSourceIps(tokenId)
+      if (sourceIpRequestId.current !== requestId) return
+      if (!response.success) {
+        setSourceIpError(true)
+        setSourceIps([])
+        return
+      }
+      setSourceIps(response.data || [])
+    } catch {
+      if (sourceIpRequestId.current !== requestId) return
+      setSourceIpError(true)
+      setSourceIps([])
+    } finally {
+      if (sourceIpRequestId.current === requestId) setSourceIpLoading(false)
+    }
   }
 
   function validate(): boolean {
@@ -713,6 +748,29 @@ export function NoctoKeysPage() {
                       {money2(editing.used_quota)}
                     </strong>
                   </div>
+                </div>
+              ) : null}
+              {mode === 'edit' && editing ? (
+                <div className='field'>
+                  <div className='flabel'>{t('Recent source IPs')}</div>
+                  {sourceIpLoading ? (
+                    <p className='hint'>{t('Loading...')}</p>
+                  ) : sourceIpError ? (
+                    <div className='hint'>
+                      {t('Failed to load source IPs')}
+                      <button
+                        className='btn'
+                        type='button'
+                        onClick={() => {
+                          if (editing) void loadSourceIps(editing.id)
+                        }}
+                      >
+                        {t('Retry')}
+                      </button>
+                    </div>
+                  ) : (
+                    <SourceIpTable rows={sourceIps} />
+                  )}
                 </div>
               ) : null}
               <div className='field'>
