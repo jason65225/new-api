@@ -339,7 +339,7 @@ func TestAdminUserVerificationPolicy(t *testing.T) {
 		require.NoError(t, model.DB.Create(&model.TwoFA{UserId: operator.Id, Secret: "JBSWY3DPEHPK3PXP", IsEnabled: true}).Error)
 		requirements, err := service.GetVerificationRequirements(identity, service.VerificationScopeAdminUserManage)
 		require.NoError(t, err)
-		assert.Equal(t, []service.VerificationMethodOption{{Method: service.VerificationMethodTwoFA, Available: true}}, requirements.Methods)
+		assert.Equal(t, []service.VerificationMethodOption{{Method: service.VerificationMethodTwoFA, Available: true}, {Method: service.VerificationMethodPassword, Available: true}}, requirements.Methods)
 	})
 	t.Run("a legacy token cannot present a proof", func(t *testing.T) {
 		operator, identity, target := setupAdminUserTest(t)

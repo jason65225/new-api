@@ -67,13 +67,14 @@ export async function sendEmailStepUpCode(
 
 export async function checkVerificationMethods(
   scope: SecurityProofScope,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  context?: VerificationOperation['context']
 ): Promise<VerificationRequirements> {
   const [requirements, passkeySupported] = await Promise.all([
     authResult<VerificationRequirements>(
       api.get('/api/verify/methods', {
         ...authRequestOptions,
-        params: { scope },
+        params: context ? { scope, context: JSON.stringify(context) } : { scope },
         signal,
         disableDuplicate: true,
       })

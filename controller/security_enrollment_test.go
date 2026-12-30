@@ -211,8 +211,8 @@ func TestSecurityEnrollmentAccessTokenMethodPolicy(t *testing.T) {
 		{name: "password", method: "password", password: true, oauth: true, available: true},
 		{name: "existing passkey", method: "passkey", password: true, passkey: true, available: true},
 		{name: "existing twofa", method: "2fa", password: true, passkey: true, twoFA: true, available: true},
-		{name: "locked twofa blocks fallback", method: "2fa", password: true, twoFA: true, locked: true},
-		{name: "disabled passkey blocks fallback", method: "passkey", password: true, passkey: true, disabledPasskey: true},
+		{name: "locked twofa permits password", method: "2fa", password: true, twoFA: true, locked: true},
+		{name: "disabled passkey permits password", method: "passkey", password: true, passkey: true, disabledPasskey: true},
 		{name: "disabled passkey does not block password", method: "password", password: true, disabledPasskey: true, available: true},
 		{name: "linked oauth", method: "oauth", oauth: true, available: true},
 		{name: "wechat session cannot manage tokens", method: "oauth", wechat: true},
@@ -250,15 +250,26 @@ func TestSecurityEnrollmentAccessTokenMethodPolicy(t *testing.T) {
 				service.VerificationScopeAccountBind, service.VerificationScopeAccountUnbind, passwordScope} {
 				requirements, err := service.GetVerificationRequirements(identity, scope)
 				require.NoError(t, err)
-				count := 1
-				if test.twoFA && test.passkey {
-					count = 2
-				}
-				require.Len(t, requirements.Methods, count)
+				require.NotEmpty(t, requirements.Methods)
 				assert.Equal(t, test.method, requirements.Methods[0].Method)
-				assert.Equal(t, test.available, requirements.Methods[0].Available)
-				if count == 2 {
-					assert.Equal(t, service.VerificationMethodOption{Method: "passkey", Available: true}, requirements.Methods[1])
+				if test.locked {
+					assert.False(t, requirements.Methods[0].Available)
+					require.GreaterOrEqual(t, len(requirements.Methods), 2)
+					assert.Equal(t, service.VerificationMethodOption{Method: "password", Available: true}, requirements.Methods[len(requirements.Methods)-1])
+				} else if test.disabledPasskey && test.passkey {
+					assert.False(t, requirements.Methods[0].Available)
+					assert.Equal(t, "Passkey authentication is disabled.", requirements.Methods[0].Reason)
+					require.GreaterOrEqual(t, len(requirements.Methods), 2)
+					assert.Equal(t, service.VerificationMethodPassword, requirements.Methods[1].Method)
+					assert.True(t, requirements.Methods[1].Available)
+				} else {
+					assert.Equal(t, test.available, requirements.Methods[0].Available)
+				}
+				if test.twoFA && test.passkey && !test.disabledPasskey {
+					assert.Equal(t, service.VerificationMethodPasskey, requirements.Methods[1].Method)
+				}
+				if test.password && (test.passkey || test.twoFA) && !test.locked && !(test.disabledPasskey && test.passkey) {
+					assert.Equal(t, service.VerificationMethodPassword, requirements.Methods[len(requirements.Methods)-1].Method)
 				}
 				if test.wechat {
 					input := service.VerificationInput{Scope: scope, Method: "session"}
@@ -664,10 +675,10 @@ func TestSecurityEnrollmentMethodPolicy(t *testing.T) {
 		available                                         bool
 	}{
 		{name: "first factor uses password", password: true, method: "password", available: true},
-		{name: "existing passkey takes precedence", password: true, passkey: true, method: "passkey", available: true},
+		{name: "existing passkey also allows password", password: true, passkey: true, method: "passkey", available: true},
 		{name: "twofa and passkey are alternatives", password: true, passkey: true, twoFA: true, method: "2fa", available: true},
 		{name: "locked twofa permits passkey", password: true, passkey: true, twoFA: true, locked: true, method: "2fa"},
-		{name: "disabled passkey does not fall back", password: true, passkey: true, disabledPasskey: true, method: "passkey"},
+		{name: "disabled passkey registration is unavailable", password: true, passkey: true, disabledPasskey: true, method: "passkey"},
 		{name: "disabled registration does not request a password", password: true, disabledPasskey: true, method: "password"},
 		{name: "passwordless account without providers is unavailable", method: "oauth"},
 	} {
@@ -689,21 +700,25 @@ func TestSecurityEnrollmentMethodPolicy(t *testing.T) {
 			}
 			system_setting.GetPasskeySettings().Enabled = !test.disabledPasskey
 			requirements, err := service.GetVerificationRequirements(identity, "passkey.register")
-			require.NoError(t, err)
-			count := 1
-			if test.twoFA && test.passkey {
-				count = 2
+			if test.disabledPasskey {
+				assert.ErrorIs(t, err, service.ErrVerificationUnavailable)
+				return
 			}
-			require.Len(t, requirements.Methods, count)
+			require.NoError(t, err)
+			require.NotEmpty(t, requirements.Methods)
 			assert.Equal(t, test.method, requirements.Methods[0].Method)
 			assert.Equal(t, test.available, requirements.Methods[0].Available)
-			if count == 2 {
-				assert.Equal(t, service.VerificationMethodOption{Method: "passkey", Available: true}, requirements.Methods[1])
+			if test.twoFA && test.passkey {
+				assert.Equal(t, service.VerificationMethodPasskey, requirements.Methods[1].Method)
+			}
+			if test.password && (test.passkey || test.twoFA) {
+				assert.Equal(t, service.VerificationMethodPassword, requirements.Methods[len(requirements.Methods)-1].Method)
 			}
 			if test.passkey && !test.twoFA {
 				requirements, err = service.GetVerificationRequirements(identity, "2fa.setup")
 				require.NoError(t, err)
 				assert.Equal(t, "passkey", requirements.Methods[0].Method)
+				assert.Equal(t, service.VerificationMethodPassword, requirements.Methods[len(requirements.Methods)-1].Method)
 			}
 		})
 	}

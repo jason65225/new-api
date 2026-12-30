@@ -342,7 +342,9 @@ it('disables 2FA through a Passkey proof without asking for an authenticator cod
     </QueryClientProvider>
   )
   await user.click(screen.getByRole('checkbox'))
-  await user.click(screen.getByRole('button', { name: 'Disable 2FA' }))
+  await user.click(
+    screen.getByRole('button', { name: 'Disable two-factor authentication' })
+  )
   expect(await screen.findByRole('tab', { name: 'Passkey' })).toHaveAttribute(
     'aria-selected',
     'true'

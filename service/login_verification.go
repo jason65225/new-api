@@ -53,14 +53,16 @@ func StartLoginVerification(user *model.User, loginMethod string, migration *Leg
 	if state.Status != common.UserStatusEnabled || state.AuthVersion != user.AuthVersion {
 		return nil, model.ErrUserSessionInactive
 	}
-	methods, err := securityVerificationPolicy(VerificationScopeLogin, *state)
-	if err != nil || len(methods) == 0 {
-		if err == nil && migration != nil {
-			// The rewrite is written only after a verification, so a login that
-			// no longer requires one cannot carry it.
+	methods, err := securityVerificationPolicy(VerificationScopeLogin, *state, nil)
+	if err != nil {
+		return nil, err
+	}
+	if len(methods) == 0 {
+		if state.HasTwoFA || state.HasPasskey || migration != nil {
+			// An enrolled factor must never disappear into a password-only session.
 			return nil, ErrVerificationUnavailable
 		}
-		return nil, err
+		return nil, nil
 	}
 	available := false
 	for _, method := range methods {
@@ -111,7 +113,7 @@ func RequireLoginVerification(token, method string) (*LoginVerification, error) 
 }
 
 func requireLoginVerificationMethod(state *model.UserVerificationState, method string) error {
-	methods, err := securityVerificationPolicy(VerificationScopeLogin, *state)
+	methods, err := securityVerificationPolicy(VerificationScopeLogin, *state, nil)
 	if err != nil {
 		return err
 	}

@@ -326,15 +326,30 @@ func appendUniqueMethod(methods []string, method string) []string {
 	return append(methods, method)
 }
 
+func emailChangeOperation(scope string, context json.RawMessage) bool {
+	if scope != VerificationScopeAccountBind || len(context) == 0 {
+		return false
+	}
+	var binding AccountBindingContext
+	if common.Unmarshal(context, &binding) != nil {
+		return false
+	}
+	return strings.TrimSpace(binding.Provider) == "email"
+}
+
+func highRiskStepUp(scope string, context json.RawMessage) bool {
+	return scope == VerificationScopeAccountDelete || scope == VerificationScopeTwoFADisable || emailChangeOperation(scope, context)
+}
+
 // securityVerificationPolicy is the only operation-to-method policy. Device
 // support never turns an enrolled factor into an absent one. A globally disabled
-// Passkey is omitted so callers can fall back to another enrolled method.
-func securityVerificationPolicy(scope string, state model.UserVerificationState) ([]VerificationMethodOption, error) {
+// Passkey stays listed as unavailable so login cannot fall back to a password.
+func securityVerificationPolicy(scope string, state model.UserVerificationState, context json.RawMessage) ([]VerificationMethodOption, error) {
 	var methods []string
 	if state.HasTwoFA {
 		methods = append(methods, VerificationMethodTwoFA)
 	}
-	if state.HasPasskey && passkeyVerificationEnabled() {
+	if state.HasPasskey {
 		methods = append(methods, VerificationMethodPasskey)
 	}
 	switch scope {
@@ -365,7 +380,9 @@ func securityVerificationPolicy(scope string, state model.UserVerificationState)
 	default:
 		return nil, ErrProofScope
 	}
-	if scope != VerificationScopeLogin {
+	strongEnrolled := state.HasTwoFA || state.HasPasskey
+	restrictToStrong := scope == VerificationScopeLogin || (highRiskStepUp(scope, context) && strongEnrolled)
+	if !restrictToStrong {
 		if passwordStepUpAvailable(state) {
 			methods = appendUniqueMethod(methods, VerificationMethodPassword)
 		}
@@ -382,12 +399,60 @@ func securityVerificationPolicy(scope string, state model.UserVerificationState)
 		if method == VerificationMethodTwoFA && state.TwoFALocked {
 			option.Available, option.Reason = false, ErrVerificationLocked.Error()
 		}
+		if method == VerificationMethodPasskey && !passkeyVerificationEnabled() {
+			option.Available, option.Reason = false, "Passkey authentication is disabled."
+		}
 		options = append(options, option)
 	}
 	return options, nil
 }
 
+func verificationRequirementHash(state model.UserVerificationState) string {
+	payload, err := common.Marshal(struct {
+		HasTwoFA    bool `json:"has_two_fa"`
+		TwoFALocked bool `json:"two_fa_locked"`
+		HasPasskey  bool `json:"has_passkey"`
+		HasPassword bool `json:"has_password"`
+		HasEmail    bool `json:"has_email"`
+	}{
+		HasTwoFA: state.HasTwoFA, TwoFALocked: state.TwoFALocked, HasPasskey: state.HasPasskey,
+		HasPassword: state.HasPassword, HasEmail: state.HasEmail,
+	})
+	if err != nil {
+		return ""
+	}
+	return common.GenerateHMACWithKey(authSigningKey("verification-requirement"), string(payload))
+}
+
+func currentRequirementHash(userID int) (string, error) {
+	state, err := model.GetUserVerificationState(userID)
+	if err != nil {
+		return "", err
+	}
+	hash := verificationRequirementHash(*state)
+	if hash == "" {
+		return "", ErrAuthTokenInvalid
+	}
+	return hash, nil
+}
+
+func requirementHashMatches(userID int, issued string) error {
+	current, err := currentRequirementHash(userID)
+	if err != nil {
+		return err
+	}
+	if issued == "" || !hmac.Equal([]byte(issued), []byte(current)) {
+		return ErrAuthTokenInvalid
+	}
+	return nil
+}
+
 func GetVerificationRequirements(identity AuthIdentity, scope string) (*VerificationRequirements, error) {
+	return GetVerificationRequirementsForOperation(identity, VerificationOperation{Scope: scope})
+}
+
+func GetVerificationRequirementsForOperation(identity AuthIdentity, operation VerificationOperation) (*VerificationRequirements, error) {
+	scope := operation.Scope
 	if scope == VerificationScopeLogin {
 		return nil, ErrProofScope
 	}
@@ -407,7 +472,7 @@ func GetVerificationRequirements(identity AuthIdentity, scope string) (*Verifica
 	if err := requireAccessTokenVerificationScope(identity, scope); err != nil {
 		return nil, err
 	}
-	methods, err := securityVerificationPolicy(scope, *state)
+	methods, err := securityVerificationPolicy(scope, *state, operation.Context)
 	if err != nil {
 		return nil, err
 	}
@@ -495,7 +560,11 @@ func verificationOAuthProviders(user *model.User) ([]VerificationOAuthProvider, 
 }
 
 func RequireVerificationMethod(identity AuthIdentity, scope, method string) (*VerificationRequirements, error) {
-	requirements, err := GetVerificationRequirements(identity, scope)
+	return RequireVerificationMethodForOperation(identity, VerificationOperation{Scope: scope}, method)
+}
+
+func RequireVerificationMethodForOperation(identity AuthIdentity, operation VerificationOperation, method string) (*VerificationRequirements, error) {
+	requirements, err := GetVerificationRequirementsForOperation(identity, operation)
 	if err != nil {
 		return nil, err
 	}
@@ -513,11 +582,15 @@ func RequireVerificationMethod(identity AuthIdentity, scope, method string) (*Ve
 
 // CompleteSecurityVerification runs after the concrete authentication ceremony.
 // Recheck the session and policy after potentially slow external authentication.
-func CompleteSecurityVerification(identity AuthIdentity, binding VerificationBinding, method string) (*SecurityProof, error) {
+func CompleteSecurityVerification(identity AuthIdentity, operation VerificationOperation, method string) (*SecurityProof, error) {
 	if err := ValidateStepUpIdentity(identity); err != nil {
 		return nil, err
 	}
-	if _, err := RequireVerificationMethod(identity, binding.Scope, method); err != nil {
+	binding, err := BindVerificationOperation(operation)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := RequireVerificationMethodForOperation(identity, operation, method); err != nil {
 		return nil, err
 	}
 	token, expiresAt, err := IssueSecurityProof(identity, method, binding)
@@ -541,7 +614,10 @@ func ConsumeOperationProof(raw string, identity AuthIdentity, operation Verifica
 	if err := ValidateStepUpIdentity(identity); err != nil {
 		return nil, err
 	}
-	if _, err := RequireVerificationMethod(identity, binding.Scope, claims.Method); err != nil {
+	if _, err := RequireVerificationMethodForOperation(identity, operation, claims.Method); err != nil {
+		return nil, err
+	}
+	if err := requirementHashMatches(identity.UserID, claims.RequirementHash); err != nil {
 		return nil, err
 	}
 	flow, err := model.ConsumeAuthFlowWithAction(claims.ID, model.AuthFlowMatch{
@@ -561,7 +637,7 @@ func ConsumeOperationProof(raw string, identity AuthIdentity, operation Verifica
 	}
 	return &model.AuthFlowAuthorization{
 		AuthSessionIdentity: identity, ProofID: flow.Id, Scope: binding.Scope,
-		ContextHash: binding.ContextHash, Method: claims.Method,
+		ContextHash: binding.ContextHash, Method: claims.Method, RequirementHash: claims.RequirementHash,
 	}, nil
 }
 
@@ -581,7 +657,10 @@ func ValidateFlowAuthorization(identity AuthIdentity, operation VerificationOper
 	if err := ValidateStepUpIdentity(identity); err != nil {
 		return err
 	}
-	_, err = RequireVerificationMethod(identity, binding.Scope, authorization.Method)
+	if err := requirementHashMatches(identity.UserID, authorization.RequirementHash); err != nil {
+		return model.ErrAuthFlowInvalid
+	}
+	_, err = RequireVerificationMethodForOperation(identity, operation, authorization.Method)
 	return err
 }
 
@@ -600,7 +679,7 @@ func VerifySecurityInput(identity AuthIdentity, input VerificationInput) (*Secur
 	if err != nil {
 		return nil, err
 	}
-	if _, err := RequireVerificationMethod(identity, input.Scope, input.Method); err != nil {
+	if _, err := RequireVerificationMethodForOperation(identity, VerificationOperation{Scope: input.Scope, Context: input.Context}, input.Method); err != nil {
 		return nil, err
 	}
 	switch input.Method {
@@ -642,7 +721,7 @@ func VerifySecurityInput(identity AuthIdentity, input VerificationInput) (*Secur
 	default:
 		return nil, ErrProofMethod
 	}
-	return CompleteSecurityVerification(identity, binding, input.Method)
+	return CompleteSecurityVerification(identity, VerificationOperation{Scope: input.Scope, Context: input.Context}, input.Method)
 }
 
 // VerifyTwoFactorCode classifies the input before verification so one failed
@@ -674,7 +753,11 @@ func VerifyTwoFactorCode(twoFA *model.TwoFA, code string) error {
 }
 
 func GetOAuthVerificationBinding(identity AuthIdentity, scope, provider string) (string, error) {
-	requirements, err := RequireVerificationMethod(identity, scope, VerificationMethodOAuth)
+	return GetOAuthVerificationBindingForOperation(identity, VerificationOperation{Scope: scope}, provider)
+}
+
+func GetOAuthVerificationBindingForOperation(identity AuthIdentity, operation VerificationOperation, provider string) (string, error) {
+	requirements, err := RequireVerificationMethodForOperation(identity, operation, VerificationMethodOAuth)
 	if err != nil {
 		return "", err
 	}

@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 	"slices"
@@ -24,7 +25,11 @@ func GetVerificationMethods(c *gin.Context) {
 		writeAccountStatusError(c, http.StatusUnauthorized, "The current sign-in method does not support security verification")
 		return
 	}
-	requirements, err := service.GetVerificationRequirements(identity, c.Query("scope"))
+	var context json.RawMessage
+	if raw := strings.TrimSpace(c.Query("context")); raw != "" {
+		context = json.RawMessage(raw)
+	}
+	requirements, err := service.GetVerificationRequirementsForOperation(identity, service.VerificationOperation{Scope: c.Query("scope"), Context: context})
 	if err != nil {
 		writeSecurityOperationError(c, err)
 		return
