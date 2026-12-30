@@ -390,6 +390,7 @@ func migrateDB() error {
 		&AuthzRole{},
 		&UserAccessToken{},
 		&Capability{},
+		&CapabilityShowcaseSample{},
 		&MediaAsset{},
 		&WalletLedger{},
 		&MonthlyBillingStatement{},

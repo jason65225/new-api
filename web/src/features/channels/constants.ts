@@ -38,7 +38,7 @@ export const CHANNEL_TYPE_VLLM = 62
 
 export const CHANNEL_TYPE_SGLANG = 63
 
-export const CHANNEL_TYPE_XINGJIAN = 64
+export const CHANNEL_TYPE_MEDIA_TOOLS = 64
 
 export const CHANNEL_TYPES = {
   0: 'Unknown',
@@ -101,7 +101,7 @@ export const CHANNEL_TYPES = {
   61: 'Task Plugin',
   62: 'vLLM',
   63: 'SGLang',
-  64: 'Xingjian',
+  64: 'Media tools',
 } as const
 
 export type ChannelProviderPresentation = {
@@ -187,7 +187,7 @@ export const CHANNEL_PROVIDER_PRESENTATION: Partial<
   63: { descriptionKey: 'Connect to self-hosted models served by SGLang' },
   64: {
     descriptionKey:
-      'Connect to Xingjian moderation, video, image, audio, and subtitle tools',
+      'Connect to moderation, video, image, audio, and subtitle tools',
   },
 } satisfies Record<
   Exclude<keyof typeof CHANNEL_TYPES, 0 | typeof CHANNEL_TYPE_TASK_PLUGIN>,

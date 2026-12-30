@@ -19,7 +19,9 @@ For commercial licensing, please contact support@quantumnous.com
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+
+import { api } from '@/lib/api'
 
 import { NoctoHome } from '../nocto-home'
 
@@ -58,67 +60,41 @@ vi.mock('@tanstack/react-router', () => ({
 
 HTMLCanvasElement.prototype.getContext = () => null
 
+beforeEach(() => {
+  vi.spyOn(api, 'get').mockResolvedValue({ data: { success: true, data: [] } })
+})
+
 afterEach(() => {
   cleanup()
+  vi.restoreAllMocks()
 })
 
 describe('Nocto homepage', () => {
-  test('renders locked module 3 cards and browse-all link', () => {
+  test('hides the featured section when fewer than three capabilities are configured', () => {
+    vi.spyOn(api, 'get').mockResolvedValue({ data: { success: true, data: [] } })
     renderHome()
-    expect(screen.getByText('Featured')).toBeInTheDocument()
-    expect(
-      screen.getAllByText('Multimodal Content Moderation').length
-    ).toBeGreaterThan(0)
-    expect(screen.getByText('Browse all capabilities →')).toBeInTheDocument()
+    expect(screen.queryByText('Featured capabilities accent')).not.toBeInTheDocument()
   })
 
-  test('keeps module 3 resting titles, category pills, and browse-all hairline visible', () => {
+  test('renders the B6 featured coverflow when three or more items are returned', async () => {
+    vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+      if (String(url).includes('/api/home/featured')) {
+        return {
+          data: {
+            success: true,
+            data: [
+              { public_id: 'video-watermark-remove', name: 'Video watermark removal', description: 'Remove marks', display_pattern: 'P1', endpoint_path: '/v1/videos', http_method: 'POST' },
+              { public_id: 'moderation-multimodal', name: 'Moderation', description: 'Review content', display_pattern: 'P5', endpoint_path: '/v1/moderations', http_method: 'POST' },
+              { public_id: 'audio-asr', name: 'ASR', description: 'Transcribe', display_pattern: 'P4', endpoint_path: '/v1/audio/transcriptions', http_method: 'POST' },
+            ],
+          },
+        }
+      }
+      return { data: { success: true, data: [] } }
+    })
     renderHome()
-    const restingTitles = screen.getAllByText('Multimodal Content Moderation')
-    expect(restingTitles.length).toBeGreaterThanOrEqual(2)
-    expect(screen.getByText('MODERATION')).toHaveStyle({
-      border: '1px solid rgba(255,176,120,0.35)',
-      borderRadius: '999px',
-    })
-    const browse = screen.getByText('Browse all capabilities →')
-    expect(browse.parentElement).toHaveStyle({
-      padding: '1px',
-      borderRadius: '999px',
-    })
-    expect(browse.parentElement?.getAttribute('style') ?? '').toContain(
-      'linear-gradient(90deg, rgba(255, 255, 255, 0.16), rgba(255, 107, 26, 0.7), rgba(255, 255, 255, 0.12))'
-    )
-  })
-
-  test('before/after slider updates when dragged', async () => {
-    renderHome()
-    const slider = screen.getByRole('slider', {
-      name: 'Before / after watermark removal',
-    })
-    expect(slider).toHaveAttribute('aria-valuenow', '50')
-    slider.getBoundingClientRect = () =>
-      ({
-        left: 0,
-        width: 200,
-        top: 0,
-        height: 100,
-        right: 200,
-        bottom: 100,
-        x: 0,
-        y: 0,
-        toJSON: () => ({}),
-      }) as DOMRect
-    const user = userEvent.setup()
-    await user.pointer([
-      {
-        keys: '[MouseLeft>]',
-        target: slider,
-        coords: { clientX: 40, clientY: 20 },
-      },
-      { coords: { clientX: 150, clientY: 20 } },
-      { keys: '[/MouseLeft]' },
-    ])
-    expect(Number(slider.getAttribute('aria-valuenow'))).toBeGreaterThan(50)
+    expect(await screen.findByText('Video watermark removal')).toBeInTheDocument()
+    expect(screen.getByText('1 / 3')).toBeInTheDocument()
   })
 
   test('shows the language globe and chevron beside the current language label', () => {

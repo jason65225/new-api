@@ -97,6 +97,7 @@ func InitOptionMap() {
 	common.OptionMap["NoctoWalletMinTopup"] = "0.10"
 	common.OptionMap["NoctoBrandCopyright"] = ""
 	common.OptionMap["NoctoLegalEmail"] = ""
+	common.OptionMap["NoctoHomeFeatured"] = "[]"
 	common.OptionMap["NoctoAnnouncementEnabled"] = "false"
 	common.OptionMap["NoctoAnnouncementText"] = ""
 	common.OptionMap["NoctoAnnouncementLink"] = ""

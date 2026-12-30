@@ -56,6 +56,8 @@ func GetPricing(c *gin.Context) {
 		}
 	}
 
+	pricing = sanitizePublicPricing(pricing)
+
 	c.JSON(200, gin.H{
 		"success":            true,
 		"data":               pricing,
@@ -96,7 +98,7 @@ func GetModelSquareUsage(c *gin.Context) {
 	for _, total := range totals {
 		usage[total.ModelName] = total
 	}
-	pricing := model.GetPricing()
+	pricing := sanitizePublicPricing(model.GetPricing())
 	vendors := make(map[int]model.PricingVendor)
 	for _, vendor := range model.GetVendors() {
 		vendors[vendor.ID] = vendor

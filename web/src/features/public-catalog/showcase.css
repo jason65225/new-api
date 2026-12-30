@@ -1,0 +1,68 @@
+.nocto-showcase{border:1px solid rgba(255,255,255,.12);border-radius:16px;background:linear-gradient(180deg,#131619,#0f1113);overflow:hidden;box-shadow:0 12px 36px rgba(0,0,0,.18);margin:0 0 18px}
+.nocto-sc-head{display:flex;align-items:center;gap:12px;padding:10px 12px;flex-wrap:wrap}
+.nocto-sc-head h2{font-size:15px;margin:0;white-space:nowrap;font-weight:600}
+.nocto-sc-tabs{display:flex;flex-wrap:wrap;gap:4px;flex:1;min-width:0}
+.nocto-sc-tab,.nocto-sc-btn,.nocto-sc-mini{border:1px solid rgba(255,255,255,.1);background:#171a1d;border-radius:8px;color:#fff;cursor:pointer}
+.nocto-sc-tab{background:transparent;border-color:transparent;color:#a5adb6;padding:5px 10px;font-size:12px;line-height:1.3;min-height:30px;max-width:100%;overflow-wrap:break-word}
+.nocto-sc-tab[aria-selected=true]{background:#29190f;border-color:rgba(255,107,26,.4);color:#ff9a60}
+.nocto-sc-btn{padding:6px 11px;font-size:12px;line-height:1.35;min-height:30px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.nocto-sc-body{padding:0 12px 12px}
+.nocto-sc-grid{display:grid;grid-template-columns:minmax(0,1fr) 292px;gap:12px}
+.nocto-sc-stage{position:relative;height:clamp(226px,26vh,310px);min-width:0;overflow:hidden;border-radius:10px;background:#080909;border:1px solid rgba(255,255,255,.08);user-select:none;touch-action:pan-y}
+.nocto-sc-after{position:absolute;inset:0;clip-path:inset(0 0 0 50%)}
+.nocto-sc-stage img,.nocto-sc-stage video,.nocto-sc-stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#080909}
+.nocto-sc-label{position:absolute;top:9px;z-index:3;background:rgba(11,13,15,.76);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);padding:3px 8px;border-radius:6px;font-size:11px;line-height:1.4;pointer-events:none;max-width:44%}
+.nocto-sc-label.left{left:9px}.nocto-sc-label.right{right:9px}
+.nocto-sc-placeholder{position:absolute;right:9px;top:39px;z-index:3;background:rgba(11,13,15,.72);color:#e4e6e8;font-size:10px;letter-spacing:.03em;border-radius:5px;padding:2px 7px;white-space:nowrap;pointer-events:none}
+.nocto-sc-divider{position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:#fff;z-index:4;cursor:ew-resize;touch-action:none}
+.nocto-sc-handle{position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);width:32px;height:32px;border-radius:50%;background:#fff;color:#0B0D0F;display:grid;place-items:center;box-shadow:0 2px 10px #0008}
+.nocto-sc-divider:hover .nocto-sc-handle,.nocto-sc-stage.is-dragging .nocto-sc-handle{background:#FF6B1A;color:#fff}
+.nocto-sc-transport{position:absolute;z-index:5;left:0;right:0;bottom:0;display:flex;align-items:center;gap:6px;padding:17px 7px 8px;background:linear-gradient(transparent,rgba(5,7,8,.88))}
+.nocto-sc-mini{width:25px;height:26px;padding:0;display:inline-grid;place-items:center;background:rgba(11,13,15,.65);border-radius:7px}
+.nocto-sc-transport input{width:100%;min-width:30px;accent-color:#FF6B1A}
+.nocto-sc-time{font:11px ui-monospace,Menlo,monospace;white-space:nowrap}
+.nocto-sc-details{min-width:0;display:flex;flex-direction:column;padding:2px 2px 0 4px}
+.nocto-sc-caption{font-size:12px;color:#9aa6b5;margin:0 0 10px;line-height:1.45}
+.nocto-sc-detail-title{font-size:12px;font-weight:600;color:#e5e7ea;margin:0 0 5px}
+.nocto-sc-params{margin:0;padding:0;display:grid;gap:6px}
+.nocto-sc-param{display:flex;align-items:baseline;gap:8px;font-size:11px;min-width:0}
+.nocto-sc-param dt{color:#a4adb7;flex:none}.nocto-sc-param dd{margin:0 0 0 auto;color:#f0f1f2;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nocto-sc-charge{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:10px;border-top:1px solid rgba(255,255,255,.08)}
+.nocto-sc-charge strong{font-size:19px;font-variant-numeric:tabular-nums}
+.nocto-sc-formula{font-size:11px;color:#8e98a3;width:100%;text-align:right}
+.nocto-sc-actions{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+.nocto-sc-primary{background:#FF6B1A;border-color:#FF6B1A;color:#0B0D0F;font-weight:650;flex:1}
+.nocto-sc-note{font-size:10.5px;line-height:1.35;color:#99a1aa;margin:6px 0 0}
+.nocto-sc-source{margin:10px 0 0;font-size:12px;line-height:1.55;color:#9aa6b5}
+.nocto-sc-source p{margin:0 0 3px}
+.nocto-sc-mod{display:flex;flex-direction:column;gap:10px}
+.nocto-sc-mod-content{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:10px;height:clamp(180px,21vh,250px)}
+.nocto-sc-mod-input,.nocto-sc-mod-json{min-width:0;min-height:0;background:#0B0D0F;border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:10px;overflow:auto}
+.nocto-sc-mod-json{background:#080a0b;padding:0;display:flex;flex-direction:column}
+.nocto-sc-json-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.07)}
+.nocto-sc-json{margin:0;padding:5px 0;overflow:auto;font-size:11px;line-height:17px;color:#c5ccd3;white-space:pre-wrap;overflow-wrap:anywhere;flex:1}
+.nocto-sc-json .hl{background:rgba(255,107,26,.17);color:#ffc3a3;box-shadow:inset 2px 0 #FF6B1A;display:block;padding:0 10px}
+.nocto-sc-json .line{display:block;padding:0 10px}
+.nocto-sc-mod-foot{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap}
+.nocto-sc-chip{font:11px ui-monospace,Menlo,monospace;color:#dce0e4;background:#1a1d20;border:1px solid rgba(255,255,255,.07);padding:3px 7px;border-radius:6px}
+.nocto-docs-price-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px;margin:14px 0 18px;padding:11px 15px;border:1px solid rgba(255,255,255,.07);border-radius:12px;background:#101316}
+.nocto-docs-price-row span{font-size:12px;color:#a0a9b3}
+.nocto-docs-price-row b{color:#fff;font-weight:600;font-variant-numeric:tabular-nums}
+.nocto-loupe-pair{position:absolute;z-index:6;display:flex;gap:5px;padding:4px;border-radius:14px;background:rgba(11,13,15,.9);border:1px solid rgba(255,255,255,.24);pointer-events:none}
+.nocto-loupe{position:relative;width:76px;height:76px;overflow:hidden;border-radius:9px}
+.nocto-loupe canvas{position:static;width:100%;height:100%}
+.nocto-loupe span{position:absolute;left:0;right:0;bottom:0;background:rgba(11,13,15,.8);font-size:9px;text-align:center;line-height:15px;color:#fff}
+.nocto-loupe-target{position:absolute;z-index:3;width:18px;height:18px;margin:-9px 0 0 -9px;border:1.5px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.5);pointer-events:none}
+.nocto-sc-dialog{border:1px solid rgba(255,255,255,.16);border-radius:14px;background:#12151a;color:#fff;padding:14px;max-width:min(720px,92vw)}
+.nocto-sc-dialog-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.nocto-sc-dialog-head h3{margin:0;flex:1;font-size:14px}
+.nocto-sc-dialog pre{max-height:320px;overflow:auto;white-space:pre-wrap}
+.nocto-sc-verdict{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#2e1b10;color:#ff9b62}
+.nocto-sc-verdict.ok{background:#13271e;color:#8bd5ad}
+.nocto-sc-cue{position:absolute;left:12px;right:12px;bottom:52px;z-index:4;padding:6px 8px;border-radius:8px;background:rgba(11,13,15,.78);font-size:12px;display:flex;gap:8px;justify-content:center}
+@media(max-width:650px){
+ .nocto-sc-grid{display:flex;flex-direction:column}
+ .nocto-sc-stage{height:auto;aspect-ratio:16/9}
+ .nocto-sc-mod-content{grid-template-columns:minmax(0,1fr);height:auto}
+}
+@media(prefers-reduced-motion:reduce){.nocto-showcase *{transition:none!important}}

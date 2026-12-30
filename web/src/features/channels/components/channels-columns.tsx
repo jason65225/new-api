@@ -66,9 +66,9 @@ import {
   CHANNEL_TYPE_TASK_PLUGIN,
   CHANNEL_TYPE_VLLM,
   CHANNEL_TYPE_SGLANG,
-  CHANNEL_TYPE_XINGJIAN,
+  CHANNEL_TYPE_MEDIA_TOOLS,
 } from '../constants'
-import { XingjianChannelIcon } from './xingjian-channel-icon'
+import { MediaToolsChannelIcon } from './media-tools-channel-icon'
 import {
   useChannelBalanceQueryable,
   useChannelModelFetchable,
@@ -931,13 +931,13 @@ export function useChannelsColumns(
                     >
                       <ProviderBadge
                         iconKey={
-                          type === CHANNEL_TYPE_XINGJIAN
+                          type === CHANNEL_TYPE_MEDIA_TOOLS
                             ? undefined
                             : `${iconName}.Color`
                         }
                         iconNode={
-                          type === CHANNEL_TYPE_XINGJIAN ? (
-                            <XingjianChannelIcon size={18} idSuffix={String(channel.id)} />
+                          type === CHANNEL_TYPE_MEDIA_TOOLS ? (
+                            <MediaToolsChannelIcon size={18} idSuffix={String(channel.id)} />
                           ) : undefined
                         }
                         iconSize={18}

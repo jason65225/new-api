@@ -38,8 +38,8 @@ func setupMediaTest(t *testing.T, dialector gorm.Dialector) *gin.Engine {
 			_ = sqlDB.Close()
 		}
 	})
-	require.NoError(t, db.AutoMigrate(&model.MediaAsset{}, &model.Capability{}))
-	require.NoError(t, db.AutoMigrate(&model.MediaAsset{}, &model.Capability{}))
+	require.NoError(t, db.AutoMigrate(&model.MediaAsset{}, &model.Capability{}, &model.CapabilityShowcaseSample{}))
+	require.NoError(t, db.AutoMigrate(&model.MediaAsset{}, &model.Capability{}, &model.CapabilityShowcaseSample{}))
 	engine := gin.New()
 	engine.GET("/api/media/:id", ServeMediaAsset)
 	engine.GET("/api/media/", GetMediaAssets)

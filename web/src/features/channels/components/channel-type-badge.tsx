@@ -29,9 +29,9 @@ import { cn } from '@/lib/utils'
 import {
   CHANNEL_TYPE_OPTIONS,
   CHANNEL_TYPE_TASK_PLUGIN,
-  CHANNEL_TYPE_XINGJIAN,
+  CHANNEL_TYPE_MEDIA_TOOLS,
 } from '../constants'
-import { XingjianChannelIcon } from './xingjian-channel-icon'
+import { MediaToolsChannelIcon } from './media-tools-channel-icon'
 import { useTaskPluginOption } from '../hooks/use-task-plugin-option'
 import { getChannelTypeIcon } from '../lib/channel-utils'
 
@@ -45,10 +45,10 @@ export function ChannelTypeLogo(props: {
   if (props.type === CHANNEL_TYPE_TASK_PLUGIN && props.plugin) {
     return <PluginIcon plugin={props.plugin} size={size} />
   }
-  if (props.type === CHANNEL_TYPE_XINGJIAN) {
+  if (props.type === CHANNEL_TYPE_MEDIA_TOOLS) {
     return (
       <span className={cn('inline-flex shrink-0', props.className)}>
-        <XingjianChannelIcon size={size} />
+        <MediaToolsChannelIcon size={size} />
       </span>
     )
   }

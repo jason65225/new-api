@@ -16,6 +16,7 @@ const (
 	MediaKindIcon  = "icon"
 	MediaKindImage = "image"
 	MediaKindVideo = "video"
+	MediaKindAudio = "audio"
 )
 
 type MediaAsset struct {
@@ -25,6 +26,9 @@ type MediaAsset struct {
 	MimeType     string `json:"mime_type" gorm:"size:128"`
 	MediaKind    string `json:"media_kind" gorm:"size:16;index"`
 	SizeBytes    int64  `json:"size_bytes"`
+	Width        int    `json:"width"`
+	Height       int    `json:"height"`
+	DurationMs   int    `json:"duration_ms"`
 	StoragePath  string `json:"storage_path" gorm:"size:512"`
 	CreatedBy    int    `json:"created_by" gorm:"index"`
 	CreatedTime  int64  `json:"created_time" gorm:"bigint"`
@@ -50,6 +54,7 @@ type MediaAssetView struct {
 	MediaAsset
 	URL    string           `json:"url"`
 	InUse  bool             `json:"in_use"`
+	Locked bool             `json:"locked"`
 	UsedBy []MediaReference `json:"used_by"`
 }
 
@@ -99,7 +104,21 @@ func FindCapabilitiesReferencingMedia(id int) ([]MediaReference, error) {
 	}
 	refs := usage[id]
 	if refs == nil {
-		return []MediaReference{}, nil
+		refs = []MediaReference{}
+	}
+	showcaseRefs, err := FindShowcaseSamplesReferencingMedia(id)
+	if err != nil {
+		return nil, err
+	}
+	seen := map[int]struct{}{}
+	for _, ref := range refs {
+		seen[ref.ID] = struct{}{}
+	}
+	for _, ref := range showcaseRefs {
+		if _, ok := seen[ref.ID]; ok {
+			continue
+		}
+		refs = append(refs, ref)
 	}
 	return refs, nil
 }
@@ -166,16 +185,64 @@ func ListMediaAssetViews(query MediaAssetQuery, startIdx int, pageSize int) ([]*
 	if err != nil {
 		return nil, 0, err
 	}
+	for mediaID := range usage {
+		showcaseRefs, showcaseErr := FindShowcaseSamplesReferencingMedia(mediaID)
+		if showcaseErr != nil {
+			return nil, 0, showcaseErr
+		}
+		seen := map[int]struct{}{}
+		for _, ref := range usage[mediaID] {
+			seen[ref.ID] = struct{}{}
+		}
+		for _, ref := range showcaseRefs {
+			if _, ok := seen[ref.ID]; ok {
+				continue
+			}
+			usage[mediaID] = append(usage[mediaID], ref)
+		}
+	}
+	// Media used only by showcase samples still needs an in-use marker.
+	var samples []CapabilityShowcaseSample
+	if err := DB.Find(&samples).Error; err != nil {
+		return nil, 0, err
+	}
+	for _, sample := range samples {
+		ids := []int{sample.PosterMediaID}
+		for _, item := range ParseShowcaseMediaList(sample.Inputs) {
+			ids = append(ids, item.MediaID)
+		}
+		for _, item := range ParseShowcaseMediaList(sample.Outputs) {
+			ids = append(ids, item.MediaID)
+		}
+		for _, mediaID := range ids {
+			if mediaID <= 0 {
+				continue
+			}
+			if _, ok := usage[mediaID]; ok {
+				continue
+			}
+			refs, refErr := FindShowcaseSamplesReferencingMedia(mediaID)
+			if refErr != nil {
+				return nil, 0, refErr
+			}
+			usage[mediaID] = refs
+		}
+	}
 	views := make([]*MediaAssetView, 0, len(items))
 	for _, item := range items {
 		refs := usage[item.ID]
 		if refs == nil {
 			refs = []MediaReference{}
 		}
+		showcaseRefs, showcaseErr := FindShowcaseSamplesReferencingMedia(item.ID)
+		if showcaseErr != nil {
+			return nil, 0, showcaseErr
+		}
 		views = append(views, &MediaAssetView{
 			MediaAsset: *item,
 			URL:        item.PublicURL(),
 			InUse:      len(refs) > 0,
+			Locked:     len(showcaseRefs) > 0,
 			UsedBy:     refs,
 		})
 	}
@@ -190,6 +257,13 @@ func DeleteMediaAsset(id int, force bool) ([]MediaReference, error) {
 	refs, err := FindCapabilitiesReferencingMedia(id)
 	if err != nil {
 		return nil, err
+	}
+	showcaseRefs, showcaseErr := FindShowcaseSamplesReferencingMedia(id)
+	if showcaseErr != nil {
+		return nil, showcaseErr
+	}
+	if len(showcaseRefs) > 0 {
+		return showcaseRefs, errors.New("media is still used by showcase samples")
 	}
 	if len(refs) > 0 && !force {
 		return refs, errors.New("media is still used by capabilities")

@@ -90,14 +90,14 @@ function LegalLinks(props: { leadingSeparator?: boolean }) {
     items.push({
       key: 'user-agreement',
       label: t('User Agreement'),
-      href: '/user-agreement',
+      href: '/terms',
     })
   }
   if (status?.privacy_policy_enabled) {
     items.push({
       key: 'privacy-policy',
       label: t('Privacy Policy'),
-      href: '/privacy-policy',
+      href: '/privacy',
     })
   }
   if (items.length === 0) {
