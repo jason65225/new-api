@@ -17,7 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
-import type { MouseEvent } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
@@ -36,54 +36,65 @@ type CapabilityCardProps = {
 
 export function CapabilityCard(props: CapabilityCardProps) {
   const { t, i18n } = useTranslation()
+  const [hovered, setHovered] = useState(false)
+  const id = useId()
   const language = i18n.resolvedLanguage || i18n.language
   const name = capabilityDisplayName(props.capability, language)
   const description = capabilityDisplayDescription(props.capability, language)
 
-  const stopCardNavigation = (event: MouseEvent) => {
-    event.preventDefault()
-    event.stopPropagation()
-  }
-
   return (
-    <article className='nocto-cap-card'>
-      <Link
-        to='/docs'
-        search={{ capability: props.capability.public_id }}
-        hash={props.capability.public_id}
-        className='nocto-cap-card-link'
-      >
-        <CapabilityCover capability={props.capability} title={name} />
-        <div className='nocto-cap-card-body'>
-          <h2>{name}</h2>
-          <p>{description}</p>
-          <div className='nocto-cap-id-row'>
-            <code className='nocto-cap-id'>{props.capability.public_id}</code>
-            <span
-              onClick={stopCardNavigation}
-              onKeyDown={(event) => event.stopPropagation()}
-            >
-              <CopyButton
-                value={props.capability.public_id}
-                size='sm'
-                variant='outline'
-                className='nocto-copy-btn'
-                notify
-                successMessage={t('Copied')}
-                aria-label={t('Copy')}
-              >
-                {t('Copy')}
-              </CopyButton>
-            </span>
-          </div>
-          <div className='nocto-cap-actions'>
-            <span className='nocto-cap-badge'>
-              {capabilityCardPriceLabel(props.capability, t)}
-            </span>
-            <span className='nocto-cap-primary'>{t('API Docs')}</span>
-          </div>
+    <article
+      className='nocto-cap-card'
+      onPointerEnter={(event) => {
+        if (event.pointerType === 'mouse' || event.pointerType === 'pen') {
+          setHovered(true)
+        }
+      }}
+      onPointerLeave={() => setHovered(false)}
+    >
+      <CapabilityCover
+        capability={props.capability}
+        title={name}
+        hovered={hovered}
+      />
+      <div className='nocto-cap-card-body'>
+        <Link
+          to='/docs'
+          search={{ capability: props.capability.public_id }}
+          hash={props.capability.public_id}
+          className='nocto-cap-card-link'
+          aria-labelledby={[
+            `${id}-title`,
+            `${id}-description`,
+            `${id}-docs`,
+          ].join(' ')}
+        >
+          <h2 id={`${id}-title`}>{name}</h2>
+          <p id={`${id}-description`}>{description}</p>
+        </Link>
+        <div className='nocto-cap-id-row'>
+          <code className='nocto-cap-id'>{props.capability.public_id}</code>
+          <CopyButton
+            value={props.capability.public_id}
+            size='sm'
+            variant='outline'
+            className='nocto-copy-btn nocto-cap-card-copy'
+            notify
+            successMessage={t('Copied')}
+            aria-label={t('Copy')}
+          >
+            {t('Copy')}
+          </CopyButton>
         </div>
-      </Link>
+        <div className='nocto-cap-actions'>
+          <span className='nocto-cap-badge'>
+            {capabilityCardPriceLabel(props.capability, t)}
+          </span>
+          <span id={`${id}-docs`} className='nocto-cap-primary'>
+            {t('API Docs')}
+          </span>
+        </div>
+      </div>
     </article>
   )
 }

@@ -133,7 +133,8 @@ describe('computeParticleAlignment', () => {
     expect(rail.railRight).toBe(
       (1920 - NOCTO_RAIL_MAX_WIDTH) / 2 + NOCTO_RAIL_MAX_WIDTH - NOCTO_RAIL_PAD
     )
-    expect(aligned.railRight).toBe(360 + 1200)
+    expect(aligned.railRight).toBe(rail.railRight)
+    expect(aligned.railRight).toBe(360 + 1200 - NOCTO_RAIL_PAD)
     expect(aligned.centerX).toBeCloseTo(360 + 1200 * 0.685, 5)
     expect(aligned.centerX + aligned.scale).toBeLessThan(1920 - 76)
   })

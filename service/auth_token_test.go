@@ -68,7 +68,7 @@ func TestAccessTokenRejectsTampering(t *testing.T) {
 }
 
 func TestDashboardAccessTokenClassification(t *testing.T) {
-	setupAuthSessionTestDB(t)
+	user := setupAuthSessionTestDB(t)
 	useTestSessionSecret(t)
 
 	identity, internal, err := ParseDashboardAccessToken("opaque.key.with-dots")
@@ -101,7 +101,8 @@ func TestDashboardAccessTokenClassification(t *testing.T) {
 
 	binding, err := BindVerificationOperation(VerificationOperation{Scope: "channel.key.read", Context: []byte(`{"channel_id":123}`)})
 	require.NoError(t, err)
-	proof, _, err := IssueSecurityProof(identity, "2fa", binding)
+	proofIdentity := AuthIdentity{UserID: user.Id, SessionID: "session-1", UserAuthVersion: user.AuthVersion, SessionVersion: 1}
+	proof, _, err := IssueSecurityProof(proofIdentity, "2fa", binding)
 	require.NoError(t, err)
 	_, internal, err = ParseDashboardAccessToken(proof)
 	assert.True(t, internal)

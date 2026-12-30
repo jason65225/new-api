@@ -62,9 +62,9 @@ it('hides registration and email delivery when registration is closed', async ()
     github_oauth: true,
   })
   expect(screen.queryByRole('button', { name: 'Send code' })).toBeNull()
-  expect(screen.queryByRole('button', { name: 'Create account' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Create account and enter console' })).toBeNull()
   expect(screen.queryByRole('button', { name: /GitHub/ })).toBeNull()
-  expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
+  expect(screen.getByRole('link', { name: 'Back to sign in' })).toBeVisible()
 })
 
 it('keeps third-party registration available when password registration is closed', async () => {
@@ -75,20 +75,20 @@ it('keeps third-party registration available when password registration is close
     github_oauth: true,
   })
   expect(screen.queryByRole('button', { name: 'Send code' })).toBeNull()
-  expect(screen.queryByRole('button', { name: 'Create account' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Create account and enter console' })).toBeNull()
   expect(screen.getByRole('button', { name: /GitHub/ })).toBeEnabled()
 })
 
 it('allows registration without sending mail when email verification is off', async () => {
   await renderAuthPage(SignUp, { email_verification: false })
   expect(screen.queryByRole('button', { name: 'Send code' })).toBeNull()
-  expect(screen.getByRole('button', { name: 'Create account' })).toBeEnabled()
+  expect(screen.getByRole('button', { name: 'Create account and enter console' })).toBeEnabled()
 })
 
 it('does not offer a reset email on a direct visit when password login is off', async () => {
   await renderAuthPage(ForgotPassword, { password_login_enabled: false })
   expect(screen.queryByRole('button', { name: 'Send reset email' })).toBeNull()
-  expect(screen.getByRole('link', { name: 'Sign in' })).toBeVisible()
+  expect(screen.getByRole('link', { name: 'Back to sign in' })).toBeVisible()
 })
 
 it('shows a conditional notice and cooldown for an accepted registration email request', async () => {
@@ -116,6 +116,7 @@ it('lets existing users request a reset when registration and Turnstile are off'
   await renderAuthPage(ForgotPassword, {
     register_enabled: false,
     password_login_enabled: true,
+    email_verification: true,
     turnstile_check: false,
   })
   expect(screen.queryByRole('link', { name: 'Sign up' })).toBeNull()
@@ -132,6 +133,7 @@ it('lets existing users request a reset when registration and Turnstile are off'
 
 it('blocks email and explains a missing site key when Turnstile is enabled', async () => {
   await renderAuthPage(ForgotPassword, {
+    email_verification: true,
     turnstile_check: true,
     turnstile_site_key: '',
   })
@@ -147,6 +149,7 @@ it('waits for a pending Turnstile script after navigating to password recovery',
   document.head.append(script)
   try {
     await renderAuthPage(ForgotPassword, {
+      email_verification: true,
       turnstile_check: true,
       turnstile_site_key: 'test-site',
     })

@@ -127,9 +127,13 @@ test.each([
       )
     }
 
+    // Test Connection is a row button now, not a menu item.
+    expect(
+      screen.getByRole('button', { name: 'Test Connection' })
+    ).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Open menu' }))
     expect(
-      await screen.findByRole('menuitem', { name: 'Test Connection' })
+      await screen.findByRole('menuitem', { name: 'Copy Channel' })
     ).toBeVisible()
     if (item.shown) {
       expect(

@@ -373,6 +373,7 @@ For commercial licensing, please contact support@quantumnous.com
 }
 
 .nocto-cap-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -440,13 +441,41 @@ For commercial licensing, please contact support@quantumnous.com
   position: relative;
   padding: 0;
   border: 0;
-  cursor: pointer;
+}
+
+.nocto-cap-cover-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  color: #d5dce6;
+  pointer-events: none;
+}
+
+.nocto-cap-cover-video video {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nocto-cap-cover-loading .animate-spin {
+    animation-duration: 2.4s;
+  }
+
+  .nocto-cap-card:hover .nocto-cap-cover video {
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+  }
 }
 
 .nocto-cap-play {
   position: absolute;
   right: 12px;
   bottom: 12px;
+  cursor: pointer;
+  line-height: inherit;
   border-radius: 999px;
   padding: 4px 10px;
   background: #13171e;
@@ -491,6 +520,16 @@ For commercial licensing, please contact support@quantumnous.com
   z-index: 2;
 }
 
+.nocto-cap-card button.nocto-cap-play {
+  z-index: 5;
+}
+
+.nocto-cap-card button.nocto-cap-play:focus-visible,
+.nocto-cap-card-copy:focus-visible {
+  outline: 2px solid #ff6b1a;
+  outline-offset: 2px;
+}
+
 .nocto-cap-cover-pill {
   position: absolute;
   top: 12px;
@@ -508,14 +547,36 @@ For commercial licensing, please contact support@quantumnous.com
 .nocto-cap-card-link {
   display: flex;
   flex-direction: column;
-  flex: 1;
   color: inherit;
   text-decoration: none;
 }
 
-.nocto-cap-card-body {
-  position: relative;
+/* One link extends over the card; the play and copy buttons sit above it. */
+.nocto-cap-card-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
   z-index: 3;
+  border-radius: inherit;
+}
+
+.nocto-cap-card-link:focus-visible {
+  outline: none;
+}
+
+.nocto-cap-card-link:focus-visible::after {
+  outline: 2px solid #ff6b1a;
+  outline-offset: -2px;
+  border-radius: 16px;
+}
+
+.nocto-cap-card .nocto-cap-card-copy {
+  position: relative;
+  z-index: 5;
+}
+
+.nocto-cap-card-body {
+  position: static;
   display: flex;
   flex-direction: column;
   flex: 1;
