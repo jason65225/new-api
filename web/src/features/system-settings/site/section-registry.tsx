@@ -110,13 +110,12 @@ const SITE_SECTIONS = [
   {
     id: 'api-base-url',
     titleKey: 'API Base URL',
-    build: (settings: SitePageSettings) =>
-      buildNoctoApiBaseUrlSection(settings as NoctoSettings),
+    build: (settings: SitePageSettings) => buildNoctoApiBaseUrlSection(settings),
   },
   {
     id: 'brand',
     titleKey: 'Brand and announcement',
-    build: (settings: SitePageSettings) => buildNoctoBrandSection(settings as NoctoSettings),
+    build: (settings: SitePageSettings) => buildNoctoBrandSection(settings),
   },
 ] as const
 

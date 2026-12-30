@@ -8,6 +8,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+	"unicode/utf8"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/i18n"
@@ -24,10 +25,18 @@ var (
 	tokenKeyAlertRunning atomic.Bool
 )
 
-type tokenDaySpend struct {
-	TokenId   int
-	CreatedAt int64
-	Quota     int
+type tokenDaySpendRow struct {
+	TokenId int    `gorm:"column:token_id"`
+	Day     string `gorm:"column:day"`
+	Quota   int    `gorm:"column:quota"`
+}
+
+type pendingKeyAlert struct {
+	token         *model.Token
+	countries     []string
+	ips           []string
+	todayQuota    int
+	baselineQuota float64
 }
 
 func StartTokenKeyAlertTask() {
@@ -51,6 +60,9 @@ func runTokenKeyAlertOnce(now time.Time) {
 		return
 	}
 	defer tokenKeyAlertRunning.Store(false)
+	if err := model.DeleteExpiredTokenIpStats(now.Add(-90 * 24 * time.Hour).Unix()); err != nil {
+		logger.LogError(context.Background(), common.LogText("token ip cleanup failed: %s", err.Error()))
+	}
 	setting := operation_setting.GetKeyAlertSetting()
 	if !setting.Enabled {
 		return
@@ -60,83 +72,133 @@ func runTokenKeyAlertOnce(now time.Time) {
 	}
 }
 
+func logSpendDayExpr() string {
+	switch {
+	case common.UsingLogDatabase(common.DatabaseTypeMySQL):
+		return "DATE(FROM_UNIXTIME(created_at))"
+	case common.UsingLogDatabase(common.DatabaseTypePostgreSQL):
+		return "to_char(to_timestamp(created_at) AT TIME ZONE 'UTC', 'YYYY-MM-DD')"
+	case common.UsingLogDatabase(common.DatabaseTypeClickHouse):
+		return "toString(toDate(created_at))"
+	default:
+		return "strftime('%Y-%m-%d', created_at, 'unixepoch')"
+	}
+}
+
 func evaluateTokenKeyAlerts(now time.Time, setting *operation_setting.KeyAlertSetting) error {
-	todayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC).Unix()
-	windowStart := todayStart - int64(setting.BaselineDays)*24*60*60
-	var rows []tokenDaySpend
+	todayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	windowStart := todayStart.AddDate(0, 0, -setting.BaselineDays)
+	todayKey := todayStart.Format("2006-01-02")
+	dayExpr := logSpendDayExpr()
+	var rows []tokenDaySpendRow
 	if err := model.LOG_DB.Model(&model.Log{}).
-		Select("token_id, created_at, quota").
-		Where("type = ? AND token_id > 0 AND created_at >= ? AND created_at < ?", model.LogTypeConsume, windowStart, todayStart+24*60*60).
+		Select("token_id, "+dayExpr+" AS day, SUM(quota) AS quota").
+		Where("type = ? AND token_id > 0 AND created_at >= ? AND created_at < ?", model.LogTypeConsume, windowStart.Unix(), todayStart.Add(24*time.Hour).Unix()).
+		Group("token_id, " + dayExpr).
 		Find(&rows).Error; err != nil {
 		return err
 	}
 
 	type spendAgg struct {
-		days      map[int64]int
+		days      map[string]int
 		today     int
 		histTotal int
 	}
 	byToken := map[int]*spendAgg{}
+	tokenIds := make([]int, 0)
 	for _, row := range rows {
 		agg := byToken[row.TokenId]
 		if agg == nil {
-			agg = &spendAgg{days: map[int64]int{}}
+			agg = &spendAgg{days: map[string]int{}}
 			byToken[row.TokenId] = agg
+			tokenIds = append(tokenIds, row.TokenId)
 		}
-		day := time.Unix(row.CreatedAt, 0).UTC()
-		dayStart := time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, time.UTC).Unix()
-		if dayStart >= todayStart {
+		if row.Day >= todayKey {
 			agg.today += row.Quota
 			continue
 		}
-		agg.days[dayStart] += row.Quota
+		agg.days[row.Day] += row.Quota
 		agg.histTotal += row.Quota
 	}
 
+	tokens, err := loadTokensByIds(tokenIds)
+	if err != nil {
+		return err
+	}
+	ipRows, err := model.ListTokenIpStatsByTokenIds(tokenIds)
+	if err != nil {
+		return err
+	}
+	ipsByToken := map[int][]model.TokenIpStat{}
+	for _, row := range ipRows {
+		ipsByToken[row.TokenId] = append(ipsByToken[row.TokenId], row)
+	}
+
 	nowUnix := now.Unix()
+	todayStartUnix := todayStart.Unix()
+	pendingByUser := map[int][]pendingKeyAlert{}
 	for tokenId, agg := range byToken {
-		if len(agg.days) < setting.MinDays {
+		histDays := len(agg.days)
+		if histDays < setting.MinDays {
 			continue
 		}
-		token, err := model.GetTokenById(tokenId)
-		if err != nil || token == nil {
+		token := tokens[tokenId]
+		if token == nil || len(token.GetIpLimits()) > 0 {
 			continue
 		}
-		if len(token.GetIpLimits()) > 0 {
-			continue
-		}
-		baselineQuota := float64(agg.histTotal) / float64(setting.BaselineDays)
-		if baselineQuota <= 0 {
-			continue
-		}
-		if float64(agg.today) <= baselineQuota*setting.SpendMultiplier {
-			continue
-		}
-		newCountries, newIPs, err := tokenNewCountriesToday(tokenId, todayStart)
-		if err != nil || len(newCountries) == 0 {
+		baselineQuota := float64(agg.histTotal) / float64(histDays)
+		if baselineQuota <= 0 || float64(agg.today) <= baselineQuota*setting.SpendMultiplier {
 			continue
 		}
 		state, err := model.GetTokenAlertState(tokenId)
 		if err != nil {
 			continue
 		}
-		if state != nil && nowUnix-state.LastAlertAt < 24*60*60 {
+		if state != nil && state.LearnUntil > nowUnix {
 			continue
 		}
-		if err := sendTokenKeyAlertEmail(token, newCountries, newIPs, agg.today, baselineQuota); err != nil {
-			logger.LogError(context.Background(), common.LogText("token key alert email failed for token %d: %s", tokenId, err.Error()))
+		newCountries, newIPs := newCountriesFromStats(ipsByToken[tokenId], todayStartUnix)
+		if len(newCountries) == 0 {
 			continue
 		}
-		_ = model.SaveTokenAlertState(tokenId, nowUnix)
+		claimed, err := model.ClaimTokenAlertSlot(tokenId, nowUnix, 24*60*60)
+		if err != nil || !claimed {
+			continue
+		}
+		pendingByUser[token.UserId] = append(pendingByUser[token.UserId], pendingKeyAlert{
+			token:         token,
+			countries:     newCountries,
+			ips:           newIPs,
+			todayQuota:    agg.today,
+			baselineQuota: baselineQuota,
+		})
+	}
+
+	for userId, alerts := range pendingByUser {
+		if err := sendUserKeyAlertEmail(userId, alerts); err != nil {
+			logger.LogError(context.Background(), common.LogText("token key alert email failed for user %d: %s", userId, err.Error()))
+		}
 	}
 	return nil
 }
 
-func tokenNewCountriesToday(tokenId int, todayStart int64) ([]string, []string, error) {
-	var rows []model.TokenIpStat
-	if err := model.DB.Where("token_id = ?", tokenId).Find(&rows).Error; err != nil {
-		return nil, nil, err
+func loadTokensByIds(ids []int) (map[int]*model.Token, error) {
+	result := map[int]*model.Token{}
+	if len(ids) == 0 {
+		return result, nil
 	}
+	var tokens []model.Token
+	if err := model.DB.Where("id IN ?", ids).Find(&tokens).Error; err != nil {
+		return nil, err
+	}
+	for i := range tokens {
+		token := tokens[i]
+		result[token.Id] = &token
+	}
+	return result, nil
+}
+
+func newCountriesFromStats(rows []model.TokenIpStat, todayStart int64) ([]string, []string) {
 	before := map[string]struct{}{}
 	today := map[string][]string{}
 	for _, row := range rows {
@@ -167,17 +229,27 @@ func tokenNewCountriesToday(tokenId int, todayStart int64) ([]string, []string, 
 			ips = append(ips, ip)
 		}
 	}
-	return countries, ips, nil
+	return countries, ips
 }
 
-func sendTokenKeyAlertEmail(token *model.Token, countries, ips []string, todayQuota int, baselineQuota float64) error {
-	user, err := model.GetUserById(token.UserId, false)
+func MaskAlertKeyName(name string) string {
+	trimmed := strings.TrimSpace(name)
+	if utf8.RuneCountInString(trimmed) <= 2 {
+		return "***"
+	}
+	runes := []rune(trimmed)
+	return string(runes[0]) + "***" + string(runes[len(runes)-1])
+}
+
+func sendUserKeyAlertEmail(userId int, alerts []pendingKeyAlert) error {
+	if len(alerts) == 0 {
+		return nil
+	}
+	user, err := model.GetUserById(userId, false)
 	if err != nil || user == nil || strings.TrimSpace(user.Email) == "" {
 		return err
 	}
 	lang := user.GetSetting().Language
-	todayUSD := float64(todayQuota) / common.QuotaPerUnit
-	baselineUSD := baselineQuota / common.QuotaPerUnit
 	common.OptionMapRWMutex.RLock()
 	serverAddress := strings.TrimRight(common.OptionMap["ServerAddress"], "/")
 	common.OptionMapRWMutex.RUnlock()
@@ -185,15 +257,35 @@ func sendTokenKeyAlertEmail(token *model.Token, countries, ips []string, todayQu
 	subject := i18n.Translate(lang, i18n.MsgTokenKeyAlertSubject, map[string]any{
 		"SystemName": common.SystemName,
 	})
-	body := i18n.Translate(lang, i18n.MsgTokenKeyAlertBody, map[string]any{
-		"KeyName":    html.EscapeString(token.Name),
-		"Countries":  html.EscapeString(strings.Join(countries, ", ")),
-		"IPs":        html.EscapeString(strings.Join(ips, ", ")),
-		"TodaySpend": fmt.Sprintf("%.2f", todayUSD),
-		"Baseline":   fmt.Sprintf("%.2f", baselineUSD),
-		"Link":       html.EscapeString(link),
-		"SystemName": html.EscapeString(common.SystemName),
-	})
+	var body string
+	if len(alerts) == 1 {
+		alert := alerts[0]
+		body = i18n.Translate(lang, i18n.MsgTokenKeyAlertBody, map[string]any{
+			"KeyName":    html.EscapeString(MaskAlertKeyName(alert.token.Name)),
+			"Countries":  html.EscapeString(strings.Join(alert.countries, ", ")),
+			"IPs":        html.EscapeString(strings.Join(alert.ips, ", ")),
+			"TodaySpend": fmt.Sprintf("%.2f", float64(alert.todayQuota)/common.QuotaPerUnit),
+			"Baseline":   fmt.Sprintf("%.2f", alert.baselineQuota/common.QuotaPerUnit),
+			"Link":       html.EscapeString(link),
+			"SystemName": html.EscapeString(common.SystemName),
+		})
+	} else {
+		var lines []string
+		for _, alert := range alerts {
+			lines = append(lines, fmt.Sprintf("%s: %s / %s / $%.2f vs $%.2f",
+				html.EscapeString(MaskAlertKeyName(alert.token.Name)),
+				html.EscapeString(strings.Join(alert.countries, ", ")),
+				html.EscapeString(strings.Join(alert.ips, ", ")),
+				float64(alert.todayQuota)/common.QuotaPerUnit,
+				alert.baselineQuota/common.QuotaPerUnit,
+			))
+		}
+		body = i18n.Translate(lang, i18n.MsgTokenKeyAlertMultiBody, map[string]any{
+			"Keys":       strings.Join(lines, "<br/>"),
+			"Link":       html.EscapeString(link),
+			"SystemName": html.EscapeString(common.SystemName),
+		})
+	}
 	return common.SendEmail(subject, user.Email, body)
 }
 

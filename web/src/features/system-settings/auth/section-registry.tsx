@@ -133,7 +133,7 @@ const AUTH_SECTIONS = [
     id: 'access-tokens',
     titleKey: 'User access tokens',
     build: (settings: AuthPageSettings) =>
-      buildNoctoAccessTokensSection(settings as NoctoSettings),
+      buildNoctoAccessTokensSection(settings),
   },
 ] as const
 

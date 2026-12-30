@@ -2,7 +2,38 @@
   position: relative;
   display: flex;
   align-items: stretch;
+  gap: 8px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.settings-primary-arrows {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.settings-primary-arrow {
+  width: 29px;
+  height: 29px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #11141b;
+  color: #9ca3af;
+}
+
+.settings-primary-arrow:hover:not(:disabled) {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.14);
+  background: #171c27;
+}
+
+.settings-primary-arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
 }
 
 .settings-primary-nav {

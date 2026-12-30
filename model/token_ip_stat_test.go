@@ -67,11 +67,22 @@ func TestTokenIpStatMigrateAndUpsert(t *testing.T) {
 			assert.Equal(t, int64(100), rows[0].FirstSeen)
 			assert.Equal(t, int64(200), rows[0].LastSeen)
 
-			require.NoError(t, SaveTokenAlertState(7, 300))
-			state, err := GetTokenAlertState(7)
+			require.NoError(t, UpsertTokenIpStat(TokenIpStat{
+				TokenId: 7, Ip: "203.0.113.10", Country: "", Asn: 0, AsOrg: "",
+				FirstSeen: 100, LastSeen: 250, Count: 1,
+			}))
+			rows, err = ListTokenIpStats(7, 20)
 			require.NoError(t, err)
-			require.NotNil(t, state)
-			assert.Equal(t, int64(300), state.LastAlertAt)
+			require.Len(t, rows, 1)
+			assert.Equal(t, "US", rows[0].Country)
+			assert.Equal(t, 64500, rows[0].Asn)
+
+			claimed, err := ClaimTokenAlertSlot(7, 300, 24*60*60)
+			require.NoError(t, err)
+			assert.True(t, claimed)
+			claimed, err = ClaimTokenAlertSlot(7, 400, 24*60*60)
+			require.NoError(t, err)
+			assert.False(t, claimed)
 		})
 	}
 }

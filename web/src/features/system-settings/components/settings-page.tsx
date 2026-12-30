@@ -68,14 +68,11 @@ function SettingsPageFrame(props: SettingsPageFrameProps) {
       titleStatusContainer={titleStatusContainer}
     >
       <SectionPageLayout>
-        <SectionPageLayout.Title>
-          <span className='sr-only'>{props.title}</span>
+        <SectionPageLayout.Actions>
           <span
             ref={setTitleStatusContainer}
             className='inline-flex min-w-0 shrink-0 items-center'
           />
-        </SectionPageLayout.Title>
-        <SectionPageLayout.Actions>
           <div
             ref={setActionsContainer}
             className='flex flex-wrap items-center justify-end gap-2'

@@ -11,6 +11,8 @@ import (
 	"github.com/QuantumNous/new-api/model"
 )
 
+const tokenIPBufferLimit = 2048
+
 type tokenIPHit struct {
 	TokenId int
 	Ip      string
@@ -39,7 +41,11 @@ func RecordTokenClientIP(tokenId int, ip string) {
 		hit.Count++
 		hit.SeenAt = now
 	}
+	shouldFlush := len(tokenIPBuffer) >= tokenIPBufferLimit
 	tokenIPMu.Unlock()
+	if shouldFlush {
+		FlushTokenIPStats()
+	}
 }
 
 func tokenIPKey(tokenId int, ip string) string {
@@ -61,6 +67,7 @@ func FlushTokenIPStats() {
 	pending := tokenIPBuffer
 	tokenIPBuffer = map[string]*tokenIPHit{}
 	tokenIPMu.Unlock()
+	now := common.GetTimestamp()
 	for _, hit := range pending {
 		geo := LookupGeoIP(hit.Ip)
 		stat := model.TokenIpStat{
@@ -73,8 +80,33 @@ func FlushTokenIPStats() {
 			LastSeen:  hit.SeenAt,
 			Count:     hit.Count,
 		}
-		if err := model.UpsertTokenIpStat(stat); err != nil {
-			logger.LogError(context.Background(), common.LogText("failed to persist token ip stats: %s", err.Error()))
+		if err := persistTokenIPStat(stat); err != nil {
+			logger.LogError(context.Background(), common.LogText("failed to persist token ip stats after retry: %s", err.Error()))
+			continue
 		}
+		maybeStartTokenLearnPeriod(hit.TokenId, now)
 	}
+}
+
+func persistTokenIPStat(stat model.TokenIpStat) error {
+	if err := model.UpsertTokenIpStat(stat); err != nil {
+		logger.LogError(context.Background(), common.LogText("failed to persist token ip stats, retrying: %s", err.Error()))
+		return model.UpsertTokenIpStat(stat)
+	}
+	return nil
+}
+
+func maybeStartTokenLearnPeriod(tokenId int, now int64) {
+	token, err := model.GetTokenById(tokenId)
+	if err != nil || token == nil {
+		return
+	}
+	if token.CreatedTime > 0 && now-token.CreatedTime < 3*24*60*60 {
+		return
+	}
+	count, err := model.CountTokenIpStats(tokenId)
+	if err != nil || count == 0 {
+		return
+	}
+	_ = model.EnsureTokenLearnUntil(tokenId, now+3*24*60*60)
 }

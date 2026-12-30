@@ -17,6 +17,12 @@ func TestShouldSendTokenKeyAlert(t *testing.T) {
 	assert.True(t, ShouldSendTokenKeyAlert(7, 7, 31, 10, 3, true, false, now-24*60*60, now))
 }
 
+func TestMaskAlertKeyName(t *testing.T) {
+	assert.Equal(t, "***", MaskAlertKeyName("ab"))
+	assert.Equal(t, "***", MaskAlertKeyName("a"))
+	assert.Equal(t, "p***r", MaskAlertKeyName("prod-video-worker"))
+}
+
 func TestRecordTokenClientIPAggregatesInMemory(t *testing.T) {
 	tokenIPMu.Lock()
 	tokenIPBuffer = map[string]*tokenIPHit{}

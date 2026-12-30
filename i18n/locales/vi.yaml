@@ -124,3 +124,4 @@ topup.amount_decimal_not_allowed: "Phương thức thanh toán này chỉ nhận
 
 token.key_alert_subject: "{{.SystemName}} cảnh báo bất thường khóa API"
 token.key_alert_body: "Khóa API {{.KeyName}} của bạn được dùng từ một quốc gia mới.<br/>Quốc gia mới: {{.Countries}}<br/>IP nguồn: {{.IPs}}<br/>Chi tiêu hôm nay: ${{.TodaySpend}} USD<br/>Chi tiêu trung bình: ${{.Baseline}} USD<br/>Xem khóa: <a href='{{.Link}}'>{{.Link}}</a><br/>Hãy đặt danh sách IP cho phép hoặc xóa khóa nếu hoạt động này không mong muốn."
+token.key_alert_multi_body: "Một số khóa API của bạn đã kích hoạt cảnh báo bất thường.<br/>{{.Keys}}<br/>Xem khóa: <a href='{{.Link}}'>{{.Link}}</a><br/>Hãy đặt danh sách IP cho phép hoặc xóa khóa nếu hoạt động này không mong muốn."

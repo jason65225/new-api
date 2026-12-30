@@ -148,6 +148,7 @@ const (
 )
 
 const (
-	MsgTokenKeyAlertSubject = "token.key_alert_subject"
-	MsgTokenKeyAlertBody    = "token.key_alert_body"
+	MsgTokenKeyAlertSubject   = "token.key_alert_subject"
+	MsgTokenKeyAlertBody      = "token.key_alert_body"
+	MsgTokenKeyAlertMultiBody = "token.key_alert_multi_body"
 )

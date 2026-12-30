@@ -263,17 +263,38 @@ export async function getAdminUserTokens(userId: number): Promise<{
     id: number
     name: string
     status: number
-    source_ips: Array<{
+  }>
+}> {
+  const res = await api.get(`/api/user/${userId}/tokens`)
+  return res.data
+}
+
+export async function getAdminUserSourceIps(
+  userId: number,
+  params: { tokenId?: number; p?: number; pageSize?: number } = {}
+): Promise<{
+  success: boolean
+  message?: string
+  data?: {
+    items?: Array<{
       ip: string
       country: string
       asn: number
       as_org: string
       count: number
       last_seen: number
+      token_id: number
     }>
-  }>
+    total?: number
+    page?: number
+    page_size?: number
+  }
 }> {
-  const res = await api.get(`/api/user/${userId}/tokens`)
+  const query = new URLSearchParams()
+  query.set('p', String(params.p ?? 1))
+  query.set('page_size', String(params.pageSize ?? 20))
+  if (params.tokenId) query.set('token_id', String(params.tokenId))
+  const res = await api.get(`/api/user/${userId}/source-ips?${query.toString()}`)
   return res.data
 }
 

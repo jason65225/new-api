@@ -38,7 +38,9 @@ export type NoctoSettings = SiteSettings & {
   NoctoUserAccessTokensEnabled: string
 }
 
-export function buildNoctoApiBaseUrlSection(settings: NoctoSettings) {
+export function buildNoctoApiBaseUrlSection(
+  settings: Pick<NoctoSettings, 'ApiBaseUrl'>
+) {
   return (
       <NoctoSettingsSection
         title='API Base URL'
@@ -57,7 +59,18 @@ export function buildNoctoApiBaseUrlSection(settings: NoctoSettings) {
   )
 }
 
-export function buildNoctoContactSection(settings: NoctoSettings) {
+export function buildNoctoContactSection(
+  settings: Pick<
+    NoctoSettings,
+    | 'NoctoContactEmail'
+    | 'NoctoContactTelegram'
+    | 'NoctoContactGithub'
+    | 'NoctoContactDiscord'
+    | 'NoctoContactX'
+    | 'NoctoEnterpriseEmail'
+    | 'NoctoEnterpriseTelegram'
+  >
+) {
   return (
       <NoctoSettingsSection
         title='Contact'
@@ -114,7 +127,9 @@ export function buildNoctoContactSection(settings: NoctoSettings) {
   )
 }
 
-export function buildNoctoWalletSection(settings: NoctoSettings) {
+export function buildNoctoWalletSection(
+  settings: Pick<NoctoSettings, 'NoctoWalletTopupPresets' | 'NoctoWalletMinTopup'>
+) {
   return (
       <NoctoSettingsSection
         title='Wallet top-up'
@@ -142,7 +157,16 @@ export function buildNoctoWalletSection(settings: NoctoSettings) {
   )
 }
 
-export function buildNoctoBrandSection(settings: NoctoSettings) {
+export function buildNoctoBrandSection(
+  settings: Pick<
+    NoctoSettings,
+    | 'NoctoBrandCopyright'
+    | 'NoctoLegalEmail'
+    | 'NoctoAnnouncementEnabled'
+    | 'NoctoAnnouncementText'
+    | 'NoctoAnnouncementLink'
+  >
+) {
   return (
       <NoctoSettingsSection
         title='Brand and announcement'
@@ -185,7 +209,9 @@ export function buildNoctoBrandSection(settings: NoctoSettings) {
   )
 }
 
-export function buildNoctoAccessTokensSection(settings: NoctoSettings) {
+export function buildNoctoAccessTokensSection(
+  settings: Pick<NoctoSettings, 'NoctoUserAccessTokensEnabled'>
+) {
   return (
       <NoctoSettingsSection
         title='User access tokens'

@@ -274,13 +274,14 @@ function revealActive(container: HTMLElement | null) {
 }
 
 export function SettingsTabBar() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const pathname = useLocation({ select: (location) => location.pathname })
   const activeNative = NATIVE_TABS.find((tab) => tabIsActive(pathname, tab))
   const sectionItems = activeNative ? nativeSectionItems(activeNative, t) : []
   const primaryRef = useRef<HTMLElement | null>(null)
   const wrapRef = useRef<HTMLDivElement | null>(null)
   const [fade, setFade] = useState({ left: false, right: false })
+  const [overflow, setOverflow] = useState(false)
 
   useEffect(() => {
     const nav = primaryRef.current
@@ -288,23 +289,41 @@ export function SettingsTabBar() {
     if (!nav || !wrap) return
 
     const updateFade = () => {
-      const overflow = nav.scrollWidth > nav.clientWidth + 1
+      const hasOverflow = nav.scrollWidth > nav.clientWidth + 1
+      setOverflow(hasOverflow)
       setFade({
-        left: overflow && nav.scrollLeft > 1,
+        left: hasOverflow && nav.scrollLeft > 1,
         right:
-          overflow && nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 1,
+          hasOverflow && nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 1,
       })
+    }
+
+    const onWheel = (event: WheelEvent) => {
+      if (nav.scrollWidth <= nav.clientWidth + 1) return
+      const delta =
+        Math.abs(event.deltaX) > Math.abs(event.deltaY)
+          ? event.deltaX
+          : event.deltaY
+      const before = nav.scrollLeft
+      nav.scrollLeft += delta
+      if (nav.scrollLeft !== before) event.preventDefault()
     }
 
     revealActive(nav)
     updateFade()
     nav.addEventListener('scroll', updateFade, { passive: true })
+    nav.addEventListener('wheel', onWheel, { passive: false })
+    const observer = new ResizeObserver(updateFade)
+    observer.observe(nav)
+    observer.observe(wrap)
     window.addEventListener('resize', updateFade)
     return () => {
       nav.removeEventListener('scroll', updateFade)
+      nav.removeEventListener('wheel', onWheel)
+      observer.disconnect()
       window.removeEventListener('resize', updateFade)
     }
-  }, [pathname])
+  }, [pathname, i18n.language])
 
   return (
     <div className='bg-[#0b0d0f] px-4 pt-3'>
@@ -334,6 +353,36 @@ export function SettingsTabBar() {
             )
           })}
         </nav>
+        {overflow ? (
+          <div className='settings-primary-arrows'>
+            <button
+              type='button'
+              className='settings-primary-arrow'
+              aria-label={t('Previous categories')}
+              disabled={!fade.left}
+              onClick={() => {
+                const nav = primaryRef.current
+                if (!nav) return
+                nav.scrollBy({ left: -nav.clientWidth, behavior: 'smooth' })
+              }}
+            >
+              ‹
+            </button>
+            <button
+              type='button'
+              className='settings-primary-arrow'
+              aria-label={t('Next categories')}
+              disabled={!fade.right}
+              onClick={() => {
+                const nav = primaryRef.current
+                if (!nav) return
+                nav.scrollBy({ left: nav.clientWidth, behavior: 'smooth' })
+              }}
+            >
+              ›
+            </button>
+          </div>
+        ) : null}
       </div>
       {sectionItems.length > 0 ? (
         <div className='settings-secondary-row'>

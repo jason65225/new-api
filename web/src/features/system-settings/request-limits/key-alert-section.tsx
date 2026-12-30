@@ -41,9 +41,12 @@ import { useUpdateOption } from '../hooks/use-update-option'
 
 const schema = z.object({
   enabled: z.boolean(),
-  spend_multiplier: z.number().min(1),
-  baseline_days: z.number().int().min(1),
-  min_days: z.number().int().min(1),
+  spend_multiplier: z.number().min(1.5).max(20),
+  baseline_days: z.number().int().min(7).max(60),
+  min_days: z.number().int().min(3),
+}).refine((values) => values.min_days <= values.baseline_days, {
+  path: ['min_days'],
+  message: 'Minimum days cannot exceed the baseline window',
 })
 
 type FormValues = z.output<typeof schema>
@@ -133,7 +136,8 @@ export function KeyAlertSection(props: KeyAlertSectionProps) {
                 <FormControl>
                   <Input
                     type='number'
-                    min={1}
+                    min={1.5}
+                    max={20}
                     step={0.1}
                     value={field.value}
                     onChange={(event) =>
@@ -157,11 +161,12 @@ export function KeyAlertSection(props: KeyAlertSectionProps) {
                 <FormControl>
                   <Input
                     type='number'
-                    min={1}
+                    min={7}
+                    max={60}
                     step={1}
                     value={field.value}
                     onChange={(event) =>
-                      field.onChange(Number.parseInt(event.target.value, 10) || 1)
+                      field.onChange(Number.parseInt(event.target.value, 10) || 7)
                     }
                   />
                 </FormControl>
@@ -181,11 +186,11 @@ export function KeyAlertSection(props: KeyAlertSectionProps) {
                 <FormControl>
                   <Input
                     type='number'
-                    min={1}
+                    min={3}
                     step={1}
                     value={field.value}
                     onChange={(event) =>
-                      field.onChange(Number.parseInt(event.target.value, 10) || 1)
+                      field.onChange(Number.parseInt(event.target.value, 10) || 3)
                     }
                   />
                 </FormControl>

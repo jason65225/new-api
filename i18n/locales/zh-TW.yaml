@@ -133,3 +133,4 @@ topup.amount_decimal_not_allowed: "此付款方式只接受整數金額"
 
 token.key_alert_subject: "{{.SystemName}} API 金鑰異常提醒"
 token.key_alert_body: "您的 API 金鑰 {{.KeyName}} 出現了新的來源國家。<br/>新國家：{{.Countries}}<br/>來源 IP：{{.IPs}}<br/>今日花費：${{.TodaySpend}} USD<br/>基線日均花費：${{.Baseline}} USD<br/>查看金鑰：<a href='{{.Link}}'>{{.Link}}</a><br/>若此活動並非預期，建議設定 IP 白名單或刪除該金鑰。"
+token.key_alert_multi_body: "您有多把 API 金鑰觸發異常提醒。<br/>{{.Keys}}<br/>查看金鑰：<a href='{{.Link}}'>{{.Link}}</a><br/>若此活動並非預期，建議設定 IP 白名單或刪除相關金鑰。"

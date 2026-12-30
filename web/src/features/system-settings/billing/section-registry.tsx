@@ -217,8 +217,7 @@ const BILLING_SECTIONS = [
   {
     id: 'wallet',
     titleKey: 'Wallet top-up',
-    build: (settings: BillingPageSettings) =>
-      buildNoctoWalletSection(settings as NoctoSettings),
+    build: (settings: BillingPageSettings) => buildNoctoWalletSection(settings),
   },
 ] as const
 

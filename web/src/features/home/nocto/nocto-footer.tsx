@@ -185,6 +185,15 @@ export function NoctoFooter(props: NoctoFooterProps) {
           >
             DB-IP
           </a>
+          {' · '}
+          <a
+            href='https://creativecommons.org/licenses/by/4.0/'
+            target='_blank'
+            rel='noopener noreferrer'
+            className='underline-offset-2 hover:underline'
+          >
+            CC BY 4.0
+          </a>
         </span>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           {socials.map(([name, href, icon]) => (

@@ -124,3 +124,4 @@ topup.amount_decimal_not_allowed: "Este método de pago solo acepta importes ent
 
 token.key_alert_subject: "{{.SystemName}} alerta de anomalía de clave API"
 token.key_alert_body: "Su clave API {{.KeyName}} se usó desde un país nuevo.<br/>Países nuevos: {{.Countries}}<br/>IP de origen: {{.IPs}}<br/>Gasto de hoy: ${{.TodaySpend}} USD<br/>Gasto diario de referencia: ${{.Baseline}} USD<br/>Revisar la clave: <a href='{{.Link}}'>{{.Link}}</a><br/>Considere una lista de IP permitidas o eliminar la clave si esta actividad no es esperada."
+token.key_alert_multi_body: "Varias de sus claves API activaron alertas de anomalía.<br/>{{.Keys}}<br/>Revisar las claves: <a href='{{.Link}}'>{{.Link}}</a><br/>Considere una lista de IP permitidas o eliminar una clave si esta actividad no es esperada."

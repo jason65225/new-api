@@ -24,44 +24,64 @@ func GetTokenSourceIPs(c *gin.Context) {
 	writeTokenSourceIPs(c, token.Id)
 }
 
-func AdminGetUserTokens(c *gin.Context) {
+func adminTargetUser(c *gin.Context) (*model.User, bool) {
 	userId, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
 		common.ApiError(c, err)
+		return nil, false
+	}
+	user, err := model.GetUserById(userId, false)
+	if err != nil {
+		common.ApiError(c, err)
+		return nil, false
+	}
+	if !canManageTargetRole(c.GetInt("role"), user.Role) {
+		common.ApiErrorT(c, "No permission to access users of same or higher level")
+		return nil, false
+	}
+	return user, true
+}
+
+func AdminGetUserTokens(c *gin.Context) {
+	user, ok := adminTargetUser(c)
+	if !ok {
 		return
 	}
-	tokens, err := model.GetAllUserTokens(userId, 0, 100)
+	tokens, err := model.GetAllUserTokens(user.Id, 0, 100)
 	if err != nil {
 		common.ApiError(c, err)
 		return
-	}
-	tokenIds := make([]int, 0, len(tokens))
-	for i := range tokens {
-		tokenIds = append(tokenIds, tokens[i].Id)
-		tokens[i].Clean()
-	}
-	stats, err := model.ListTokenIpStatsForTokens(tokenIds)
-	if err != nil {
-		common.ApiError(c, err)
-		return
-	}
-	ipsByToken := map[int][]model.TokenIpStat{}
-	for _, stat := range stats {
-		if len(ipsByToken[stat.TokenId]) >= 20 {
-			continue
-		}
-		ipsByToken[stat.TokenId] = append(ipsByToken[stat.TokenId], stat)
 	}
 	items := make([]gin.H, 0, len(tokens))
 	for _, token := range tokens {
+		token.Clean()
 		items = append(items, gin.H{
-			"id":         token.Id,
-			"name":       token.Name,
-			"status":     token.Status,
-			"source_ips": ipsByToken[token.Id],
+			"id":     token.Id,
+			"name":   token.Name,
+			"status": token.Status,
 		})
 	}
 	common.ApiSuccess(c, items)
+}
+
+func AdminGetUserSourceIPs(c *gin.Context) {
+	user, ok := adminTargetUser(c)
+	if !ok {
+		return
+	}
+	tokenId, _ := strconv.Atoi(c.Query("token_id"))
+	pageInfo := common.GetPageQuery(c)
+	if pageInfo.PageSize <= 0 || pageInfo.PageSize > 50 {
+		pageInfo.PageSize = 20
+	}
+	rows, total, err := model.ListTokenIpStatsForUser(user.Id, tokenId, pageInfo.GetStartIdx(), pageInfo.PageSize)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	pageInfo.SetTotal(int(total))
+	pageInfo.SetItems(rows)
+	common.ApiSuccess(c, pageInfo)
 }
 
 func writeTokenSourceIPs(c *gin.Context, tokenId int) {

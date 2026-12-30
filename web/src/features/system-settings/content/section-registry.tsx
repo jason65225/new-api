@@ -136,7 +136,7 @@ const CONTENT_SECTIONS = [
     id: 'contact',
     titleKey: 'Contact',
     build: (settings: ContentPageSettings) =>
-      buildNoctoContactSection(settings as NoctoSettings),
+      buildNoctoContactSection(settings),
   },
 ] as const
 

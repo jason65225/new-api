@@ -73,7 +73,7 @@ export function SourceIpTable(props: { rows: TokenSourceIp[] }) {
             <th className='py-2 pr-3 font-medium'>{t('IP')}</th>
             <th className='py-2 pr-3 font-medium'>{t('Country')}</th>
             <th className='py-2 pr-3 font-medium'>{t('Network')}</th>
-            <th className='py-2 pr-3 font-medium'>{t('Count')}</th>
+            <th className='py-2 pr-3 font-medium'>{t('Usage count')}</th>
             <th className='py-2 font-medium'>{t('Last used')}</th>
           </tr>
         </thead>

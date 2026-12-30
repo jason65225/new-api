@@ -49,6 +49,9 @@ func geoIPDir() string {
 }
 
 func StartGeoIPUpdater() {
+	dir := geoIPDir()
+	_ = os.MkdirAll(dir, 0o755)
+	openExistingGeoIP(dir)
 	go func() {
 		refreshGeoIPDatabases()
 		ticker := time.NewTicker(24 * time.Hour)
@@ -68,12 +71,13 @@ func refreshGeoIPDatabases() {
 	}
 	now := time.Now().UTC()
 	month := now.Format("2006-01")
-	_ = downloadGeoIPFile(dir, "dbip-country-lite", month)
-	_ = downloadGeoIPFile(dir, "dbip-asn-lite", month)
+	prev := now.AddDate(0, -1, 0).Format("2006-01")
+	_ = downloadGeoIPFile(dir, "dbip-country-lite", month, prev)
+	_ = downloadGeoIPFile(dir, "dbip-asn-lite", month, prev)
 	openExistingGeoIP(dir)
 }
 
-func downloadGeoIPFile(dir, prefix, month string) error {
+func downloadGeoIPFile(dir, prefix, month, prevMonth string) error {
 	target := filepath.Join(dir, prefix+".mmdb")
 	stamp := filepath.Join(dir, prefix+".month")
 	if data, err := os.ReadFile(stamp); err == nil && strings.TrimSpace(string(data)) == month {
@@ -81,6 +85,16 @@ func downloadGeoIPFile(dir, prefix, month string) error {
 			return nil
 		}
 	}
+	if err := fetchGeoIPMonth(dir, prefix, month, target, stamp); err == nil {
+		return nil
+	}
+	if prevMonth != "" && prevMonth != month {
+		return fetchGeoIPMonth(dir, prefix, prevMonth, target, stamp)
+	}
+	return fmt.Errorf("geoip download failed for %s", prefix)
+}
+
+func fetchGeoIPMonth(dir, prefix, month, target, stamp string) error {
 	url := fmt.Sprintf("https://download.db-ip.com/free/%s-%s.mmdb.gz", prefix, month)
 	client := &http.Client{Timeout: 60 * time.Second}
 	resp, err := client.Get(url)
@@ -120,6 +134,7 @@ func downloadGeoIPFile(dir, prefix, month string) error {
 		return err
 	}
 	_ = os.WriteFile(stamp, []byte(month), 0o644)
+	_ = dir
 	return nil
 }
 
@@ -127,19 +142,26 @@ func openExistingGeoIP(dir string) {
 	country, countryErr := openMMDB(filepath.Join(dir, "dbip-country-lite.mmdb"))
 	asn, asnErr := openMMDB(filepath.Join(dir, "dbip-asn-lite.mmdb"))
 	geoIPMu.Lock()
-	defer geoIPMu.Unlock()
+	oldCountry := geoIPCountry
+	oldASN := geoIPASN
 	if countryErr == nil {
-		if geoIPCountry != nil {
-			_ = geoIPCountry.Close()
-		}
 		geoIPCountry = country
 	}
 	if asnErr == nil {
-		if geoIPASN != nil {
-			_ = geoIPASN.Close()
-		}
 		geoIPASN = asn
 	}
+	geoIPMu.Unlock()
+	if countryErr == nil && oldCountry != nil && oldCountry != country {
+		go closeGeoIPLater(oldCountry)
+	}
+	if asnErr == nil && oldASN != nil && oldASN != asn {
+		go closeGeoIPLater(oldASN)
+	}
+}
+
+func closeGeoIPLater(reader *maxminddb.Reader) {
+	time.Sleep(30 * time.Second)
+	_ = reader.Close()
 }
 
 func openMMDB(path string) (*maxminddb.Reader, error) {
@@ -155,19 +177,17 @@ func LookupGeoIP(ipStr string) GeoIPLookup {
 		return GeoIPLookup{}
 	}
 	geoIPMu.RLock()
-	countryDB := geoIPCountry
-	asnDB := geoIPASN
-	geoIPMu.RUnlock()
+	defer geoIPMu.RUnlock()
 	result := GeoIPLookup{}
-	if countryDB != nil {
+	if geoIPCountry != nil {
 		var rec geoIPCountryRecord
-		if err := countryDB.Lookup(ip, &rec); err == nil {
+		if err := geoIPCountry.Lookup(ip, &rec); err == nil {
 			result.Country = strings.ToUpper(strings.TrimSpace(rec.Country.ISOCode))
 		}
 	}
-	if asnDB != nil {
+	if geoIPASN != nil {
 		var rec geoIPASNRecord
-		if err := asnDB.Lookup(ip, &rec); err == nil {
+		if err := geoIPASN.Lookup(ip, &rec); err == nil {
 			result.Asn = int(rec.ASN)
 			result.AsOrg = rec.Org
 		}
