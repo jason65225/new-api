@@ -48,6 +48,7 @@ import type { LoginResponse } from '@/features/auth/types'
 import { api } from '@/lib/api'
 import { handleServerError } from '@/lib/handle-server-error'
 import { AuthOperationError } from '@/lib/secure-verification'
+import { syncAuthenticatedUser } from '@/lib/sync-auth-user'
 import { getServerErrorMessageKey } from '@/lib/server-error-message'
 
 type OAuthRequestConfig = AxiosRequestConfig & {
@@ -157,7 +158,10 @@ function OAuthCallback() {
         }
         cancelResultTimeout()
         if (result.success) {
-          if (mode === 'bind') toast.success(i18next.t('Binding successful!'))
+          if (mode === 'bind') {
+            toast.success(i18next.t('Binding successful!'))
+            void syncAuthenticatedUser()
+          }
           window.close()
           return
         }

@@ -30,6 +30,7 @@ import {
 } from '@/i18n/languages'
 import { getCurrencyDisplay } from '@/lib/currency'
 import { handleServerError } from '@/lib/handle-server-error'
+import { syncAuthenticatedUser } from '@/lib/sync-auth-user'
 import { useAuthStore } from '@/stores/auth-store'
 import { useStatus } from '@/hooks/use-status'
 
@@ -101,6 +102,7 @@ export function NoctoSettingsPage() {
       return
     }
     toast.success(t('Profile saved'))
+    await syncAuthenticatedUser({ display_name: displayName })
     await refreshProfile()
   }
 

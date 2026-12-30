@@ -85,6 +85,29 @@ func (s smtpSettings) newClient(addr string) (*smtp.Client, error) {
 	return client, nil
 }
 
+// EmailDeliveryConfigured reports whether the selected mail provider has the
+// minimum settings required to attempt delivery. It does not send a message.
+func EmailDeliveryConfigured() bool {
+	OptionMapRWMutex.RLock()
+	provider := OptionMap["EmailProvider"]
+	resendKey := OptionMap["ResendApiKey"]
+	resendFrom := OptionMap["ResendFrom"]
+	OptionMapRWMutex.RUnlock()
+	switch provider {
+	case "resend":
+		return strings.TrimSpace(resendKey) != "" && strings.TrimSpace(resendFrom) != ""
+	case "", "smtp":
+		settings := smtpSettingsSnapshot()
+		from := settings.from
+		if from == "" {
+			from = settings.username
+		}
+		return from != "" && (settings.server != "" || settings.username != "")
+	default:
+		return false
+	}
+}
+
 func SendEmail(subject string, receiver string, content string) error {
 	OptionMapRWMutex.RLock()
 	provider := OptionMap["EmailProvider"]

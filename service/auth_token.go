@@ -48,6 +48,7 @@ type authClaims struct {
 	Method          string   `json:"method,omitempty"`
 	Scopes          []string `json:"scopes,omitempty"`
 	ContextHash     string   `json:"context_hash,omitempty"`
+	RequirementHash string   `json:"rh,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -128,6 +129,10 @@ func IssueSecurityProof(identity AuthIdentity, method string, binding Verificati
 	if identity.UserID <= 0 || identity.SessionID == "" || identity.UserAuthVersion <= 0 || identity.SessionVersion <= 0 || method == "" || binding.Scope == "" || binding.ContextHash == "" {
 		return "", 0, ErrAuthTokenInvalid
 	}
+	requirementHash, err := currentRequirementHash(identity.UserID)
+	if err != nil {
+		return "", 0, err
+	}
 	now := time.Now()
 	expiresAt := now.Add(SecurityProofTTL).Truncate(time.Second)
 	proofID, _, err := model.CreateAuthFlow(model.AuthFlowCreate{
@@ -145,6 +150,7 @@ func IssueSecurityProof(identity AuthIdentity, method string, binding Verificati
 		Method:          method,
 		Scopes:          []string{binding.Scope},
 		ContextHash:     binding.ContextHash,
+		RequirementHash: requirementHash,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Issuer:    authTokenIssuer,
 			Subject:   strconv.Itoa(identity.UserID),

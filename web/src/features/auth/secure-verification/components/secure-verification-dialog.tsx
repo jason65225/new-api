@@ -17,21 +17,25 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { KeyRound, Loader2, ShieldCheck } from 'lucide-react'
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from '@tanstack/react-router'
 
 import { Dialog } from '@/components/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { AuthOperationError } from '@/lib/secure-verification'
 
 import type { PasskeyDomains } from '../../passkey/assertion'
 import { PasskeyDomainSelector } from '../../passkey/components/passkey-domain-selector'
+import { sendEmailStepUpCode } from '../api'
 import type {
   SecureVerificationState,
   VerificationInput,
   VerificationMethod,
+  VerificationOperation,
 } from '../types'
 
 interface SecureVerificationDialogProps {
@@ -46,7 +50,6 @@ interface SecureVerificationDialogProps {
 function renderMethodSwitcher(args: {
   twoFactorAndPasskey: boolean
   availableMethods: { method: VerificationMethod }[]
-  methods: { method: VerificationMethod; available: boolean }[]
   current: VerificationMethod
   verifying: boolean
   selectMethod: (method: string) => void
@@ -72,12 +75,12 @@ function renderMethodSwitcher(args: {
     )
   }
   return (
-    <TabsList>
-      {args.methods.map((option) => (
+    <TabsList className='flex h-auto flex-wrap'>
+      {args.availableMethods.map((option) => (
         <TabsTrigger
           key={option.method}
           value={option.method}
-          disabled={!option.available || args.verifying}
+          disabled={args.verifying}
         >
           {args.t(methodLabels[option.method])}
         </TabsTrigger>
@@ -100,6 +103,9 @@ function verificationDescription(
     }
     return t('Enter the 6-digit code from your authenticator app')
   }
+  if (method === 'email') {
+    return t('Enter the verification code sent to your bound email.')
+  }
   if (login) return t('Verify your identity to finish signing in.')
   return t('Confirm your identity before accessing this sensitive action.')
 }
@@ -108,19 +114,64 @@ const methodLabels: Record<VerificationMethod, string> = {
   '2fa': 'Authenticator',
   passkey: 'Passkey',
   password: 'Password',
+  email: 'Email',
   oauth: 'Linked account',
   session: 'Login session',
+}
+
+function emailSendLabel(
+  waitSeconds: number,
+  emailSent: boolean,
+  t: (key: string, options?: { seconds: number }) => string
+): string {
+  if (waitSeconds > 0) return t('Resend in {{seconds}}s', { seconds: waitSeconds })
+  if (emailSent) return t('Resend code')
+  return t('Send code')
+}
+
+function setupHint(t: (key: string) => string): string {
+  return t(
+    'No verification method is available. Contact an administrator to finish this action.'
+  )
 }
 
 export function SecureVerificationDialog(props: SecureVerificationDialogProps) {
   const { t } = useTranslation()
   const inputId = useId()
   const autoSubmitted = useRef('')
+  const [sendingEmail, setSendingEmail] = useState(false)
+  const [emailSent, setEmailSent] = useState(false)
+  const [emailError, setEmailError] = useState<string>()
+  const [resendAt, setResendAt] = useState(0)
+  const [now, setNow] = useState(() => Math.floor(Date.now() / 1000))
   const state = props.state
   const ready =
     state.phase === 'ready' || state.phase === 'verifying' ? state : null
   const input = ready?.input
   const verifying = state.phase === 'verifying'
+  const requestScope = state.phase === 'idle' ? 'idle' : state.request.scope
+  const loadingMethods = state.phase === 'loading'
+  const emailResetKey = `${requestScope}:${loadingMethods}`
+  const [emailResetSeen, setEmailResetSeen] = useState(emailResetKey)
+  if (emailResetSeen !== emailResetKey) {
+    setEmailResetSeen(emailResetKey)
+    setSendingEmail(false)
+    setEmailSent(false)
+    setEmailError(undefined)
+    setResendAt(0)
+  }
+
+  useEffect(() => {
+    autoSubmitted.current = ''
+  }, [emailResetKey])
+
+  useEffect(() => {
+    if (resendAt <= Math.floor(Date.now() / 1000)) return
+    const timer = window.setInterval(() => {
+      setNow(Math.floor(Date.now() / 1000))
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [resendAt])
 
   useEffect(() => {
     if (input?.method !== '2fa' || verifying) return
@@ -129,6 +180,38 @@ export function SecureVerificationDialog(props: SecureVerificationDialogProps) {
     autoSubmitted.current = code
     void props.onVerify()
   }, [input, verifying, props])
+
+  useEffect(() => {
+    if (!ready || !input) return
+    const stillAvailable = ready.requirements.methods.some(
+      (option) => option.method === input.method && option.available
+    )
+    if (stillAvailable) return
+    const next = ready.requirements.methods.find((option) => option.available)
+    if (!next) {
+      return
+    }
+    switch (next.method) {
+      case '2fa':
+        props.onInputChange({ method: '2fa', code: '' })
+        break
+      case 'password':
+        props.onInputChange({ method: 'password', password: '' })
+        break
+      case 'email':
+        props.onInputChange({ method: 'email', code: '' })
+        break
+      case 'passkey':
+        props.onInputChange({ method: 'passkey' })
+        break
+      case 'oauth':
+        props.onInputChange({
+          method: 'oauth',
+          provider: ready.requirements.oauth_providers[0]?.slug ?? '',
+        })
+        break
+    }
+  }, [ready, input, props])
 
   if (state.phase === 'idle') return null
   const login = state.request.scope === 'auth.login'
@@ -141,7 +224,9 @@ export function SecureVerificationDialog(props: SecureVerificationDialogProps) {
   if (input?.method === '2fa') {
     canVerify = canVerify && input.code.trim().length >= 6
   }
-  // Linked-account verification starts from the provider button itself.
+  if (input?.method === 'email') {
+    canVerify = canVerify && /^\d{6}$/.test(input.code.trim()) && emailSent
+  }
   const showSubmit = state.phase !== 'error' && input?.method !== 'oauth'
   const error = 'error' in state ? state.error : undefined
   const formId = `${inputId}-form`
@@ -151,6 +236,8 @@ export function SecureVerificationDialog(props: SecureVerificationDialogProps) {
     availableMethods.length === 2 &&
     availableMethods.some((option) => option.method === '2fa') &&
     availableMethods.some((option) => option.method === 'passkey')
+  const hint = setupHint(t)
+  const waitSeconds = Math.max(0, resendAt - now)
 
   const selectMethod = (method: string) => {
     switch (method) {
@@ -159,6 +246,9 @@ export function SecureVerificationDialog(props: SecureVerificationDialogProps) {
         break
       case 'password':
         props.onInputChange({ method, password: '' })
+        break
+      case 'email':
+        props.onInputChange({ method, code: '' })
         break
       case 'passkey':
         props.onInputChange({ method })
@@ -169,6 +259,24 @@ export function SecureVerificationDialog(props: SecureVerificationDialogProps) {
           provider: ready?.requirements.oauth_providers[0]?.slug ?? '',
         })
         break
+    }
+  }
+
+  async function sendCode() {
+    if (!ready || login || sendingEmail || waitSeconds > 0) return
+    const request = ready.request
+    if (request.scope === 'auth.login') return
+    setSendingEmail(true)
+    setEmailError(undefined)
+    try {
+      const result = await sendEmailStepUpCode(request as VerificationOperation)
+      setEmailSent(true)
+      setResendAt(result.resend_at)
+      setNow(Math.floor(Date.now() / 1000))
+    } catch (caught) {
+      setEmailError(AuthOperationError.from(caught).message)
+    } finally {
+      setSendingEmail(false)
     }
   }
 
@@ -186,7 +294,8 @@ export function SecureVerificationDialog(props: SecureVerificationDialogProps) {
         </>
       }
       description={
-        state.request.description ?? verificationDescription(input?.method, acceptsBackupCode, login, t)
+        state.request.description ??
+        verificationDescription(input?.method, acceptsBackupCode, login, t)
       }
       contentClassName='sm:max-w-md'
       contentHeight='auto'
@@ -231,8 +340,8 @@ export function SecureVerificationDialog(props: SecureVerificationDialogProps) {
           className='space-y-4 py-2'
         >
           {!input ? (
-            <div className='space-y-2 text-sm'>
-              <p>{t('No verification method is available for this action.')}</p>
+            <div className='space-y-3 text-sm'>
+              <p>{hint}</p>
               {ready.requirements.methods.map(
                 (option) =>
                   option.reason && (
@@ -241,6 +350,9 @@ export function SecureVerificationDialog(props: SecureVerificationDialogProps) {
                     </p>
                   )
               )}
+              <Link to='/contact' className='text-primary underline'>
+                {t('Contact support')}
+              </Link>
             </div>
           ) : (
             <Tabs value={input.method} onValueChange={selectMethod}>
@@ -248,7 +360,6 @@ export function SecureVerificationDialog(props: SecureVerificationDialogProps) {
                 ? renderMethodSwitcher({
                     twoFactorAndPasskey,
                     availableMethods,
-                    methods: ready.requirements.methods,
                     current: input.method,
                     verifying,
                     selectMethod,
@@ -285,6 +396,42 @@ export function SecureVerificationDialog(props: SecureVerificationDialogProps) {
                   onChange={(event) =>
                     props.onInputChange({
                       method: '2fa',
+                      code: event.target.value,
+                    })
+                  }
+                />
+              </TabsContent>
+              <TabsContent value='email' className='space-y-3'>
+                <p className='text-muted-foreground text-sm'>
+                  {t('A code will be sent to {{email}}.', {
+                    email: ready.requirements.masked_email || t('your bound email'),
+                  })}
+                </p>
+                <Button
+                  type='button'
+                  variant='outline'
+                  disabled={verifying || sendingEmail || waitSeconds > 0}
+                  onClick={() => void sendCode()}
+                >
+                  {sendingEmail && <Loader2 className='size-4 animate-spin' />}
+                  {emailSendLabel(waitSeconds, emailSent, t)}
+                </Button>
+                {emailError && (
+                  <p role='alert' className='text-destructive text-sm'>
+                    {t(emailError)}
+                  </p>
+                )}
+                <Label htmlFor={`${inputId}-email`}>{t('Email verification code')}</Label>
+                <Input
+                  id={`${inputId}-email`}
+                  autoComplete='one-time-code'
+                  inputMode='numeric'
+                  maxLength={6}
+                  disabled={verifying || !emailSent}
+                  value={input.method === 'email' ? input.code : ''}
+                  onChange={(event) =>
+                    props.onInputChange({
+                      method: 'email',
                       code: event.target.value,
                     })
                   }

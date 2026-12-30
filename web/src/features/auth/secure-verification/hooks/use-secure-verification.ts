@@ -71,6 +71,9 @@ function verificationReducer(
         case 'password':
           input = { method: 'password', password: '' }
           break
+        case 'email':
+          input = { method: 'email', code: '' }
+          break
         case 'passkey':
           input = { method: 'passkey' }
           break
@@ -105,6 +108,7 @@ function verificationReducer(
         input = { method: 'password', password: '' }
       }
       if (input?.method === '2fa') input = { method: '2fa', code: '' }
+      if (input?.method === 'email') input = { method: 'email', code: '' }
       return { ...state, phase: 'verifying', input, error: undefined }
     }
     case 'error':
@@ -168,7 +172,8 @@ export function useSecureVerification() {
             )
           : await checkVerificationMethods(
               current.request.scope,
-              current.controller.signal
+              current.controller.signal,
+              current.kind === 'operation' ? current.request.context : undefined
             )
       if (pending.current !== current) return
       const initialPassword = current.initialPassword

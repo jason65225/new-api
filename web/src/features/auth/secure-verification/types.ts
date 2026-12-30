@@ -22,6 +22,7 @@ export type VerificationMethod =
   | '2fa'
   | 'passkey'
   | 'password'
+  | 'email'
   | 'oauth'
   | 'session'
 export type SecurityProofScope =
@@ -114,11 +115,14 @@ export interface VerificationRequirements {
   methods: { method: VerificationMethod; available: boolean; reason?: string }[]
   oauth_providers: { slug: string; name: string }[]
   password_encryption_enabled: boolean
+  masked_email?: string
+  email_resend_at?: number
 }
 
 export type VerificationInput =
   | { method: '2fa'; code: string }
   | { method: 'password'; password: string }
+  | { method: 'email'; code: string }
   | { method: 'passkey'; rpID?: string }
   | { method: 'oauth'; provider: string }
   | { method: 'session' }

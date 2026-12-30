@@ -34,7 +34,7 @@ import { PAYMENT_TYPES, PAYMENT_ICON_COLORS } from '../constants'
  * data:, blob:, file:, relative paths, and URLs with userinfo, which are unsafe
  * or ambiguous in <img src/>.
  */
-function normalizeHttpIconUrl(raw: string | undefined | null): string | null {
+export function normalizeHttpIconUrl(raw: string | undefined | null): string | null {
   if (!raw) return null
   const s = raw.trim()
   if (!s) return null

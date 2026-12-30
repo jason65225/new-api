@@ -906,3 +906,47 @@ func TestSecurityAccountUnbindPreservesUsableLoginMethod(t *testing.T) {
 		})
 	}
 }
+
+func TestSecurityHighRiskOperationsRequireStrongFactor(t *testing.T) {
+	emailContext, err := common.Marshal(service.AccountBindingContext{Provider: "email", Email: "new@example.com"})
+	require.NoError(t, err)
+	operations := []service.VerificationOperation{
+		{Scope: service.VerificationScopeAccountDelete},
+		{Scope: service.VerificationScopeTwoFADisable},
+		{Scope: service.VerificationScopeAccountBind, Context: emailContext},
+	}
+	for _, factor := range []string{"2fa", "passkey", "locked 2fa"} {
+		t.Run(factor, func(t *testing.T) {
+			user, identity := setupSecurityEnrollmentTest(t)
+			if factor != "2fa" {
+				require.NoError(t, model.DB.Create(&model.PasskeyCredential{UserID: user.Id, CredentialID: "high-risk-key", PublicKey: "public-key"}).Error)
+			}
+			if factor != "passkey" {
+				twoFA := &model.TwoFA{UserId: user.Id, Secret: "JBSWY3DPEHPK3PXP", IsEnabled: true}
+				if factor == "locked 2fa" {
+					until := time.Now().Add(time.Minute)
+					twoFA.LockedUntil = &until
+				}
+				require.NoError(t, model.DB.Create(twoFA).Error)
+			}
+			for _, operation := range operations {
+				if operation.Scope == service.VerificationScopeTwoFADisable && factor == "passkey" {
+					continue
+				}
+				requirements, err := service.GetVerificationRequirementsForOperation(identity, operation)
+				require.NoError(t, err)
+				for _, method := range requirements.Methods {
+					assert.NotEqual(t, service.VerificationMethodPassword, method.Method)
+					assert.NotEqual(t, service.VerificationMethodEmail, method.Method)
+				}
+				_, err = service.RequireVerificationMethodForOperation(identity, operation, service.VerificationMethodPassword)
+				assert.Error(t, err)
+				_, err = service.VerifySecurityInput(identity, service.VerificationInput{Scope: operation.Scope, Context: operation.Context, Method: service.VerificationMethodPassword, Password: "enrollment-password"})
+				assert.Error(t, err)
+			}
+			fallback, err := service.GetVerificationRequirements(identity, service.VerificationScopePasswordChange)
+			require.NoError(t, err)
+			assert.Contains(t, fallback.Methods, service.VerificationMethodOption{Method: service.VerificationMethodPassword, Available: true})
+		})
+	}
+}

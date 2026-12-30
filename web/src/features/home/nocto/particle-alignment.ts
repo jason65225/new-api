@@ -33,6 +33,8 @@ export type ParticleAlignment = {
 // Worst-case projected |x| of a unit sculpture after shape scale, 3D rotation,
 // orbit tilt, and perspective. Alignment clamps scale * this extent to the rail.
 export const SCULPTURE_PROJECTED_EXTENT = 1.42
+export const SOUND_WAVE_SCALE = 1.357
+export const SOUND_WAVE_SIZE = 1.25
 
 const DESKTOP_RAIL_OUTER = 1256
 const DESKTOP_RAIL_PAD = 28
@@ -102,7 +104,7 @@ export function computeParticleAlignment(input: {
     const arrowRailW = Math.min(1368, width)
     const arrowLeft = (width - arrowRailW) / 2 + arrowRailW - 16 - 40
     const rightLimit = arrowLeft - 28
-    const maxRightScale = (rightLimit - centerX) / 1.18
+    const maxRightScale = (rightLimit - centerX) / SOUND_WAVE_SCALE
     const maxTopScale = (centerY - 72) / 1.05
     const maxBotScale = (heroH - 22 - centerY) / 1.05
     scale = Math.min(scale, maxRightScale, maxTopScale, maxBotScale)
@@ -117,6 +119,6 @@ export function computeParticleAlignment(input: {
     centerNdcX: (centerX / width) * 2 - 1,
     centerNdcY: -((centerY / height) * 2 - 1),
     railLeft: desktopRailLeft,
-    railRight: desktopRailLeft + railW,
+    railRight: fallback.railRight,
   }
 }

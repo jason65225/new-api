@@ -430,12 +430,12 @@ describe('Passkey website guidance', () => {
     )
     await user.click(screen.getByRole('button', { name: '为什么需要设置？' }))
     const dialog = screen.getByRole('dialog', {
-      name: '如何设置通行密钥域名',
+      name: '如何设置Passkey域名',
     })
     expect(dialog).not.toHaveTextContent(/RP ID|Origins?|依赖方/)
     expect(within(dialog).getByText('主域名')).toBeVisible()
-    expect(within(dialog).getByText('兼容的通行密钥域名')).toBeVisible()
-    expect(dialog).toHaveTextContent('每行填写一个已有通行密钥使用的域名')
+    expect(within(dialog).getByText('兼容的Passkey域名')).toBeVisible()
+    expect(dialog).toHaveTextContent('每行填写一个已有Passkey使用的域名')
     expect(dialog).toHaveTextContent('无法在 example.com 使用')
     expect(
       within(dialog).getByRole('button', { name: '保留现有域名' })

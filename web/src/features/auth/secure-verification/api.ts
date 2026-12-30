@@ -49,15 +49,32 @@ import type {
   VerificationRequirements,
 } from './types'
 
+export async function sendEmailStepUpCode(
+  operation: VerificationOperation,
+  signal?: AbortSignal
+): Promise<{ email: string; expires_at: number; resend_at: number }> {
+  return authResult(
+    api.post(
+      '/api/verify/email',
+      {
+        scope: operation.scope,
+        ...(operation.context ? { context: operation.context } : {}),
+      },
+      { ...authRequestOptions, signal }
+    )
+  )
+}
+
 export async function checkVerificationMethods(
   scope: SecurityProofScope,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  context?: VerificationOperation['context']
 ): Promise<VerificationRequirements> {
   const [requirements, passkeySupported] = await Promise.all([
     authResult<VerificationRequirements>(
       api.get('/api/verify/methods', {
         ...authRequestOptions,
-        params: { scope },
+        params: context ? { scope, context: JSON.stringify(context) } : { scope },
         signal,
         disableDuplicate: true,
       })
@@ -226,6 +243,7 @@ export async function verify(
         )
         break
       case '2fa':
+      case 'email':
         proof = await authResult<SecurityProof>(
           api.post(
             '/api/verify',
@@ -258,6 +276,10 @@ export async function verify(
       case 'oauth':
         proof = await verifyOAuth(input.provider, operation, signal)
         break
+      default:
+        throw new AuthOperationError(
+          'This verification method is not allowed for this action.'
+        )
     }
     signal.throwIfAborted()
     if (

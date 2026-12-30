@@ -19,10 +19,16 @@ func useTestSessionSecret(t *testing.T) {
 	t.Cleanup(func() { common.SessionSecret = previous })
 }
 
+func proofTestIdentity(t *testing.T, sessionID string, sessionVersion int64) AuthIdentity {
+	t.Helper()
+	user := setupAuthSessionTestDB(t)
+	return AuthIdentity{UserID: user.Id, SessionID: sessionID, UserAuthVersion: user.AuthVersion, SessionVersion: sessionVersion}
+}
+
 func TestAccessTokenRoundTripAndPurposeIsolation(t *testing.T) {
-	setupAuthSessionTestDB(t)
+	user := setupAuthSessionTestDB(t)
 	useTestSessionSecret(t)
-	identity := AuthIdentity{UserID: 42, SessionID: "session-1", UserAuthVersion: 3, SessionVersion: 2}
+	identity := AuthIdentity{UserID: user.Id, SessionID: "session-1", UserAuthVersion: user.AuthVersion, SessionVersion: 2}
 
 	token, expiresAt, err := IssueAccessToken(identity)
 	require.NoError(t, err)
@@ -41,8 +47,9 @@ func TestAccessTokenRoundTripAndPurposeIsolation(t *testing.T) {
 }
 
 func TestAccessTokenRejectsTampering(t *testing.T) {
+	user := setupAuthSessionTestDB(t)
 	useTestSessionSecret(t)
-	identity := AuthIdentity{UserID: 42, SessionID: "session-1", UserAuthVersion: 1, SessionVersion: 1}
+	identity := AuthIdentity{UserID: user.Id, SessionID: "session-1", UserAuthVersion: user.AuthVersion, SessionVersion: 1}
 	token, _, err := IssueAccessToken(identity)
 	require.NoError(t, err)
 
@@ -94,9 +101,7 @@ func TestDashboardAccessTokenClassification(t *testing.T) {
 
 	binding, err := BindVerificationOperation(VerificationOperation{Scope: "channel.key.read", Context: []byte(`{"channel_id":123}`)})
 	require.NoError(t, err)
-	proof, _, err := IssueSecurityProof(AuthIdentity{
-		UserID: 42, SessionID: "session-1", UserAuthVersion: 1, SessionVersion: 1,
-	}, "2fa", binding)
+	proof, _, err := IssueSecurityProof(identity, "2fa", binding)
 	require.NoError(t, err)
 	_, internal, err = ParseDashboardAccessToken(proof)
 	assert.True(t, internal)
@@ -125,9 +130,8 @@ func TestDashboardAccessTokenClassification(t *testing.T) {
 }
 
 func TestSecurityProofBindsIdentityAndOperation(t *testing.T) {
-	setupAuthSessionTestDB(t)
 	useTestSessionSecret(t)
-	identity := AuthIdentity{UserID: 42, SessionID: "session-1", UserAuthVersion: 3, SessionVersion: 2}
+	identity := proofTestIdentity(t, "session-1", 2)
 	operation := VerificationOperation{Scope: "channel.key.read", Context: []byte(`{"channel_id":123}`)}
 	binding, err := BindVerificationOperation(operation)
 	require.NoError(t, err)
@@ -163,9 +167,8 @@ func TestSecurityProofBindsIdentityAndOperation(t *testing.T) {
 }
 
 func TestSecurityProofBindsAccessTokenSession(t *testing.T) {
-	setupAuthSessionTestDB(t)
 	useTestSessionSecret(t)
-	identity := AuthIdentity{UserID: 42, SessionID: model.AccessTokenSessionID(7), UserAuthVersion: 3, SessionVersion: model.AccessTokenSessionVersion}
+	identity := proofTestIdentity(t, model.AccessTokenSessionID(7), model.AccessTokenSessionVersion)
 	binding, err := BindVerificationOperation(VerificationOperation{Scope: VerificationScopeTwoFADisable})
 	require.NoError(t, err)
 	proof, _, err := IssueSecurityProof(identity, "password", binding)

@@ -1,6 +1,7 @@
 package passkey
 
 import (
+	"encoding/json"
 	"errors"
 	"time"
 
@@ -22,6 +23,7 @@ type FlowSecurity struct {
 	model.AuthSessionIdentity
 	Scope          string                       `json:"scope"`
 	ContextHash    string                       `json:"context_hash"`
+	Context        json.RawMessage              `json:"context,omitempty"`
 	Authorization  *model.AuthFlowAuthorization `json:"authorization,omitempty"`
 	LoginFlowID    int64                        `json:"login_flow_id,omitempty"`
 	LoginExpiresAt int64                        `json:"login_expires_at,omitempty"`
