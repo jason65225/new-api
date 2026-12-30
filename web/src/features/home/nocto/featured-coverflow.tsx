@@ -61,7 +61,7 @@ export function FeaturedCoverflow() {
 
   useEffect(() => {
     const node = sectionRef.current
-    if (!node) return
+    if (!node || typeof IntersectionObserver === 'undefined') return
     const io = new IntersectionObserver(
       (entries) => setOffscreen(!entries[0]?.isIntersecting),
       { threshold: 0.15 }
