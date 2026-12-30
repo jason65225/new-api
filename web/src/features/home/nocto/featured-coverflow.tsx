@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import type { PublicCapability, PublicShowcaseSample } from '@/features/capabilities/types'
 import { NoctoContainer } from '@/features/home/nocto/nocto-container'
 import { usePublicCapabilities } from '@/features/public-catalog/hooks/use-public-capabilities'
-import { capabilityDisplayPattern, featuredPriceLine } from '@/features/public-catalog/lib/showcase'
+import { capabilityDisplayPattern, featuredMetaRest, featuredPriceLine } from '@/features/public-catalog/lib/showcase'
 import { api } from '@/lib/api'
 
 import './featured-coverflow.css'
@@ -184,7 +184,7 @@ export function FeaturedCoverflow() {
               const offset = coverflowOffset(index, active, items.length)
               const capability = byId.get(item.public_id)
               const price = capability ? featuredPriceLine(capability, t) : ''
-              const rest = [item.category, item.endpoint_path].filter(Boolean).join(' · ')
+              const rest = capability ? featuredMetaRest(capability, t) : ''
               return (
                 <article
                   key={item.public_id}
@@ -435,10 +435,7 @@ function HomeAnalysis(props: { sample: PublicShowcaseSample }) {
   const image = props.sample.inputs.find((entry) => entry.url)
   const snapshot = props.sample.response_snapshot
   const boxes = detectionBoxes(snapshot)
-  const excerpt = JSON.stringify(snapshot ?? {}, null, 2)
-    .split('\n')
-    .slice(0, 8)
-    .join('\n')
+  const excerptLines = JSON.stringify(snapshot ?? {}, null, 2).split('\n').slice(0, 10)
   return (
     <>
       {image?.url ? <img src={image.url} alt='' /> : null}
@@ -449,7 +446,14 @@ function HomeAnalysis(props: { sample: PublicShowcaseSample }) {
           style={{ left: `${box.x}%`, top: `${box.y}%`, width: `${box.w}%`, height: `${box.h}%` }}
         />
       ))}
-      <pre className='b6-demo-code is-in'>{excerpt}</pre>
+      <pre className='b6-demo-code is-in'>
+        {excerptLines.map((line, index) => (
+          <span key={line || 'blank-json-line'} className={lineHighlightsModeration(line, snapshot) ? 'b6-hl' : undefined}>
+            {line}
+            {'\n'}
+          </span>
+        ))}
+      </pre>
     </>
   )
 }
@@ -472,7 +476,10 @@ function HomeAudio(props: { sample: PublicShowcaseSample }) {
       ctx.fillRect(8 + i * 8, (canvas.height - h) / 2, 4, h)
     }
   }, [])
-  const cue = currentCue(tracks[0]?.text || '', time)
+  const original = tracks[0]
+  const translated = tracks.find((track) => track.language !== original?.language) || tracks[1]
+  const cue = currentCue(original?.text || '', time)
+  const translatedCue = translated ? currentCue(translated.text || '', time) : ''
   return (
     <>
       {media?.url ? (
@@ -501,7 +508,12 @@ function HomeAudio(props: { sample: PublicShowcaseSample }) {
       >
         {playing ? '❚❚' : '▶'}
       </button>
-      {cue ? <div className='b6-caption'>{cue}</div> : null}
+      {cue || translatedCue ? (
+        <div className='b6-caption'>
+          {cue ? <div>{cue}</div> : null}
+          {translatedCue ? <div>{translatedCue}</div> : null}
+        </div>
+      ) : null}
     </>
   )
 }
@@ -611,20 +623,38 @@ function coverflowSpread(abs: number): number {
 
 function detectionBoxes(snapshot: unknown): Array<{ x: number; y: number; w: number; h: number }> {
   if (!snapshot || typeof snapshot !== 'object') return []
-  const raw = (snapshot as { boxes?: unknown; detections?: unknown }).boxes ||
-    (snapshot as { detections?: unknown }).detections
-  if (!Array.isArray(raw)) return []
-  return raw
-    .map((item) => {
-      const row = item as Record<string, number>
-      return {
-        x: Number(row.x ?? row.left ?? 0),
-        y: Number(row.y ?? row.top ?? 0),
-        w: Number(row.w ?? row.width ?? 0),
-        h: Number(row.h ?? row.height ?? 0),
-      }
+  const record = snapshot as { boxes?: unknown; detections?: unknown; image_results?: unknown }
+  const raw = record.boxes || record.detections
+  if (Array.isArray(raw)) {
+    return raw
+      .map((item) => {
+        const row = item as Record<string, number>
+        return {
+          x: Number(row.x ?? row.left ?? 0),
+          y: Number(row.y ?? row.top ?? 0),
+          w: Number(row.w ?? row.width ?? 0),
+          h: Number(row.h ?? row.height ?? 0),
+        }
+      })
+      .filter((box) => box.w > 0 && box.h > 0)
+  }
+  if (!Array.isArray(record.image_results)) return []
+  return record.image_results
+    .map((item, index) => {
+      const row = item as { flagged?: boolean }
+      if (!row?.flagged) return null
+      return { x: 8, y: 10 + index * 18, w: 84, h: 16 }
     })
-    .filter((box) => box.w > 0 && box.h > 0)
+    .filter((box): box is { x: number; y: number; w: number; h: number } => Boolean(box))
+}
+
+function lineHighlightsModeration(line: string, snapshot: unknown): boolean {
+  if (!snapshot || typeof snapshot !== 'object') return false
+  const record = snapshot as { flagged?: boolean; results?: Array<{ flagged?: boolean }> }
+  if (line.includes('"flagged"') && (record.flagged || record.results?.some((item) => item.flagged))) {
+    return true
+  }
+  return line.includes('"image_results"')
 }
 
 function currentCue(text: string, time: number): string {

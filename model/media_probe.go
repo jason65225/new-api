@@ -8,6 +8,8 @@ import (
 	_ "image/jpeg"
 	_ "image/png"
 	"math"
+	"os"
+	"path/filepath"
 	"strings"
 
 	_ "golang.org/x/image/webp"
@@ -249,6 +251,42 @@ func readEBMLUint(data []byte) int {
 		value = int(data[1])<<8 | int(data[2])
 	}
 	return value
+}
+
+func EnsureMediaMetadata(asset *MediaAsset) error {
+	if asset == nil {
+		return nil
+	}
+	needsSize := asset.Width <= 0 || asset.Height <= 0
+	needsDuration := (asset.MediaKind == MediaKindVideo || asset.MediaKind == MediaKindAudio) && asset.DurationMs <= 0
+	if !needsSize && !needsDuration {
+		return nil
+	}
+	if strings.TrimSpace(asset.StoragePath) == "" {
+		return nil
+	}
+	payload, err := os.ReadFile(asset.StoragePath)
+	if err != nil {
+		return err
+	}
+	probe := ProbeMediaPayload(asset.MediaKind, strings.ToLower(filepath.Ext(asset.Filename)), payload)
+	updates := map[string]any{}
+	if asset.Width <= 0 && probe.Width > 0 {
+		asset.Width = probe.Width
+		updates["width"] = probe.Width
+	}
+	if asset.Height <= 0 && probe.Height > 0 {
+		asset.Height = probe.Height
+		updates["height"] = probe.Height
+	}
+	if asset.DurationMs <= 0 && probe.DurationMs > 0 {
+		asset.DurationMs = probe.DurationMs
+		updates["duration_ms"] = probe.DurationMs
+	}
+	if len(updates) == 0 || DB == nil || asset.ID <= 0 {
+		return nil
+	}
+	return DB.Model(asset).Updates(updates).Error
 }
 
 func AspectRatioClose(w1, h1, w2, h2 int) bool {

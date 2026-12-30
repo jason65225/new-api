@@ -127,7 +127,7 @@ export type PublicShowcaseSample = {
   inputs: PublicShowcaseMedia[]
   outputs: PublicShowcaseMedia[]
   poster_url?: string
-  subtitle_tracks?: Array<{ language: string; text: string }>
+  subtitle_tracks?: Array<{ language: string; text: string; speaker?: string }>
   response_snapshot?: unknown
   highlight_paths?: string[]
   request_params?: Record<string, unknown>

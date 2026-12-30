@@ -862,3 +862,62 @@ func TestCapabilityPriceHelperUsesCatalogPrices(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "Capability price is not configured")
 }
+
+func TestSuccessfulModerationIsChargedOnce(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	require.NoError(t, i18n.Init())
+
+	db, err := gorm.Open(sqlite.Open("file:moderation-charge-once?mode=memory&cache=shared"), &gorm.Config{})
+	require.NoError(t, err)
+	previous := model.DB
+	previousRedis := common.RedisEnabled
+	model.DB = db
+	common.RedisEnabled = false
+	t.Cleanup(func() {
+		model.DB = previous
+		common.RedisEnabled = previousRedis
+		sqlDB, dbErr := db.DB()
+		if dbErr == nil {
+			_ = sqlDB.Close()
+		}
+	})
+	require.NoError(t, db.AutoMigrate(&model.User{}, &model.UserSubscription{}, &model.Capability{}, &model.WalletLedger{}))
+	require.NoError(t, db.Create(&model.User{Id: 11, Username: "moderation-user", Quota: 100000, Status: 1}).Error)
+	require.NoError(t, db.Create(&model.Capability{
+		PublicID:      "moderation-multimodal",
+		UpstreamModel: "moderation",
+		ProtocolType:  "openai_standard",
+		Category:      "moderation",
+		BillingMode:   model.CapabilityBillingPerCall,
+		PricePerUnit:  0.035,
+		Enabled:       true,
+	}).Error)
+
+	recorder := httptest.NewRecorder()
+	ctx, _ := gin.CreateTestContext(recorder)
+	ctx.Request = httptest.NewRequest(http.MethodPost, "/v1/moderations", strings.NewReader(`{"model":"moderation-multimodal","input":"hello"}`))
+	ctx.Request.Header.Set("Content-Type", "application/json")
+	common.SetContextKey(ctx, constant.ContextKeyCapabilityPublicID, "moderation-multimodal")
+	info := &relaycommon.RelayInfo{
+		RequestId:       "req-moderation-once",
+		UserId:          11,
+		OriginModelName: "moderation",
+		UserGroup:       "default",
+		UsingGroup:      "default",
+		IsPlayground:    true,
+	}
+	priceData, err := ModelPriceHelperPerCall(ctx, info)
+	require.NoError(t, err)
+	want := int(0.035 * common.QuotaPerUnit)
+	assert.Equal(t, want, priceData.Quota)
+
+	session, apiErr := service.NewBillingSession(ctx, info, priceData.Quota)
+	require.Nil(t, apiErr)
+	info.Billing = session
+	require.NoError(t, service.SettleBilling(ctx, info, priceData.Quota))
+	require.NoError(t, service.SettleBilling(ctx, info, priceData.Quota))
+
+	var user model.User
+	require.NoError(t, db.First(&user, 11).Error)
+	assert.Equal(t, 100000-want, user.Quota)
+}

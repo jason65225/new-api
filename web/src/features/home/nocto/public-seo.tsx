@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useStatus } from '@/hooks/use-status'
 
 import { siteOrigin } from './site-origin'
+import { getNoctoRouteTitle } from './use-nocto-page-title'
 
 type PublicSeoProps = {
   title: string
@@ -41,14 +42,15 @@ export function PublicSeo(props: PublicSeoProps) {
     const origin = siteOrigin(status as Record<string, unknown> | undefined)
     const url = `${origin}${props.path}`
     const image = `${origin}/og-nocto.png`
-    document.title = props.title
+    const title = getNoctoRouteTitle() || props.title
+    document.title = title
     upsertMeta('meta[name="description"]', {
       name: 'description',
       content: props.description,
     })
     upsertMeta('meta[property="og:title"]', {
       property: 'og:title',
-      content: props.title,
+      content: title,
     })
     upsertMeta('meta[property="og:description"]', {
       property: 'og:description',
@@ -69,7 +71,7 @@ export function PublicSeo(props: PublicSeoProps) {
     })
     upsertMeta('meta[name="twitter:title"]', {
       name: 'twitter:title',
-      content: props.title,
+      content: title,
     })
     upsertMeta('meta[name="twitter:description"]', {
       name: 'twitter:description',

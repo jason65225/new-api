@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/split-locale-bundles.mjs && rsbuild dev",
-    "build": "node scripts/split-locale-bundles.mjs && rsbuild build",
-    "build:check": "node scripts/split-locale-bundles.mjs && bun check -b && rsbuild build",
-    "typecheck": "node scripts/split-locale-bundles.mjs && bun check -b",
+    "build": "node scripts/split-locale-bundles.mjs && node scripts/check-public-locale-keys.mjs && rsbuild build",
+    "build:check": "node scripts/split-locale-bundles.mjs && node scripts/check-public-locale-keys.mjs && bun check -b && rsbuild build",
+    "typecheck": "node scripts/split-locale-bundles.mjs && node scripts/check-public-locale-keys.mjs && bun check -b",
     "lint": "oxlint -c .oxlintrc.json .",
     "lint:fix": "oxlint -c .oxlintrc.json . --fix",
     "lint:plugins": "cd ../plugins && oxlint -c .oxlintrc.json .",

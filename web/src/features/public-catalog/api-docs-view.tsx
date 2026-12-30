@@ -229,7 +229,12 @@ export function ApiDocsView(props: ApiDocsViewProps) {
   const isCapabilityDoc = Boolean(activeCapability)
   const isToolDoc = TOOL_SECTIONS.some((item) => item.id === activeId)
   const docsTitle = docsPageTitle(activeCapability, activeCommon, language, t)
-  useNoctoPageTitle(docsTitle)
+  useNoctoPageTitle(
+    activeCapability
+      ? `${capabilityDisplayName(activeCapability, language)} — ${t('Nocto API Docs')}`
+      : docsTitle,
+    Boolean(activeCapability)
+  )
 
   const selectDoc = (id: string) => {
     setClickedId(id)

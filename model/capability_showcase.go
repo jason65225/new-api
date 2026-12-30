@@ -41,6 +41,7 @@ type ShowcaseMediaRef struct {
 type ShowcaseSubtitleTrack struct {
 	Language string `json:"language"`
 	Text     string `json:"text"`
+	Speaker  string `json:"speaker,omitempty"`
 }
 
 type CapabilityShowcaseSample struct {
@@ -530,6 +531,12 @@ func validateShowcaseMedia(sample *CapabilityShowcaseSample, pattern string) err
 		after, afterErr := GetMediaAssetByID(outputs[0].MediaID)
 		if beforeErr != nil || afterErr != nil {
 			return errors.New("showcase media is missing")
+		}
+		if err := EnsureMediaMetadata(before); err != nil {
+			return err
+		}
+		if err := EnsureMediaMetadata(after); err != nil {
+			return err
 		}
 		if !AspectRatioClose(before.Width, before.Height, after.Width, after.Height) {
 			return errors.New("before/after media must share the same aspect ratio")

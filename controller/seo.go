@@ -3,6 +3,7 @@ package controller
 import (
 	"fmt"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
@@ -71,7 +72,7 @@ func GetSitemapXML(c *gin.Context) {
 	if origin == "" {
 		origin = strings.TrimRight(requestOrigin(c), "/")
 	}
-	now := time.Now().UTC().Format("2006-01-02")
+	now := staticPageLastmod()
 	type sitemapURL struct {
 		path    string
 		lastmod string
@@ -128,6 +129,15 @@ func GetSitemapXML(c *gin.Context) {
 	b.WriteString("</urlset>")
 	c.Header("Cache-Control", "public, max-age=300")
 	c.Data(http.StatusOK, "application/xml; charset=utf-8", []byte(b.String()))
+}
+
+func staticPageLastmod() string {
+	if exe, err := os.Executable(); err == nil {
+		if info, statErr := os.Stat(exe); statErr == nil {
+			return info.ModTime().UTC().Format("2006-01-02")
+		}
+	}
+	return time.Now().UTC().Format("2006-01-02")
 }
 
 func requestOrigin(c *gin.Context) string {

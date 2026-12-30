@@ -41,19 +41,26 @@ export function featuredPriceLine(
   if (price.status === 'free') return t('Capability free')
   if (price.status === 'tbd') return t('Price TBD')
   if (capability.billing_mode === 'per_second') {
-    const maxTier = price.skuLines[price.skuLines.length - 1]?.value
-    if (maxTier) {
-      return t('Billed per second from {{price}} · up to {{tier}}', {
-        price: price.minPriceLabel,
-        tier: maxTier,
-      })
-    }
     return t('Billed per second from {{price}}', { price: price.minPriceLabel })
   }
   if (capability.billing_mode === 'per_token') {
     return price.priceLabel
   }
   return t('Billed per call {{price}}', { price: price.priceLabel })
+}
+
+export function featuredMetaRest(
+  capability: PublicCapability,
+  t: (key: string) => string
+): string {
+  const price = capabilityPriceSummary(capability)
+  const parts: string[] = []
+  if (capability.billing_mode === 'per_second') parts.push(t('Per second'))
+  else if (capability.billing_mode === 'per_token') parts.push(t('Per token'))
+  else parts.push(t('Per call'))
+  const tiers = price.skuLines.map((sku) => sku.label || sku.value).filter(Boolean)
+  if (tiers.length > 0) parts.push(tiers.join(' · '))
+  return parts.join(' · ')
 }
 
 export function docsPriceRow(

@@ -185,7 +185,8 @@ function CompareShowcase(props: {
   const [playing, setPlaying] = useState(false)
   const [time, setTime] = useState(0)
   const [duration, setDuration] = useState(0)
-  const [loupe, setLoupe] = useState<{ x: number; y: number } | null>(null)
+  const [loupe, setLoupe] = useState<{ x: number; y: number; left: number; top: number } | null>(null)
+  const loupePoint = useRef<{ x: number; y: number } | null>(null)
   const beforeRef = useRef<HTMLVideoElement>(null)
   const afterRef = useRef<HTMLVideoElement>(null)
   const beforeImg = useRef<HTMLImageElement>(null)
@@ -202,13 +203,16 @@ function CompareShowcase(props: {
     setTime(next)
   }
 
-  const drawLoupe = (x: number, y: number, stage: HTMLElement) => {
+  useEffect(() => {
+    if (!loupe) return
+    const stage = loupeBefore.current?.closest('.nocto-sc-stage') as HTMLElement | null
+    if (!stage) return
     const rect = stage.getBoundingClientRect()
-    const nx = (x - rect.left) / rect.width
-    const ny = (y - rect.top) / rect.height
+    const nx = loupe.x / rect.width
+    const ny = loupe.y / rect.height
     paintLoupe(loupeBefore.current, beforeRef.current || beforeImg.current, nx, ny)
     paintLoupe(loupeAfter.current, afterRef.current || afterImg.current, nx, ny)
-  }
+  }, [loupe])
 
   return (
     <div className='nocto-sc-grid'>
@@ -223,13 +227,32 @@ function CompareShowcase(props: {
           }
           if (event.key === 'ArrowRight') {
             event.preventDefault()
-            sync(Math.min(duration || time + 1 / FPS, time + 1 / FPS))
+            sync(Math.min(duration || 0, time + 1 / FPS))
           }
         }}
         onPointerMove={(event) => {
+          if (event.pointerType === 'touch') return
+          if ((event.target as HTMLElement).closest('.nocto-sc-transport')) {
+            setLoupe(null)
+            return
+          }
           const stage = event.currentTarget
-          setLoupe({ x: event.clientX - stage.getBoundingClientRect().left, y: event.clientY - stage.getBoundingClientRect().top })
-          drawLoupe(event.clientX, event.clientY, stage)
+          const rect = stage.getBoundingClientRect()
+          const x = event.clientX - rect.left
+          const y = event.clientY - rect.top
+          loupePoint.current = { x, y }
+          const pairW = 170
+          const pairH = 92
+          let left = x - pairW / 2
+          left = Math.max(6, Math.min(rect.width - pairW - 6, left))
+          let top = y - pairH - 24
+          if (top < 6) {
+            left = x + pairW + 24 <= rect.width - 6 ? x + 24 : x - pairW - 24
+            left = Math.max(6, Math.min(rect.width - pairW - 6, left))
+            top = y - pairH / 2
+          }
+          top = Math.max(6, Math.min(rect.height - pairH - 42, top))
+          setLoupe({ x, y, left, top })
         }}
         onPointerLeave={() => setLoupe(null)}
       >
@@ -263,7 +286,7 @@ function CompareShowcase(props: {
         <span className='nocto-sc-placeholder'>{props.t('PLACEHOLDER')}</span>
         {loupe ? (
           <>
-            <div className='nocto-loupe-pair' style={{ left: Math.min(loupe.x + 12, 180), top: Math.max(8, loupe.y - 90) }}>
+            <div className='nocto-loupe-pair' style={{ left: loupe.left, top: loupe.top }}>
               <div className='nocto-loupe'>
                 <canvas ref={loupeBefore} width={180} height={180} />
                 <span>{props.t('Original')}</span>
@@ -346,7 +369,7 @@ function CompareShowcase(props: {
               type='button'
               className='nocto-sc-mini'
               aria-label={props.t('Next frame')}
-              onClick={() => sync(time + 1 / FPS)}
+              onClick={() => sync(Math.min(duration || 0, time + 1 / FPS))}
             >
               ›
             </button>
@@ -483,7 +506,7 @@ function ModerationShowcase(props: {
           </div>
           <pre className='nocto-sc-json'>
             {json.map((line, index) => {
-              const hit = lineMatchesHighlight(line, highlights, json, index)
+              const hit = highlightLineIndexes(props.sample.response_snapshot, highlights).has(index)
               return (
                 <span key={`${line}-${highlights.join('|')}-${hit ? '1' : '0'}`} className={hit ? 'hl' : 'line'}>
                   {line}
@@ -527,19 +550,28 @@ function ModerationShowcase(props: {
   )
 }
 
-function lineMatchesHighlight(line: string, paths: string[], lines: string[], index: number): boolean {
-  return paths.some((path) => {
-    const parts = path.replace(/^\$\.?/, '').split('.').filter(Boolean)
-    const leaf = parts.at(-1)
-    if (!leaf) return false
-    if (!line.includes(`"${leaf}"`)) return false
-    if (parts.length === 1) return true
-    const parent = parts.at(-2)
-    for (let i = index; i >= 0; i--) {
-      if (lines[i].includes(`"${parent}"`)) return true
-    }
-    return false
-  })
+function highlightLineIndexes(snapshot: unknown, paths: string[]): Set<number> {
+  const lines = JSON.stringify(snapshot ?? {}, null, 2).split('\n')
+  const hits = new Set<number>()
+  for (const path of paths) {
+    const parts = path.replace(/^\$\.?/, '').replaceAll('[', '.').replaceAll(']', '').split('.').filter(Boolean)
+    let depth = 0
+    const stack: string[] = []
+    lines.forEach((line, index) => {
+      const trimmed = line.trim()
+      const keyMatch = trimmed.match(/^"([^"]+)":/)
+      if (keyMatch) stack[depth] = keyMatch[1]
+      const current = stack.slice(0, depth + (keyMatch ? 1 : 0))
+      if (parts.length > 0 && parts.every((part, i) => current[i] === part || String(i) === part)) {
+        if (current.length >= parts.length) hits.add(index)
+      }
+      const opens = (line.match(/[{[]/g) || []).length
+      const closes = (line.match(/[}\]]/g) || []).length
+      depth += opens - closes
+      if (depth < 0) depth = 0
+    })
+  }
+  return hits
 }
 
 function AudioShowcase(props: {
@@ -554,8 +586,9 @@ function AudioShowcase(props: {
   const [time, setTime] = useState(0)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const track = tracks.find((item) => item.language === lang) || tracks[0]
-  const cue = currentCue(track?.text || '', time)
-  const speaker = cue.includes(':') ? cue.split(':')[0] : ''
+  const cueInfo = currentCueInfo(track?.text || '', time)
+  const cue = cueInfo.text
+  const speaker = track?.speaker || cueInfo.speaker
   useEffect(() => {
     const canvas = canvasRef.current
     const ctx = canvas?.getContext('2d')
@@ -632,7 +665,7 @@ function GenericShowcase(props: {
   )
 }
 
-function currentCue(text: string, time: number): string {
+function currentCueInfo(text: string, time: number): { text: string; speaker: string } {
   const blocks = text.split(/\n\s*\n/)
   for (const block of blocks) {
     const lines = block.split('\n')
@@ -642,10 +675,12 @@ function currentCue(text: string, time: number): string {
     const start = subtitleSeconds(startRaw)
     const end = subtitleSeconds((endRaw || '').trim().split(' ')[0] || '')
     if (time >= start && time <= end) {
-      return lines.filter((line) => line !== stamp && !/^\d+$/.test(line.trim())).join(' ')
+      const raw = lines.filter((line) => line !== stamp && !/^\d+$/.test(line.trim())).join(' ')
+      const voice = raw.match(/^<v(?:\.[^ >]+)?\s+([^>]+)>/)
+      return { text: raw.replaceAll(/<\/?v[^>]*>/g, '').trim(), speaker: voice?.[1]?.trim() || '' }
     }
   }
-  return ''
+  return { text: '', speaker: '' }
 }
 
 function subtitleSeconds(raw: string): number {
@@ -696,13 +731,6 @@ export function CapabilityPricingBlock(props: { capability: PublicCapability }) 
       <h3>{multiSku ? t('Pricing tiers') : t('Billing notes')}</h3>
       {price.status === 'free' ? <p>{t('Capability free')}</p> : null}
       {price.status === 'tbd' ? <p>{t('Price TBD')}</p> : null}
-      {price.status === 'priced' && !multiSku ? (
-        <p>
-          {props.capability.billing_mode === 'per_token'
-            ? `${t(price.billingKey)} · ${price.priceLabel}`
-            : `${t(price.billingKey)} · ${price.priceLabel} / ${t(price.unitKey)}`}
-        </p>
-      ) : null}
       {multiSku ? (
         <p>
           {t('Tier is selected by the {{key}} parameter.', {

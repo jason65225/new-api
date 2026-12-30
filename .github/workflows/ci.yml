@@ -104,6 +104,9 @@ jobs:
       - name: Generate locale bundles
         run: node scripts/split-locale-bundles.mjs
 
+      - name: Check public locale keys
+        run: node scripts/check-public-locale-keys.mjs
+
       - name: Typecheck
         run: bun check -b
 

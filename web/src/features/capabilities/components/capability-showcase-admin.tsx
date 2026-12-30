@@ -194,10 +194,7 @@ function SampleEditor(props: {
   const inputs = parseSlots(form.inputs)
   const outputs = parseSlots(form.outputs)
   const params = parseObject(form.request_params)
-  const snapshotPrice = props.capability.price_per_unit
-  const priceMismatch =
-    form.charge_usd > 0 && snapshotPrice > 0 && Math.abs(form.charge_usd - snapshotPrice) > 0.0001 &&
-    props.capability.billing_mode !== 'per_second'
+  const priceMismatch = samplePriceMismatch(props.capability, form, inputs)
 
   const save = async (status: string) => {
     if (status === 'published' && !form.rights_confirmed) {
@@ -272,16 +269,48 @@ function SampleEditor(props: {
         {form.poster_media_id ? `#${form.poster_media_id}` : t('Choose from Media Library')}
       </Button>
       <Label>{t('Subtitle tracks')}</Label>
-      <Textarea
-        value={subtitlePasteValue(form.subtitle_tracks)}
-        placeholder={t('Paste SRT or WebVTT')}
-        onChange={(event) =>
+      {parseTracks(form.subtitle_tracks).map((track, index) => (
+        <div key={track.language} style={{ display: 'grid', gap: 6 }}>
+          <NativeSelect
+            value={track.language}
+            onChange={(event) => {
+              const next = parseTracks(form.subtitle_tracks)
+              next[index] = { ...track, language: event.target.value }
+              setForm({ ...form, subtitle_tracks: JSON.stringify(next) })
+            }}
+          >
+            {['zh-TW', 'en', 'es', 'fr', 'ru', 'ja', 'vi'].map((lang) => (
+              <option key={lang} value={lang}>
+                {lang}
+              </option>
+            ))}
+          </NativeSelect>
+          <Textarea
+            value={track.text}
+            placeholder={t('Paste SRT or WebVTT')}
+            onChange={(event) => {
+              const next = parseTracks(form.subtitle_tracks)
+              next[index] = { ...track, text: event.target.value }
+              setForm({ ...form, subtitle_tracks: JSON.stringify(next) })
+            }}
+          />
+        </div>
+      ))}
+      <Button
+        type='button'
+        variant='outline'
+        onClick={() =>
           setForm({
             ...form,
-            subtitle_tracks: JSON.stringify([{ language: 'en', text: event.target.value }]),
+            subtitle_tracks: JSON.stringify([
+              ...parseTracks(form.subtitle_tracks),
+              { language: 'en', text: '' },
+            ]),
           })
         }
-      />
+      >
+        {t('Add subtitle track')}
+      </Button>
       <div style={{ display: 'flex', gap: 8 }}>
         <Button type='button' variant='outline' onClick={() => setParamsMode('form')}>
           {t('Form')}
@@ -473,10 +502,50 @@ function parseUnknown(raw: string): unknown {
   }
 }
 
-function subtitlePasteValue(raw: string): string {
+function parseTracks(raw: string): Array<{ language: string; text: string; speaker?: string }> {
   const parsed = parseUnknown(raw)
-  if (Array.isArray(parsed) && parsed[0] && typeof parsed[0] === 'object') {
-    return String((parsed[0] as { text?: string }).text || '')
+  if (!Array.isArray(parsed)) return [{ language: 'en', text: '' }]
+  return parsed.map((item) => {
+    const row = item as { language?: string; text?: string; speaker?: string }
+    return { language: row.language || 'en', text: row.text || '', speaker: row.speaker }
+  })
+}
+
+function samplePriceMismatch(
+  capability: Capability,
+  form: Sample,
+  inputs: MediaSlot[]
+): boolean {
+  if (form.charge_usd <= 0) return false
+  const prices = capabilityTierPrices(capability)
+  if (prices.length === 0) return false
+  if (capability.billing_mode === 'per_second') {
+    const params = parseObject(form.request_params)
+    const seconds = Number(params.duration ?? params.seconds ?? 0)
+    if (seconds > 0) {
+      return !prices.some((price) => Math.abs(form.charge_usd - price * seconds) <= 0.02)
+    }
+    return !prices.some((price) => {
+      const ratio = form.charge_usd / price
+      return ratio >= 1 && Math.abs(ratio - Math.round(ratio)) <= 0.02
+    })
   }
-  return raw
+  void inputs
+  return !prices.some((price) => Math.abs(form.charge_usd - price) <= 0.0001)
+}
+
+function capabilityTierPrices(capability: Capability): number[] {
+  const raw = capability.sku_prices
+  if (Array.isArray(raw)) {
+    return raw.map((item) => Number(item.price_per_unit) || 0).filter((price) => price > 0)
+  }
+  if (typeof raw === 'string' && raw.trim()) {
+    try {
+      const parsed = JSON.parse(raw) as Array<{ price_per_unit?: number }>
+      return parsed.map((item) => Number(item.price_per_unit) || 0).filter((price) => price > 0)
+    } catch {
+      return capability.price_per_unit > 0 ? [capability.price_per_unit] : []
+    }
+  }
+  return capability.price_per_unit > 0 ? [capability.price_per_unit] : []
 }
