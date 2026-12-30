@@ -327,12 +327,12 @@ export function SettingsTabBar() {
 
   return (
     <div className='bg-[#0b0d0f] px-4 pt-3'>
-      <div
-        ref={wrapRef}
-        className='settings-primary-wrap'
-        data-fade-left={fade.left ? 'true' : 'false'}
-        data-fade-right={fade.right ? 'true' : 'false'}
-      >
+      <div ref={wrapRef} className='settings-primary-wrap'>
+        <div
+          className='settings-primary-scroll'
+          data-fade-left={fade.left ? 'true' : 'false'}
+          data-fade-right={fade.right ? 'true' : 'false'}
+        >
         <nav
           ref={primaryRef}
           aria-label={t('System Settings')}
@@ -353,6 +353,7 @@ export function SettingsTabBar() {
             )
           })}
         </nav>
+        </div>
         {overflow ? (
           <div className='settings-primary-arrows'>
             <button
@@ -366,7 +367,9 @@ export function SettingsTabBar() {
                 nav.scrollBy({ left: -nav.clientWidth, behavior: 'smooth' })
               }}
             >
-              ‹
+              <svg viewBox='0 0 24 24' aria-hidden='true'>
+                <path d='m15 18-6-6 6-6' />
+              </svg>
             </button>
             <button
               type='button'
@@ -379,7 +382,9 @@ export function SettingsTabBar() {
                 nav.scrollBy({ left: nav.clientWidth, behavior: 'smooth' })
               }}
             >
-              ›
+              <svg viewBox='0 0 24 24' aria-hidden='true'>
+                <path d='m9 18 6-6-6-6' />
+              </svg>
             </button>
           </div>
         ) : null}

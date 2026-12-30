@@ -5,6 +5,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/service"
 
 	"github.com/gin-gonic/gin"
 )
@@ -78,6 +79,9 @@ func AdminGetUserSourceIPs(c *gin.Context) {
 	if err != nil {
 		common.ApiError(c, err)
 		return
+	}
+	for i := range rows {
+		rows[i].TokenName = service.MaskAlertKeyName(rows[i].TokenName)
 	}
 	pageInfo.SetTotal(int(total))
 	pageInfo.SetItems(rows)

@@ -96,7 +96,7 @@ export function UserTokenSourceIps(props: { userId: number }) {
         </div>
       ) : null}
       {!ipsQuery.isLoading && !ipsQuery.isError ? (
-        <SourceIpTable rows={rows} />
+        <SourceIpTable rows={rows} showKeyName={tokenId === 0} />
       ) : null}
       {pageCount > 1 ? (
         <div className='flex items-center gap-2'>

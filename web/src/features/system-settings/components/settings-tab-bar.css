@@ -1,9 +1,14 @@
 .settings-primary-wrap {
-  position: relative;
   display: flex;
   align-items: stretch;
   gap: 8px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.settings-primary-scroll {
+  position: relative;
+  flex: 1;
+  min-width: 0;
 }
 
 .settings-primary-arrows {
@@ -25,6 +30,17 @@
   color: #9ca3af;
 }
 
+.settings-primary-arrow svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .settings-primary-arrow:hover:not(:disabled) {
   color: #fff;
   border-color: rgba(255, 255, 255, 0.14);
@@ -38,7 +54,6 @@
 
 .settings-primary-nav {
   display: flex;
-  flex: 1;
   min-width: 0;
   gap: 26px;
   overflow-x: auto;
@@ -50,8 +65,8 @@
   display: none;
 }
 
-.settings-primary-wrap::before,
-.settings-primary-wrap::after {
+.settings-primary-scroll::before,
+.settings-primary-scroll::after {
   content: '';
   position: absolute;
   top: 0;
@@ -63,18 +78,18 @@
   transition: opacity 0.15s;
 }
 
-.settings-primary-wrap::before {
+.settings-primary-scroll::before {
   left: 0;
   background: linear-gradient(90deg, #0b0d0f, rgba(11, 13, 15, 0));
 }
 
-.settings-primary-wrap::after {
+.settings-primary-scroll::after {
   right: 0;
   background: linear-gradient(270deg, #0b0d0f, rgba(11, 13, 15, 0));
 }
 
-.settings-primary-wrap[data-fade-left='true']::before,
-.settings-primary-wrap[data-fade-right='true']::after {
+.settings-primary-scroll[data-fade-left='true']::before,
+.settings-primary-scroll[data-fade-right='true']::after {
   opacity: 1;
 }
 

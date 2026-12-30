@@ -284,6 +284,7 @@ export async function getAdminUserSourceIps(
       count: number
       last_seen: number
       token_id: number
+      token_name?: string
     }>
     total?: number
     page?: number

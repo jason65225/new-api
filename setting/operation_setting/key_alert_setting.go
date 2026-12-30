@@ -2,6 +2,7 @@ package operation_setting
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 
@@ -42,7 +43,7 @@ func clampKeyAlertSetting(setting *KeyAlertSetting) {
 	if setting.BaselineDays > KeyAlertMaxBaselineDays {
 		setting.BaselineDays = KeyAlertMaxBaselineDays
 	}
-	if setting.SpendMultiplier < KeyAlertMinSpendMultiplier {
+	if math.IsNaN(setting.SpendMultiplier) || math.IsInf(setting.SpendMultiplier, 0) || setting.SpendMultiplier < KeyAlertMinSpendMultiplier {
 		setting.SpendMultiplier = KeyAlertMinSpendMultiplier
 	}
 	if setting.SpendMultiplier > KeyAlertMaxSpendMultiplier {
@@ -69,7 +70,7 @@ func ValidateKeyAlertOption(key, value string) error {
 		}
 	case "key_alert_setting.spend_multiplier":
 		parsed, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
-		if err != nil || parsed < KeyAlertMinSpendMultiplier || parsed > KeyAlertMaxSpendMultiplier {
+		if err != nil || math.IsNaN(parsed) || math.IsInf(parsed, 0) || parsed < KeyAlertMinSpendMultiplier || parsed > KeyAlertMaxSpendMultiplier {
 			return fmt.Errorf("spend multiplier must be between %.1f and %d", KeyAlertMinSpendMultiplier, KeyAlertMaxSpendMultiplier)
 		}
 	case "key_alert_setting.baseline_days":

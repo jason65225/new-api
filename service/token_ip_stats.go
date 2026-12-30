@@ -4,6 +4,7 @@ import (
 	"context"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
@@ -21,9 +22,11 @@ type tokenIPHit struct {
 }
 
 var (
-	tokenIPMu     sync.Mutex
-	tokenIPBuffer = map[string]*tokenIPHit{}
-	tokenIPOnce   sync.Once
+	tokenIPMu       sync.Mutex
+	tokenIPBuffer   = map[string]*tokenIPHit{}
+	tokenIPOnce     sync.Once
+	tokenIPFlushing atomic.Bool
+	tokenIPDropLog  atomic.Int64
 )
 
 func RecordTokenClientIP(tokenId int, ip string) {
@@ -35,6 +38,12 @@ func RecordTokenClientIP(tokenId int, ip string) {
 	key := tokenIPKey(tokenId, ip)
 	tokenIPMu.Lock()
 	hit, ok := tokenIPBuffer[key]
+	if !ok && len(tokenIPBuffer) >= tokenIPBufferLimit {
+		tokenIPMu.Unlock()
+		requestTokenIPFlush()
+		logDroppedTokenIP()
+		return
+	}
 	if !ok {
 		tokenIPBuffer[key] = &tokenIPHit{TokenId: tokenId, Ip: ip, Count: 1, SeenAt: now}
 	} else {
@@ -44,7 +53,7 @@ func RecordTokenClientIP(tokenId int, ip string) {
 	shouldFlush := len(tokenIPBuffer) >= tokenIPBufferLimit
 	tokenIPMu.Unlock()
 	if shouldFlush {
-		FlushTokenIPStats()
+		requestTokenIPFlush()
 	}
 }
 
@@ -62,15 +71,61 @@ func startTokenIPFlusher() {
 	}()
 }
 
+func requestTokenIPFlush() {
+	if !tokenIPFlushing.CompareAndSwap(false, true) {
+		return
+	}
+	go func() {
+		defer tokenIPFlushing.Store(false)
+		FlushTokenIPStats()
+	}()
+}
+
+func logDroppedTokenIP() {
+	now := common.GetTimestamp()
+	previous := tokenIPDropLog.Load()
+	if now-previous < 10 {
+		return
+	}
+	if !tokenIPDropLog.CompareAndSwap(previous, now) {
+		return
+	}
+	logger.LogError(context.Background(), common.LogText("token ip buffer is full, dropping new source ip records"))
+}
+
 func FlushTokenIPStats() {
 	tokenIPMu.Lock()
 	pending := tokenIPBuffer
 	tokenIPBuffer = map[string]*tokenIPHit{}
 	tokenIPMu.Unlock()
-	now := common.GetTimestamp()
+	if len(pending) == 0 {
+		return
+	}
+
+	tokenIds := make([]int, 0)
+	seenToken := map[int]struct{}{}
 	for _, hit := range pending {
+		if _, ok := seenToken[hit.TokenId]; ok {
+			continue
+		}
+		seenToken[hit.TokenId] = struct{}{}
+		tokenIds = append(tokenIds, hit.TokenId)
+	}
+	tokens, err := loadTokensByIds(tokenIds)
+	if err != nil {
+		logger.LogError(context.Background(), common.LogText("failed to load tokens before ip flush: %s", err.Error()))
+		return
+	}
+
+	stats := make([]model.TokenIpStat, 0, len(pending))
+	liveTokenIds := make([]int, 0)
+	seenLive := map[int]struct{}{}
+	for _, hit := range pending {
+		if tokens[hit.TokenId] == nil {
+			continue
+		}
 		geo := LookupGeoIP(hit.Ip)
-		stat := model.TokenIpStat{
+		stats = append(stats, model.TokenIpStat{
 			TokenId:   hit.TokenId,
 			Ip:        hit.Ip,
 			Country:   geo.Country,
@@ -79,34 +134,41 @@ func FlushTokenIPStats() {
 			FirstSeen: hit.SeenAt,
 			LastSeen:  hit.SeenAt,
 			Count:     hit.Count,
-		}
-		if err := persistTokenIPStat(stat); err != nil {
-			logger.LogError(context.Background(), common.LogText("failed to persist token ip stats after retry: %s", err.Error()))
+		})
+		if _, ok := seenLive[hit.TokenId]; ok {
 			continue
 		}
-		maybeStartTokenLearnPeriod(hit.TokenId, now)
+		seenLive[hit.TokenId] = struct{}{}
+		liveTokenIds = append(liveTokenIds, hit.TokenId)
+	}
+	if err := persistTokenIPStats(stats); err != nil {
+		logger.LogError(context.Background(), common.LogText("failed to persist token ip stats after retry: %s", err.Error()))
+		return
+	}
+	states, err := model.ListTokenAlertStates(liveTokenIds)
+	if err != nil {
+		logger.LogError(context.Background(), common.LogText("failed to load token alert states: %s", err.Error()))
+		return
+	}
+	startedAt := model.KeyGuardStartedAt()
+	now := common.GetTimestamp()
+	for _, tokenId := range liveTokenIds {
+		if _, ok := states[tokenId]; ok {
+			continue
+		}
+		token := tokens[tokenId]
+		learnUntil := int64(0)
+		if startedAt > 0 && token.CreatedTime < startedAt {
+			learnUntil = now + 3*24*60*60
+		}
+		_ = model.EnsureTokenLearnUntil(tokenId, learnUntil)
 	}
 }
 
-func persistTokenIPStat(stat model.TokenIpStat) error {
-	if err := model.UpsertTokenIpStat(stat); err != nil {
+func persistTokenIPStats(stats []model.TokenIpStat) error {
+	if err := model.UpsertTokenIpStats(stats); err != nil {
 		logger.LogError(context.Background(), common.LogText("failed to persist token ip stats, retrying: %s", err.Error()))
-		return model.UpsertTokenIpStat(stat)
+		return model.UpsertTokenIpStats(stats)
 	}
 	return nil
-}
-
-func maybeStartTokenLearnPeriod(tokenId int, now int64) {
-	token, err := model.GetTokenById(tokenId)
-	if err != nil || token == nil {
-		return
-	}
-	if token.CreatedTime > 0 && now-token.CreatedTime < 3*24*60*60 {
-		return
-	}
-	count, err := model.CountTokenIpStats(tokenId)
-	if err != nil || count == 0 {
-		return
-	}
-	_ = model.EnsureTokenLearnUntil(tokenId, now+3*24*60*60)
 }

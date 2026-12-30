@@ -1,9 +1,12 @@
 package service
 
 import (
+	"strconv"
 	"testing"
 
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestShouldSendTokenKeyAlert(t *testing.T) {
@@ -21,6 +24,31 @@ func TestMaskAlertKeyName(t *testing.T) {
 	assert.Equal(t, "***", MaskAlertKeyName("ab"))
 	assert.Equal(t, "***", MaskAlertKeyName("a"))
 	assert.Equal(t, "p***r", MaskAlertKeyName("prod-video-worker"))
+}
+
+func TestKeyAlertMultiplierRejectsNonFiniteValues(t *testing.T) {
+	assert.Error(t, operation_setting.ValidateKeyAlertOption("key_alert_setting.spend_multiplier", "NaN"))
+	assert.Error(t, operation_setting.ValidateKeyAlertOption("key_alert_setting.spend_multiplier", "+Inf"))
+	require.NoError(t, operation_setting.ValidateKeyAlertOption("key_alert_setting.spend_multiplier", "3"))
+}
+
+func TestRecordTokenClientIPDropsWhenBufferStaysFull(t *testing.T) {
+	tokenIPMu.Lock()
+	tokenIPBuffer = map[string]*tokenIPHit{}
+	for i := range tokenIPBufferLimit {
+		tokenIPBuffer[tokenIPKey(1, "203.0.113."+strconv.Itoa(i))] = &tokenIPHit{TokenId: 1, Ip: "203.0.113.1", Count: 1, SeenAt: 1}
+	}
+	tokenIPMu.Unlock()
+	tokenIPFlushing.Store(true)
+	RecordTokenClientIP(2, "198.51.100.9")
+	tokenIPMu.Lock()
+	_, stored := tokenIPBuffer[tokenIPKey(2, "198.51.100.9")]
+	size := len(tokenIPBuffer)
+	tokenIPBuffer = map[string]*tokenIPHit{}
+	tokenIPMu.Unlock()
+	tokenIPFlushing.Store(false)
+	assert.False(t, stored)
+	assert.Equal(t, tokenIPBufferLimit, size)
 }
 
 func TestRecordTokenClientIPAggregatesInMemory(t *testing.T) {

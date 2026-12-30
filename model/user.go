@@ -993,6 +993,9 @@ func (user *User) delete(identity *AuthSessionIdentity) (int64, error) {
 		if err := deleteUserTokenIpStatsWithTx(tx, user.Id); err != nil {
 			return err
 		}
+		if err := deleteUserKeyAlertMailWithTx(tx, user.Id); err != nil {
+			return err
+		}
 		return tx.Delete(user).Error
 	}); err != nil {
 		return 0, err
@@ -1031,6 +1034,9 @@ func (user *User) HardDelete() (int64, error) {
 		if err := deleteUserTokenIpStatsWithTx(tx, user.Id); err != nil {
 			return err
 		}
+		if err := deleteUserKeyAlertMailWithTx(tx, user.Id); err != nil {
+			return err
+		}
 		if err := deleteUserAuthenticationData(tx, user.Id); err != nil {
 			return err
 		}
@@ -1049,6 +1055,13 @@ func (user *User) HardDelete() (int64, error) {
 		common.SysError(common.LogText("failed to invalidate user cache after hard deleting user %d: %v", user.Id, err))
 	}
 	return revokedAccessTokens, nil
+}
+
+func deleteUserKeyAlertMailWithTx(tx *gorm.DB, userId int) error {
+	if !tx.Migrator().HasTable(&UserKeyAlertMail{}) {
+		return nil
+	}
+	return tx.Where("user_id = ?", userId).Delete(&UserKeyAlertMail{}).Error
 }
 
 func deleteUserTokenIpStatsWithTx(tx *gorm.DB, userId int) error {

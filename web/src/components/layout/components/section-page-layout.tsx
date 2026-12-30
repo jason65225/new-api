@@ -78,12 +78,15 @@ export function SectionPageLayout(props: SectionPageLayoutProps) {
     }
   })
 
+  const titleEmpty = title == null || title === ''
+  const actionsEmpty = actions == null
+
   return (
     <PageFooterProvider container={footerContainer}>
       <Main>
         <div
           className={
-            title == null && actions == null && breadcrumb == null
+            titleEmpty && actionsEmpty && breadcrumb == null
               ? 'hidden'
               : 'shrink-0 px-3 pt-3 pb-2.5 sm:px-4 sm:pt-5 sm:pb-3'
           }
@@ -91,9 +94,9 @@ export function SectionPageLayout(props: SectionPageLayoutProps) {
           {breadcrumb != null && (
             <div className='mb-2 sm:mb-3'>{breadcrumb}</div>
           )}
-          {title != null || actions != null ? (
+          {!titleEmpty || !actionsEmpty ? (
             <div className='flex flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:gap-x-4'>
-              {title != null ? (
+              {!titleEmpty ? (
                 <div
                   className={
                     props.stackActionsOnMobile
@@ -106,7 +109,7 @@ export function SectionPageLayout(props: SectionPageLayoutProps) {
                   </h2>
                 </div>
               ) : null}
-              {actions != null && (
+              {!actionsEmpty && (
                 <div className='ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 sm:gap-x-4'>
                   {actions}
                 </div>

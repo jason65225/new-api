@@ -41,7 +41,7 @@ import { useUpdateOption } from '../hooks/use-update-option'
 
 const schema = z.object({
   enabled: z.boolean(),
-  spend_multiplier: z.number().min(1.5).max(20),
+  spend_multiplier: z.number().finite().min(1.5).max(20),
   baseline_days: z.number().int().min(7).max(60),
   min_days: z.number().int().min(3),
 }).refine((values) => values.min_days <= values.baseline_days, {
