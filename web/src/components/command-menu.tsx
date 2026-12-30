@@ -32,6 +32,7 @@ import {
   CommandSeparator,
 } from '@/components/ui/command'
 import { useSearch } from '@/context/search-provider'
+import { useSidebarConfig } from '@/hooks/use-sidebar-config'
 import { useTheme } from '@/context/theme-provider'
 import { commandGroupsForRole } from '@/features/nocto-console/nocto-nav'
 import { useAuthStore } from '@/stores/auth-store'
@@ -46,7 +47,22 @@ export function CommandMenu() {
   // Offer the same pages as the sidebar, so search never lists pages the
   // user's role or the sidebar settings hide.
   const role = useAuthStore((state) => state.auth.user?.role ?? 0)
-  const commandGroups = commandGroupsForRole(role)
+  const roleGroups = commandGroupsForRole(role)
+  const commandGroups = useSidebarConfig(
+    roleGroups.map((group) => ({
+      title: group.label,
+      items: group.items.map((item) => ({ title: item.label, url: item.to })),
+    }))
+  ).map((group) => {
+    const source = roleGroups.find((entry) => entry.label === group.title)
+    const visible = new Set(
+      group.items.flatMap((item) => ('url' in item && item.url ? [String(item.url)] : []))
+    )
+    return {
+      label: group.title,
+      items: (source?.items ?? []).filter((item) => visible.has(item.to)),
+    }
+  })
 
   function openNavItem(to: string) {
     if (to === '/dashboard/models') {

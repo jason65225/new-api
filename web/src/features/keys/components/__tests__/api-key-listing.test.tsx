@@ -447,7 +447,7 @@ it.each([true, false])(
     await waitFor(() => expect(post).toHaveBeenCalledWith('/api/token/7/key'))
     if (success) {
       await waitFor(() =>
-        expect(copy).toHaveBeenCalledWith('sk-fake-key-for-test-only')
+        expect(copy).toHaveBeenCalledWith('fake-key-for-test-only')
       )
     } else {
       await screen.findByText('Verification required')
