@@ -447,7 +447,7 @@ function HomeAnalysis(props: { sample: PublicShowcaseSample }) {
         />
       ))}
       <pre className='b6-demo-code is-in'>
-        {excerptLines.map((line, index) => (
+        {excerptLines.map((line) => (
           <span key={line || 'blank-json-line'} className={lineHighlightsModeration(line, snapshot) ? 'b6-hl' : undefined}>
             {line}
             {'\n'}
