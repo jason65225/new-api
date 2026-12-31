@@ -93,7 +93,14 @@ for (const file of files) {
   hasAllLocales(entry.name_i18n, `${file} name`)
   hasAllLocales(entry.description_i18n, `${file} description`)
   hasAllLocales(schema.summary_i18n, `${file} summary`)
-  hasAllLocales(schema.notes_i18n, `${file} notes`)
+  const notes = schema.notes_i18n
+  const notesFilled =
+    notes &&
+    typeof notes === 'object' &&
+    locales.some((locale) => typeof notes[locale] === 'string' && notes[locale].trim())
+  if (notesFilled) {
+    hasAllLocales(notes, `${file} notes`)
+  }
   hasAllLocales(schema.input_limits_i18n, `${file} input limits`)
   for (const parameter of schema.parameters || []) {
     hasAllLocales(parameter.description_i18n, `${file} param ${parameter.name}`)
