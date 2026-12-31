@@ -789,7 +789,7 @@ func settleTaskBillingOnComplete(ctx context.Context, adaptor TaskPollingAdaptor
 			if seconds := usageFactNumber(taskResult.UsageFacts, "seconds"); seconds > 0 {
 				usage.Seconds = seconds
 			}
-			if resolution := usageFactString(taskResult.UsageFacts, "resolution"); resolution != "" {
+			if resolution := usageFactString(taskResult.UsageFacts, "resolution"); resolution != "" && !capability.IsSourceResolutionCapability(bc.CapabilityBilling.PublicID) {
 				usage.Resolution = resolution
 				if usage.SkuValue == "" {
 					usage.SkuValue = resolution

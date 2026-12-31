@@ -17,7 +17,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { useSearch } from '@tanstack/react-router'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -102,6 +103,16 @@ export function Capabilities() {
   const refresh = () => {
     void query.refetch()
   }
+
+  const routeSearch = useSearch({ strict: false }) as { edit?: number }
+  const editFromSearch = routeSearch?.edit
+  useEffect(() => {
+    if (!editFromSearch || !query.data) return
+    const target = query.data.find((item) => item.id === editFromSearch)
+    if (!target) return
+    setCurrentRow(target)
+    setDrawerOpen(true)
+  }, [editFromSearch, query.data])
 
   const rows = useMemo(() => {
     const q = keyword.trim().toLowerCase()

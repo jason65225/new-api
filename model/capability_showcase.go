@@ -18,7 +18,8 @@ const (
 	ShowcaseStatusDraft     = "draft"
 	ShowcaseStatusPublished = "published"
 	ShowcaseMaxPublished    = 3
-	HomeFeaturedMax         = 6
+	// HomeFeaturedWarn is the count above which the admin page shows a warning.
+	HomeFeaturedWarn = 8
 	HomeFeaturedMinVisible  = 3
 	HomeFeaturedOptionKey   = "NoctoHomeFeatured"
 )
@@ -382,16 +383,10 @@ func GetHomeFeaturedConfig() []HomeFeaturedItem {
 	if items == nil {
 		return []HomeFeaturedItem{}
 	}
-	if len(items) > HomeFeaturedMax {
-		items = items[:HomeFeaturedMax]
-	}
 	return items
 }
 
 func SaveHomeFeaturedConfig(items []HomeFeaturedItem) error {
-	if len(items) > HomeFeaturedMax {
-		return fmt.Errorf("at most %d featured capabilities", HomeFeaturedMax)
-	}
 	cleaned := make([]HomeFeaturedItem, 0, len(items))
 	seen := map[int]struct{}{}
 	for _, item := range items {

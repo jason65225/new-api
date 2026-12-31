@@ -50,6 +50,9 @@ func applyCapabilityPrice(c *gin.Context, info *relaycommon.RelayInfo, promptTok
 		if errors.Is(usageErr, capability.ErrUnsupportedSKU) {
 			return hosttypes.PriceData{}, true, capabilitySkuUnsupportedError(c, capabilityRow, usage)
 		}
+		if msg := capability.SourceResolutionErrorMessage(usageErr); msg != "" {
+			return hosttypes.PriceData{}, true, errors.New(msg)
+		}
 		return hosttypes.PriceData{}, true, usageErr
 	}
 	usage.PromptTokens = promptTokens
