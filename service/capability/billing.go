@@ -230,6 +230,9 @@ func ReadBillingUsageForCapability(c *gin.Context, capability *model.Capability)
 	}
 	payload, err := readRequestPayload(c)
 	if err != nil {
+		if capability != nil && IsAudioDurationCapability(capability.PublicID) {
+			return usage, ErrAudioDurationUnknown
+		}
 		return usage, nil
 	}
 	if seconds := numberFromAny(payload["seconds"]); seconds > 0 {
@@ -238,6 +241,15 @@ func ReadBillingUsageForCapability(c *gin.Context, capability *model.Capability)
 		usage.Seconds = duration
 	}
 	usage.Seconds = boundSeconds(usage.Seconds)
+	if capability != nil && IsAudioDurationCapability(capability.PublicID) {
+		// Measured from the submitted media or subtitle timeline. Request
+		// fields such as seconds or duration are ignored for these capabilities.
+		seconds, durationErr := resolveAudioBillingSeconds(c, capability, payload)
+		if durationErr != nil {
+			return usage, durationErr
+		}
+		usage.Seconds = seconds
+	}
 	if resolution, ok := payload["resolution"].(string); ok {
 		usage.Resolution = strings.ToLower(strings.TrimSpace(resolution))
 	}
