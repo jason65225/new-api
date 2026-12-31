@@ -5,20 +5,24 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"mime"
 	"net"
 	"net/http"
 	"net/url"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/relay/channel"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	relayconstant "github.com/QuantumNous/new-api/relay/constant"
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/relaykit/types"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/service/capability"
 
 	"github.com/gin-gonic/gin"
 )
@@ -160,8 +164,17 @@ func (a *Adaptor) ConvertAudioRequest(c *gin.Context, info *relaycommon.RelayInf
 		a.responseFormat = "json"
 	}
 	a.language = language
+	// text and vtt results carry no duration, so ask for a format that does
+	// and convert the result back to the format the caller asked for.
+	upstreamFormat := a.responseFormat
+	switch a.responseFormat {
+	case "text":
+		upstreamFormat = "json"
+	case "vtt":
+		upstreamFormat = "srt"
+	}
 	params := map[string]any{
-		"response_format": a.responseFormat,
+		"response_format": upstreamFormat,
 	}
 	if input.audioURL != "" {
 		params["audio_url"] = input.audioURL
@@ -488,11 +501,39 @@ func (a *Adaptor) DoRequest(c *gin.Context, info *relaycommon.RelayInfo, request
 		}
 		return syntheticJSONResponse(statusCode, openaiErrorBody(SanitizeErrorMessage(pollErr.Error()))), nil
 	}
+	settleAudioDuration(c, info, finished)
 	sanitized, convErr := a.clientPayload(c, info, finished)
 	if convErr != nil {
 		return syntheticJSONResponse(http.StatusBadGateway, openaiErrorBody(SanitizeErrorMessage(convErr.Error()))), nil
 	}
 	return syntheticJSONResponse(http.StatusOK, sanitized), nil
+}
+
+// settleAudioDuration settles audio-asr and audio-subtitles-auto on the media
+// duration reported in the completed result. When the result has no duration,
+// the duration measured before the charge was reserved is kept.
+func settleAudioDuration(c *gin.Context, info *relaycommon.RelayInfo, envelope *taskEnvelope) {
+	if info == nil || info.CapabilityBilling == nil || envelope == nil {
+		return
+	}
+	snapshot := info.CapabilityBilling
+	if snapshot.PublicID != "audio-asr" && snapshot.PublicID != "audio-subtitles-auto" {
+		return
+	}
+	duration := 0.0
+	if envelope.Result != nil {
+		switch value := envelope.Result["duration"].(type) {
+		case float64:
+			duration = value
+		case string:
+			duration, _ = strconv.ParseFloat(strings.TrimSpace(value), 64)
+		}
+	}
+	if duration <= 0 || math.IsNaN(duration) || math.IsInf(duration, 0) {
+		logger.LogWarn(c, fmt.Sprintf("audio result for %s has no duration; settling on the measured duration %.0fs", snapshot.PublicID, snapshot.Seconds))
+		return
+	}
+	snapshot.Seconds = capability.BillableMeasuredSeconds(duration)
 }
 
 func statusOrBadGateway(status int) int {
