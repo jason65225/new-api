@@ -35,14 +35,14 @@
       "vi": "Nâng độ phân giải bất đồng bộ. Mặc định 1080p."
     },
     "notes_i18n": {
-      "zh-TW": "- 建議頂層 `video_url`，`prompt` 用物件。JSON 字串 `prompt` 也可以。\n- 公網直鏈。請求內容上限 128 MB。\n- 提交時預扣，完成後結算，失敗全額退款。金額 USD。實際扣費見用量紀錄。再次提交會再扣費。\n- 結果保留 72 小時。",
-      "zh-CN": "- 建议顶层 `video_url`，`prompt` 用对象。JSON 字符串 `prompt` 也可以。\n- 公网直链。请求内容上限 128 MB。\n- 提交时预扣，完成后结算，失败全额退款。金额 USD。实际扣费见用量记录。再次提交会再扣费。\n- 结果保留 72 小时。",
-      "en": "- Prefer top-level `video_url` and object `prompt`. A JSON string `prompt` is also accepted.\n- Public direct URL. Request body limit 128 MB.\n- Hold at submit, settle on completion, refund failures in full. USD. See usage logs. Resubmitting charges again.\n- Results kept 72 hours.",
-      "es": "- Prefiera `video_url` arriba y `prompt` objeto.\n- URL pública. Cuerpo 128 MB.\n- Retención al enviar, liquidación al terminar, reembolso si falla. USD.\n- Resultado 72 horas.",
-      "fr": "- Préférez `video_url` au premier niveau et `prompt` objet.\n- URL publique. Corps 128 Mo.\n- Retenue à l'envoi, règlement à la fin, remboursement en cas d'échec. USD.\n- Résultat 72 heures.",
-      "ru": "- Лучше `video_url` сверху и объект `prompt`.\n- Публичный URL. Тело 128 МБ.\n- Удержание при отправке, расчёт по завершении, полный возврат при ошибке. USD.\n- Результат 72 часа.",
-      "ja": "- トップレベル `video_url` とオブジェクト `prompt` を推奨。\n- 公開直リンク。本文 128 MB。\n- 送信時に預かり、完了後に精算、失敗は全額返金。USD。\n- 結果は 72 時間。",
-      "vi": "- Nên dùng `video_url` cấp trên và `prompt` đối tượng.\n- URL công khai. Nội dung 128 MB.\n- Giữ phí khi gửi, quyết toán khi xong, hoàn đủ nếu lỗi. USD.\n- Kết quả giữ 72 giờ."
+      "zh-TW": "",
+      "zh-CN": "",
+      "en": "",
+      "es": "",
+      "fr": "",
+      "ru": "",
+      "ja": "",
+      "vi": ""
     },
     "parameters": [
       {
@@ -71,14 +71,14 @@
         "required": true,
         "example": "https://cdn.example.com/sample.mp4",
         "description_i18n": {
-          "zh-TW": "公網來源影片直鏈。",
-          "zh-CN": "公网来源视频直链。",
-          "en": "Public source video URL.",
-          "es": "URL pública del vídeo.",
-          "fr": "URL publique de la vidéo.",
-          "ru": "Публичный URL исходного видео.",
-          "ja": "元動画の公開 URL。",
-          "vi": "URL video nguồn công khai."
+          "zh-TW": "來源影片的公網直鏈，需可直接下載。",
+          "zh-CN": "来源视频的公网直链，需可直接下载。",
+          "en": "Public direct URL of the source video; it must be directly downloadable.",
+          "es": "URL pública directa del vídeo de origen; debe poder descargarse directamente.",
+          "fr": "URL publique directe de la vidéo source ; elle doit être téléchargeable directement.",
+          "ru": "Публичная прямая ссылка на исходное видео; файл должен скачиваться напрямую.",
+          "ja": "元動画の公開直リンク。直接ダウンロードできる必要があります。",
+          "vi": "Liên kết công khai trực tiếp của video nguồn; phải tải xuống trực tiếp được."
         }
       },
       {
@@ -89,14 +89,14 @@
         "required": false,
         "example": "1080p",
         "description_i18n": {
-          "zh-TW": "輸出檔位：1080p（預設）、1440p、2160p。傳 480p 或 720p 會改為 1080p。",
-          "zh-CN": "输出档位：1080p（默认）、1440p、2160p。传 480p 或 720p 会改为 1080p。",
-          "en": "Output tier: 1080p (default), 1440p, 2160p. 480p or 720p is treated as 1080p.",
-          "es": "Salida: 1080p (predeterminado), 1440p, 2160p. 480p o 720p pasa a 1080p.",
-          "fr": "Sortie : 1080p (défaut), 1440p, 2160p. 480p ou 720p devient 1080p.",
-          "ru": "Выход: 1080p (по умолчанию), 1440p, 2160p. 480p или 720p становится 1080p.",
-          "ja": "出力：1080p（既定）、1440p、2160p。480p / 720p は 1080p になります。",
-          "vi": "Đầu ra: 1080p (mặc định), 1440p, 2160p. 480p hoặc 720p thành 1080p."
+          "zh-TW": "輸出檔位：1080p（預設）、1440p、2160p。傳 480p 或 720p 會改為 1080p。 價格依此選擇。",
+          "zh-CN": "输出档位：1080p（默认）、1440p、2160p。传 480p 或 720p 会改为 1080p。 价格依此选择。",
+          "en": "Output tier: 1080p (default), 1440p, 2160p. 480p or 720p is treated as 1080p. The price depends on this choice.",
+          "es": "Salida: 1080p (predeterminado), 1440p, 2160p. 480p o 720p pasa a 1080p. El precio depende de esta elección.",
+          "fr": "Sortie : 1080p (défaut), 1440p, 2160p. 480p ou 720p devient 1080p. Le prix dépend de ce choix.",
+          "ru": "Выход: 1080p (по умолчанию), 1440p, 2160p. 480p или 720p становится 1080p. Цена зависит от этого выбора.",
+          "ja": "出力：1080p（既定）、1440p、2160p。480p / 720p は 1080p になります。 価格はこの選択で決まります。",
+          "vi": "Đầu ra: 1080p (mặc định), 1440p, 2160p. 480p hoặc 720p thành 1080p. Giá phụ thuộc vào lựa chọn này."
         }
       },
       {
@@ -107,15 +107,51 @@
         "required": false,
         "example": "",
         "description_i18n": {
-          "zh-TW": "可選物件。可含 video_format（例如 video/h264-mp4 或 video/h265-mp4）與 client_request_id。",
-          "zh-CN": "可选对象。可含 video_format（例如 video/h264-mp4 或 video/h265-mp4）与 client_request_id。",
-          "en": "Optional object. May include video_format (for example video/h264-mp4 or video/h265-mp4) and client_request_id.",
-          "es": "Objeto opcional. Puede incluir video_format y client_request_id.",
-          "fr": "Objet facultatif. Peut contenir video_format et client_request_id.",
-          "ru": "Необязательный объект. Может содержать video_format и client_request_id.",
-          "ja": "任意オブジェクト。video_format と client_request_id。",
-          "vi": "Đối tượng tùy chọn. Có thể gồm video_format và client_request_id."
-        }
+          "zh-TW": "其他處理選項，包含下列欄位。",
+          "zh-CN": "其他处理选项，包含下列字段。",
+          "en": "Other processing options, listed below.",
+          "es": "Otras opciones de proceso, enumeradas a continuación.",
+          "fr": "Autres options de traitement, listées ci-dessous.",
+          "ru": "Другие параметры обработки перечислены ниже.",
+          "ja": "その他の処理オプション。以下の項目です。",
+          "vi": "Các tùy chọn xử lý khác, liệt kê bên dưới."
+        },
+        "children": [
+          {
+            "id": "video-upscale-prompt-video_format",
+            "name": "video_format",
+            "type": "string",
+            "in": "body",
+            "required": false,
+            "description_i18n": {
+              "zh-TW": "輸出影片格式，例如 `video/h264-mp4` 或 `video/h265-mp4`。",
+              "zh-CN": "输出视频格式，例如 `video/h264-mp4` 或 `video/h265-mp4`。",
+              "en": "Output video format, for example `video/h264-mp4` or `video/h265-mp4`.",
+              "es": "Formato de vídeo de salida, por ejemplo `video/h264-mp4` o `video/h265-mp4`.",
+              "fr": "Format vidéo de sortie, par exemple `video/h264-mp4` ou `video/h265-mp4`.",
+              "ru": "Формат выходного видео, например `video/h264-mp4` или `video/h265-mp4`.",
+              "ja": "出力動画の形式。例：`video/h264-mp4` または `video/h265-mp4`。",
+              "vi": "Định dạng video đầu ra, ví dụ `video/h264-mp4` hoặc `video/h265-mp4`."
+            }
+          },
+          {
+            "id": "video-upscale-prompt-client_request_id",
+            "name": "client_request_id",
+            "type": "string",
+            "in": "body",
+            "required": false,
+            "description_i18n": {
+              "zh-TW": "你自訂的請求編號，方便對帳。它不會防止重複提交：用相同值再次提交，仍會建立新任務並扣費。",
+              "zh-CN": "你自定义的请求编号，方便对账。它不会防止重复提交：用相同值再次提交，仍会建立新任务并扣费。",
+              "en": "Your own request reference, useful for reconciliation. It does not prevent duplicates: submitting again with the same value still creates a new billed task.",
+              "es": "Su propia referencia de petición, útil para conciliar. No evita duplicados: reenviar el mismo valor crea otra tarea cobrada.",
+              "fr": "Votre propre référence de requête, utile au rapprochement. Elle n'empêche pas les doublons : renvoyer la même valeur crée une nouvelle tâche facturée.",
+              "ru": "Ваш собственный номер запроса для сверки. Он не предотвращает повтор: та же величина снова создаёт новую платную задачу.",
+              "ja": "照合用の任意のリクエスト番号。重複送信は防ぎません。同じ値で再送すると新しいタスクが作られ課金されます。",
+              "vi": "Mã yêu cầu tự đặt để đối soát. Nó không chống gửi trùng: gửi lại cùng giá trị vẫn tạo tác vụ mới và bị tính phí."
+            }
+          }
+        ]
       }
     ],
     "response_fields": [
@@ -169,14 +205,14 @@
         "name": "status",
         "type": "string",
         "description_i18n": {
-          "zh-TW": "queued、in_progress、completed 或 failed。",
-          "zh-CN": "queued、in_progress、completed 或 failed。",
-          "en": "queued, in_progress, completed, or failed.",
-          "es": "queued, in_progress, completed o failed.",
-          "fr": "queued, in_progress, completed ou failed.",
-          "ru": "queued, in_progress, completed или failed.",
-          "ja": "queued / in_progress / completed / failed。",
-          "vi": "queued, in_progress, completed hoặc failed."
+          "zh-TW": "任務狀態：`queued`（排隊中）、`in_progress`（處理中）、`completed`（已完成）、`failed`（失敗）。",
+          "zh-CN": "任务状态：`queued`（排队中）、`in_progress`（处理中）、`completed`（已完成）、`failed`（失败）。",
+          "en": "Task status: `queued` (queued), `in_progress` (in progress), `completed` (completed), `failed` (failed).",
+          "es": "Estado de la tarea: `queued` (en cola), `in_progress` (en curso), `completed` (completada), `failed` (fallida).",
+          "fr": "Statut de la tâche : `queued` (en file), `in_progress` (en cours), `completed` (terminée), `failed` (échouée).",
+          "ru": "Статус задачи: `queued` (в очереди), `in_progress` (выполняется), `completed` (завершена), `failed` (ошибка).",
+          "ja": "タスク状態：`queued`（待機）、`in_progress`（処理中）、`completed`（完了）、`failed`（失敗）。",
+          "vi": "Trạng thái tác vụ: `queued` (đang chờ), `in_progress` (đang xử lý), `completed` (hoàn tất), `failed` (thất bại)."
         }
       },
       {
@@ -244,14 +280,14 @@
         "name": "url",
         "type": "string",
         "description_i18n": {
-          "zh-TW": "完成後為 /v1/videos/{id}/content。保留 72 小時。",
-          "zh-CN": "完成后为 /v1/videos/{id}/content。保留 72 小时。",
-          "en": "After completion, /v1/videos/{id}/content. Kept 72 hours.",
-          "es": "Tras completar, /v1/videos/{id}/content. 72 horas.",
-          "fr": "Après succès, /v1/videos/{id}/content. 72 heures.",
-          "ru": "После завершения /v1/videos/{id}/content. 72 часа.",
-          "ja": "完了後 /v1/videos/{id}/content。72 時間保持。",
-          "vi": "Sau khi xong /v1/videos/{id}/content. Giữ 72 giờ."
+          "zh-TW": "完成後為 /v1/videos/{id}/content。",
+          "zh-CN": "完成后为 /v1/videos/{id}/content。",
+          "en": "After completion, /v1/videos/{id}/content.",
+          "es": "Tras completar, /v1/videos/{id}/content.",
+          "fr": "Après succès, /v1/videos/{id}/content.",
+          "ru": "После завершения /v1/videos/{id}/content.",
+          "ja": "完了後 /v1/videos/{id}/content。",
+          "vi": "Sau khi xong /v1/videos/{id}/content."
         }
       },
       {
@@ -288,14 +324,112 @@
       "error": null
     },
     "input_limits_i18n": {
-      "zh-TW": "公網影片直鏈；請求內容上限 128 MB。",
-      "zh-CN": "公网视频直链；请求内容上限 128 MB。",
-      "en": "Public video URL. Request body limit 128 MB.",
-      "es": "URL pública. Cuerpo 128 MB.",
-      "fr": "URL publique. Corps 128 Mo.",
-      "ru": "Публичный URL. Тело 128 МБ.",
-      "ja": "公開 URL。本文 128 MB。",
-      "vi": "URL công khai. Nội dung 128 MB."
+      "zh-TW": "公網影片直鏈。",
+      "zh-CN": "公网视频直链。",
+      "en": "Public video URL.",
+      "es": "URL pública.",
+      "fr": "URL publique.",
+      "ru": "Публичный URL.",
+      "ja": "公開 URL。",
+      "vi": "URL công khai."
     }
+  },
+  "docs_layout": {
+    "limits": [
+      {
+        "preset": "input",
+        "value_i18n": {
+          "zh-TW": "公網可直接下載的影片連結（`video_url`）",
+          "zh-CN": "公网可直接下载的视频链接（`video_url`）",
+          "en": "A publicly downloadable video URL (`video_url`)",
+          "es": "Una URL de vídeo pública y descargable (`video_url`)",
+          "fr": "Une URL vidéo publique et téléchargeable (`video_url`)",
+          "ru": "Публичная скачиваемая ссылка на видео (`video_url`)",
+          "ja": "公開かつ直接ダウンロードできる動画 URL（`video_url`）",
+          "vi": "Liên kết video công khai tải trực tiếp được (`video_url`)"
+        }
+      },
+      {
+        "preset": "retention",
+        "value_i18n": {
+          "zh-TW": "完成後保留 {hours} 小時，請盡快下載",
+          "zh-CN": "完成后保留 {hours} 小时，请尽快下载",
+          "en": "Kept for {hours} hours after completion; download promptly",
+          "es": "Se conserva {hours} horas tras completar; descárguelo pronto",
+          "fr": "Conservé {hours} heures après la fin ; téléchargez rapidement",
+          "ru": "Хранится {hours} часов после завершения; скачайте сразу",
+          "ja": "完了後 {hours} 時間保持。早めにダウンロードしてください",
+          "vi": "Giữ {hours} giờ sau khi hoàn tất; hãy tải xuống sớm"
+        }
+      }
+    ],
+    "faq": [
+      {
+        "q_i18n": {
+          "zh-TW": "重複提交同一個請求會再扣費嗎？",
+          "zh-CN": "重复提交同一个请求会再扣费吗？",
+          "en": "Does submitting the same request again charge again?",
+          "es": "¿Volver a enviar la misma petición cobra de nuevo?",
+          "fr": "Un nouvel envoi de la même requête est-il facturé à nouveau ?",
+          "ru": "Повторная отправка того же запроса списывает оплату снова?",
+          "ja": "同じリクエストを再送信すると再度課金されますか？",
+          "vi": "Gửi lại cùng một yêu cầu có bị tính phí lại không?"
+        },
+        "a_i18n": {
+          "zh-TW": "會。每次提交都會建立一個新任務，並依規則預扣與結算。",
+          "zh-CN": "会。每次提交都会建立一个新任务，并依规则预扣与结算。",
+          "en": "Yes. Each submission creates a new task and is held and settled under the billing rules.",
+          "es": "Sí. Cada envío crea una tarea nueva y se retiene y liquida según las reglas de cobro.",
+          "fr": "Oui. Chaque envoi crée une nouvelle tâche, retenue et réglée selon les règles de facturation.",
+          "ru": "Да. Каждая отправка создаёт новую задачу, удерживает и списывает оплату по правилам.",
+          "ja": "はい。送信のたびに新しいタスクが作られ、課金ルールに従って預かりと精算が行われます。",
+          "vi": "Có. Mỗi lần gửi tạo một tác vụ mới và được giữ phí rồi quyết toán theo quy tắc."
+        }
+      },
+      {
+        "q_i18n": {
+          "zh-TW": "`client_request_id` 可以避免重複扣費嗎？",
+          "zh-CN": "`client_request_id` 可以避免重复扣费吗？",
+          "en": "Does `client_request_id` prevent duplicate charges?",
+          "es": "¿`client_request_id` evita cobros duplicados?",
+          "fr": "`client_request_id` empêche-t-il une double facturation ?",
+          "ru": "Предотвращает ли `client_request_id` повторное списание?",
+          "ja": "`client_request_id` で重複課金を防げますか？",
+          "vi": "`client_request_id` có tránh bị tính phí trùng không?"
+        },
+        "a_i18n": {
+          "zh-TW": "不能。`client_request_id` 只方便你對帳，用相同值再次提交仍會建立新任務並扣費。請在自己的系統中記錄已提交的任務 `id`。",
+          "zh-CN": "不能。`client_request_id` 只方便你对账，用相同值再次提交仍会建立新任务并扣费。请在自己的系统中记录已提交的任务 `id`。",
+          "en": "No. `client_request_id` is only for reconciliation; submitting again with the same value still creates a new billed task. Record the returned task `id` in your own system.",
+          "es": "No. `client_request_id` solo sirve para conciliar; reenviar el mismo valor crea otra tarea cobrada. Guarde el `id` de la tarea en su sistema.",
+          "fr": "Non. `client_request_id` sert seulement au rapprochement ; renvoyer la même valeur crée une nouvelle tâche facturée. Enregistrez l'`id` renvoyé dans votre système.",
+          "ru": "Нет. `client_request_id` нужен только для сверки; повтор с тем же значением создаёт новую платную задачу. Сохраните возвращённый `id` в своей системе.",
+          "ja": "いいえ。`client_request_id` は照合用です。同じ値で再送すると新しいタスクが作られ課金されます。返されたタスク `id` を自分のシステムに記録してください。",
+          "vi": "Không. `client_request_id` chỉ để đối soát; gửi lại cùng giá trị vẫn tạo tác vụ mới và bị tính phí. Hãy lưu `id` tác vụ trả về trong hệ thống của bạn."
+        }
+      },
+      {
+        "q_i18n": {
+          "zh-TW": "查詢時回傳 `task_not_found` 怎麼辦？",
+          "zh-CN": "查询时返回 `task_not_found` 怎么办？",
+          "en": "What if polling returns `task_not_found`?",
+          "es": "¿Qué hacer si la consulta devuelve `task_not_found`?",
+          "fr": "Que faire si l'interrogation renvoie `task_not_found` ?",
+          "ru": "Что делать, если опрос возвращает `task_not_found`?",
+          "ja": "照会で `task_not_found` が返ったらどうしますか？",
+          "vi": "Nếu hỏi trạng thái trả về `task_not_found` thì làm gì?"
+        },
+        "a_i18n": {
+          "zh-TW": "請先確認使用的任務 `id` 是否為提交時回傳的原任務 `id`，以及 API 金鑰是否屬於提交任務的帳號。結果超過保留期限也會回傳此錯誤。確認之前不要直接重新提交，以免重複扣費。",
+          "zh-CN": "请先确认使用的任务 `id` 是否为提交时返回的原任务 `id`，以及 API 密钥是否属于提交任务的账号。结果超过保留期限也会返回此错误。确认之前不要直接重新提交，以免重复扣费。",
+          "en": "Check that the task `id` is the one returned at submission and that the API key belongs to the account that submitted it. An expired result also returns this error. Do not resubmit before checking, to avoid duplicate charges.",
+          "es": "Compruebe que el `id` es el devuelto al enviar y que la clave pertenece a la cuenta que envió la tarea. Un resultado caducado también devuelve este error. No reenvíe antes de comprobarlo.",
+          "fr": "Vérifiez que l'`id` est celui renvoyé à l'envoi et que la clé appartient au compte qui a soumis la tâche. Un résultat expiré renvoie aussi cette erreur. Ne renvoyez pas avant d'avoir vérifié.",
+          "ru": "Проверьте, что `id` совпадает с возвращённым при отправке и что ключ принадлежит аккаунту отправителя. Истёкший результат тоже даёт эту ошибку. Не отправляйте повторно до проверки.",
+          "ja": "送信時に返されたタスク `id` か、送信したアカウントの API キーかを確認してください。保存期限切れでもこのエラーになります。確認前に再送しないでください。",
+          "vi": "Hãy kiểm tra `id` tác vụ có phải id trả về lúc gửi và khóa API thuộc tài khoản đã gửi. Kết quả hết hạn cũng trả lỗi này. Đừng gửi lại trước khi kiểm tra."
+        }
+      }
+    ]
   }
 }

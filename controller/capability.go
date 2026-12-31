@@ -1,6 +1,8 @@
 package controller
 
 import (
+	"bytes"
+	"io"
 	"strconv"
 	"strings"
 
@@ -50,6 +52,17 @@ func GetCapabilitiesAdmin(c *gin.Context) {
 }
 
 func CreateCapability(c *gin.Context) {
+	rawBody, err := io.ReadAll(c.Request.Body)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	normalizedBody, err := normalizeCapabilityWriteBody(rawBody)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	c.Request.Body = io.NopCloser(bytes.NewReader(normalizedBody))
 	var capabilityRow model.Capability
 	if err := c.ShouldBindJSON(&capabilityRow); err != nil {
 		common.ApiError(c, err)
@@ -60,6 +73,10 @@ func CreateCapability(c *gin.Context) {
 		return
 	}
 	applyProtocolDefaults(&capabilityRow, true)
+	if err := applyDocsLayoutFromRaw(&capabilityRow, nil); err != nil {
+		common.ApiError(c, err)
+		return
+	}
 	capabilityRow.Enabled = false
 	if capabilityRow.Enabled {
 		if check := capability.CheckCapabilityDocs(&capabilityRow, capabilityRequestLocale(c)); !check.Complete {
@@ -85,6 +102,22 @@ func UpdateCapability(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
+	rawBody, err := io.ReadAll(c.Request.Body)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	var rawMap map[string]any
+	if err := common.Unmarshal(rawBody, &rawMap); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	normalizedBody, err := normalizeCapabilityWriteBody(rawBody)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	c.Request.Body = io.NopCloser(bytes.NewReader(normalizedBody))
 	var capabilityRow model.Capability
 	if err := c.ShouldBindJSON(&capabilityRow); err != nil {
 		common.ApiError(c, err)
@@ -92,11 +125,18 @@ func UpdateCapability(c *gin.Context) {
 	}
 	capabilityRow.ID = existing.ID
 	capabilityRow.CreatedTime = existing.CreatedTime
+	if _, present := rawMap["docs_layout"]; !present {
+		capabilityRow.DocsLayout = existing.DocsLayout
+	}
 	if !capability.Known(capabilityRow.ProtocolType) {
 		common.ApiErrorT(c, "Unknown protocol type")
 		return
 	}
 	applyProtocolDefaults(&capabilityRow, false)
+	if err := capability.ValidateDocsLayout(capabilityRow.DocsLayout); err != nil {
+		common.ApiError(c, err)
+		return
+	}
 	if capabilityRow.Enabled {
 		check := capability.CheckCapabilityDocs(&capabilityRow, capabilityRequestLocale(c))
 		if !check.Complete {
@@ -109,6 +149,49 @@ func UpdateCapability(c *gin.Context) {
 		return
 	}
 	common.ApiSuccess(c, capabilityRow)
+}
+
+func applyDocsLayoutFromRaw(capabilityRow *model.Capability, raw any) error {
+	if raw != nil {
+		normalized, err := capability.NormalizeDocsLayoutJSON(raw)
+		if err != nil {
+			return err
+		}
+		if normalized == "{}" {
+			normalized = ""
+		}
+		capabilityRow.DocsLayout = normalized
+	}
+	if capabilityRow.DocsLayout == "{}" {
+		capabilityRow.DocsLayout = ""
+	}
+	return capability.ValidateDocsLayout(capabilityRow.DocsLayout)
+}
+
+func normalizeCapabilityWriteBody(rawBody []byte) ([]byte, error) {
+	var rawMap map[string]any
+	if err := common.Unmarshal(rawBody, &rawMap); err != nil {
+		return nil, err
+	}
+	if rawMap == nil {
+		return rawBody, nil
+	}
+	if value, ok := rawMap["docs_layout"]; ok {
+		normalized, err := capability.NormalizeDocsLayoutJSON(value)
+		if err != nil {
+			return nil, err
+		}
+		if normalized == "{}" {
+			normalized = ""
+		}
+		rawMap["docs_layout"] = normalized
+		encoded, err := common.Marshal(rawMap)
+		if err != nil {
+			return nil, err
+		}
+		return encoded, nil
+	}
+	return rawBody, nil
 }
 
 func DeleteCapability(c *gin.Context) {
@@ -155,6 +238,7 @@ func GetPublicCapabilities(c *gin.Context) {
 			"tiers":            publicCapabilityTiers(item),
 			"is_free":          item.IsFree,
 			"doc_schema":       decodeCapabilityJSON(item.DocSchema),
+			"docs_layout":      capability.DecodeDocsLayout(item.DocsLayout),
 			"protocol_type":    sanitizePublicProtocolType(item.ProtocolType),
 			"showcase_enabled": item.ShowcaseEnabled,
 			"display_pattern":  item.DisplayPattern,

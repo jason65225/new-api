@@ -36,6 +36,7 @@ type DocsCodePanelProps = {
   publicId: string
   baseUrl: string
   capability?: PublicCapability
+  variant?: 'default' | 'capability'
 }
 
 export function DocsCodePanel(props: DocsCodePanelProps) {
@@ -61,10 +62,13 @@ export function DocsCodePanel(props: DocsCodePanelProps) {
   ) as Record<DocsCodeLang, string>
   const chargeNote = paidExampleNote(props.capability, t)
 
+  const capability = props.variant === 'capability'
   return (
-    <section className='nocto-docs-code'>
-      <h3>{t('Request example')}</h3>
-      {chargeNote ? <p className='nocto-docs-charge-note'>{chargeNote}</p> : null}
+    <section className={capability ? 'nocto-docs-code is-capability' : 'nocto-docs-code'}>
+      {capability ? null : <h3>{t('Request example')}</h3>}
+      {!capability && chargeNote ? (
+        <p className='nocto-docs-charge-note'>{chargeNote}</p>
+      ) : null}
       {allowUploadSwitch ? (
         <div className='nocto-docs-code-lang' style={{ marginBottom: 10 }}>
           <button

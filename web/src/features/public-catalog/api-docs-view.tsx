@@ -17,27 +17,32 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { PublicCapability } from '@/features/capabilities/types'
 import { NoctoContainer } from '@/features/home/nocto/nocto-container'
 import { useNoctoPageTitle } from '@/features/home/nocto/use-nocto-page-title'
 import { CatalogHero } from './components/catalog-hero'
-import { DocsCodePanel } from './components/docs-code-panel'
+import {
+  CapabilityDocPage,
+  CapabilityToc,
+} from './components/capability-doc-page'
+import {
+  capabilityDocBlocks,
+  capabilityDocSeo,
+} from './lib/capability-doc-meta'
 import { DocsCodeTabs } from './components/docs-code-tabs'
 import { DocsExampleBlock } from './components/docs-example-block'
 import { DocsNavIcon } from './components/docs-icons'
 import {
   AsyncTaskCallbackSlot,
-  AsyncTaskGuide,
-  NotesContent,
   ResultRetentionNotice,
-  notesUseListFormat,
   useResultRetentionHours,
 } from './components/docs-notes'
-import { CapabilityPricingBlock, CapabilityShowcase, DocsPriceRow } from './components/capability-showcase'
 import { DocsParameterTable } from './components/docs-parameter-table'
+import { setDocsSeo } from '@/features/home/nocto/docs-seo'
+import './capability-docs.css'
 import { usePublicCapabilities } from './hooks/use-public-capabilities'
 import { usePublicApiBaseUrl } from './lib/api-base-url'
 import {
@@ -48,14 +53,10 @@ import {
   videoPollCurl,
 } from './lib/public-examples'
 import {
-  capabilityDisplayDescription,
   capabilityDisplayName,
   categoryLabelKey,
   groupCapabilitiesByCategory,
 } from './lib/catalog'
-import { resolveCapabilityDocSchema } from './lib/doc-fallback'
-import { localizedCapabilityText } from './lib/locale'
-import { sanitizePublicText } from './lib/sanitize'
 
 type ApiDocsViewProps = {
   capabilityId?: string
@@ -137,7 +138,8 @@ const ERROR_CODE_ROWS = [
   {
     code: 'invalid_request_error',
     status: '413',
-    meaning: 'The request body is too large. Reduce the file or JSON size.',
+    meaning:
+      'The request body (JSON or upload) exceeds the size limit (128 MB by default). This is the size of the request itself, not of a file referenced by a URL such as `video_url`.',
   },
 ] as const
 
@@ -228,13 +230,24 @@ export function ApiDocsView(props: ApiDocsViewProps) {
     activeCapability || activeCommon ? requestedId : GUIDE_SECTIONS[0].id
   const isCapabilityDoc = Boolean(activeCapability)
   const isToolDoc = TOOL_SECTIONS.some((item) => item.id === activeId)
-  const docsTitle = docsPageTitle(activeCapability, activeCommon, language, t)
-  useNoctoPageTitle(
-    activeCapability
-      ? `${capabilityDisplayName(activeCapability, language)} — ${t('Nocto API Docs')}`
-      : docsTitle,
-    Boolean(activeCapability)
-  )
+  let seoTitle = `${t('Quick Start')} — ${t('Nocto API Docs')}`
+  let seoDescription = t('Nocto API documentation for published capabilities.')
+  if (activeCapability) {
+    const capabilitySeo = capabilityDocSeo(
+      activeCapability,
+      language,
+      t('Nocto API Docs')
+    )
+    seoTitle = capabilitySeo.title
+    seoDescription = capabilitySeo.description
+  } else if (activeCommon) {
+    seoTitle = `${t(activeCommon.label)} — ${t('Nocto API Docs')}`
+  }
+  useNoctoPageTitle(seoTitle, true)
+  useEffect(() => {
+    setDocsSeo({ title: seoTitle, description: seoDescription })
+    return () => setDocsSeo(null)
+  }, [seoDescription, seoTitle])
 
   const selectDoc = (id: string) => {
     setClickedId(id)
@@ -274,6 +287,39 @@ export function ApiDocsView(props: ApiDocsViewProps) {
     )
   })
   const capabilityGroups = groupCapabilitiesByCategory(visibleCapabilities)
+  const scrollRef = useRef<HTMLDivElement | null>(null)
+  const [fade, setFade] = useState({ up: false, down: false })
+  const updateFades = () => {
+    const el = scrollRef.current
+    if (!el) return
+    setFade({
+      up: el.scrollTop > 2,
+      down: el.scrollTop + el.clientHeight < el.scrollHeight - 2,
+    })
+  }
+  const scrollActiveIntoView = () => {
+    const el = scrollRef.current
+    if (!el) return
+    const active = el.querySelector('.is-active, .nocto-docs-cat-child.is-active')
+    if (!(active instanceof HTMLElement)) return
+    const er = el.getBoundingClientRect()
+    const ar = active.getBoundingClientRect()
+    const top = ar.top - er.top + el.scrollTop
+    if (top < el.scrollTop || top + ar.height > el.scrollTop + el.clientHeight) {
+      el.scrollTop = Math.max(0, top - el.clientHeight / 2 + ar.height / 2)
+    }
+    updateFades()
+  }
+  useEffect(() => {
+    updateFades()
+    const onResize = () => updateFades()
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [navQuery, collapsedCats, capabilities.length, tocOpen])
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => scrollActiveIntoView())
+    return () => window.cancelAnimationFrame(id)
+  }, [activeId, tocOpen, capabilities.length])
 
   return (
     <NoctoContainer className='nocto-docs-page'>
@@ -327,7 +373,13 @@ export function ApiDocsView(props: ApiDocsViewProps) {
       >
         {t('Contents and search')}
       </button>
-      <div className='nocto-docs-layout'>
+      <div
+        className={
+          isCapabilityDoc
+            ? 'nocto-docs-layout is-capability'
+            : 'nocto-docs-layout'
+        }
+      >
         <nav
           className={tocOpen ? 'nocto-docs-toc is-open' : 'nocto-docs-toc'}
           aria-label={t('Integration guide')}
@@ -367,6 +419,14 @@ export function ApiDocsView(props: ApiDocsViewProps) {
               </button>
             ) : null}
           </div>
+          <div
+            className={`nocto-docs-scrollwrap${fade.up ? ' can-up' : ''}${fade.down ? ' can-down' : ''}`}
+          >
+          <div
+            className='nocto-docs-scroll'
+            ref={scrollRef}
+            onScroll={updateFades}
+          >
           {visibleGuides.length > 0 ? (
             <div className='nav-group'>
               <p>{t('Integration guide')}</p>
@@ -478,18 +538,23 @@ export function ApiDocsView(props: ApiDocsViewProps) {
               })}
             </div>
           ) : null}
+          </div>
+          </div>
         </nav>
         <div className='nocto-docs-main'>
           {queryResult.isLoading ? (
             <p className='nocto-catalog-status'>{t('Loading...')}</p>
           ) : null}
-          <p className='nocto-docs-crumb'>
-            {t('API Docs')} / {docsCrumbLabel(isCapabilityDoc, isToolDoc, t)}
-          </p>
+          {isCapabilityDoc ? null : (
+            <p className='nocto-docs-crumb'>
+              {t('API Docs')} / {docsCrumbLabel(isCapabilityDoc, isToolDoc, t)}
+            </p>
+          )}
           {activeCapability ? (
             <>
-              <CapabilityDoc
+              <CapabilityDocPage
                 capability={activeCapability}
+                capabilities={capabilities}
                 language={language}
                 apiBaseUrl={apiBaseUrl}
                 onSelect={selectDoc}
@@ -518,138 +583,13 @@ export function ApiDocsView(props: ApiDocsViewProps) {
             />
           ) : null}
         </div>
+        {activeCapability ? (
+          <CapabilityToc
+            blocks={capabilityDocBlocks(activeCapability, capabilities, t)}
+          />
+        ) : null}
       </div>
     </NoctoContainer>
-  )
-}
-
-function CapabilityDoc(props: {
-  capability: PublicCapability
-  language: string
-  apiBaseUrl: string
-  onSelect: (id: string) => void
-}) {
-  const { t } = useTranslation()
-  const schema = resolveCapabilityDocSchema(props.capability)
-  return (
-    <article className='nocto-docs-article'>
-      <h2>{capabilityDisplayName(props.capability, props.language)}</h2>
-      <p>{capabilityDisplayDescription(props.capability, props.language)}</p>
-      <div className='nocto-docs-endpoint'>
-        <span className='nocto-docs-method'>{schema.method}</span>
-        <code>{schema.endpoint}</code>
-      </div>
-      <p>
-        {localizedCapabilityText(
-          schema.summary_i18n,
-          props.language,
-          schema.summary
-        )}
-      </p>
-      <p>
-        {schema.execution_mode === 'async'
-          ? t('This capability runs as an async task.')
-          : t('This capability returns a synchronous response.')}
-      </p>
-      <CapabilityNotes
-        schema={schema}
-        language={props.language}
-        capability={props.capability}
-        apiBaseUrl={props.apiBaseUrl}
-        onSelect={props.onSelect}
-      />
-      <DocsPriceRow capability={props.capability} />
-      <CapabilityPricingBlock capability={props.capability} />
-      <CapabilityShowcase
-        capability={props.capability}
-        apiBaseUrl={props.apiBaseUrl}
-      />
-      {schema.extra.input_limits_i18n ? (
-        <p>
-          {localizedCapabilityText(
-            schema.extra.input_limits_i18n as Record<string, string>,
-            props.language,
-            ''
-          )}
-        </p>
-      ) : null}
-      <h3>{t('Request parameters')}</h3>
-      <DocsParameterTable parameters={schema.parameters} />
-      <DocsCodePanel
-        schema={schema}
-        publicId={props.capability.public_id}
-        baseUrl={props.apiBaseUrl}
-        capability={props.capability}
-      />
-      {schema.response_fields.length > 0 ? (
-        <>
-          <h3>{t('Response fields')}</h3>
-          <DocsParameterTable responseFields={schema.response_fields} />
-        </>
-      ) : null}
-      {schema.example_response ? (
-        <>
-          <h3>{t('Example response')}</h3>
-          <DocsExampleBlock
-            title={t('Response example · JSON')}
-            code={schema.example_response}
-          />
-        </>
-      ) : null}
-    </article>
-  )
-}
-
-function isAsyncVideoCapability(
-  capability: PublicCapability,
-  schema: ReturnType<typeof resolveCapabilityDocSchema>
-): boolean {
-  const isAsync =
-    capability.protocol_type === 'async_task' ||
-    capability.is_async ||
-    schema.execution_mode === 'async'
-  if (!isAsync) return false
-  const endpoint = (schema.endpoint || capability.endpoint_path || '').trim()
-  return endpoint === '/v1/videos' || endpoint.startsWith('/v1/videos/')
-}
-
-function CapabilityNotes(props: {
-  schema: ReturnType<typeof resolveCapabilityDocSchema>
-  language: string
-  capability: PublicCapability
-  apiBaseUrl: string
-  onSelect: (id: string) => void
-}) {
-  const notes = sanitizePublicText(
-    localizedCapabilityText(
-      props.schema.notes_i18n,
-      props.language,
-      props.schema.notes
-    ),
-    props.language
-  ).trim()
-  const showAsyncGuide = isAsyncVideoCapability(props.capability, props.schema)
-  if (!notes && !showAsyncGuide) return null
-  // Legacy plain-text notes on synchronous capabilities keep the old markup.
-  if (!showAsyncGuide && !notesUseListFormat(notes)) {
-    return <div className='nocto-docs-callout'>{notes}</div>
-  }
-  return (
-    <div className='nocto-docs-callout nocto-docs-notes'>
-      {notes && notesUseListFormat(notes) ? (
-        <NotesContent notes={notes} />
-      ) : null}
-      {notes && !notesUseListFormat(notes) ? (
-        <p className='nocto-docs-notes-paragraph'>{notes}</p>
-      ) : null}
-      {showAsyncGuide ? (
-        <AsyncTaskGuide
-          endpoint={props.schema.endpoint || props.capability.endpoint_path}
-          apiBaseUrl={props.apiBaseUrl}
-          onOpenPolling={() => props.onSelect('async-task-polling')}
-        />
-      ) : null}
-    </div>
   )
 }
 
@@ -1092,21 +1032,6 @@ export NOCTO_API_KEY=YOUR_API_KEY`}
       </p>
     </article>
   )
-}
-
-function docsPageTitle(
-  capability: PublicCapability | undefined,
-  section: { label: string } | undefined,
-  language: string,
-  t: (key: string) => string
-): string {
-  if (capability) {
-    return `${t('Docs')} · ${capabilityDisplayName(capability, language)}`
-  }
-  if (section) {
-    return `${t('Docs')} · ${t(section.label)}`
-  }
-  return t('Docs')
 }
 
 function FreeAccountExample(props: { apiBaseUrl: string; path: string }) {

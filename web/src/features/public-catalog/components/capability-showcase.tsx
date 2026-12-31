@@ -22,6 +22,7 @@ import {
   publishedShowcaseSamples,
   showcaseCurl,
 } from '../lib/showcase'
+import { showcaseParamRows } from '../lib/showcase-params'
 import '../showcase.css'
 
 const COLLAPSE_KEY = 'nocto.showcase.collapsed'
@@ -66,6 +67,11 @@ export function CapabilityShowcase(props: CapabilityShowcaseProps) {
     props.capability,
     props.apiBaseUrl,
     props.previewLocale || i18n.resolvedLanguage || i18n.language
+  )
+  const paramRows = showcaseParamRows(
+    (sample?.request_params || fallback?.params) as
+      | Record<string, unknown>
+      | undefined
   )
   const curl = sample
     ? showcaseCurl(props.apiBaseUrl, props.capability, sample)
@@ -114,7 +120,9 @@ export function CapabilityShowcase(props: CapabilityShowcaseProps) {
             sample={localized}
             curl={curl}
             t={t}
-            onView={() => setRequestOpen(true)}
+            onView={() => setRequestOpen((open) => !open)}
+            requestOpen={requestOpen}
+            paramRows={paramRows}
           />
           {pattern === 'P1' ? (
             <div className='nocto-sc-source'>
@@ -145,22 +153,16 @@ export function CapabilityShowcase(props: CapabilityShowcaseProps) {
               </div>
             </div>
             <div className='nocto-sc-details'>
-              {fallback?.description ? (
-                <p className='nocto-sc-caption nocto-sc-default-caption' title={fallback.description}>
-                  {fallback.description}
-                </p>
-              ) : null}
-              <div className='nocto-sc-detail-title'>{t('Parameters used')}</div>
+              <div className='nocto-sc-detail-title'>{t('Request parameters')}</div>
               <dl className='nocto-sc-params'>
-                {Object.entries(fallback?.params || {}).map(([key, value]) => {
-                  const text = typeof value === 'string' ? value : JSON.stringify(value)
-                  return (
-                    <div className='nocto-sc-param' key={key}>
-                      <dt>{key}</dt>
-                      <dd title={text}>{text}</dd>
-                    </div>
-                  )
-                })}
+                {paramRows.map((row) => (
+                  <div className='nocto-sc-param' key={row.key}>
+                    <dt>
+                      <code>{row.key}</code>
+                    </dt>
+                    <dd title={row.title}>{row.value}</dd>
+                  </div>
+                ))}
               </dl>
               <div className='nocto-sc-actions nocto-sc-default-actions'>
                 <CopyButton
@@ -170,7 +172,13 @@ export function CapabilityShowcase(props: CapabilityShowcaseProps) {
                 >
                   {t('Copy cURL')}
                 </CopyButton>
-                <button type='button' className='nocto-sc-btn' onClick={() => setRequestOpen(true)}>
+                <button
+                  type='button'
+                  className='nocto-sc-btn'
+                  aria-expanded={requestOpen}
+                  aria-controls='nocto-sc-req'
+                  onClick={() => setRequestOpen((open) => !open)}
+                >
                   {t('View request')}
                 </button>
               </div>
@@ -181,10 +189,10 @@ export function CapabilityShowcase(props: CapabilityShowcaseProps) {
           </div>
         </div>
       ) : null}
-      {requestOpen ? (
-        <dialog open className='nocto-sc-dialog'>
-          <div className='nocto-sc-dialog-head'>
-            <h3>cURL</h3>
+      {requestOpen && !collapsed ? (
+        <div className='nocto-sc-req' id='nocto-sc-req'>
+          <div className='nocto-sc-req-head'>
+            <span>{t('cURL request')}</span>
             <CopyButton
               value={curl}
               className='nocto-sc-btn'
@@ -192,15 +200,9 @@ export function CapabilityShowcase(props: CapabilityShowcaseProps) {
             >
               {t('Copy')}
             </CopyButton>
-            <button type='button' className='nocto-sc-btn' onClick={() => setRequestOpen(false)}>
-              {t('Close')}
-            </button>
           </div>
           <pre>{curl}</pre>
-          <p className='nocto-sc-note'>
-            {t('Running this request is billed at the current price. Replace YOUR_API_KEY.')}
-          </p>
-        </dialog>
+        </div>
       ) : null}
     </section>
   )
@@ -294,9 +296,11 @@ function PatternBody(props: {
   curl: string
   t: (key: string) => string
   onView: () => void
+  requestOpen?: boolean
+  paramRows?: ReturnType<typeof showcaseParamRows>
 }) {
   if (props.pattern === 'P5') {
-    return <ModerationShowcase sample={props.sample} curl={props.curl} t={props.t} onView={props.onView} />
+    return <ModerationShowcase sample={props.sample} curl={props.curl} t={props.t} onView={props.onView} requestOpen={props.requestOpen} />
   }
   if (props.pattern === 'P4') {
     return <AudioShowcase sample={props.sample} curl={props.curl} t={props.t} onView={props.onView} />
@@ -521,7 +525,7 @@ function CompareShowcase(props: {
           </div>
         ) : null}
       </div>
-      <ShowcaseDetails sample={props.sample} curl={props.curl} t={props.t} onView={props.onView} />
+      <ShowcaseDetails sample={props.sample} curl={props.curl} t={props.t} onView={props.onView} requestOpen={props.requestOpen} />
     </div>
   )
 }
@@ -573,17 +577,20 @@ function ShowcaseDetails(props: {
   curl: string
   t: (key: string) => string
   onView: () => void
+  requestOpen?: boolean
 }) {
-  const params = props.sample.request_params || {}
+  const params = showcaseParamRows(props.sample.request_params)
   return (
     <div className='nocto-sc-details'>
       <p className='nocto-sc-caption'>{props.sample.caption}</p>
       <div className='nocto-sc-detail-title'>{props.t('Parameters used')}</div>
       <dl className='nocto-sc-params'>
-        {Object.entries(params).map(([key, value]) => (
-          <div className='nocto-sc-param' key={key}>
-            <dt>{key}</dt>
-            <dd>{typeof value === 'string' ? value : JSON.stringify(value)}</dd>
+        {params.map((row) => (
+          <div className='nocto-sc-param' key={row.key}>
+            <dt>
+              <code>{row.key}</code>
+            </dt>
+            <dd title={row.title}>{row.value}</dd>
           </div>
         ))}
       </dl>
@@ -602,7 +609,13 @@ function ShowcaseDetails(props: {
         >
           {props.t('Copy cURL')}
         </CopyButton>
-        <button type='button' className='nocto-sc-btn' onClick={props.onView}>
+        <button
+          type='button'
+          className='nocto-sc-btn'
+          aria-expanded={Boolean(props.requestOpen)}
+          aria-controls='nocto-sc-req'
+          onClick={props.onView}
+        >
           {props.t('View request')}
         </button>
       </div>
@@ -618,6 +631,7 @@ function ModerationShowcase(props: {
   curl: string
   t: (key: string) => string
   onView: () => void
+  requestOpen?: boolean
 }) {
   const text = props.sample.inputs.find((item) => item.type === 'text')?.text
   const image = props.sample.inputs.find((item) => item.type === 'image')
@@ -660,9 +674,9 @@ function ModerationShowcase(props: {
       </div>
       <div className='nocto-sc-mod-foot'>
         <div>
-          {Object.entries(props.sample.request_params || {}).map(([key, value]) => (
-            <span className='nocto-sc-chip' key={key}>
-              {key}: {typeof value === 'string' ? value : JSON.stringify(value)}
+          {showcaseParamRows(props.sample.request_params).map((row) => (
+            <span className='nocto-sc-chip' key={row.key} title={row.title}>
+              {row.key}: {row.value}
             </span>
           ))}
         </div>
@@ -679,7 +693,13 @@ function ModerationShowcase(props: {
           >
             {props.t('Copy cURL')}
           </CopyButton>
-          <button type='button' className='nocto-sc-btn' onClick={props.onView}>
+          <button
+            type='button'
+            className='nocto-sc-btn'
+            aria-expanded={Boolean(props.requestOpen)}
+            aria-controls='nocto-sc-req'
+            onClick={props.onView}
+          >
             {props.t('View request')}
           </button>
         </div>

@@ -35,14 +35,14 @@
       "vi": "Gắn phụ đề bất đồng bộ. Thời gian dùng mili giây start_ms / end_ms."
     },
     "notes_i18n": {
-      "zh-TW": "- 建議頂層 `video_url`，`prompt` 用物件。JSON 字串 `prompt` 也可以。\n- 公網直鏈。請求內容上限 128 MB。\n- 提交時預扣，完成後結算，失敗全額退款。金額 USD。實際扣費見用量紀錄。再次提交會再扣費。\n- 結果保留 72 小時。\n- 既有能力說明記載影片直鏈不超過 2 GB，prompt 不超過 1 MB，cues 1–3000 條。閘道請求內容上限仍是 128 MB。\n- 音訊結果用秒；本能力與字幕翻譯用毫秒。1000 毫秒 = 1 秒。\n- style.font_size 範例 medium，style.font 範例 sans，cover.mode 範例 none。完整允許值未在閘道程式列出。\n- 按次計費，不是按秒。",
-      "zh-CN": "- 建议顶层 `video_url`，`prompt` 用对象。JSON 字符串 `prompt` 也可以。\n- 公网直链。请求内容上限 128 MB。\n- 提交时预扣，完成后结算，失败全额退款。金额 USD。实际扣费见用量记录。再次提交会再扣费。\n- 结果保留 72 小时。\n- 既有能力说明记载视频直链不超过 2 GB，prompt 不超过 1 MB，cues 1–3000 条。网关请求内容上限仍是 128 MB。\n- 音频结果用秒；本能力与字幕翻译用毫秒。1000 毫秒 = 1 秒。\n- style.font_size 示例 medium，style.font 示例 sans，cover.mode 示例 none。完整允许值未在网关程序列出。\n- 按次计费，不是按秒。",
-      "en": "- Prefer top-level `video_url` and object `prompt`. A JSON string `prompt` is also accepted.\n- Public direct URL. Request body limit 128 MB.\n- Hold at submit, settle on completion, refund failures in full. USD. See usage logs. Resubmitting charges again.\n- Results kept 72 hours.\n- Existing capability notes record a 2 GB source limit, a 1 MB prompt limit, and 1–3000 cues. The gateway request-body limit is still 128 MB.\n- Audio results use seconds; this capability and subtitle translation use milliseconds. 1000 ms = 1 second.\n- Recorded examples: style.font_size medium, style.font sans, cover.mode none. The gateway code does not list a full enum.\n- Billed per call, not per second.",
-      "es": "- Prefiera `video_url` arriba y `prompt` objeto.\n- URL pública. Cuerpo 128 MB.\n- Retención al enviar, liquidación al terminar, reembolso si falla. USD.\n- Resultado 72 horas.\n- Las notas existentes indican 2 GB, prompt 1 MB y 1–3000 cues. El cuerpo del gateway sigue en 128 MB.\n- El audio usa segundos; aquí y en traducción, milisegundos.\n- Ejemplos: font_size medium, font sans, cover none.\n- Cobro por llamada.",
-      "fr": "- Préférez `video_url` au premier niveau et `prompt` objet.\n- URL publique. Corps 128 Mo.\n- Retenue à l'envoi, règlement à la fin, remboursement en cas d'échec. USD.\n- Résultat 72 heures.\n- Les notes existantes indiquent 2 Go, prompt 1 Mo et 1–3000 cues. Le corps gateway reste 128 Mo.\n- L'audio utilise des secondes ; ici et en traduction, des millisecondes.\n- Exemples : font_size medium, font sans, cover none.\n- Facturé à l'appel.",
-      "ru": "- Лучше `video_url` сверху и объект `prompt`.\n- Публичный URL. Тело 128 МБ.\n- Удержание при отправке, расчёт по завершении, полный возврат при ошибке. USD.\n- Результат 72 часа.\n- В существующих заметках: 2 ГБ, prompt 1 МБ, 1–3000 cues. Лимит тела шлюза всё равно 128 МБ.\n- Аудио использует секунды; здесь и в переводе — миллисекунды.\n- Примеры: font_size medium, font sans, cover none.\n- Оплата за вызов.",
-      "ja": "- トップレベル `video_url` とオブジェクト `prompt` を推奨。\n- 公開直リンク。本文 128 MB。\n- 送信時に預かり、完了後に精算、失敗は全額返金。USD。\n- 結果は 72 時間。\n- 既存メモでは 2 GB、prompt 1 MB、cues 1〜3000。ゲートウェイ本文上限は 128 MB。\n- 音声結果は秒。本能力と字幕翻訳はミリ秒。\n- 例：font_size medium、font sans、cover none。\n- 1 回課金。",
-      "vi": "- Nên dùng `video_url` cấp trên và `prompt` đối tượng.\n- URL công khai. Nội dung 128 MB.\n- Giữ phí khi gửi, quyết toán khi xong, hoàn đủ nếu lỗi. USD.\n- Kết quả giữ 72 giờ.\n- Ghi chú hiện có: 2 GB, prompt 1 MB, 1–3000 cues. Giới hạn nội dung cổng vẫn 128 MB.\n- Âm thanh dùng giây; năng lực này và dịch phụ đề dùng mili giây.\n- Ví dụ: font_size medium, font sans, cover none.\n- Tính phí theo lần."
+      "zh-TW": "",
+      "zh-CN": "",
+      "en": "",
+      "es": "",
+      "fr": "",
+      "ru": "",
+      "ja": "",
+      "vi": ""
     },
     "parameters": [
       {
@@ -71,14 +71,14 @@
         "required": true,
         "example": "https://cdn.example.com/sample.mp4",
         "description_i18n": {
-          "zh-TW": "公網影片直鏈。",
-          "zh-CN": "公网视频直链。",
-          "en": "Public video URL.",
-          "es": "URL pública del vídeo.",
-          "fr": "URL vidéo publique.",
-          "ru": "Публичный URL видео.",
-          "ja": "公開動画 URL。",
-          "vi": "URL video công khai."
+          "zh-TW": "來源影片的公網直鏈，需可直接下載。",
+          "zh-CN": "来源视频的公网直链，需可直接下载。",
+          "en": "Public direct URL of the source video; it must be directly downloadable.",
+          "es": "URL pública directa del vídeo de origen; debe poder descargarse directamente.",
+          "fr": "URL publique directe de la vidéo source ; elle doit être téléchargeable directement.",
+          "ru": "Публичная прямая ссылка на исходное видео; файл должен скачиваться напрямую.",
+          "ja": "元動画の公開直リンク。直接ダウンロードできる必要があります。",
+          "vi": "Liên kết công khai trực tiếp của video nguồn; phải tải xuống trực tiếp được."
         }
       },
       {
@@ -89,15 +89,85 @@
         "required": true,
         "example": "",
         "description_i18n": {
-          "zh-TW": "必填物件。含 cues 陣列，每條有 start_ms、end_ms、text。可選 style、cover、client_request_id。",
-          "zh-CN": "必填对象。含 cues 数组，每条有 start_ms、end_ms、text。可选 style、cover、client_request_id。",
-          "en": "Required object. Contains a cues array; each cue has start_ms, end_ms, and text. Optional style, cover, client_request_id.",
-          "es": "Objeto obligatorio con cues. Cada cue tiene start_ms, end_ms y text.",
-          "fr": "Objet obligatoire avec cues. Chaque cue a start_ms, end_ms et text.",
-          "ru": "Обязательный объект с cues. У каждой реплики start_ms, end_ms и text.",
-          "ja": "必須オブジェクト。cues 配列。各要素は start_ms、end_ms、text。",
-          "vi": "Đối tượng bắt buộc có cues. Mỗi cue có start_ms, end_ms, text."
-        }
+          "zh-TW": "其他處理選項，包含下列欄位。",
+          "zh-CN": "其他处理选项，包含下列字段。",
+          "en": "Other processing options, listed below.",
+          "es": "Otras opciones de proceso, enumeradas a continuación.",
+          "fr": "Autres options de traitement, listées ci-dessous.",
+          "ru": "Другие параметры обработки перечислены ниже.",
+          "ja": "その他の処理オプション。以下の項目です。",
+          "vi": "Các tùy chọn xử lý khác, liệt kê bên dưới."
+        },
+        "children": [
+          {
+            "id": "video-subtitle-render-prompt-cues",
+            "name": "cues",
+            "type": "array",
+            "in": "body",
+            "required": true,
+            "description_i18n": {
+              "zh-TW": "字幕條目陣列，每條含 `start_ms`、`end_ms`、`text`，時間單位毫秒，1–3000 條。",
+              "zh-CN": "字幕条目数组，每条含 `start_ms`、`end_ms`、`text`，时间单位毫秒，1–3000 条。",
+              "en": "Array of subtitle cues. Each cue has `start_ms`, `end_ms`, and `text`. Times are milliseconds. 1–3000 cues.",
+              "es": "Arreglo de subtítulos. Cada uno tiene `start_ms`, `end_ms` y `text`. Tiempos en milisegundos. 1–3000.",
+              "fr": "Tableau de sous-titres. Chaque entrée a `start_ms`, `end_ms` et `text`. Temps en millisecondes. 1–3000.",
+              "ru": "Массив реплик. У каждой есть `start_ms`, `end_ms` и `text`. Время в миллисекундах. 1–3000.",
+              "ja": "字幕キューの配列。各項目は `start_ms`、`end_ms`、`text`。単位はミリ秒。1〜3000 件。",
+              "vi": "Mảng phụ đề. Mỗi mục có `start_ms`, `end_ms`, `text`. Thời gian tính bằng mili giây. 1–3000 mục."
+            }
+          },
+          {
+            "id": "video-subtitle-render-prompt-style",
+            "name": "style",
+            "type": "object",
+            "in": "body",
+            "required": false,
+            "description_i18n": {
+              "zh-TW": "字幕樣式，例如 `font_size`: `medium`、`font`: `sans`。",
+              "zh-CN": "字幕样式，例如 `font_size`: `medium`、`font`: `sans`。",
+              "en": "Subtitle style, for example `font_size`: `medium`, `font`: `sans`.",
+              "es": "Estilo de subtítulos, por ejemplo `font_size`: `medium`, `font`: `sans`.",
+              "fr": "Style des sous-titres, par exemple `font_size` : `medium`, `font` : `sans`.",
+              "ru": "Стиль субтитров, например `font_size`: `medium`, `font`: `sans`.",
+              "ja": "字幕スタイル。例：`font_size`: `medium`、`font`: `sans`。",
+              "vi": "Kiểu phụ đề, ví dụ `font_size`: `medium`, `font`: `sans`."
+            }
+          },
+          {
+            "id": "video-subtitle-render-prompt-cover",
+            "name": "cover",
+            "type": "object",
+            "in": "body",
+            "required": false,
+            "description_i18n": {
+              "zh-TW": "遮蓋原字幕的設定，例如 `mode`: `none`。",
+              "zh-CN": "遮盖原字幕的设置，例如 `mode`: `none`。",
+              "en": "Settings that cover the original subtitles, for example `mode`: `none`.",
+              "es": "Ajustes para cubrir los subtítulos originales, por ejemplo `mode`: `none`.",
+              "fr": "Réglages pour masquer les sous-titres d'origine, par exemple `mode` : `none`.",
+              "ru": "Настройки перекрытия исходных субтитров, например `mode`: `none`.",
+              "ja": "元の字幕を覆う設定。例：`mode`: `none`。",
+              "vi": "Cài đặt che phụ đề gốc, ví dụ `mode`: `none`."
+            }
+          },
+          {
+            "id": "video-subtitle-render-prompt-client_request_id",
+            "name": "client_request_id",
+            "type": "string",
+            "in": "body",
+            "required": false,
+            "description_i18n": {
+              "zh-TW": "你自訂的請求編號，方便對帳。它不會防止重複提交：用相同值再次提交，仍會建立新任務並扣費。",
+              "zh-CN": "你自定义的请求编号，方便对账。它不会防止重复提交：用相同值再次提交，仍会建立新任务并扣费。",
+              "en": "Your own request reference, useful for reconciliation. It does not prevent duplicates: submitting again with the same value still creates a new billed task.",
+              "es": "Su propia referencia de petición, útil para conciliar. No evita duplicados: reenviar el mismo valor crea otra tarea cobrada.",
+              "fr": "Votre propre référence de requête, utile au rapprochement. Elle n'empêche pas les doublons : renvoyer la même valeur crée une nouvelle tâche facturée.",
+              "ru": "Ваш собственный номер запроса для сверки. Он не предотвращает повтор: та же величина снова создаёт новую платную задачу.",
+              "ja": "照合用の任意のリクエスト番号。重複送信は防ぎません。同じ値で再送すると新しいタスクが作られ課金されます。",
+              "vi": "Mã yêu cầu tự đặt để đối soát. Nó không chống gửi trùng: gửi lại cùng giá trị vẫn tạo tác vụ mới và bị tính phí."
+            }
+          }
+        ]
       }
     ],
     "response_fields": [
@@ -151,14 +221,14 @@
         "name": "status",
         "type": "string",
         "description_i18n": {
-          "zh-TW": "queued、in_progress、completed 或 failed。",
-          "zh-CN": "queued、in_progress、completed 或 failed。",
-          "en": "queued, in_progress, completed, or failed.",
-          "es": "queued, in_progress, completed o failed.",
-          "fr": "queued, in_progress, completed ou failed.",
-          "ru": "queued, in_progress, completed или failed.",
-          "ja": "queued / in_progress / completed / failed。",
-          "vi": "queued, in_progress, completed hoặc failed."
+          "zh-TW": "任務狀態：`queued`（排隊中）、`in_progress`（處理中）、`completed`（已完成）、`failed`（失敗）。",
+          "zh-CN": "任务状态：`queued`（排队中）、`in_progress`（处理中）、`completed`（已完成）、`failed`（失败）。",
+          "en": "Task status: `queued` (queued), `in_progress` (in progress), `completed` (completed), `failed` (failed).",
+          "es": "Estado de la tarea: `queued` (en cola), `in_progress` (en curso), `completed` (completada), `failed` (fallida).",
+          "fr": "Statut de la tâche : `queued` (en file), `in_progress` (en cours), `completed` (terminée), `failed` (échouée).",
+          "ru": "Статус задачи: `queued` (в очереди), `in_progress` (выполняется), `completed` (завершена), `failed` (ошибка).",
+          "ja": "タスク状態：`queued`（待機）、`in_progress`（処理中）、`completed`（完了）、`failed`（失敗）。",
+          "vi": "Trạng thái tác vụ: `queued` (đang chờ), `in_progress` (đang xử lý), `completed` (hoàn tất), `failed` (thất bại)."
         }
       },
       {
@@ -226,14 +296,14 @@
         "name": "url",
         "type": "string",
         "description_i18n": {
-          "zh-TW": "完成後為 /v1/videos/{id}/content。保留 72 小時。",
-          "zh-CN": "完成后为 /v1/videos/{id}/content。保留 72 小时。",
-          "en": "After completion, /v1/videos/{id}/content. Kept 72 hours.",
-          "es": "Tras completar, /v1/videos/{id}/content. 72 horas.",
-          "fr": "Après succès, /v1/videos/{id}/content. 72 heures.",
-          "ru": "После завершения /v1/videos/{id}/content. 72 часа.",
-          "ja": "完了後 /v1/videos/{id}/content。72 時間保持。",
-          "vi": "Sau khi xong /v1/videos/{id}/content. Giữ 72 giờ."
+          "zh-TW": "完成後為 /v1/videos/{id}/content。",
+          "zh-CN": "完成后为 /v1/videos/{id}/content。",
+          "en": "After completion, /v1/videos/{id}/content.",
+          "es": "Tras completar, /v1/videos/{id}/content.",
+          "fr": "Après succès, /v1/videos/{id}/content.",
+          "ru": "После завершения /v1/videos/{id}/content.",
+          "ja": "完了後 /v1/videos/{id}/content。",
+          "vi": "Sau khi xong /v1/videos/{id}/content."
         }
       },
       {
@@ -285,14 +355,134 @@
       "error": null
     },
     "input_limits_i18n": {
-      "zh-TW": "公網影片直鏈；既有說明記載 2 GB 與 prompt 1 MB、cues 1–3000；閘道請求內容上限 128 MB。",
-      "zh-CN": "公网视频直链；既有说明记载 2 GB 与 prompt 1 MB、cues 1–3000；网关请求内容上限 128 MB。",
-      "en": "Public video URL. Existing notes record 2 GB, 1 MB prompt, and 1–3000 cues. Gateway body limit 128 MB.",
-      "es": "URL pública. Notas: 2 GB, prompt 1 MB, 1–3000 cues. Cuerpo 128 MB.",
-      "fr": "URL publique. Notes : 2 Go, prompt 1 Mo, 1–3000 cues. Corps 128 Mo.",
-      "ru": "Публичный URL. Заметки: 2 ГБ, prompt 1 МБ, 1–3000 cues. Тело 128 МБ.",
-      "ja": "公開 URL。既存メモ：2 GB、prompt 1 MB、cues 1〜3000。本文 128 MB。",
-      "vi": "URL công khai. Ghi chú: 2 GB, prompt 1 MB, 1–3000 cues. Nội dung 128 MB."
+      "zh-TW": "公網影片直鏈；既有說明記載 2 GB 與 prompt 1 MB、cues 1–3000。",
+      "zh-CN": "公网视频直链；既有说明记载 2 GB 与 prompt 1 MB、cues 1–3000。",
+      "en": "Public video URL. Existing notes record 2 GB, 1 MB prompt, and 1–3000 cues.",
+      "es": "URL pública. Notas: 2 GB, prompt 1 MB, 1–3000 cues.",
+      "fr": "URL publique. Notes : 2 Go, prompt 1 Mo, 1–3000 cues.",
+      "ru": "Публичный URL. Заметки: 2 ГБ, prompt 1 МБ, 1–3000 cues.",
+      "ja": "公開 URL。既存メモ：2 GB、prompt 1 MB、cues 1〜3000。",
+      "vi": "URL công khai. Ghi chú: 2 GB, prompt 1 MB, 1–3000 cues."
     }
+  },
+  "docs_layout": {
+    "limits": [
+      {
+        "preset": "input",
+        "value_i18n": {
+          "zh-TW": "公網可直接下載的影片連結（`video_url`），影片不超過 2 GB",
+          "zh-CN": "公网可直接下载的视频链接（`video_url`），视频不超过 2 GB",
+          "en": "A publicly downloadable video URL (`video_url`), up to 2 GB",
+          "es": "Una URL de vídeo pública (`video_url`), hasta 2 GB",
+          "fr": "Une URL vidéo publique (`video_url`), jusqu'à 2 Go",
+          "ru": "Публичная ссылка на видео (`video_url`), до 2 ГБ",
+          "ja": "公開ダウンロード可能な動画 URL（`video_url`）。動画は 2 GB まで",
+          "vi": "Liên kết video công khai (`video_url`), tối đa 2 GB"
+        }
+      },
+      {
+        "label_i18n": {
+          "zh-TW": "字幕條目",
+          "zh-CN": "字幕条目",
+          "en": "Cues",
+          "es": "Subtítulos",
+          "fr": "Sous-titres",
+          "ru": "Реплики",
+          "ja": "字幕件数",
+          "vi": "Mục phụ đề"
+        },
+        "value_i18n": {
+          "zh-TW": "1–3000 條，時間單位毫秒（`start_ms`、`end_ms`）",
+          "zh-CN": "1–3000 条，时间单位毫秒（`start_ms`、`end_ms`）",
+          "en": "1–3000 cues, times in milliseconds (`start_ms`, `end_ms`)",
+          "es": "1–3000 subtítulos, tiempos en milisegundos (`start_ms`, `end_ms`)",
+          "fr": "1–3000 sous-titres, temps en millisecondes (`start_ms`, `end_ms`)",
+          "ru": "1–3000 реплик, время в миллисекундах (`start_ms`, `end_ms`)",
+          "ja": "1〜3000 件。時間はミリ秒（`start_ms`、`end_ms`）",
+          "vi": "1–3000 mục, thời gian tính bằng mili giây (`start_ms`, `end_ms`)"
+        }
+      },
+      {
+        "preset": "retention",
+        "value_i18n": {
+          "zh-TW": "完成後保留 {hours} 小時，請盡快下載",
+          "zh-CN": "完成后保留 {hours} 小时，请尽快下载",
+          "en": "Kept for {hours} hours after completion; download promptly",
+          "es": "Se conserva {hours} horas tras completar; descárguelo pronto",
+          "fr": "Conservé {hours} heures après la fin ; téléchargez rapidement",
+          "ru": "Хранится {hours} часов после завершения; скачайте сразу",
+          "ja": "完了後 {hours} 時間保持。早めにダウンロードしてください",
+          "vi": "Giữ {hours} giờ sau khi hoàn tất; hãy tải xuống sớm"
+        }
+      }
+    ],
+    "faq": [
+      {
+        "q_i18n": {
+          "zh-TW": "重複提交同一個請求會再扣費嗎？",
+          "zh-CN": "重复提交同一个请求会再扣费吗？",
+          "en": "Does submitting the same request again charge again?",
+          "es": "¿Volver a enviar la misma petición cobra de nuevo?",
+          "fr": "Un nouvel envoi de la même requête est-il facturé à nouveau ?",
+          "ru": "Повторная отправка того же запроса списывает оплату снова?",
+          "ja": "同じリクエストを再送信すると再度課金されますか？",
+          "vi": "Gửi lại cùng một yêu cầu có bị tính phí lại không?"
+        },
+        "a_i18n": {
+          "zh-TW": "會。每次提交都會建立一個新任務，並依規則預扣與結算。",
+          "zh-CN": "会。每次提交都会建立一个新任务，并依规则预扣与结算。",
+          "en": "Yes. Each submission creates a new task and is held and settled under the billing rules.",
+          "es": "Sí. Cada envío crea una tarea nueva y se retiene y liquida según las reglas de cobro.",
+          "fr": "Oui. Chaque envoi crée une nouvelle tâche, retenue et réglée selon les règles de facturation.",
+          "ru": "Да. Каждая отправка создаёт новую задачу, удерживает и списывает оплату по правилам.",
+          "ja": "はい。送信のたびに新しいタスクが作られ、課金ルールに従って預かりと精算が行われます。",
+          "vi": "Có. Mỗi lần gửi tạo một tác vụ mới và được giữ phí rồi quyết toán theo quy tắc."
+        }
+      },
+      {
+        "q_i18n": {
+          "zh-TW": "`client_request_id` 可以避免重複扣費嗎？",
+          "zh-CN": "`client_request_id` 可以避免重复扣费吗？",
+          "en": "Does `client_request_id` prevent duplicate charges?",
+          "es": "¿`client_request_id` evita cobros duplicados?",
+          "fr": "`client_request_id` empêche-t-il une double facturation ?",
+          "ru": "Предотвращает ли `client_request_id` повторное списание?",
+          "ja": "`client_request_id` で重複課金を防げますか？",
+          "vi": "`client_request_id` có tránh bị tính phí trùng không?"
+        },
+        "a_i18n": {
+          "zh-TW": "不能。`client_request_id` 只方便你對帳，用相同值再次提交仍會建立新任務並扣費。請在自己的系統中記錄已提交的任務 `id`。",
+          "zh-CN": "不能。`client_request_id` 只方便你对账，用相同值再次提交仍会建立新任务并扣费。请在自己的系统中记录已提交的任务 `id`。",
+          "en": "No. `client_request_id` is only for reconciliation; submitting again with the same value still creates a new billed task. Record the returned task `id` in your own system.",
+          "es": "No. `client_request_id` solo sirve para conciliar; reenviar el mismo valor crea otra tarea cobrada. Guarde el `id` de la tarea en su sistema.",
+          "fr": "Non. `client_request_id` sert seulement au rapprochement ; renvoyer la même valeur crée une nouvelle tâche facturée. Enregistrez l'`id` renvoyé dans votre système.",
+          "ru": "Нет. `client_request_id` нужен только для сверки; повтор с тем же значением создаёт новую платную задачу. Сохраните возвращённый `id` в своей системе.",
+          "ja": "いいえ。`client_request_id` は照合用です。同じ値で再送すると新しいタスクが作られ課金されます。返されたタスク `id` を自分のシステムに記録してください。",
+          "vi": "Không. `client_request_id` chỉ để đối soát; gửi lại cùng giá trị vẫn tạo tác vụ mới và bị tính phí. Hãy lưu `id` tác vụ trả về trong hệ thống của bạn."
+        }
+      },
+      {
+        "q_i18n": {
+          "zh-TW": "查詢時回傳 `task_not_found` 怎麼辦？",
+          "zh-CN": "查询时返回 `task_not_found` 怎么办？",
+          "en": "What if polling returns `task_not_found`?",
+          "es": "¿Qué hacer si la consulta devuelve `task_not_found`?",
+          "fr": "Que faire si l'interrogation renvoie `task_not_found` ?",
+          "ru": "Что делать, если опрос возвращает `task_not_found`?",
+          "ja": "照会で `task_not_found` が返ったらどうしますか？",
+          "vi": "Nếu hỏi trạng thái trả về `task_not_found` thì làm gì?"
+        },
+        "a_i18n": {
+          "zh-TW": "請先確認使用的任務 `id` 是否為提交時回傳的原任務 `id`，以及 API 金鑰是否屬於提交任務的帳號。結果超過保留期限也會回傳此錯誤。確認之前不要直接重新提交，以免重複扣費。",
+          "zh-CN": "请先确认使用的任务 `id` 是否为提交时返回的原任务 `id`，以及 API 密钥是否属于提交任务的账号。结果超过保留期限也会返回此错误。确认之前不要直接重新提交，以免重复扣费。",
+          "en": "Check that the task `id` is the one returned at submission and that the API key belongs to the account that submitted it. An expired result also returns this error. Do not resubmit before checking, to avoid duplicate charges.",
+          "es": "Compruebe que el `id` es el devuelto al enviar y que la clave pertenece a la cuenta que envió la tarea. Un resultado caducado también devuelve este error. No reenvíe antes de comprobarlo.",
+          "fr": "Vérifiez que l'`id` est celui renvoyé à l'envoi et que la clé appartient au compte qui a soumis la tâche. Un résultat expiré renvoie aussi cette erreur. Ne renvoyez pas avant d'avoir vérifié.",
+          "ru": "Проверьте, что `id` совпадает с возвращённым при отправке и что ключ принадлежит аккаунту отправителя. Истёкший результат тоже даёт эту ошибку. Не отправляйте повторно до проверки.",
+          "ja": "送信時に返されたタスク `id` か、送信したアカウントの API キーかを確認してください。保存期限切れでもこのエラーになります。確認前に再送しないでください。",
+          "vi": "Hãy kiểm tra `id` tác vụ có phải id trả về lúc gửi và khóa API thuộc tài khoản đã gửi. Kết quả hết hạn cũng trả lỗi này. Đừng gửi lại trước khi kiểm tra."
+        }
+      }
+    ]
   }
 }

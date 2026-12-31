@@ -2248,9 +2248,16 @@ For commercial licensing, please contact support@quantumnous.com
 }
 
 @media (max-width: 960px) {
-  .nocto-docs-layout,
   .nocto-catalog-hero,
   .nocto-legal-layout {
+    grid-template-columns: minmax(0, 1fr);
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+@media (max-width: 768px) {
+  .nocto-docs-layout {
     grid-template-columns: minmax(0, 1fr);
     flex-direction: column;
     align-items: stretch;
@@ -2261,12 +2268,11 @@ For commercial licensing, please contact support@quantumnous.com
   }
 
   .nocto-docs-toc {
-    position: static;
     display: none;
   }
 
   .nocto-docs-toc.is-open {
-    display: block;
+    display: flex;
   }
 
   .nocto-legal-toc {
