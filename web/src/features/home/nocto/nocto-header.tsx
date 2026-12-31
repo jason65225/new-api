@@ -21,6 +21,13 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
+  buildLocaleSwitchHref,
+  i18nToUrlLocale,
+  parsePublicLocalePath,
+  persistPreferredLanguage,
+} from '@/lib/public-locale'
+
+import {
   interfaceLanguageOptionsForRole,
   publicInterfaceLanguage,
 } from '@/i18n/languages'
@@ -223,8 +230,18 @@ export function NoctoHeader(props: NoctoHeaderProps) {
                   key={item.code}
                   type='button'
                   onClick={() => {
-                    void i18n.changeLanguage(item.code)
+                    persistPreferredLanguage(item.code)
                     setLangOpen(false)
+                    if (
+                      typeof window !== 'undefined' &&
+                      parsePublicLocalePath(window.location.pathname).isPublic
+                    ) {
+                      window.location.assign(
+                        buildLocaleSwitchHref(i18nToUrlLocale(item.code))
+                      )
+                      return
+                    }
+                    void i18n.changeLanguage(item.code)
                   }}
                   style={{
                     display: 'block',
@@ -396,6 +413,16 @@ export function NoctoHeader(props: NoctoHeaderProps) {
                     : 'nocto-mobile-lang'
                 }
                 onClick={() => {
+                  persistPreferredLanguage(item.code)
+                  if (
+                    typeof window !== 'undefined' &&
+                    parsePublicLocalePath(window.location.pathname).isPublic
+                  ) {
+                    window.location.assign(
+                      buildLocaleSwitchHref(i18nToUrlLocale(item.code))
+                    )
+                    return
+                  }
                   void i18n.changeLanguage(item.code)
                 }}
               >

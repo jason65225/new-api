@@ -33,6 +33,12 @@ import {
   publicInterfaceLanguage,
 } from '@/i18n/languages'
 import { api } from '@/lib/api'
+import {
+  buildLocaleSwitchHref,
+  i18nToUrlLocale,
+  parsePublicLocalePath,
+  persistPreferredLanguage,
+} from '@/lib/public-locale'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -52,6 +58,14 @@ export function LanguageSwitcher() {
   }, [i18n, user?.role])
   const handleChangeLanguage = useCallback(
     async (code: string) => {
+      persistPreferredLanguage(code)
+      if (
+        typeof window !== 'undefined' &&
+        parsePublicLocalePath(window.location.pathname).isPublic
+      ) {
+        window.location.assign(buildLocaleSwitchHref(i18nToUrlLocale(code)))
+        return
+      }
       await i18n.changeLanguage(code)
       if (user) {
         try {

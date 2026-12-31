@@ -3467,7 +3467,7 @@
     "footer.columns.related.links.oneApi": "One API",
     "footer.columns.related.title": "Projets liés",
     "footer.defaultCopyright": "Tous droits réservés.",
-    "footer.new\u0061pi.projectAttributionSuffix": "Tous droits réservés. Conçu et développé par les contributeurs du projet.",
+    "footer.newapi.projectAttributionSuffix": "Tous droits réservés. Conçu et développé par les contributeurs du projet.",
     "For a stronger password": "Pour un mot de passe plus robuste",
     "For account security, the system records the source IP of calls.": "Pour la sécurité du compte, le système enregistre l’IP source des appels.",
     "For advanced custom channels this applies only to /v1/responses routes without protocol conversion.": "Pour les canaux personnalisés avancés, ceci ne s’applique qu’aux routes /v1/responses sans conversion de protocole.",
@@ -8957,6 +8957,15 @@
     "Zhipu": "Zhipu",
     "Zhipu GLM": "Zhipu GLM",
     "Zhipu V4": "Zhipu V4",
-    "Zoom": "Zoom"
+    "Zoom": "Zoom",
+    "Site content": "Contenu du site",
+    "Home Featured": "Sélection d'accueil",
+    "Selected {{count}} / 6": "Sélectionnés {{count}} / 6",
+    "Choose up to 6 enabled capabilities and their published showcase samples for the homepage featured section.": "Sélectionnez jusqu'à 6 capacités activées et leurs exemples publiés pour la section vedette de la page d'accueil.",
+    "The homepage hides the featured section when fewer than 3 capabilities are selected.": "La page d'accueil masque la section vedette lorsque moins de 3 capacités sont sélectionnées.",
+    "Maximum 6 capabilities selected": "Maximum de 6 capacités atteint",
+    "No more enabled capabilities available": "Aucune autre capacité activée disponible",
+    "Select an enabled capability to add": "Sélectionner une capacité activée à ajouter",
+    "No featured capabilities selected yet.": "Aucune capacité vedette sélectionnée pour le moment."
   }
 }

@@ -199,8 +199,8 @@ export function FeaturedCoverflow() {
                     <div className='b6-media'>
                       <FeaturedMedia item={item} active={index === active} capability={capability} visible={!offscreen && !hidden} />
                       <Link
-                        to='/docs'
-                        search={{ capability: item.public_id }}
+                        to='/docs/$capabilityId'
+                        params={{ capabilityId: item.public_id }}
                         className='b6-pill'
                         tabIndex={index === active ? 0 : -1}
                         aria-disabled={index !== active}

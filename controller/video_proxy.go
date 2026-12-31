@@ -292,7 +292,7 @@ func proxyTaskMedia(c *gin.Context, task *model.Task, descriptor *relaychannel.T
 		if errors.Is(err, context.DeadlineExceeded) || errors.As(err, &netErr) && netErr.Timeout() {
 			return &taskMediaProxyError{
 				status: http.StatusGatewayTimeout, code: "artifact_upstream_timeout",
-				message: "Artifact upstream request timed out", err: err,
+				message: "Media request timed out", err: err,
 			}
 		}
 		return &taskMediaProxyError{
@@ -322,7 +322,7 @@ func proxyTaskMedia(c *gin.Context, task *model.Task, descriptor *relaychannel.T
 	case http.StatusUnauthorized, http.StatusForbidden:
 		return &taskMediaProxyError{
 			status: http.StatusBadGateway, code: "artifact_upstream_auth_failed",
-			message: "Artifact upstream authentication failed",
+			message: "Media authentication failed",
 		}
 	case http.StatusNotFound, http.StatusGone:
 		return &taskMediaProxyError{
@@ -336,12 +336,12 @@ func proxyTaskMedia(c *gin.Context, task *model.Task, descriptor *relaychannel.T
 		}
 		return &taskMediaProxyError{
 			status: http.StatusServiceUnavailable, code: "artifact_upstream_busy",
-			message: "Artifact upstream is busy",
+			message: "Media service is busy",
 		}
 	default:
 		return &taskMediaProxyError{
 			status: http.StatusBadGateway, code: "artifact_upstream_error",
-			message: fmt.Sprintf("Artifact upstream returned status %d", resp.StatusCode),
+			message: fmt.Sprintf("Media service returned status %d", resp.StatusCode),
 		}
 	}
 }
@@ -388,7 +388,7 @@ func writeTaskMediaContentPath(c *gin.Context, body io.Reader, descriptor *relay
 	if failure := operation.Get("error"); failure.Exists() && failure.Type != ojson.Null {
 		return &taskMediaProxyError{
 			status: http.StatusBadGateway, code: "artifact_upstream_error",
-			message: "Artifact upstream returned an error",
+			message: "Media service returned an error",
 		}
 	}
 	// An interaction reports completion through status, not done.
@@ -479,7 +479,7 @@ func doTaskMediaRequest(client *http.Client, request *http.Request, responseHead
 		}
 		if result.response == nil || result.response.Body == nil {
 			cancel()
-			return nil, errors.New("artifact upstream returned no response body")
+			return nil, errors.New("media service returned no response body")
 		}
 		result.response.Body = &taskMediaCancelBody{
 			ReadCloser: result.response.Body,

@@ -67,6 +67,7 @@ function crumbForPath(pathname: string, t: (key: string) => string): string {
     return t('Overview')
   }
   if (pathname.startsWith('/security')) return t('Security')
+  if (pathname.startsWith('/home-featured')) return t('Home Featured')
   return t('Admin')
 }
 
@@ -194,6 +195,8 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
             <Link
               key={item.to}
               to={item.to}
+              activeOptions={{ exact: true }}
+              activeProps={{ className: '' }}
               className={`nav-item${active ? ' active' : ''}`}
             >
               <Icon />
@@ -221,6 +224,8 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
                         key={item.to}
                         to='/dashboard/$section'
                         params={{ section: 'models' }}
+                        activeOptions={{ exact: true }}
+                        activeProps={{ className: '' }}
                         className={className}
                       >
                         <Icon />
@@ -234,6 +239,8 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
                         key={item.to}
                         to='/usage-logs/$section'
                         params={{ section: item.to === '/usage-logs/common' ? 'common' : 'task' }}
+                        activeOptions={{ exact: true }}
+                        activeProps={{ className: '' }}
                         className={className}
                       >
                         <Icon />
@@ -245,6 +252,8 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
                     <Link
                       key={item.to}
                       to={item.to}
+                      activeOptions={{ exact: true }}
+                      activeProps={{ className: '' }}
                       className={className}
                     >
                       <Icon />

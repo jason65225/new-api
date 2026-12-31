@@ -16,18 +16,30 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 import z from 'zod'
 
 import { NoctoPublicLayout } from '@/features/home/nocto/nocto-public-layout'
 import { ApiDocsView } from '@/features/public-catalog/api-docs-view'
 
 const docsSearchSchema = z.object({
-  capability: z.string().optional(),
+  capability: z
+    .union([z.string(), z.number()])
+    .optional()
+    .transform((v) => (v == null ? undefined : String(v).trim() || undefined)),
 })
 
 export const Route = createFileRoute('/docs/')({
   validateSearch: docsSearchSchema,
+  beforeLoad: ({ search }) => {
+    if (search.capability) {
+      throw redirect({
+        to: '/docs/$capabilityId',
+        params: { capabilityId: search.capability },
+        replace: true,
+      })
+    }
+  },
   component: PublicDocsPage,
 })
 

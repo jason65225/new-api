@@ -19,6 +19,8 @@ For commercial licensing, please contact support@quantumnous.com
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { parsePublicLocalePath } from '@/lib/public-locale'
+
 let routeTitle: string | null = null
 
 export function getNoctoRouteTitle(): string | null {
@@ -35,6 +37,12 @@ export function useNoctoPageTitle(pageTitle: string, exact = false) {
   const language = i18n.resolvedLanguage || i18n.language
 
   useEffect(() => {
+    if (
+      typeof window !== 'undefined' &&
+      parsePublicLocalePath(window.location.pathname).isPublic
+    ) {
+      return
+    }
     const next = exact ? pageTitle : `${pageTitle} — Nocto`
     setNoctoRouteTitle(next)
     return () => {

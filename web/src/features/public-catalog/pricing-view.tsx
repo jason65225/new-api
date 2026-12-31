@@ -234,9 +234,8 @@ export function PricingView() {
                           </td>
                           <td className='nocto-pricing-docs-col whitespace-nowrap'>
                             <Link
-                              to='/docs'
-                              search={{ capability: capability.public_id }}
-                              hash={capability.public_id}
+                              to='/docs/$capabilityId'
+                              params={{ capabilityId: capability.public_id }}
                               className='nocto-pricing-docs-link'
                             >
                               {t('API Docs')} &gt;

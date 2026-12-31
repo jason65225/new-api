@@ -1,0 +1,286 @@
+{
+  "locales": [
+    "en",
+    "zh-TW",
+    "ja",
+    "fr",
+    "ru",
+    "vi",
+    "es"
+  ],
+  "defaultLocale": "en",
+  "ogImagePath": "/og-nocto.png",
+  "ogImageWidth": 1200,
+  "ogImageHeight": 630,
+  "siteName": "NOCTO",
+  "ogLocales": {
+    "en": "en_US",
+    "zh-TW": "zh_TW",
+    "ja": "ja_JP",
+    "fr": "fr_FR",
+    "ru": "ru_RU",
+    "vi": "vi_VN",
+    "es": "es_ES"
+  },
+  "pages": {
+    "en": {
+      "home": {
+        "title": "Nocto AI Capabilities API for Video, Image and Audio",
+        "description": "Integrate Nocto AI capabilities for video, image and audio through one unified API. Explore transparent pricing and docs."
+      },
+      "capabilities": {
+        "title": "AI Capabilities Catalog for Video, Audio & Image — NOCTO",
+        "description": "Browse production AI capabilities on Nocto: video watermark removal, 4K upscaling, audio transcription and moderation."
+      },
+      "docs": {
+        "title": "NOCTO API Documentation: Quick Start, Guides & Reference",
+        "description": "Complete developer documentation for the Nocto API. Learn authentication, async task polling, CLI, MCP and capability usage."
+      },
+      "pricing": {
+        "title": "NOCTO API Pricing: Pay-As-You-Go Rates for AI Capabilities",
+        "description": "Transparent USD pay-as-you-go pricing for every Nocto AI capability. Review per-call and per-second rates clearly."
+      },
+      "contact": {
+        "title": "Contact NOCTO Support & Enterprise API Integration Team",
+        "description": "Reach the Nocto team for technical support, custom API volume limits, billing questions and enterprise integration inquiries."
+      },
+      "privacy": {
+        "title": "NOCTO Privacy Policy: API Data Handling & Retention Rules",
+        "description": "Read the Nocto Privacy Policy covering account security, API request logs, 72-hour media retention and user data protection."
+      },
+      "terms": {
+        "title": "NOCTO Terms of Service: API Usage, Billing & Policies",
+        "description": "Review the Nocto Terms of Service detailing acceptable API usage, prepaid USD wallet billing, rate limits and service terms."
+      },
+      "ogImageAlt": "NOCTO — Unified AI Capabilities API for Video, Image and Audio",
+      "breadcrumbHome": "Home",
+      "breadcrumbDocs": "API Docs",
+      "capTitleSuffix": "API Docs — NOCTO",
+      "capTitleFallback": "AI Capability API Documentation & Reference — NOCTO",
+      "capDescSuffix": "Read API parameters, pricing and code examples on NOCTO.",
+      "capDescFallback": "Explore API parameters, transparent USD pricing, async workflow and code examples for this capability on NOCTO."
+    },
+    "zh-TW": {
+      "home": {
+        "title": "NOCTO | 靈梟 — 影片、圖片與音訊 AI 能力統一介面",
+        "description": "透過單一介面整合內容審核、影片去浮水印、4K 超分與音訊字幕等 AI 能力，提供透明計費與完整開發文件。"
+      },
+      "capabilities": {
+        "title": "AI 能力中心：影片、圖片、音訊與審核 — NOCTO | 靈梟",
+        "description": "瀏覽 NOCTO 已上線的生產級 AI 能力，涵蓋多模態內容審核、影片去浮水印、4K 修復與自動字幕轉寫。"
+      },
+      "docs": {
+        "title": "NOCTO | 靈梟 API 開發文件：快速開始與能力參考",
+        "description": "查閱 NOCTO 開發者文件，包含快速開始、金鑰驗證、非同步任務輪詢、錯誤碼、CLI、MCP 與各能力介面說明。"
+      },
+      "pricing": {
+        "title": "NOCTO | 靈梟 計費與價格：透明按量美元計價方案",
+        "description": "檢視 NOCTO 各項 AI 能力的公開美元單價，涵蓋按次與按秒計費標準，任務失敗自動退費，無隱藏費用。"
+      },
+      "contact": {
+        "title": "聯絡我們：技術支援與企業整合 — NOCTO | 靈梟",
+        "description": "聯絡 NOCTO 團隊取得開發支援、帳單協助、併發配額調整與企業級 API 整合方案諮詢。"
+      },
+      "privacy": {
+        "title": "隱私權政策：資料保護與媒體保留說明 — NOCTO | 靈梟",
+        "description": "了解 NOCTO 如何保護帳戶資訊、處理 API 請求紀錄與 72 小時媒體結果保留規則。"
+      },
+      "terms": {
+        "title": "服務條款：API 使用規範與計費約定 — NOCTO | 靈梟",
+        "description": "閱讀 NOCTO 服務條款，包含 API 合理使用規範、美元預付錢包結算、速率限制與服務聲明。"
+      },
+      "ogImageAlt": "NOCTO | 靈梟 — 統一 AI 能力開發平台",
+      "breadcrumbHome": "首頁",
+      "breadcrumbDocs": "API 文件",
+      "capTitleSuffix": "API 文件 — NOCTO | 靈梟",
+      "capTitleFallback": "AI 能力 API 開發文件與參數說明 — NOCTO | 靈梟",
+      "capDescSuffix": "查閱此能力的介面參數、美元單價與多語言程式碼範例。",
+      "capDescFallback": "查閱此項 NOCTO AI 能力的請求參數、美元計費標準、非同步處理流程與多語言呼叫範例。"
+    },
+    "ja": {
+      "home": {
+        "title": "NOCTO | 霊梟 — 動画・画像・音声 AI 機能統合 API",
+        "description": "動画透かし除去、4K 高画質化、音声文字起こし、コンテンツ審査などの AI 機能を単一 API で統合できます。"
+      },
+      "capabilities": {
+        "title": "AI 機能一覧：動画・画像・音声・審査 — NOCTO | 霊梟",
+        "description": "NOCTO で利用可能な本番向け AI 機能を一覧で確認。動画処理、画像編集、音声字幕、モデレーションを網羅。"
+      },
+      "docs": {
+        "title": "NOCTO | 霊梟 API ドキュメント：クイックスタートと仕様",
+        "description": "NOCTO API の開発者向けリファレンス。認証、非同期タスクのポーリング、エラーコード、CLI・MCP 連携を解説。"
+      },
+      "pricing": {
+        "title": "NOCTO | 霊梟 料金プラン：従量課金と機能別単価一覧",
+        "description": "NOCTO の全 AI 機能の USD 従量課金単価を公開。回数・秒単位の明瞭な料金体系で、失敗タスクは課金されません。"
+      },
+      "contact": {
+        "title": "お問い合わせ：技術サポートと法人導入 — NOCTO | 霊梟",
+        "description": "技術的なご質問、請求に関するお問い合わせ、高負荷向け制限緩和や法人 API 導入についてご連絡ください。"
+      },
+      "privacy": {
+        "title": "プライバシーポリシー：データ管理方針 — NOCTO | 霊梟",
+        "description": "NOCTO におけるアカウント情報、API ログ、72 時間の生成メディア保持ルールとデータ保護方針をご案内します。"
+      },
+      "terms": {
+        "title": "利用規約：API 利用条件と課金規定 — NOCTO | 霊梟",
+        "description": "NOCTO の利用規約。API の適正利用、USD プリペイド残高の精算、レート制限および免責事項を定めています。"
+      },
+      "ogImageAlt": "NOCTO | 霊梟 — 動画・画像・音声 AI 機能統合 API",
+      "breadcrumbHome": "ホーム",
+      "breadcrumbDocs": "API ドキュメント",
+      "capTitleSuffix": "API ドキュメント — NOCTO | 霊梟",
+      "capTitleFallback": "AI 機能 API ドキュメントとリファレンス — NOCTO | 霊梟",
+      "capDescSuffix": "リクエスト仕様、料金、コード例を NOCTO で確認できます。",
+      "capDescFallback": "NOCTO の本 AI 機能に関するリクエストパラメータ、USD 料金、非同期処理フローと実装例をご確認いただけます。"
+    },
+    "fr": {
+      "home": {
+        "title": "NOCTO API IA unifiée pour vidéo, image et audio en prod",
+        "description": "Intégrez les capacités IA Nocto pour vidéo, image et audio via une seule API. Tarifs transparents et docs complètes."
+      },
+      "capabilities": {
+        "title": "Catalogue des capacités IA vidéo, audio et image — NOCTO",
+        "description": "Explorez les capacités IA Nocto prêtes pour la production : suppression de filigrane, 4K, transcription et modération."
+      },
+      "docs": {
+        "title": "Documentation API NOCTO : démarrage, guides et référence",
+        "description": "Documentation complète de l'API Nocto : authentification, tâches asynchrones, codes d'erreur, CLI, MCP et exemples."
+      },
+      "pricing": {
+        "title": "Tarifs API NOCTO : facturation à l'usage en USD par API",
+        "description": "Consultez les tarifs publics en USD pour chaque capacité IA Nocto, à l'appel ou à la seconde, sans frais cachés."
+      },
+      "contact": {
+        "title": "Contacter l'équipe NOCTO : support API et intégration",
+        "description": "Contactez l'équipe Nocto pour le support technique, les questions de facturation et vos besoins d'intégration entreprise."
+      },
+      "privacy": {
+        "title": "Politique de confidentialité NOCTO et gestion des données",
+        "description": "Découvrez comment Nocto protège vos données de compte, journaux API et fichiers médias conservés 72 heures."
+      },
+      "terms": {
+        "title": "Conditions d'utilisation NOCTO : API, facturation, règles",
+        "description": "Consultez les conditions d'utilisation de Nocto couvrant l'accès API, le solde prépayé USD et les limites d'usage."
+      },
+      "ogImageAlt": "NOCTO — API de capacités IA pour vidéo, image et audio",
+      "breadcrumbHome": "Accueil",
+      "breadcrumbDocs": "Docs API",
+      "capTitleSuffix": "Docs API — NOCTO",
+      "capTitleFallback": "Documentation API et référence de capacité IA — NOCTO",
+      "capDescSuffix": "Paramètres API, tarifs USD et exemples de code sur NOCTO.",
+      "capDescFallback": "Consultez les paramètres, tarifs USD transparents, flux asynchrone et exemples de code pour cette capacité sur NOCTO."
+    },
+    "ru": {
+      "home": {
+        "title": "NOCTO: единый AI API для видео, изображений и аудио",
+        "description": "Подключайте AI-возможности Nocto для видео, фото и аудио через единый API. Прозрачные тарифы и документация."
+      },
+      "capabilities": {
+        "title": "Каталог AI-возможностей для видео, аудио и фото — NOCTO",
+        "description": "Изучите готовые AI-возможности Nocto: удаление водяных знаков, 4K-апскейл, распознавание речи и модерация контента."
+      },
+      "docs": {
+        "title": "Документация NOCTO API: быстрый старт и справочник",
+        "description": "Полная документация разработчика Nocto API: авторизация, асинхронные задачи, ошибки, CLI, MCP и примеры кода."
+      },
+      "pricing": {
+        "title": "Тарифы NOCTO API: прозрачная оплата AI по факту в USD",
+        "description": "Актуальные цены в USD на каждую AI-возможность Nocto: оплата за вызов или секунду без скрытых комиссий и подписок."
+      },
+      "contact": {
+        "title": "Контакты NOCTO: техподдержка и корпоративный AI API",
+        "description": "Свяжитесь с командой Nocto по вопросам технической поддержки, биллинга, лимитов и корпоративной интеграции API."
+      },
+      "privacy": {
+        "title": "Политика конфиденциальности NOCTO и хранение данных",
+        "description": "Узнайте, как Nocto защищает данные аккаунта, журналы API-запросов и правила 72-часового хранения медиафайлов."
+      },
+      "terms": {
+        "title": "Условия использования NOCTO: правила API и биллинга",
+        "description": "Ознакомьтесь с условиями сервиса Nocto: допустимое использование API, предоплаченный баланс USD и лимиты запросов."
+      },
+      "ogImageAlt": "NOCTO — Единый API AI-возможностей для видео, фото и аудио",
+      "breadcrumbHome": "Главная",
+      "breadcrumbDocs": "Документация API",
+      "capTitleSuffix": "Документация API — NOCTO",
+      "capTitleFallback": "Документация и справочник AI-возможности — NOCTO",
+      "capDescSuffix": "Параметры запроса, цены в USD и примеры кода в NOCTO.",
+      "capDescFallback": "Изучите параметры API, прозрачные цены в USD, асинхронный цикл и примеры кода для этой возможности в NOCTO."
+    },
+    "vi": {
+      "home": {
+        "title": "NOCTO API năng lực AI thống nhất cho video, ảnh, âm thanh",
+        "description": "Tích hợp năng lực AI Nocto cho video, hình ảnh và âm thanh qua một API duy nhất với giá minh bạch và tài liệu đầy đủ."
+      },
+      "capabilities": {
+        "title": "Danh mục năng lực AI video, hình ảnh và âm thanh — NOCTO",
+        "description": "Khám phá năng lực AI sẵn sàng sản xuất trên Nocto: xóa watermark video, nâng cấp 4K, tạo phụ đề và kiểm duyệt nội dung."
+      },
+      "docs": {
+        "title": "Tài liệu API NOCTO: hướng dẫn nhanh và tham chiếu đầy đủ",
+        "description": "Tài liệu lập trình viên đầy đủ cho Nocto API: xác thực khóa, tác vụ bất đồng bộ, mã lỗi, CLI, MCP và ví dụ mã nguồn."
+      },
+      "pricing": {
+        "title": "Bảng giá API NOCTO: thanh toán linh hoạt theo mức dùng",
+        "description": "Xem đơn giá USD công khai cho từng năng lực AI trên Nocto, tính theo lượt gọi hoặc theo giây, không phí ẩn."
+      },
+      "contact": {
+        "title": "Liên hệ NOCTO: hỗ trợ kỹ thuật và tích hợp doanh nghiệp",
+        "description": "Liên hệ đội ngũ Nocto để được hỗ trợ kỹ thuật, giải đáp thanh toán, nâng hạn mức và tư vấn tích hợp API doanh nghiệp."
+      },
+      "privacy": {
+        "title": "Chính sách bảo mật NOCTO: xử lý và lưu trữ dữ liệu API",
+        "description": "Tìm hiểu cách Nocto bảo vệ thông tin tài khoản, nhật ký yêu cầu API và quy định lưu trữ tệp phương tiện trong 72 giờ."
+      },
+      "terms": {
+        "title": "Điều khoản dịch vụ NOCTO: quy định sử dụng API và ví USD",
+        "description": "Xem Điều khoản dịch vụ của Nocto về quy tắc sử dụng API hợp lệ, ví trả trước USD, giới hạn tốc độ và cam kết dịch vụ."
+      },
+      "ogImageAlt": "NOCTO — API năng lực AI cho video, hình ảnh và âm thanh",
+      "breadcrumbHome": "Trang chủ",
+      "breadcrumbDocs": "Tài liệu API",
+      "capTitleSuffix": "Tài liệu API — NOCTO",
+      "capTitleFallback": "Tài liệu API và hướng dẫn tích hợp năng lực AI — NOCTO",
+      "capDescSuffix": "Xem tham số API, đơn giá USD và ví dụ mã nguồn trên NOCTO.",
+      "capDescFallback": "Xem tham số yêu cầu, đơn giá USD minh bạch, luồng xử lý bất đồng bộ và ví dụ mã nguồn cho năng lực này trên NOCTO."
+    },
+    "es": {
+      "home": {
+        "title": "NOCTO API de capacidades IA para video, imagen y audio",
+        "description": "Integra capacidades IA de Nocto para video, imagen y audio mediante una sola API. Consulta precios claros y docs."
+      },
+      "capabilities": {
+        "title": "Catálogo de capacidades IA de video, audio e imagen — NOCTO",
+        "description": "Explora capacidades IA de Nocto listas para producción: eliminación de marcas de agua, 4K, transcripción y moderación."
+      },
+      "docs": {
+        "title": "Documentación API NOCTO: inicio rápido y referencia IA",
+        "description": "Documentación completa de la API de Nocto: autenticación, tareas asíncronas, códigos de error, CLI, MCP y ejemplos."
+      },
+      "pricing": {
+        "title": "Precios API NOCTO: tarifas claras por uso en USD para IA",
+        "description": "Consulta tarifas públicas en USD para cada capacidad IA de Nocto, por llamada o por segundo, sin cargos ocultos."
+      },
+      "contact": {
+        "title": "Contacto NOCTO: soporte técnico e integración empresarial",
+        "description": "Comunícate con el equipo de Nocto para soporte técnico, consultas de facturación, límites y proyectos empresariales."
+      },
+      "privacy": {
+        "title": "Política de privacidad NOCTO y retención de datos de API",
+        "description": "Conoce cómo Nocto protege tus datos de cuenta, registros de API y la retención de archivos multimedia por 72 horas."
+      },
+      "terms": {
+        "title": "Términos de servicio NOCTO: uso de API y saldo prepago",
+        "description": "Revisa los términos de servicio de Nocto sobre uso aceptable de la API, saldo prepago en USD y límites de velocidad."
+      },
+      "ogImageAlt": "NOCTO — API unificada de capacidades IA para video y audio",
+      "breadcrumbHome": "Inicio",
+      "breadcrumbDocs": "Docs API",
+      "capTitleSuffix": "Docs API — NOCTO",
+      "capTitleFallback": "Documentación API y referencia de capacidad IA — NOCTO",
+      "capDescSuffix": "Revisa parámetros API, tarifas USD y ejemplos en NOCTO.",
+      "capDescFallback": "Consulta parámetros de solicitud, tarifas USD claras, flujo asíncrono y ejemplos de código de esta capacidad en NOCTO."
+    }
+  }
+}

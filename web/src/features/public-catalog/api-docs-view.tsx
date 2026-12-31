@@ -17,7 +17,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
-import { useEffect, useRef, useState } from 'react'
+import { useNavigate, useRouterState } from '@tanstack/react-router'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { PublicCapability } from '@/features/capabilities/types'
@@ -42,7 +43,9 @@ import {
   useResultRetentionHours,
 } from './components/docs-notes'
 import { DocsParameterTable } from './components/docs-parameter-table'
+import { NotFoundError } from '@/features/errors/not-found-error'
 import { setDocsSeo } from '@/features/home/nocto/docs-seo'
+import { i18nToUrlLocale, localizePublicPath } from '@/lib/public-locale'
 import './capability-docs.css'
 import { usePublicCapabilities } from './hooks/use-public-capabilities'
 import { usePublicApiBaseUrl } from './lib/api-base-url'
@@ -61,6 +64,7 @@ import {
 
 type ApiDocsViewProps = {
   capabilityId?: string
+  isPathRoute?: boolean
 }
 
 const GUIDE_SECTIONS = [
@@ -187,11 +191,19 @@ const EMPTY_CAPABILITIES: PublicCapability[] = []
 
 export function ApiDocsView(props: ApiDocsViewProps) {
   const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
+  const pathname = useRouterState({ select: (state) => state.location.pathname })
+  const isConsoleDocs = pathname.startsWith('/console/')
   const queryResult = usePublicCapabilities()
   const capabilities = queryResult.data ?? EMPTY_CAPABILITIES
   const language = i18n.resolvedLanguage || i18n.language
+  const urlLocale = i18nToUrlLocale(language)
   const apiBaseUrl = usePublicApiBaseUrl()
   const [clickedId, setClickedId] = useState('')
+
+  useEffect(() => {
+    setClickedId('')
+  }, [props.capabilityId, pathname])
   const [navQuery, setNavQuery] = useState('')
   const [tocOpen, setTocOpen] = useState(false)
   const [collapsedCats, setCollapsedCats] = useState<Record<string, boolean>>(
@@ -231,8 +243,29 @@ export function ApiDocsView(props: ApiDocsViewProps) {
     activeCapability || activeCommon ? requestedId : GUIDE_SECTIONS[0].id
   const isCapabilityDoc = Boolean(activeCapability)
   const isToolDoc = TOOL_SECTIONS.some((item) => item.id === activeId)
-  let seoTitle = `${t('Quick Start')} — ${t('Nocto API Docs')}`
-  let seoDescription = t('Nocto API documentation for published capabilities.')
+  const isUnknownPathCapability =
+    Boolean(props.isPathRoute) &&
+    !isConsoleDocs &&
+    !queryResult.isLoading &&
+    capabilities.length > 0 &&
+    Boolean(props.capabilityId) &&
+    !capabilities.some((item) => item.public_id === props.capabilityId)
+
+  // Redirect legacy /docs#<capability-id> links to /docs/<capability-id>
+  useEffect(() => {
+    if (isConsoleDocs || props.isPathRoute || !hashId) return
+    if (capabilities.some((item) => item.public_id === hashId)) {
+      void navigate({
+        to: '/docs/$capabilityId',
+        params: { capabilityId: hashId },
+        replace: true,
+      })
+    }
+  }, [capabilities, hashId, isConsoleDocs, navigate, props.isPathRoute])
+
+  let seoTitle = ''
+  let seoDescription = ''
+  let seoCapabilityName = ''
   if (activeCapability) {
     const capabilitySeo = capabilityDocSeo(
       activeCapability,
@@ -241,32 +274,39 @@ export function ApiDocsView(props: ApiDocsViewProps) {
     )
     seoTitle = capabilitySeo.title
     seoDescription = capabilitySeo.description
+    seoCapabilityName = capabilitySeo.capabilityName
   } else if (activeCommon) {
     seoTitle = `${t(activeCommon.label)} — ${t('Nocto API Docs')}`
   }
-  useNoctoPageTitle(seoTitle, true)
+  useNoctoPageTitle(seoTitle || t('Nocto API Docs'), true)
   useEffect(() => {
-    setDocsSeo({ title: seoTitle, description: seoDescription })
+    if (activeCapability) {
+      setDocsSeo({
+        title: seoTitle,
+        description: seoDescription,
+        capabilityName: seoCapabilityName,
+      })
+    } else {
+      setDocsSeo(null)
+    }
     return () => setDocsSeo(null)
-  }, [seoDescription, seoTitle])
+  }, [activeCapability, seoCapabilityName, seoDescription, seoTitle])
 
-  const selectDoc = (id: string) => {
-    setClickedId(id)
-    setTocOpen(false)
+  const docHrefFor = (id: string) => {
+    const isCommon = ALL_COMMON_SECTIONS.some((section) => section.id === id)
+    if (isConsoleDocs) {
+      return isCommon
+        ? `/console/docs#${publicDocsHash(id)}`
+        : `/console/docs?capability=${encodeURIComponent(id)}`
+    }
+    if (isCommon) {
+      return localizePublicPath(`/docs#${publicDocsHash(id)}`, urlLocale)
+    }
+    return localizePublicPath(`/docs/${encodeURIComponent(id)}`, urlLocale)
+  }
+
+  const scrollToDocsStart = () => {
     if (typeof window === 'undefined') return
-    // Switching documents only changes local state. Prevent the router from
-    // scrolling to the document hash; this handler owns the scroll position.
-    const previousState = window.history.state
-    window.history.replaceState(
-      {
-        ...(previousState && typeof previousState === 'object'
-          ? previousState
-          : {}),
-        __hashScrollIntoViewOptions: false,
-      },
-      '',
-      `#${publicDocsHash(id)}`
-    )
     window.requestAnimationFrame(() => {
       for (const selector of ['.nocto-docs-main', '.nocto-docs-page']) {
         const el = document.querySelector(selector)
@@ -282,6 +322,57 @@ export function ApiDocsView(props: ApiDocsViewProps) {
         layout.getBoundingClientRect().top + window.scrollY - headerHeight - 16
       window.scrollTo({ top: Math.max(0, top), behavior: 'instant' })
     })
+  }
+
+  const selectDoc = (id: string) => {
+    setClickedId(id)
+    setTocOpen(false)
+    if (typeof window === 'undefined') return
+    const isCommon = ALL_COMMON_SECTIONS.some((section) => section.id === id)
+    if (!isConsoleDocs) {
+      if (isCommon) {
+        void navigate({
+          to: '/docs',
+          hash: publicDocsHash(id),
+          resetScroll: false,
+        }).then(scrollToDocsStart)
+      } else {
+        void navigate({
+          to: '/docs/$capabilityId',
+          params: { capabilityId: id },
+          resetScroll: false,
+        }).then(scrollToDocsStart)
+      }
+      return
+    }
+    // Switching documents in console docs only changes local state.
+    const previousState = window.history.state
+    window.history.replaceState(
+      {
+        ...(previousState && typeof previousState === 'object'
+          ? previousState
+          : {}),
+        __hashScrollIntoViewOptions: false,
+      },
+      '',
+      `#${publicDocsHash(id)}`
+    )
+    scrollToDocsStart()
+  }
+
+  const handleDocLinkClick = (event: MouseEvent<HTMLAnchorElement>, id: string) => {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return
+    }
+    event.preventDefault()
+    selectDoc(id)
   }
 
   const query = navQuery.trim().toLowerCase()
@@ -491,15 +582,15 @@ export function ApiDocsView(props: ApiDocsViewProps) {
             <div className='nav-group'>
               <p>{t('Integration guide')}</p>
               {visibleGuides.map((section) => (
-                <button
+                <a
                   key={section.id}
-                  type='button'
+                  href={docHrefFor(section.id)}
                   className={activeId === section.id ? 'is-active' : ''}
-                  onClick={() => selectDoc(section.id)}
+                  onClick={(event) => handleDocLinkClick(event, section.id)}
                 >
                   <DocsNavIcon name={section.id} />
                   {t(section.label)}
-                </button>
+                </a>
               ))}
             </div>
           ) : null}
@@ -507,15 +598,15 @@ export function ApiDocsView(props: ApiDocsViewProps) {
             <div className='nav-group'>
               <p>{t('Tools & Agent integration')}</p>
               {visibleTools.map((section) => (
-                <button
+                <a
                   key={section.id}
-                  type='button'
+                  href={docHrefFor(section.id)}
                   className={activeId === section.id ? 'is-active' : ''}
-                  onClick={() => selectDoc(section.id)}
+                  onClick={(event) => handleDocLinkClick(event, section.id)}
                 >
                   <DocsNavIcon name={section.id} />
                   {t(section.label)}
-                </button>
+                </a>
               ))}
             </div>
           ) : null}
@@ -578,18 +669,20 @@ export function ApiDocsView(props: ApiDocsViewProps) {
                     {expanded ? (
                       <div className='nocto-docs-cat-children'>
                         {group.items.map((capability) => (
-                          <button
+                          <a
                             key={capability.public_id}
-                            type='button'
+                            href={docHrefFor(capability.public_id)}
                             className={
                               activeId === capability.public_id
                                 ? 'nocto-docs-cat-child is-active'
                                 : 'nocto-docs-cat-child'
                             }
-                            onClick={() => selectDoc(capability.public_id)}
+                            onClick={(event) =>
+                              handleDocLinkClick(event, capability.public_id)
+                            }
                           >
                             {capabilityDisplayName(capability, language)}
-                          </button>
+                          </a>
                         ))}
                       </div>
                     ) : null}
@@ -610,7 +703,9 @@ export function ApiDocsView(props: ApiDocsViewProps) {
               {t('API Docs')} / {docsCrumbLabel(isCapabilityDoc, isToolDoc, t)}
             </p>
           )}
-          {activeCapability ? (
+          {isUnknownPathCapability ? (
+            <NotFoundError />
+          ) : activeCapability ? (
             <>
               <CapabilityDocPage
                 capability={activeCapability}
@@ -622,7 +717,8 @@ export function ApiDocsView(props: ApiDocsViewProps) {
               <DocsPager
                 ids={docsOrder(capabilities)}
                 activeId={activeId}
-                onSelect={selectDoc}
+                hrefFor={docHrefFor}
+                onLinkClick={handleDocLinkClick}
               />
             </>
           ) : (
@@ -635,11 +731,12 @@ export function ApiDocsView(props: ApiDocsViewProps) {
               onSelect={selectDoc}
             />
           )}
-          {!activeCapability ? (
+          {!activeCapability && !isUnknownPathCapability ? (
             <DocsPager
               ids={docsOrder(capabilities)}
               activeId={activeId}
-              onSelect={selectDoc}
+              hrefFor={docHrefFor}
+              onLinkClick={handleDocLinkClick}
             />
           ) : null}
         </div>
@@ -1340,7 +1437,8 @@ function docsOrder(capabilities: PublicCapability[]): string[] {
 function DocsPager(props: {
   ids: string[]
   activeId: string
-  onSelect: (id: string) => void
+  hrefFor: (id: string) => string
+  onLinkClick: (event: MouseEvent<HTMLAnchorElement>, id: string) => void
 }) {
   const { t } = useTranslation()
   const index = props.ids.indexOf(props.activeId)
@@ -1350,16 +1448,22 @@ function DocsPager(props: {
   return (
     <div className='nocto-docs-pager'>
       {prev ? (
-        <button type='button' onClick={() => props.onSelect(prev)}>
+        <a
+          href={props.hrefFor(prev)}
+          onClick={(event) => props.onLinkClick(event, prev)}
+        >
           {t('Previous chapter')}
-        </button>
+        </a>
       ) : (
         <span />
       )}
       {next ? (
-        <button type='button' onClick={() => props.onSelect(next)}>
+        <a
+          href={props.hrefFor(next)}
+          onClick={(event) => props.onLinkClick(event, next)}
+        >
           {t('Next chapter')}
-        </button>
+        </a>
       ) : (
         <span />
       )}
