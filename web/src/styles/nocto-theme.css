@@ -1004,6 +1004,16 @@ For commercial licensing, please contact support@quantumnous.com
   font-size: 13px;
 }
 
+.nocto-docs-search input:focus {
+  outline: none;
+}
+
+.nocto-docs-search input:focus-visible {
+  outline: none;
+  border-color: rgba(255, 107, 26, 0.6);
+  box-shadow: 0 0 0 3px rgba(255, 107, 26, 0.15);
+}
+
 .nocto-docs-search-icon,
 .nocto-docs-search-clear {
   position: absolute;
