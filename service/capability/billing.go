@@ -241,6 +241,16 @@ func ReadBillingUsageForCapability(c *gin.Context, capability *model.Capability)
 	if resolution, ok := payload["resolution"].(string); ok {
 		usage.Resolution = strings.ToLower(strings.TrimSpace(resolution))
 	}
+	if UsesSourceResolutionBilling(capability) {
+		// The tier comes from the source video, never from the request.
+		tier, tierErr := ResolveSourceResolutionTier(c.Request.Context(), capability, payload)
+		if tierErr != nil {
+			return usage, tierErr
+		}
+		usage.Resolution = tier
+		usage.SkuValue = tier
+		return usage, nil
+	}
 	matchKey := "resolution"
 	if capability != nil && strings.TrimSpace(capability.SkuMatchKey) != "" {
 		matchKey = strings.TrimSpace(capability.SkuMatchKey)

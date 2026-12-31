@@ -44,7 +44,11 @@ export function DocsCodePanel(props: DocsCodePanelProps) {
   const [uploadMode, setUploadMode] = useState(false)
   const language = i18n.resolvedLanguage || i18n.language
   const multipart = capabilityRequiresMultipart(props.schema)
-  const allowUploadSwitch = props.schema.endpoint === '/v1/images/edits'
+  const isAudioTranscription =
+    props.schema.endpoint === '/v1/audio/transcriptions' &&
+    props.schema.parameters.some((parameter) => parameter.name === 'audio_url')
+  const allowUploadSwitch =
+    props.schema.endpoint === '/v1/images/edits' || isAudioTranscription
   const useMultipart = allowUploadSwitch ? uploadMode : multipart
   const samples = Object.fromEntries(
     DOCS_CODE_LANGS.map((item) => [

@@ -31,5 +31,11 @@ export const Route = createFileRoute('/_authenticated/capability-management/')({
       })
     }
   },
+  validateSearch: (
+    search: Record<string, unknown>
+  ): { edit?: number } => {
+    const edit = Number(search.edit)
+    return Number.isInteger(edit) && edit > 0 ? { edit } : {}
+  },
   component: Capabilities,
 })

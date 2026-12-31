@@ -127,7 +127,7 @@ export function capabilityCodeSample(
     : `/${schema.endpoint}`
   const url = `${baseUrl}${path}`
   const method = (schema.method || 'POST').toUpperCase()
-  if (forceMultipart || capabilityRequiresMultipart(schema)) {
+  if (forceMultipart ?? capabilityRequiresMultipart(schema)) {
     return multipartCodeSample(
       lang,
       schema,
@@ -261,6 +261,8 @@ function multipartFormFields(
   const fields: Array<[string, string]> = []
   for (const [name, value] of Object.entries(body)) {
     if (fileNames.has(name)) continue
+    // audio_url is the JSON alternative to an uploaded file.
+    if (name === 'audio_url' && fileNames.size > 0) continue
     fields.push([name, formFieldValue(value)])
   }
   if (!fields.some(([name]) => name === 'model')) {

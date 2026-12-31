@@ -104,6 +104,10 @@ export function defaultResolutionForCapability(options: {
   resolutions: string[]
 }): string | null {
   const publicId = options.publicId.toLowerCase()
+  // Billed by the source video resolution; the request takes no resolution.
+  if (publicId === 'video-watermark-remove-vsr') {
+    return null
+  }
   const endpoint = (options.endpoint || '').toLowerCase()
   const category = (options.category || '').toLowerCase()
   if (

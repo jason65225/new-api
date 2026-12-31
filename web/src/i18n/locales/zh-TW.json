@@ -8968,6 +8968,9 @@
     "Select an enabled capability to add": "選擇要新增的已啟用能力",
     "No featured capabilities selected yet.": "尚未選擇任何精選能力。",
     "No published samples yet": "尚無已發布樣例",
-    "Failed to load samples": "樣例載入失敗"
+    "Failed to load samples": "樣例載入失敗",
+    "Featured selected: {{count}}": "已選 {{count}}",
+    "Choose enabled capabilities and their published showcase samples for the homepage featured section.": "選擇已啟用的能力及其已發布的展示樣例，用於首頁精選區。",
+    "More than 8 capabilities are selected. The homepage featured section may become crowded; consider keeping 8 or fewer.": "已選擇超過 8 個能力，首頁精選區可能過於擁擠，建議保留 8 個以內。"
   }
 }

@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -39,11 +40,12 @@ type ShowcaseSample = {
   status?: string
 }
 
-const MAX_FEATURED = 6
+const FEATURED_WARN_ABOVE = 8
 const MIN_FEATURED_VISIBLE = 3
 
 export function HomeFeaturedPage() {
   const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
   const [rows, setRows] = useState<FeaturedItem[] | null>(null)
   const [selectedAddId, setSelectedAddId] = useState<string>('')
   const [saving, setSaving] = useState(false)
@@ -114,7 +116,6 @@ export function HomeFeaturedPage() {
   }
 
   function handleAdd() {
-    if (items.length >= MAX_FEATURED) return
     const capId = Number(selectedAddId)
     if (!capId || selectedIds.has(capId)) return
     const published = (samplesByCap[capId] || []).filter(
@@ -152,13 +153,13 @@ export function HomeFeaturedPage() {
               <h1 className='page-title'>{t('Home Featured')}</h1>
               <p className='page-sub'>
                 {t(
-                  'Choose up to 6 enabled capabilities and their published showcase samples for the homepage featured section.'
+                  'Choose enabled capabilities and their published showcase samples for the homepage featured section.'
                 )}
               </p>
             </div>
             <div className='flex items-center gap-3'>
               <span className='text-muted-foreground text-sm font-medium'>
-                {t('Selected {{count}} / 6', { count: items.length })}
+                {t('Featured selected: {{count}}', { count: items.length })}
               </span>
               <Button
                 type='button'
@@ -169,6 +170,17 @@ export function HomeFeaturedPage() {
               </Button>
             </div>
           </div>
+
+          {items.length > FEATURED_WARN_ABOVE ? (
+            <div
+              className='card mb-4 border-amber-500/40 bg-amber-500/10 p-3.5 text-sm text-amber-200'
+              role='status'
+            >
+              {t(
+                'More than 8 capabilities are selected. The homepage featured section may become crowded; consider keeping 8 or fewer.'
+              )}
+            </div>
+          ) : null}
 
           {items.length < MIN_FEATURED_VISIBLE ? (
             <div
@@ -186,18 +198,14 @@ export function HomeFeaturedPage() {
               <NativeSelect
                 aria-label={t('Add featured capability')}
                 value={selectedAddId}
-                disabled={
-                  items.length >= MAX_FEATURED || availableToAdd.length === 0
-                }
+                disabled={availableToAdd.length === 0}
                 onChange={(event) => setSelectedAddId(event.target.value)}
                 className='min-w-[260px] flex-1'
               >
                 <option value=''>
-                  {items.length >= MAX_FEATURED
-                    ? t('Maximum 6 capabilities selected')
-                    : availableToAdd.length === 0
-                      ? t('No more enabled capabilities available')
-                      : t('Select an enabled capability to add')}
+                  {availableToAdd.length === 0
+                    ? t('No more enabled capabilities available')
+                    : t('Select an enabled capability to add')}
                 </option>
                 {availableToAdd.map((cap) => (
                   <option key={cap.id} value={cap.id}>
@@ -208,9 +216,7 @@ export function HomeFeaturedPage() {
               <Button
                 type='button'
                 variant='outline'
-                disabled={
-                  items.length >= MAX_FEATURED || !selectedAddId
-                }
+                disabled={!selectedAddId}
                 onClick={handleAdd}
               >
                 {t('Add featured capability')}
@@ -281,7 +287,21 @@ export function HomeFeaturedPage() {
                           )
                         })}
                       </NativeSelect>
-                      <div className='flex items-center gap-1.5'>
+                      <div className='flex flex-wrap items-center gap-1.5'>
+                        <Button
+                          type='button'
+                          variant='outline'
+                          size='sm'
+                          disabled={!cap}
+                          onClick={() =>
+                            void navigate({
+                              to: '/capability-management',
+                              search: { edit: row.capability_id },
+                            })
+                          }
+                        >
+                          {t('Edit capability')}
+                        </Button>
                         <Button
                           type='button'
                           variant='outline'

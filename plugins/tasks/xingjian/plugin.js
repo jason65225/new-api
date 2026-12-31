@@ -27,7 +27,25 @@ export const meta = {
   },
   usageProfiles: [
     {
-      models: ["xj/video_remove_watermark", "xj/video_remove_watermark_audit"],
+      models: ["xj/video_remove_watermark"],
+      schema: {
+        seconds: {
+          type: "number",
+          unit: "second",
+          description: { en: "Video generation unit price", zh: "视频生成单价" },
+        },
+        resolution: {
+          enum: ["480p", "720p"],
+          enumLabels: {
+            "480p": { en: "480p", zh: "480p" },
+            "720p": { en: "720p", zh: "720p" },
+          },
+          description: { en: "Output video resolution", zh: "输出视频分辨率" },
+        },
+      },
+    },
+    {
+      models: ["xj/video_remove_watermark_audit"],
       schema: {
         seconds: {
           type: "number",
@@ -54,13 +72,12 @@ export const meta = {
           description: { en: "Video generation unit price", zh: "视频生成单价" },
         },
         resolution: {
-          enum: ["480p", "720p", "1080p", "1440p", "2160p"],
+          enum: ["480p", "720p", "1080p", "1440p"],
           enumLabels: {
             "480p": { en: "480p", zh: "480p" },
             "720p": { en: "720p", zh: "720p" },
             "1080p": { en: "1080p", zh: "1080p" },
             "1440p": { en: "1440p", zh: "1440p" },
-            "2160p": { en: "2160p", zh: "2160p" },
           },
           description: { en: "Output video resolution", zh: "输出视频分辨率" },
         },
@@ -75,11 +92,9 @@ export const meta = {
           description: { en: "Video generation unit price", zh: "视频生成单价" },
         },
         resolution: {
-          enum: ["1080p", "1440p", "2160p"],
+          enum: ["1080p"],
           enumLabels: {
             "1080p": { en: "1080p", zh: "1080p" },
-            "1440p": { en: "1440p", zh: "1440p" },
-            "2160p": { en: "2160p", zh: "2160p" },
           },
           description: { en: "Output video resolution", zh: "输出视频分辨率" },
         },
@@ -98,10 +113,10 @@ const VIDEO_MODELS = {
 };
 
 const RESOLUTION_TIERS = {
-  "xj/video_remove_watermark": { allowed: ["480p", "720p", "1080p"], fallback: "480p" },
+  "xj/video_remove_watermark": { allowed: ["480p", "720p"], fallback: "480p" },
   "xj/video_remove_watermark_audit": { allowed: ["480p", "720p", "1080p"], fallback: "480p" },
-  "xj/video_remove_watermark_vsr": { allowed: ["480p", "720p", "1080p", "1440p", "2160p"], fallback: "480p" },
-  "xj/video_upscale": { allowed: ["1080p", "1440p", "2160p"], fallback: "1080p" },
+  "xj/video_remove_watermark_vsr": { allowed: ["480p", "720p", "1080p", "1440p"], fallback: "480p", sourceResolution: true },
+  "xj/video_upscale": { allowed: ["1080p"], fallback: "1080p" },
 };
 const ALL_RESOLUTIONS = ["480p", "720p", "1080p", "1440p", "2160p"];
 const DEFAULT_SECONDS = 5;
@@ -132,9 +147,16 @@ function boundedSeconds(value) {
   return Math.min(seconds, MAX_SECONDS);
 }
 
+function usesSourceResolution(model) {
+  const tiers = RESOLUTION_TIERS[model];
+  return !!(tiers && tiers.sourceResolution);
+}
+
 function requestResolution(model, req) {
   const tiers = RESOLUTION_TIERS[model];
   if (!tiers) return "";
+  // Billed by the source video resolution; a client value is ignored.
+  if (tiers.sourceResolution) return "";
   let resolution = trimmed(req.resolution || tiers.fallback).toLowerCase();
   // Upstream upscale @1080p covers 1080p and below.
   if (model === "xj/video_upscale" && (resolution === "480p" || resolution === "720p")) resolution = "1080p";
@@ -182,6 +204,14 @@ export function buildSubmitRequest(ctx) {
   };
   const resolution = requestResolution(model, req);
   if (resolution) body.resolution = resolution;
+  if (usesSourceResolution(model)) {
+    // This capability keeps the source resolution; do not send resolution or size.
+    delete body.resolution;
+    delete body.size;
+    delete prompt.resolution;
+    delete prompt.size;
+    body.prompt = JSON.stringify(prompt);
+  }
   return {
     url: ctx.baseUrl.replace(/\/$/, "") + "/v1/videos",
     method: "POST",
@@ -208,6 +238,13 @@ export function extractUsage(ctx) {
 
 export function extractUsageOnComplete(task, taskResult, body) {
   const facts = {};
+  const completeModel = (task && (task.upstreamModel || task.model)) || "";
+  if (usesSourceResolution(completeModel)) {
+    // Keep the tier chosen from the source video at submit time.
+    const seconds = Number((body || {}).seconds || (taskResult || {}).duration || 0);
+    if (Number.isFinite(seconds) && seconds > 0) facts.seconds = Math.min(seconds, MAX_SECONDS);
+    return facts;
+  }
   const seconds = Number((body || {}).seconds || (taskResult || {}).duration || 0);
   if (Number.isFinite(seconds) && seconds > 0) facts.seconds = Math.min(seconds, MAX_SECONDS);
   const resolution = trimmed((body || {}).resolution || ((task && task.data) || {}).resolution).toLowerCase();
