@@ -62,6 +62,7 @@ type BillingSession struct {
 	settlementDelta  int    // 开始结算后固定差额，不能再追加预扣或退回预扣
 	commitErr        error  // 提交结果不明时禁止重放非幂等增量
 	settled          bool   // Settle 全部完成（资金 + 令牌）
+	waivedQuota      int    // 补扣时余额不足而免收的额度
 	refunded         bool   // Refund 已调用
 	lang             string // 请求声明的语言，为空表示未声明
 	mu               sync.Mutex
@@ -93,7 +94,19 @@ func (s *BillingSession) Settle(actualQuota int) error {
 		return nil
 	}
 	s.settlementDelta = delta
-	if err := s.funding.Settle(delta, settlementToken(s.relayInfo)); err != nil {
+	var settleErr error
+	wallet, isWallet := s.funding.(*WalletFunding)
+	if delta > 0 && isWallet && capsDurationSettlement(s.relayInfo) {
+		var charged int
+		charged, settleErr = model.SettleWalletQuotaCapped(wallet.userId, delta, settlementToken(s.relayInfo))
+		if settleErr == nil {
+			s.waivedQuota = delta - charged
+			logCappedDurationSettlement(s.relayInfo, delta, charged)
+		}
+	} else {
+		settleErr = s.funding.Settle(delta, settlementToken(s.relayInfo))
+	}
+	if err := settleErr; err != nil {
 		if errors.Is(err, model.ErrSettlementCommitUnknown) {
 			s.commitErr = err
 		}
