@@ -192,7 +192,8 @@ type RelayInfo struct {
 	// CapabilityBilling freezes catalog prices when the request resolved to an
 	// enabled capability. Settlement reads this snapshot instead of legacy
 	// model pricing tables.
-	CapabilityBilling *hosttypes.CapabilityBillingSnapshot
+	CapabilityBilling     *hosttypes.CapabilityBillingSnapshot
+	SettlementWaivedQuota int `json:"-"`
 
 	// TieredBillingSnapshot captures tiered billing rules at pre-consume time.
 	// Auto-group retries refresh its group-dependent fields before each attempt
