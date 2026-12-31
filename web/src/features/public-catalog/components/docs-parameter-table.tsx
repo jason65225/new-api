@@ -25,44 +25,62 @@ import type {
 
 import { localizedCapabilityText } from '../lib/locale'
 import { sanitizePublicText } from '../lib/sanitize'
+import { renderInlineCode } from './docs-notes'
 
 type DocsParameterTableProps = {
   parameters?: DocSchemaParameter[]
   responseFields?: DocSchemaResponseField[]
+  variant?: 'default' | 'capability'
 }
 
 export function DocsParameterTable(props: DocsParameterTableProps) {
   const { t, i18n } = useTranslation()
   const language = i18n.resolvedLanguage || i18n.language
+  const capability = props.variant === 'capability'
 
   if (props.parameters) {
+    const rows = flattenParameters(props.parameters)
     return (
-      <div className='nocto-pricing-table-wrap nocto-docs-table' data-scroll-x='true'>
-        <table className='nocto-pricing-table'>
+      <div
+        className={
+          capability
+            ? 'nocto-ptable-wrap'
+            : 'nocto-pricing-table-wrap nocto-docs-table'
+        }
+        data-scroll-x='true'
+      >
+        <table className={capability ? 'nocto-ptable' : 'nocto-pricing-table'}>
           <thead>
             <tr>
-              <th>{t('Field')}</th>
+              <th>{capability ? t('Parameter') : t('Field')}</th>
               <th>{t('Type')}</th>
               <th>{t('Required')}</th>
               <th>{t('Description')}</th>
             </tr>
           </thead>
           <tbody>
-            {props.parameters.map((parameter) => (
-              <tr key={parameter.name}>
+            {rows.map((parameter) => (
+              <tr
+                key={`${parameter.nested ? 'n-' : ''}${parameter.name}`}
+                className={parameter.nested ? 'nested' : undefined}
+              >
                 <td>
                   <code>{parameter.name}</code>
                 </td>
-                <td>{parameter.type || 'string'}</td>
-                <td>{parameter.required ? t('Yes') : t('No')}</td>
+                <td className={capability ? 'ty' : undefined}>
+                  {parameter.type || 'string'}
+                </td>
+                <td>{requiredCell(capability, parameter.required, t)}</td>
                 <td>
-                  {sanitizePublicText(
-                    localizedCapabilityText(
-                      parameter.description_i18n,
-                      language,
-                      parameter.description
-                    ),
-                    language
+                  {renderInlineCode(
+                    sanitizePublicText(
+                      localizedCapabilityText(
+                        parameter.description_i18n,
+                        language,
+                        parameter.description
+                      ),
+                      language
+                    )
                   )}
                 </td>
               </tr>
@@ -74,8 +92,15 @@ export function DocsParameterTable(props: DocsParameterTableProps) {
   }
 
   return (
-    <div className='nocto-pricing-table-wrap nocto-docs-table' data-scroll-x='true'>
-      <table className='nocto-pricing-table'>
+    <div
+      className={
+        capability
+          ? 'nocto-ptable-wrap'
+          : 'nocto-pricing-table-wrap nocto-docs-table'
+      }
+      data-scroll-x='true'
+    >
+      <table className={capability ? 'nocto-ptable' : 'nocto-pricing-table'}>
         <thead>
           <tr>
             <th>{t('Field')}</th>
@@ -89,15 +114,19 @@ export function DocsParameterTable(props: DocsParameterTableProps) {
               <td>
                 <code>{field.name}</code>
               </td>
-              <td>{field.type || 'string'}</td>
+              <td className={capability ? 'ty' : undefined}>
+                {field.type || 'string'}
+              </td>
               <td>
-                {sanitizePublicText(
-                  localizedCapabilityText(
-                    field.description_i18n,
-                    language,
-                    field.description
-                  ),
-                  language
+                {renderInlineCode(
+                  sanitizePublicText(
+                    localizedCapabilityText(
+                      field.description_i18n,
+                      language,
+                      field.description
+                    ),
+                    language
+                  )
                 )}
               </td>
             </tr>
@@ -106,4 +135,32 @@ export function DocsParameterTable(props: DocsParameterTableProps) {
       </table>
     </div>
   )
+}
+
+function requiredCell(
+  capability: boolean,
+  required: boolean,
+  t: (key: string) => string
+) {
+  if (capability) {
+    return (
+      <span className={required ? 'req yes' : 'req no'}>
+        {required ? t('Required') : t('Optional')}
+      </span>
+    )
+  }
+  return required ? t('Yes') : t('No')
+}
+
+function flattenParameters(
+  parameters: DocSchemaParameter[]
+): Array<DocSchemaParameter & { nested?: boolean }> {
+  const rows: Array<DocSchemaParameter & { nested?: boolean }> = []
+  for (const parameter of parameters) {
+    rows.push(parameter)
+    for (const child of parameter.children || []) {
+      rows.push({ ...child, nested: true })
+    }
+  }
+  return rows
 }

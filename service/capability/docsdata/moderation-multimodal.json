@@ -35,14 +35,14 @@
       "vi": "Kiểm duyệt đồng bộ: gửi văn bản và/hoặc URL ảnh, rồi đọc `results[].flagged`."
     },
     "notes_i18n": {
-      "zh-TW": "- 以 `results[].flagged` 判斷是否命中。擴充檢查可能讓 `flagged` 為 true，而標準 `categories` 全為 false。\n- `category_scores` 為 0–1 的分數。\n- 圖片請用公網 `image_url`。目前請求格式是文字或 `image_url`，不是本機檔案上傳。\n- 圖片下載上限預設 64 MB。請求內容上限 128 MB。\n- 按次計費，金額單位 USD。實際扣費見用量紀錄。",
-      "zh-CN": "- 以 `results[].flagged` 判断是否命中。扩展检查可能让 `flagged` 为 true，而标准 `categories` 全为 false。\n- `category_scores` 为 0–1 的分数。\n- 图片请用公网 `image_url`。目前请求格式是文本或 `image_url`，不是本机文件上传。\n- 图片下载上限默认 64 MB。请求内容上限 128 MB。\n- 按次计费，金额单位 USD。实际扣费见用量记录。",
-      "en": "- Use `results[].flagged` for the verdict. Extended checks can set `flagged` true while standard `categories` stay false.\n- `category_scores` are numbers from 0 to 1.\n- Pass images as a public `image_url`. This endpoint accepts text or `image_url`, not a local file upload.\n- Image downloads default to a 64 MB limit. Request bodies are limited to 128 MB.\n- Billed per call. Amounts are USD. See usage logs for the final charge.",
-      "es": "- Use `results[].flagged` para el veredicto. Las comprobaciones extra pueden marcar `flagged` aunque `categories` sea falso.\n- `category_scores` va de 0 a 1.\n- Envíe imágenes como `image_url` pública. Este endpoint acepta texto o `image_url`, no un archivo local.\n- La descarga de imagen tiene un límite predeterminado de 64 MB. El cuerpo está limitado a 128 MB.\n- Cobro por llamada. Importes en USD. El cargo final está en el registro de uso.",
-      "fr": "- Lisez `results[].flagged` pour le verdict. Les contrôles étendus peuvent mettre `flagged` à true alors que `categories` reste false.\n- `category_scores` va de 0 à 1.\n- Passez les images en `image_url` publique. Cet endpoint accepte du texte ou `image_url`, pas un fichier local.\n- Le téléchargement d'image est limité par défaut à 64 Mo. Le corps est limité à 128 Mo.\n- Facturé à l'appel. Montants en USD. Le montant final figure dans les journaux d'usage.",
-      "ru": "- Вердикт берите из `results[].flagged`. Дополнительные проверки могут выставить `flagged`, даже если `categories` ложны.\n- `category_scores` — числа от 0 до 1.\n- Изображения передавайте публичным `image_url`. Этот метод принимает текст или `image_url`, не локальный файл.\n- Скачивание изображения по умолчанию ограничено 64 МБ. Тело запроса — 128 МБ.\n- Оплата за вызов. Суммы в USD. Итог смотрите в журнале использования.",
-      "ja": "- 判定は `results[].flagged` を使います。拡張チェックでは標準 `categories` がすべて false でも `flagged` が true になることがあります。\n- `category_scores` は 0〜1 です。\n- 画像は公開 `image_url` で渡します。このエンドポイントはテキストまたは `image_url` を受け付け、ローカルファイルのアップロードではありません。\n- 画像ダウンロードの既定上限は 64 MB。リクエスト本文は 128 MB までです。\n- 1 回ごとに課金。金額は USD。最終料金は利用ログで確認できます。",
-      "vi": "- Dùng `results[].flagged` để kết luận. Kiểm tra mở rộng có thể đặt `flagged` true dù `categories` đều false.\n- `category_scores` từ 0 đến 1.\n- Gửi ảnh bằng `image_url` công khai. Endpoint này nhận văn bản hoặc `image_url`, không nhận tệp máy.\n- Tải ảnh mặc định tối đa 64 MB. Nội dung yêu cầu tối đa 128 MB.\n- Tính phí theo lần gọi. Số tiền bằng USD. Xem phí cuối trong nhật ký sử dụng."
+      "zh-TW": "",
+      "zh-CN": "",
+      "en": "",
+      "es": "",
+      "fr": "",
+      "ru": "",
+      "ja": "",
+      "vi": ""
     },
     "parameters": [
       {
@@ -270,14 +270,77 @@
       ]
     },
     "input_limits_i18n": {
-      "zh-TW": "文字或公網圖片網址；圖片下載預設上限 64 MB；請求內容上限 128 MB。不接受本機檔案上傳。",
-      "zh-CN": "文本或公网图片网址；图片下载默认上限 64 MB；请求内容上限 128 MB。不接受本机文件上传。",
-      "en": "Text or a public image URL. Image downloads default to 64 MB. Request bodies are limited to 128 MB. Local file upload is not accepted.",
-      "es": "Texto o URL pública de imagen. Descarga de imagen: 64 MB por defecto. Cuerpo: 128 MB. No se acepta archivo local.",
-      "fr": "Texte ou URL d'image publique. Téléchargement d'image : 64 Mo par défaut. Corps : 128 Mo. Pas de fichier local.",
-      "ru": "Текст или публичный URL изображения. Скачивание по умолчанию до 64 МБ. Тело запроса до 128 МБ. Локальный файл не принимается.",
-      "ja": "テキストまたは公開画像 URL。画像ダウンロードの既定上限は 64 MB。本文は 128 MB。ローカルファイルは不可。",
-      "vi": "Văn bản hoặc URL ảnh công khai. Tải ảnh mặc định 64 MB. Nội dung yêu cầu 128 MB. Không nhận tệp máy."
+      "zh-TW": "文字或公網圖片網址；圖片下載預設上限 64 MB。不接受本機檔案上傳。",
+      "zh-CN": "文本或公网图片网址；图片下载默认上限 64 MB。不接受本机文件上传。",
+      "en": "Text or a public image URL. Image downloads default to 64 MB. Local file upload is not accepted.",
+      "es": "Texto o URL pública de imagen. Descarga de imagen: 64 MB por defecto. No se acepta archivo local.",
+      "fr": "Texte ou URL d'image publique. Téléchargement d'image : 64 Mo par défaut. Pas de fichier local.",
+      "ru": "Текст или публичный URL изображения. Скачивание по умолчанию до 64 МБ. Локальный файл не принимается.",
+      "ja": "テキストまたは公開画像 URL。画像ダウンロードの既定上限は 64 MB。ローカルファイルは不可。",
+      "vi": "Văn bản hoặc URL ảnh công khai. Tải ảnh mặc định 64 MB. Không nhận tệp máy."
     }
+  },
+  "docs_layout": {
+    "limits": [
+      {
+        "preset": "input",
+        "value_i18n": {
+          "zh-TW": "文字，或公網圖片網址（`image_url`）；不接受本機檔案上傳",
+          "zh-CN": "文字，或公网图片网址（`image_url`）；不接受本机文件上传",
+          "en": "Text, or a public image URL (`image_url`); local file upload is not accepted",
+          "es": "Texto o una URL pública de imagen (`image_url`); no se acepta subir un archivo local",
+          "fr": "Texte, ou une URL d'image publique (`image_url`) ; l'envoi de fichier local n'est pas accepté",
+          "ru": "Текст или публичный URL изображения (`image_url`); локальная загрузка файла не принимается",
+          "ja": "テキスト、または公開画像 URL（`image_url`）。ローカルファイルのアップロードは不可",
+          "vi": "Văn bản, hoặc URL ảnh công khai (`image_url`); không nhận tải tệp cục bộ"
+        }
+      },
+      {
+        "label_i18n": {
+          "zh-TW": "圖片大小",
+          "zh-CN": "图片大小",
+          "en": "Image size",
+          "es": "Tamaño de imagen",
+          "fr": "Taille d'image",
+          "ru": "Размер изображения",
+          "ja": "画像サイズ",
+          "vi": "Kích thước ảnh"
+        },
+        "value_i18n": {
+          "zh-TW": "透過網址下載的圖片預設上限 64 MB",
+          "zh-CN": "通过网址下载的图片默认上限 64 MB",
+          "en": "Images downloaded from a URL are limited to 64 MB by default",
+          "es": "Las imágenes descargadas desde una URL tienen un límite predeterminado de 64 MB",
+          "fr": "Les images téléchargées depuis une URL sont limitées à 64 Mo par défaut",
+          "ru": "Изображения по URL по умолчанию ограничены 64 МБ",
+          "ja": "URL から取得する画像の既定上限は 64 MB",
+          "vi": "Ảnh tải từ URL mặc định giới hạn 64 MB"
+        }
+      }
+    ],
+    "faq": [
+      {
+        "q_i18n": {
+          "zh-TW": "`flagged` 為 true，但 `categories` 全為 false，是怎麼回事？",
+          "zh-CN": "`flagged` 为 true，但 `categories` 全为 false，是怎么回事？",
+          "en": "`flagged` is true but all `categories` are false. Why?",
+          "es": "`flagged` es true pero todas las `categories` son false. ¿Por qué?",
+          "fr": "`flagged` est vrai mais toutes les `categories` sont fausses. Pourquoi ?",
+          "ru": "`flagged` равен true, но все `categories` равны false. Почему?",
+          "ja": "`flagged` が true なのに `categories` がすべて false なのはなぜですか？",
+          "vi": "`flagged` là true nhưng mọi `categories` đều false. Vì sao?"
+        },
+        "a_i18n": {
+          "zh-TW": "擴充檢查（`checks`）命中時也會讓 `flagged` 為 true。是否命中請以 `results[].flagged` 為準。",
+          "zh-CN": "扩充检查（`checks`）命中时也会让 `flagged` 为 true。是否命中请以 `results[].flagged` 为准。",
+          "en": "A hit from the extra checks (`checks`) also sets `flagged` to true. Use `results[].flagged` as the verdict.",
+          "es": "Un acierto de las comprobaciones extra (`checks`) también pone `flagged` en true. Use `results[].flagged` como veredicto.",
+          "fr": "Un hit des contrôles supplémentaires (`checks`) met aussi `flagged` à vrai. Utilisez `results[].flagged` comme verdict.",
+          "ru": "Срабатывание дополнительных проверок (`checks`) тоже ставит `flagged` в true. Вердикт смотрите в `results[].flagged`.",
+          "ja": "追加チェック（`checks`）のヒットでも `flagged` は true になります。判定は `results[].flagged` を見てください。",
+          "vi": "Khi kiểm tra bổ sung (`checks`) khớp, `flagged` cũng thành true. Hãy lấy `results[].flagged` làm kết luận."
+        }
+      }
+    ]
   }
 }

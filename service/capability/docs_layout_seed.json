@@ -1,0 +1,1026 @@
+{
+  "video-watermark-remove": {
+    "variant_group": "video-watermark-remove",
+    "variant_order": 1,
+    "variant_label_i18n": {
+      "zh-TW": "全畫面版",
+      "zh-CN": "全画面版",
+      "en": "Full frame",
+      "es": "Fotograma completo",
+      "fr": "Plein cadre",
+      "ru": "Весь кадр",
+      "ja": "全画面",
+      "vi": "Toàn khung"
+    },
+    "group_compare_rows": [
+      {
+        "key": "scene",
+        "label_i18n": {
+          "zh-TW": "適合場景",
+          "zh-CN": "适合场景",
+          "en": "Best for",
+          "es": "Ideal para",
+          "fr": "Idéal pour",
+          "ru": "Подходит для",
+          "ja": "向いている場面",
+          "vi": "Phù hợp với"
+        }
+      },
+      {
+        "key": "region",
+        "label_i18n": {
+          "zh-TW": "是否需框選區域",
+          "zh-CN": "是否需框选区域",
+          "en": "Region required",
+          "es": "Región requerida",
+          "fr": "Zone requise",
+          "ru": "Нужна область",
+          "ja": "領域指定",
+          "vi": "Cần khoanh vùng"
+        }
+      }
+    ],
+    "compare_cells": {
+      "scene": {
+        "zh-TW": "飄動、半透明或大面積的浮水印",
+        "zh-CN": "飘动、半透明或大面积的浮水印",
+        "en": "Moving, translucent, or large watermarks",
+        "es": "Marcas móviles, translúcidas o grandes",
+        "fr": "Filigranes mobiles, translucides ou larges",
+        "ru": "Плавающие, полупрозрачные или крупные знаки",
+        "ja": "移動・半透明・広範囲の透かし",
+        "vi": "Watermark chuyển động, trong suốt hoặc diện rộng"
+      },
+      "region": {
+        "zh-TW": "不需要",
+        "zh-CN": "不需要",
+        "en": "Not required",
+        "es": "No requerida",
+        "fr": "Non requise",
+        "ru": "Не требуется",
+        "ja": "不要",
+        "vi": "Không cần"
+      }
+    },
+    "limits": [
+      {
+        "preset": "input",
+        "value_i18n": {
+          "zh-TW": "公網可直接下載的影片連結（`video_url`）",
+          "zh-CN": "公网可直接下载的视频链接（`video_url`）",
+          "en": "A publicly downloadable video URL (`video_url`)",
+          "es": "Una URL de vídeo pública y descargable (`video_url`)",
+          "fr": "Une URL vidéo publique et téléchargeable (`video_url`)",
+          "ru": "Публичная скачиваемая ссылка на видео (`video_url`)",
+          "ja": "公開かつ直接ダウンロードできる動画 URL（`video_url`）",
+          "vi": "Liên kết video công khai tải trực tiếp được (`video_url`)"
+        }
+      },
+      {
+        "preset": "max_duration",
+        "value_i18n": {
+          "zh-TW": "設 `auto_segment=true` 可自動切片，最長 3600 秒",
+          "zh-CN": "设 `auto_segment=true` 可自动切片，最长 3600 秒",
+          "en": "Up to 3600 seconds with `auto_segment=true` (automatic splitting)",
+          "es": "Hasta 3600 segundos con `auto_segment=true` (corte automático)",
+          "fr": "Jusqu'à 3600 secondes avec `auto_segment=true` (découpe automatique)",
+          "ru": "До 3600 секунд при `auto_segment=true` (автонарезка)",
+          "ja": "`auto_segment=true` で自動分割、最大 3600 秒",
+          "vi": "Tối đa 3600 giây với `auto_segment=true` (tự cắt)"
+        }
+      },
+      {
+        "preset": "retention",
+        "value_i18n": {
+          "zh-TW": "完成後保留 {hours} 小時，請盡快下載",
+          "zh-CN": "完成后保留 {hours} 小时，请尽快下载",
+          "en": "Kept for {hours} hours after completion; download promptly",
+          "es": "Se conserva {hours} horas tras completar; descárguelo pronto",
+          "fr": "Conservé {hours} heures après la fin ; téléchargez rapidement",
+          "ru": "Хранится {hours} часов после завершения; скачайте сразу",
+          "ja": "完了後 {hours} 時間保持。早めにダウンロードしてください",
+          "vi": "Giữ {hours} giờ sau khi hoàn tất; hãy tải xuống sớm"
+        }
+      }
+    ],
+    "faq": [
+      {
+        "q_i18n": {
+          "zh-TW": "重複提交同一個請求會再扣費嗎？",
+          "zh-CN": "重复提交同一个请求会再扣费吗？",
+          "en": "Does submitting the same request again charge again?",
+          "es": "¿Volver a enviar la misma petición cobra de nuevo?",
+          "fr": "Un nouvel envoi de la même requête est-il facturé à nouveau ?",
+          "ru": "Повторная отправка того же запроса списывает оплату снова?",
+          "ja": "同じリクエストを再送信すると再度課金されますか？",
+          "vi": "Gửi lại cùng một yêu cầu có bị tính phí lại không?"
+        },
+        "a_i18n": {
+          "zh-TW": "會。每次提交都會建立一個新任務，並依規則預扣與結算。",
+          "zh-CN": "会。每次提交都会建立一个新任务，并依规则预扣与结算。",
+          "en": "Yes. Each submission creates a new task and is held and settled under the billing rules.",
+          "es": "Sí. Cada envío crea una tarea nueva y se retiene y liquida según las reglas de cobro.",
+          "fr": "Oui. Chaque envoi crée une nouvelle tâche, retenue et réglée selon les règles de facturation.",
+          "ru": "Да. Каждая отправка создаёт новую задачу, удерживает и списывает оплату по правилам.",
+          "ja": "はい。送信のたびに新しいタスクが作られ、課金ルールに従って預かりと精算が行われます。",
+          "vi": "Có. Mỗi lần gửi tạo một tác vụ mới và được giữ phí rồi quyết toán theo quy tắc."
+        }
+      },
+      {
+        "q_i18n": {
+          "zh-TW": "`client_request_id` 可以避免重複扣費嗎？",
+          "zh-CN": "`client_request_id` 可以避免重复扣费吗？",
+          "en": "Does `client_request_id` prevent duplicate charges?",
+          "es": "¿`client_request_id` evita cobros duplicados?",
+          "fr": "`client_request_id` empêche-t-il une double facturation ?",
+          "ru": "Предотвращает ли `client_request_id` повторное списание?",
+          "ja": "`client_request_id` で重複課金を防げますか？",
+          "vi": "`client_request_id` có tránh bị tính phí trùng không?"
+        },
+        "a_i18n": {
+          "zh-TW": "不能。`client_request_id` 只方便你對帳，用相同值再次提交仍會建立新任務並扣費。請在自己的系統中記錄已提交的任務 `id`。",
+          "zh-CN": "不能。`client_request_id` 只方便你对账，用相同值再次提交仍会建立新任务并扣费。请在自己的系统中记录已提交的任务 `id`。",
+          "en": "No. `client_request_id` is only for reconciliation; submitting again with the same value still creates a new billed task. Record the returned task `id` in your own system.",
+          "es": "No. `client_request_id` solo sirve para conciliar; reenviar el mismo valor crea otra tarea cobrada. Guarde el `id` de la tarea en su sistema.",
+          "fr": "Non. `client_request_id` sert seulement au rapprochement ; renvoyer la même valeur crée une nouvelle tâche facturée. Enregistrez l'`id` renvoyé dans votre système.",
+          "ru": "Нет. `client_request_id` нужен только для сверки; повтор с тем же значением создаёт новую платную задачу. Сохраните возвращённый `id` в своей системе.",
+          "ja": "いいえ。`client_request_id` は照合用です。同じ値で再送すると新しいタスクが作られ課金されます。返されたタスク `id` を自分のシステムに記録してください。",
+          "vi": "Không. `client_request_id` chỉ để đối soát; gửi lại cùng giá trị vẫn tạo tác vụ mới và bị tính phí. Hãy lưu `id` tác vụ trả về trong hệ thống của bạn."
+        }
+      },
+      {
+        "q_i18n": {
+          "zh-TW": "查詢時回傳 `task_not_found` 怎麼辦？",
+          "zh-CN": "查询时返回 `task_not_found` 怎么办？",
+          "en": "What if polling returns `task_not_found`?",
+          "es": "¿Qué hacer si la consulta devuelve `task_not_found`?",
+          "fr": "Que faire si l'interrogation renvoie `task_not_found` ?",
+          "ru": "Что делать, если опрос возвращает `task_not_found`?",
+          "ja": "照会で `task_not_found` が返ったらどうしますか？",
+          "vi": "Nếu hỏi trạng thái trả về `task_not_found` thì làm gì?"
+        },
+        "a_i18n": {
+          "zh-TW": "請先確認使用的任務 `id` 是否為提交時回傳的原任務 `id`，以及 API 金鑰是否屬於提交任務的帳號。結果超過保留期限也會回傳此錯誤。確認之前不要直接重新提交，以免重複扣費。",
+          "zh-CN": "请先确认使用的任务 `id` 是否为提交时返回的原任务 `id`，以及 API 密钥是否属于提交任务的账号。结果超过保留期限也会返回此错误。确认之前不要直接重新提交，以免重复扣费。",
+          "en": "Check that the task `id` is the one returned at submission and that the API key belongs to the account that submitted it. An expired result also returns this error. Do not resubmit before checking, to avoid duplicate charges.",
+          "es": "Compruebe que el `id` es el devuelto al enviar y que la clave pertenece a la cuenta que envió la tarea. Un resultado caducado también devuelve este error. No reenvíe antes de comprobarlo.",
+          "fr": "Vérifiez que l'`id` est celui renvoyé à l'envoi et que la clé appartient au compte qui a soumis la tâche. Un résultat expiré renvoie aussi cette erreur. Ne renvoyez pas avant d'avoir vérifié.",
+          "ru": "Проверьте, что `id` совпадает с возвращённым при отправке и что ключ принадлежит аккаунту отправителя. Истёкший результат тоже даёт эту ошибку. Не отправляйте повторно до проверки.",
+          "ja": "送信時に返されたタスク `id` か、送信したアカウントの API キーかを確認してください。保存期限切れでもこのエラーになります。確認前に再送しないでください。",
+          "vi": "Hãy kiểm tra `id` tác vụ có phải id trả về lúc gửi và khóa API thuộc tài khoản đã gửi. Kết quả hết hạn cũng trả lỗi này. Đừng gửi lại trước khi kiểm tra."
+        }
+      }
+    ]
+  },
+  "video-watermark-remove-audit": {
+    "variant_group": "video-watermark-remove",
+    "variant_order": 2,
+    "variant_label_i18n": {
+      "zh-TW": "局部重繪版",
+      "zh-CN": "局部重绘版",
+      "en": "Local redraw",
+      "es": "Redibujo local",
+      "fr": "Redessin local",
+      "ru": "Локальная перерисовка",
+      "ja": "局所再描画",
+      "vi": "Vẽ lại cục bộ"
+    },
+    "compare_cells": {
+      "scene": {
+        "zh-TW": "只重繪指定區域，保留其餘畫面",
+        "zh-CN": "只重绘指定区域，保留其余画面",
+        "en": "Redraws only the marked region and keeps the rest of the frame",
+        "es": "Redibuja solo la región marcada y conserva el resto",
+        "fr": "Redessine seulement la zone marquée et conserve le reste",
+        "ru": "Перерисовывает только указанную область и сохраняет остальное",
+        "ja": "指定領域だけを再描画し、残りの画面を残します",
+        "vi": "Chỉ vẽ lại vùng đã chọn và giữ phần còn lại"
+      },
+      "region": {
+        "zh-TW": "需要，框選浮水印區域",
+        "zh-CN": "需要，框选浮水印区域",
+        "en": "Required: mark the watermark region",
+        "es": "Requerida: marque la región de la marca",
+        "fr": "Requise : marquez la zone du filigrane",
+        "ru": "Требуется: укажите область знака",
+        "ja": "必要。透かし領域を指定",
+        "vi": "Cần khoanh vùng watermark"
+      }
+    },
+    "limits": [
+      {
+        "preset": "input",
+        "value_i18n": {
+          "zh-TW": "公網可直接下載的影片連結（`video_url`）",
+          "zh-CN": "公网可直接下载的视频链接（`video_url`）",
+          "en": "A publicly downloadable video URL (`video_url`)",
+          "es": "Una URL de vídeo pública y descargable (`video_url`)",
+          "fr": "Une URL vidéo publique et téléchargeable (`video_url`)",
+          "ru": "Публичная скачиваемая ссылка на видео (`video_url`)",
+          "ja": "公開かつ直接ダウンロードできる動画 URL（`video_url`）",
+          "vi": "Liên kết video công khai tải trực tiếp được (`video_url`)"
+        }
+      },
+      {
+        "preset": "retention",
+        "value_i18n": {
+          "zh-TW": "完成後保留 {hours} 小時，請盡快下載",
+          "zh-CN": "完成后保留 {hours} 小时，请尽快下载",
+          "en": "Kept for {hours} hours after completion; download promptly",
+          "es": "Se conserva {hours} horas tras completar; descárguelo pronto",
+          "fr": "Conservé {hours} heures après la fin ; téléchargez rapidement",
+          "ru": "Хранится {hours} часов после завершения; скачайте сразу",
+          "ja": "完了後 {hours} 時間保持。早めにダウンロードしてください",
+          "vi": "Giữ {hours} giờ sau khi hoàn tất; hãy tải xuống sớm"
+        }
+      }
+    ],
+    "faq": [
+      {
+        "q_i18n": {
+          "zh-TW": "重複提交同一個請求會再扣費嗎？",
+          "zh-CN": "重复提交同一个请求会再扣费吗？",
+          "en": "Does submitting the same request again charge again?",
+          "es": "¿Volver a enviar la misma petición cobra de nuevo?",
+          "fr": "Un nouvel envoi de la même requête est-il facturé à nouveau ?",
+          "ru": "Повторная отправка того же запроса списывает оплату снова?",
+          "ja": "同じリクエストを再送信すると再度課金されますか？",
+          "vi": "Gửi lại cùng một yêu cầu có bị tính phí lại không?"
+        },
+        "a_i18n": {
+          "zh-TW": "會。每次提交都會建立一個新任務，並依規則預扣與結算。",
+          "zh-CN": "会。每次提交都会建立一个新任务，并依规则预扣与结算。",
+          "en": "Yes. Each submission creates a new task and is held and settled under the billing rules.",
+          "es": "Sí. Cada envío crea una tarea nueva y se retiene y liquida según las reglas de cobro.",
+          "fr": "Oui. Chaque envoi crée une nouvelle tâche, retenue et réglée selon les règles de facturation.",
+          "ru": "Да. Каждая отправка создаёт новую задачу, удерживает и списывает оплату по правилам.",
+          "ja": "はい。送信のたびに新しいタスクが作られ、課金ルールに従って預かりと精算が行われます。",
+          "vi": "Có. Mỗi lần gửi tạo một tác vụ mới và được giữ phí rồi quyết toán theo quy tắc."
+        }
+      },
+      {
+        "q_i18n": {
+          "zh-TW": "`client_request_id` 可以避免重複扣費嗎？",
+          "zh-CN": "`client_request_id` 可以避免重复扣费吗？",
+          "en": "Does `client_request_id` prevent duplicate charges?",
+          "es": "¿`client_request_id` evita cobros duplicados?",
+          "fr": "`client_request_id` empêche-t-il une double facturation ?",
+          "ru": "Предотвращает ли `client_request_id` повторное списание?",
+          "ja": "`client_request_id` で重複課金を防げますか？",
+          "vi": "`client_request_id` có tránh bị tính phí trùng không?"
+        },
+        "a_i18n": {
+          "zh-TW": "不能。`client_request_id` 只方便你對帳，用相同值再次提交仍會建立新任務並扣費。請在自己的系統中記錄已提交的任務 `id`。",
+          "zh-CN": "不能。`client_request_id` 只方便你对账，用相同值再次提交仍会建立新任务并扣费。请在自己的系统中记录已提交的任务 `id`。",
+          "en": "No. `client_request_id` is only for reconciliation; submitting again with the same value still creates a new billed task. Record the returned task `id` in your own system.",
+          "es": "No. `client_request_id` solo sirve para conciliar; reenviar el mismo valor crea otra tarea cobrada. Guarde el `id` de la tarea en su sistema.",
+          "fr": "Non. `client_request_id` sert seulement au rapprochement ; renvoyer la même valeur crée une nouvelle tâche facturée. Enregistrez l'`id` renvoyé dans votre système.",
+          "ru": "Нет. `client_request_id` нужен только для сверки; повтор с тем же значением создаёт новую платную задачу. Сохраните возвращённый `id` в своей системе.",
+          "ja": "いいえ。`client_request_id` は照合用です。同じ値で再送すると新しいタスクが作られ課金されます。返されたタスク `id` を自分のシステムに記録してください。",
+          "vi": "Không. `client_request_id` chỉ để đối soát; gửi lại cùng giá trị vẫn tạo tác vụ mới và bị tính phí. Hãy lưu `id` tác vụ trả về trong hệ thống của bạn."
+        }
+      },
+      {
+        "q_i18n": {
+          "zh-TW": "查詢時回傳 `task_not_found` 怎麼辦？",
+          "zh-CN": "查询时返回 `task_not_found` 怎么办？",
+          "en": "What if polling returns `task_not_found`?",
+          "es": "¿Qué hacer si la consulta devuelve `task_not_found`?",
+          "fr": "Que faire si l'interrogation renvoie `task_not_found` ?",
+          "ru": "Что делать, если опрос возвращает `task_not_found`?",
+          "ja": "照会で `task_not_found` が返ったらどうしますか？",
+          "vi": "Nếu hỏi trạng thái trả về `task_not_found` thì làm gì?"
+        },
+        "a_i18n": {
+          "zh-TW": "請先確認使用的任務 `id` 是否為提交時回傳的原任務 `id`，以及 API 金鑰是否屬於提交任務的帳號。結果超過保留期限也會回傳此錯誤。確認之前不要直接重新提交，以免重複扣費。",
+          "zh-CN": "请先确认使用的任务 `id` 是否为提交时返回的原任务 `id`，以及 API 密钥是否属于提交任务的账号。结果超过保留期限也会返回此错误。确认之前不要直接重新提交，以免重复扣费。",
+          "en": "Check that the task `id` is the one returned at submission and that the API key belongs to the account that submitted it. An expired result also returns this error. Do not resubmit before checking, to avoid duplicate charges.",
+          "es": "Compruebe que el `id` es el devuelto al enviar y que la clave pertenece a la cuenta que envió la tarea. Un resultado caducado también devuelve este error. No reenvíe antes de comprobarlo.",
+          "fr": "Vérifiez que l'`id` est celui renvoyé à l'envoi et que la clé appartient au compte qui a soumis la tâche. Un résultat expiré renvoie aussi cette erreur. Ne renvoyez pas avant d'avoir vérifié.",
+          "ru": "Проверьте, что `id` совпадает с возвращённым при отправке и что ключ принадлежит аккаунту отправителя. Истёкший результат тоже даёт эту ошибку. Не отправляйте повторно до проверки.",
+          "ja": "送信時に返されたタスク `id` か、送信したアカウントの API キーかを確認してください。保存期限切れでもこのエラーになります。確認前に再送しないでください。",
+          "vi": "Hãy kiểm tra `id` tác vụ có phải id trả về lúc gửi và khóa API thuộc tài khoản đã gửi. Kết quả hết hạn cũng trả lỗi này. Đừng gửi lại trước khi kiểm tra."
+        }
+      }
+    ]
+  },
+  "video-watermark-remove-vsr": {
+    "variant_group": "video-watermark-remove",
+    "variant_order": 3,
+    "variant_label_i18n": {
+      "zh-TW": "極速遮罩版",
+      "zh-CN": "极速遮罩版",
+      "en": "Fast mask",
+      "es": "Máscara rápida",
+      "fr": "Masque rapide",
+      "ru": "Быстрая маска",
+      "ja": "高速マスク",
+      "vi": "Mặt nạ nhanh"
+    },
+    "compare_cells": {
+      "scene": {
+        "zh-TW": "固定位置的角落標誌",
+        "zh-CN": "固定位置的角落标志",
+        "en": "Fixed corner logos",
+        "es": "Logotipos fijos de esquina",
+        "fr": "Logos d'angle fixes",
+        "ru": "Фиксированные угловые логотипы",
+        "ja": "固定位置の隅のロゴ",
+        "vi": "Logo góc cố định"
+      },
+      "region": {
+        "zh-TW": "需要，提供矩形區域",
+        "zh-CN": "需要，提供矩形区域",
+        "en": "Required: provide a rectangle",
+        "es": "Requerida: indique un rectángulo",
+        "fr": "Requise : fournissez un rectangle",
+        "ru": "Требуется: укажите прямоугольник",
+        "ja": "必要。矩形領域を指定",
+        "vi": "Cần cung cấp vùng chữ nhật"
+      }
+    },
+    "limits": [
+      {
+        "preset": "input",
+        "value_i18n": {
+          "zh-TW": "公網可直接下載的影片連結（`video_url`）",
+          "zh-CN": "公网可直接下载的视频链接（`video_url`）",
+          "en": "A publicly downloadable video URL (`video_url`)",
+          "es": "Una URL de vídeo pública y descargable (`video_url`)",
+          "fr": "Une URL vidéo publique et téléchargeable (`video_url`)",
+          "ru": "Публичная скачиваемая ссылка на видео (`video_url`)",
+          "ja": "公開かつ直接ダウンロードできる動画 URL（`video_url`）",
+          "vi": "Liên kết video công khai tải trực tiếp được (`video_url`)"
+        }
+      },
+      {
+        "label_i18n": {
+          "zh-TW": "區域座標",
+          "zh-CN": "区域坐标",
+          "en": "Region",
+          "es": "Región",
+          "fr": "Zone",
+          "ru": "Область",
+          "ja": "領域座標",
+          "vi": "Tọa độ vùng"
+        },
+        "value_i18n": {
+          "zh-TW": "`region_x`、`region_y`、`region_width`、`region_height`，以畫面寬高比例表示，範圍 0–1",
+          "zh-CN": "`region_x`、`region_y`、`region_width`、`region_height`，以画面宽高比例表示，范围 0–1",
+          "en": "`region_x`, `region_y`, `region_width`, `region_height` as fractions of frame width and height, 0–1",
+          "es": "`region_x`, `region_y`, `region_width`, `region_height` como fracciones del ancho y alto, 0–1",
+          "fr": "`region_x`, `region_y`, `region_width`, `region_height` en fractions de largeur et hauteur, 0–1",
+          "ru": "`region_x`, `region_y`, `region_width`, `region_height` как доли ширины и высоты кадра, 0–1",
+          "ja": "`region_x`、`region_y`、`region_width`、`region_height`。画面の幅と高さに対する比率、0〜1",
+          "vi": "`region_x`, `region_y`, `region_width`, `region_height` theo tỉ lệ chiều rộng và cao khung, 0–1"
+        }
+      },
+      {
+        "preset": "retention",
+        "value_i18n": {
+          "zh-TW": "完成後保留 {hours} 小時，請盡快下載",
+          "zh-CN": "完成后保留 {hours} 小时，请尽快下载",
+          "en": "Kept for {hours} hours after completion; download promptly",
+          "es": "Se conserva {hours} horas tras completar; descárguelo pronto",
+          "fr": "Conservé {hours} heures après la fin ; téléchargez rapidement",
+          "ru": "Хранится {hours} часов после завершения; скачайте сразу",
+          "ja": "完了後 {hours} 時間保持。早めにダウンロードしてください",
+          "vi": "Giữ {hours} giờ sau khi hoàn tất; hãy tải xuống sớm"
+        }
+      }
+    ],
+    "faq": [
+      {
+        "q_i18n": {
+          "zh-TW": "重複提交同一個請求會再扣費嗎？",
+          "zh-CN": "重复提交同一个请求会再扣费吗？",
+          "en": "Does submitting the same request again charge again?",
+          "es": "¿Volver a enviar la misma petición cobra de nuevo?",
+          "fr": "Un nouvel envoi de la même requête est-il facturé à nouveau ?",
+          "ru": "Повторная отправка того же запроса списывает оплату снова?",
+          "ja": "同じリクエストを再送信すると再度課金されますか？",
+          "vi": "Gửi lại cùng một yêu cầu có bị tính phí lại không?"
+        },
+        "a_i18n": {
+          "zh-TW": "會。每次提交都會建立一個新任務，並依規則預扣與結算。",
+          "zh-CN": "会。每次提交都会建立一个新任务，并依规则预扣与结算。",
+          "en": "Yes. Each submission creates a new task and is held and settled under the billing rules.",
+          "es": "Sí. Cada envío crea una tarea nueva y se retiene y liquida según las reglas de cobro.",
+          "fr": "Oui. Chaque envoi crée une nouvelle tâche, retenue et réglée selon les règles de facturation.",
+          "ru": "Да. Каждая отправка создаёт новую задачу, удерживает и списывает оплату по правилам.",
+          "ja": "はい。送信のたびに新しいタスクが作られ、課金ルールに従って預かりと精算が行われます。",
+          "vi": "Có. Mỗi lần gửi tạo một tác vụ mới và được giữ phí rồi quyết toán theo quy tắc."
+        }
+      },
+      {
+        "q_i18n": {
+          "zh-TW": "`client_request_id` 可以避免重複扣費嗎？",
+          "zh-CN": "`client_request_id` 可以避免重复扣费吗？",
+          "en": "Does `client_request_id` prevent duplicate charges?",
+          "es": "¿`client_request_id` evita cobros duplicados?",
+          "fr": "`client_request_id` empêche-t-il une double facturation ?",
+          "ru": "Предотвращает ли `client_request_id` повторное списание?",
+          "ja": "`client_request_id` で重複課金を防げますか？",
+          "vi": "`client_request_id` có tránh bị tính phí trùng không?"
+        },
+        "a_i18n": {
+          "zh-TW": "不能。`client_request_id` 只方便你對帳，用相同值再次提交仍會建立新任務並扣費。請在自己的系統中記錄已提交的任務 `id`。",
+          "zh-CN": "不能。`client_request_id` 只方便你对账，用相同值再次提交仍会建立新任务并扣费。请在自己的系统中记录已提交的任务 `id`。",
+          "en": "No. `client_request_id` is only for reconciliation; submitting again with the same value still creates a new billed task. Record the returned task `id` in your own system.",
+          "es": "No. `client_request_id` solo sirve para conciliar; reenviar el mismo valor crea otra tarea cobrada. Guarde el `id` de la tarea en su sistema.",
+          "fr": "Non. `client_request_id` sert seulement au rapprochement ; renvoyer la même valeur crée une nouvelle tâche facturée. Enregistrez l'`id` renvoyé dans votre système.",
+          "ru": "Нет. `client_request_id` нужен только для сверки; повтор с тем же значением создаёт новую платную задачу. Сохраните возвращённый `id` в своей системе.",
+          "ja": "いいえ。`client_request_id` は照合用です。同じ値で再送すると新しいタスクが作られ課金されます。返されたタスク `id` を自分のシステムに記録してください。",
+          "vi": "Không. `client_request_id` chỉ để đối soát; gửi lại cùng giá trị vẫn tạo tác vụ mới và bị tính phí. Hãy lưu `id` tác vụ trả về trong hệ thống của bạn."
+        }
+      },
+      {
+        "q_i18n": {
+          "zh-TW": "查詢時回傳 `task_not_found` 怎麼辦？",
+          "zh-CN": "查询时返回 `task_not_found` 怎么办？",
+          "en": "What if polling returns `task_not_found`?",
+          "es": "¿Qué hacer si la consulta devuelve `task_not_found`?",
+          "fr": "Que faire si l'interrogation renvoie `task_not_found` ?",
+          "ru": "Что делать, если опрос возвращает `task_not_found`?",
+          "ja": "照会で `task_not_found` が返ったらどうしますか？",
+          "vi": "Nếu hỏi trạng thái trả về `task_not_found` thì làm gì?"
+        },
+        "a_i18n": {
+          "zh-TW": "請先確認使用的任務 `id` 是否為提交時回傳的原任務 `id`，以及 API 金鑰是否屬於提交任務的帳號。結果超過保留期限也會回傳此錯誤。確認之前不要直接重新提交，以免重複扣費。",
+          "zh-CN": "请先确认使用的任务 `id` 是否为提交时返回的原任务 `id`，以及 API 密钥是否属于提交任务的账号。结果超过保留期限也会返回此错误。确认之前不要直接重新提交，以免重复扣费。",
+          "en": "Check that the task `id` is the one returned at submission and that the API key belongs to the account that submitted it. An expired result also returns this error. Do not resubmit before checking, to avoid duplicate charges.",
+          "es": "Compruebe que el `id` es el devuelto al enviar y que la clave pertenece a la cuenta que envió la tarea. Un resultado caducado también devuelve este error. No reenvíe antes de comprobarlo.",
+          "fr": "Vérifiez que l'`id` est celui renvoyé à l'envoi et que la clé appartient au compte qui a soumis la tâche. Un résultat expiré renvoie aussi cette erreur. Ne renvoyez pas avant d'avoir vérifié.",
+          "ru": "Проверьте, что `id` совпадает с возвращённым при отправке и что ключ принадлежит аккаунту отправителя. Истёкший результат тоже даёт эту ошибку. Не отправляйте повторно до проверки.",
+          "ja": "送信時に返されたタスク `id` か、送信したアカウントの API キーかを確認してください。保存期限切れでもこのエラーになります。確認前に再送しないでください。",
+          "vi": "Hãy kiểm tra `id` tác vụ có phải id trả về lúc gửi và khóa API thuộc tài khoản đã gửi. Kết quả hết hạn cũng trả lỗi này. Đừng gửi lại trước khi kiểm tra."
+        }
+      }
+    ]
+  },
+  "video-upscale": {
+    "limits": [
+      {
+        "preset": "input",
+        "value_i18n": {
+          "zh-TW": "公網可直接下載的影片連結（`video_url`）",
+          "zh-CN": "公网可直接下载的视频链接（`video_url`）",
+          "en": "A publicly downloadable video URL (`video_url`)",
+          "es": "Una URL de vídeo pública y descargable (`video_url`)",
+          "fr": "Une URL vidéo publique et téléchargeable (`video_url`)",
+          "ru": "Публичная скачиваемая ссылка на видео (`video_url`)",
+          "ja": "公開かつ直接ダウンロードできる動画 URL（`video_url`）",
+          "vi": "Liên kết video công khai tải trực tiếp được (`video_url`)"
+        }
+      },
+      {
+        "preset": "retention",
+        "value_i18n": {
+          "zh-TW": "完成後保留 {hours} 小時，請盡快下載",
+          "zh-CN": "完成后保留 {hours} 小时，请尽快下载",
+          "en": "Kept for {hours} hours after completion; download promptly",
+          "es": "Se conserva {hours} horas tras completar; descárguelo pronto",
+          "fr": "Conservé {hours} heures après la fin ; téléchargez rapidement",
+          "ru": "Хранится {hours} часов после завершения; скачайте сразу",
+          "ja": "完了後 {hours} 時間保持。早めにダウンロードしてください",
+          "vi": "Giữ {hours} giờ sau khi hoàn tất; hãy tải xuống sớm"
+        }
+      }
+    ],
+    "faq": [
+      {
+        "q_i18n": {
+          "zh-TW": "重複提交同一個請求會再扣費嗎？",
+          "zh-CN": "重复提交同一个请求会再扣费吗？",
+          "en": "Does submitting the same request again charge again?",
+          "es": "¿Volver a enviar la misma petición cobra de nuevo?",
+          "fr": "Un nouvel envoi de la même requête est-il facturé à nouveau ?",
+          "ru": "Повторная отправка того же запроса списывает оплату снова?",
+          "ja": "同じリクエストを再送信すると再度課金されますか？",
+          "vi": "Gửi lại cùng một yêu cầu có bị tính phí lại không?"
+        },
+        "a_i18n": {
+          "zh-TW": "會。每次提交都會建立一個新任務，並依規則預扣與結算。",
+          "zh-CN": "会。每次提交都会建立一个新任务，并依规则预扣与结算。",
+          "en": "Yes. Each submission creates a new task and is held and settled under the billing rules.",
+          "es": "Sí. Cada envío crea una tarea nueva y se retiene y liquida según las reglas de cobro.",
+          "fr": "Oui. Chaque envoi crée une nouvelle tâche, retenue et réglée selon les règles de facturation.",
+          "ru": "Да. Каждая отправка создаёт новую задачу, удерживает и списывает оплату по правилам.",
+          "ja": "はい。送信のたびに新しいタスクが作られ、課金ルールに従って預かりと精算が行われます。",
+          "vi": "Có. Mỗi lần gửi tạo một tác vụ mới và được giữ phí rồi quyết toán theo quy tắc."
+        }
+      },
+      {
+        "q_i18n": {
+          "zh-TW": "`client_request_id` 可以避免重複扣費嗎？",
+          "zh-CN": "`client_request_id` 可以避免重复扣费吗？",
+          "en": "Does `client_request_id` prevent duplicate charges?",
+          "es": "¿`client_request_id` evita cobros duplicados?",
+          "fr": "`client_request_id` empêche-t-il une double facturation ?",
+          "ru": "Предотвращает ли `client_request_id` повторное списание?",
+          "ja": "`client_request_id` で重複課金を防げますか？",
+          "vi": "`client_request_id` có tránh bị tính phí trùng không?"
+        },
+        "a_i18n": {
+          "zh-TW": "不能。`client_request_id` 只方便你對帳，用相同值再次提交仍會建立新任務並扣費。請在自己的系統中記錄已提交的任務 `id`。",
+          "zh-CN": "不能。`client_request_id` 只方便你对账，用相同值再次提交仍会建立新任务并扣费。请在自己的系统中记录已提交的任务 `id`。",
+          "en": "No. `client_request_id` is only for reconciliation; submitting again with the same value still creates a new billed task. Record the returned task `id` in your own system.",
+          "es": "No. `client_request_id` solo sirve para conciliar; reenviar el mismo valor crea otra tarea cobrada. Guarde el `id` de la tarea en su sistema.",
+          "fr": "Non. `client_request_id` sert seulement au rapprochement ; renvoyer la même valeur crée une nouvelle tâche facturée. Enregistrez l'`id` renvoyé dans votre système.",
+          "ru": "Нет. `client_request_id` нужен только для сверки; повтор с тем же значением создаёт новую платную задачу. Сохраните возвращённый `id` в своей системе.",
+          "ja": "いいえ。`client_request_id` は照合用です。同じ値で再送すると新しいタスクが作られ課金されます。返されたタスク `id` を自分のシステムに記録してください。",
+          "vi": "Không. `client_request_id` chỉ để đối soát; gửi lại cùng giá trị vẫn tạo tác vụ mới và bị tính phí. Hãy lưu `id` tác vụ trả về trong hệ thống của bạn."
+        }
+      },
+      {
+        "q_i18n": {
+          "zh-TW": "查詢時回傳 `task_not_found` 怎麼辦？",
+          "zh-CN": "查询时返回 `task_not_found` 怎么办？",
+          "en": "What if polling returns `task_not_found`?",
+          "es": "¿Qué hacer si la consulta devuelve `task_not_found`?",
+          "fr": "Que faire si l'interrogation renvoie `task_not_found` ?",
+          "ru": "Что делать, если опрос возвращает `task_not_found`?",
+          "ja": "照会で `task_not_found` が返ったらどうしますか？",
+          "vi": "Nếu hỏi trạng thái trả về `task_not_found` thì làm gì?"
+        },
+        "a_i18n": {
+          "zh-TW": "請先確認使用的任務 `id` 是否為提交時回傳的原任務 `id`，以及 API 金鑰是否屬於提交任務的帳號。結果超過保留期限也會回傳此錯誤。確認之前不要直接重新提交，以免重複扣費。",
+          "zh-CN": "请先确认使用的任务 `id` 是否为提交时返回的原任务 `id`，以及 API 密钥是否属于提交任务的账号。结果超过保留期限也会返回此错误。确认之前不要直接重新提交，以免重复扣费。",
+          "en": "Check that the task `id` is the one returned at submission and that the API key belongs to the account that submitted it. An expired result also returns this error. Do not resubmit before checking, to avoid duplicate charges.",
+          "es": "Compruebe que el `id` es el devuelto al enviar y que la clave pertenece a la cuenta que envió la tarea. Un resultado caducado también devuelve este error. No reenvíe antes de comprobarlo.",
+          "fr": "Vérifiez que l'`id` est celui renvoyé à l'envoi et que la clé appartient au compte qui a soumis la tâche. Un résultat expiré renvoie aussi cette erreur. Ne renvoyez pas avant d'avoir vérifié.",
+          "ru": "Проверьте, что `id` совпадает с возвращённым при отправке и что ключ принадлежит аккаунту отправителя. Истёкший результат тоже даёт эту ошибку. Не отправляйте повторно до проверки.",
+          "ja": "送信時に返されたタスク `id` か、送信したアカウントの API キーかを確認してください。保存期限切れでもこのエラーになります。確認前に再送しないでください。",
+          "vi": "Hãy kiểm tra `id` tác vụ có phải id trả về lúc gửi và khóa API thuộc tài khoản đã gửi. Kết quả hết hạn cũng trả lỗi này. Đừng gửi lại trước khi kiểm tra."
+        }
+      }
+    ]
+  },
+  "video-subtitle-render": {
+    "limits": [
+      {
+        "preset": "input",
+        "value_i18n": {
+          "zh-TW": "公網可直接下載的影片連結（`video_url`），影片不超過 2 GB",
+          "zh-CN": "公网可直接下载的视频链接（`video_url`），视频不超过 2 GB",
+          "en": "A publicly downloadable video URL (`video_url`), up to 2 GB",
+          "es": "Una URL de vídeo pública (`video_url`), hasta 2 GB",
+          "fr": "Une URL vidéo publique (`video_url`), jusqu'à 2 Go",
+          "ru": "Публичная ссылка на видео (`video_url`), до 2 ГБ",
+          "ja": "公開ダウンロード可能な動画 URL（`video_url`）。動画は 2 GB まで",
+          "vi": "Liên kết video công khai (`video_url`), tối đa 2 GB"
+        }
+      },
+      {
+        "label_i18n": {
+          "zh-TW": "字幕條目",
+          "zh-CN": "字幕条目",
+          "en": "Cues",
+          "es": "Subtítulos",
+          "fr": "Sous-titres",
+          "ru": "Реплики",
+          "ja": "字幕件数",
+          "vi": "Mục phụ đề"
+        },
+        "value_i18n": {
+          "zh-TW": "1–3000 條，時間單位毫秒（`start_ms`、`end_ms`）",
+          "zh-CN": "1–3000 条，时间单位毫秒（`start_ms`、`end_ms`）",
+          "en": "1–3000 cues, times in milliseconds (`start_ms`, `end_ms`)",
+          "es": "1–3000 subtítulos, tiempos en milisegundos (`start_ms`, `end_ms`)",
+          "fr": "1–3000 sous-titres, temps en millisecondes (`start_ms`, `end_ms`)",
+          "ru": "1–3000 реплик, время в миллисекундах (`start_ms`, `end_ms`)",
+          "ja": "1〜3000 件。時間はミリ秒（`start_ms`、`end_ms`）",
+          "vi": "1–3000 mục, thời gian tính bằng mili giây (`start_ms`, `end_ms`)"
+        }
+      },
+      {
+        "preset": "retention",
+        "value_i18n": {
+          "zh-TW": "完成後保留 {hours} 小時，請盡快下載",
+          "zh-CN": "完成后保留 {hours} 小时，请尽快下载",
+          "en": "Kept for {hours} hours after completion; download promptly",
+          "es": "Se conserva {hours} horas tras completar; descárguelo pronto",
+          "fr": "Conservé {hours} heures après la fin ; téléchargez rapidement",
+          "ru": "Хранится {hours} часов после завершения; скачайте сразу",
+          "ja": "完了後 {hours} 時間保持。早めにダウンロードしてください",
+          "vi": "Giữ {hours} giờ sau khi hoàn tất; hãy tải xuống sớm"
+        }
+      }
+    ],
+    "faq": [
+      {
+        "q_i18n": {
+          "zh-TW": "重複提交同一個請求會再扣費嗎？",
+          "zh-CN": "重复提交同一个请求会再扣费吗？",
+          "en": "Does submitting the same request again charge again?",
+          "es": "¿Volver a enviar la misma petición cobra de nuevo?",
+          "fr": "Un nouvel envoi de la même requête est-il facturé à nouveau ?",
+          "ru": "Повторная отправка того же запроса списывает оплату снова?",
+          "ja": "同じリクエストを再送信すると再度課金されますか？",
+          "vi": "Gửi lại cùng một yêu cầu có bị tính phí lại không?"
+        },
+        "a_i18n": {
+          "zh-TW": "會。每次提交都會建立一個新任務，並依規則預扣與結算。",
+          "zh-CN": "会。每次提交都会建立一个新任务，并依规则预扣与结算。",
+          "en": "Yes. Each submission creates a new task and is held and settled under the billing rules.",
+          "es": "Sí. Cada envío crea una tarea nueva y se retiene y liquida según las reglas de cobro.",
+          "fr": "Oui. Chaque envoi crée une nouvelle tâche, retenue et réglée selon les règles de facturation.",
+          "ru": "Да. Каждая отправка создаёт новую задачу, удерживает и списывает оплату по правилам.",
+          "ja": "はい。送信のたびに新しいタスクが作られ、課金ルールに従って預かりと精算が行われます。",
+          "vi": "Có. Mỗi lần gửi tạo một tác vụ mới và được giữ phí rồi quyết toán theo quy tắc."
+        }
+      },
+      {
+        "q_i18n": {
+          "zh-TW": "`client_request_id` 可以避免重複扣費嗎？",
+          "zh-CN": "`client_request_id` 可以避免重复扣费吗？",
+          "en": "Does `client_request_id` prevent duplicate charges?",
+          "es": "¿`client_request_id` evita cobros duplicados?",
+          "fr": "`client_request_id` empêche-t-il une double facturation ?",
+          "ru": "Предотвращает ли `client_request_id` повторное списание?",
+          "ja": "`client_request_id` で重複課金を防げますか？",
+          "vi": "`client_request_id` có tránh bị tính phí trùng không?"
+        },
+        "a_i18n": {
+          "zh-TW": "不能。`client_request_id` 只方便你對帳，用相同值再次提交仍會建立新任務並扣費。請在自己的系統中記錄已提交的任務 `id`。",
+          "zh-CN": "不能。`client_request_id` 只方便你对账，用相同值再次提交仍会建立新任务并扣费。请在自己的系统中记录已提交的任务 `id`。",
+          "en": "No. `client_request_id` is only for reconciliation; submitting again with the same value still creates a new billed task. Record the returned task `id` in your own system.",
+          "es": "No. `client_request_id` solo sirve para conciliar; reenviar el mismo valor crea otra tarea cobrada. Guarde el `id` de la tarea en su sistema.",
+          "fr": "Non. `client_request_id` sert seulement au rapprochement ; renvoyer la même valeur crée une nouvelle tâche facturée. Enregistrez l'`id` renvoyé dans votre système.",
+          "ru": "Нет. `client_request_id` нужен только для сверки; повтор с тем же значением создаёт новую платную задачу. Сохраните возвращённый `id` в своей системе.",
+          "ja": "いいえ。`client_request_id` は照合用です。同じ値で再送すると新しいタスクが作られ課金されます。返されたタスク `id` を自分のシステムに記録してください。",
+          "vi": "Không. `client_request_id` chỉ để đối soát; gửi lại cùng giá trị vẫn tạo tác vụ mới và bị tính phí. Hãy lưu `id` tác vụ trả về trong hệ thống của bạn."
+        }
+      },
+      {
+        "q_i18n": {
+          "zh-TW": "查詢時回傳 `task_not_found` 怎麼辦？",
+          "zh-CN": "查询时返回 `task_not_found` 怎么办？",
+          "en": "What if polling returns `task_not_found`?",
+          "es": "¿Qué hacer si la consulta devuelve `task_not_found`?",
+          "fr": "Que faire si l'interrogation renvoie `task_not_found` ?",
+          "ru": "Что делать, если опрос возвращает `task_not_found`?",
+          "ja": "照会で `task_not_found` が返ったらどうしますか？",
+          "vi": "Nếu hỏi trạng thái trả về `task_not_found` thì làm gì?"
+        },
+        "a_i18n": {
+          "zh-TW": "請先確認使用的任務 `id` 是否為提交時回傳的原任務 `id`，以及 API 金鑰是否屬於提交任務的帳號。結果超過保留期限也會回傳此錯誤。確認之前不要直接重新提交，以免重複扣費。",
+          "zh-CN": "请先确认使用的任务 `id` 是否为提交时返回的原任务 `id`，以及 API 密钥是否属于提交任务的账号。结果超过保留期限也会返回此错误。确认之前不要直接重新提交，以免重复扣费。",
+          "en": "Check that the task `id` is the one returned at submission and that the API key belongs to the account that submitted it. An expired result also returns this error. Do not resubmit before checking, to avoid duplicate charges.",
+          "es": "Compruebe que el `id` es el devuelto al enviar y que la clave pertenece a la cuenta que envió la tarea. Un resultado caducado también devuelve este error. No reenvíe antes de comprobarlo.",
+          "fr": "Vérifiez que l'`id` est celui renvoyé à l'envoi et que la clé appartient au compte qui a soumis la tâche. Un résultat expiré renvoie aussi cette erreur. Ne renvoyez pas avant d'avoir vérifié.",
+          "ru": "Проверьте, что `id` совпадает с возвращённым при отправке и что ключ принадлежит аккаунту отправителя. Истёкший результат тоже даёт эту ошибку. Не отправляйте повторно до проверки.",
+          "ja": "送信時に返されたタスク `id` か、送信したアカウントの API キーかを確認してください。保存期限切れでもこのエラーになります。確認前に再送しないでください。",
+          "vi": "Hãy kiểm tra `id` tác vụ có phải id trả về lúc gửi và khóa API thuộc tài khoản đã gửi. Kết quả hết hạn cũng trả lỗi này. Đừng gửi lại trước khi kiểm tra."
+        }
+      }
+    ]
+  },
+  "image-watermark-remove": {
+    "limits": [
+      {
+        "preset": "input",
+        "value_i18n": {
+          "zh-TW": "公網圖片網址（`image_url`），或上傳圖片檔（`image`），兩者擇一",
+          "zh-CN": "公网图片网址（`image_url`），或上传图片文件（`image`），两者择一",
+          "en": "A public image URL (`image_url`) or an uploaded image file (`image`); use one of the two",
+          "es": "Una URL pública de imagen (`image_url`) o un archivo (`image`); use uno de los dos",
+          "fr": "Une URL d'image publique (`image_url`) ou un fichier (`image`) ; utilisez l'un des deux",
+          "ru": "Публичный URL изображения (`image_url`) или файл (`image`); используйте одно из двух",
+          "ja": "公開画像 URL（`image_url`）または画像ファイル（`image`）。どちらか一方",
+          "vi": "URL ảnh công khai (`image_url`) hoặc tệp ảnh (`image`); dùng một trong hai"
+        }
+      },
+      {
+        "label_i18n": {
+          "zh-TW": "圖片大小",
+          "zh-CN": "图片大小",
+          "en": "Image size",
+          "es": "Tamaño de imagen",
+          "fr": "Taille d'image",
+          "ru": "Размер изображения",
+          "ja": "画像サイズ",
+          "vi": "Kích thước ảnh"
+        },
+        "value_i18n": {
+          "zh-TW": "透過網址下載的圖片預設上限 64 MB",
+          "zh-CN": "通过网址下载的图片默认上限 64 MB",
+          "en": "Images downloaded from a URL are limited to 64 MB by default",
+          "es": "Las imágenes descargadas desde una URL tienen un límite predeterminado de 64 MB",
+          "fr": "Les images téléchargées depuis une URL sont limitées à 64 Mo par défaut",
+          "ru": "Изображения по URL по умолчанию ограничены 64 МБ",
+          "ja": "URL から取得する画像の既定上限は 64 MB",
+          "vi": "Ảnh tải từ URL mặc định giới hạn 64 MB"
+        }
+      },
+      {
+        "label_i18n": {
+          "zh-TW": "輸出",
+          "zh-CN": "输出",
+          "en": "Output",
+          "es": "Salida",
+          "fr": "Sortie",
+          "ru": "Результат",
+          "ja": "出力",
+          "vi": "Đầu ra"
+        },
+        "value_i18n": {
+          "zh-TW": "Base64 編碼的 PNG（`data[0].b64_json`）",
+          "zh-CN": "Base64 编码的 PNG（`data[0].b64_json`）",
+          "en": "Base64-encoded PNG (`data[0].b64_json`)",
+          "es": "PNG codificado en Base64 (`data[0].b64_json`)",
+          "fr": "PNG encodé en Base64 (`data[0].b64_json`)",
+          "ru": "PNG в кодировке Base64 (`data[0].b64_json`)",
+          "ja": "Base64 の PNG（`data[0].b64_json`）",
+          "vi": "PNG mã hóa Base64 (`data[0].b64_json`)"
+        }
+      },
+      {
+        "preset": "timeout",
+        "value_i18n": {
+          "zh-TW": "用戶端逾時請設為至少 90 秒",
+          "zh-CN": "客户端超时请设为至少 90 秒",
+          "en": "Set the client timeout to at least 90 seconds",
+          "es": "Configure el tiempo de espera del cliente en al menos 90 segundos",
+          "fr": "Réglez le délai client à au moins 90 secondes",
+          "ru": "Установите тайм-аут клиента не меньше 90 секунд",
+          "ja": "クライアントのタイムアウトは 90 秒以上にしてください",
+          "vi": "Đặt thời gian chờ phía máy khách ít nhất 90 giây"
+        }
+      }
+    ],
+    "faq": []
+  },
+  "moderation-multimodal": {
+    "limits": [
+      {
+        "preset": "input",
+        "value_i18n": {
+          "zh-TW": "文字，或公網圖片網址（`image_url`）；不接受本機檔案上傳",
+          "zh-CN": "文字，或公网图片网址（`image_url`）；不接受本机文件上传",
+          "en": "Text, or a public image URL (`image_url`); local file upload is not accepted",
+          "es": "Texto o una URL pública de imagen (`image_url`); no se acepta subir un archivo local",
+          "fr": "Texte, ou une URL d'image publique (`image_url`) ; l'envoi de fichier local n'est pas accepté",
+          "ru": "Текст или публичный URL изображения (`image_url`); локальная загрузка файла не принимается",
+          "ja": "テキスト、または公開画像 URL（`image_url`）。ローカルファイルのアップロードは不可",
+          "vi": "Văn bản, hoặc URL ảnh công khai (`image_url`); không nhận tải tệp cục bộ"
+        }
+      },
+      {
+        "label_i18n": {
+          "zh-TW": "圖片大小",
+          "zh-CN": "图片大小",
+          "en": "Image size",
+          "es": "Tamaño de imagen",
+          "fr": "Taille d'image",
+          "ru": "Размер изображения",
+          "ja": "画像サイズ",
+          "vi": "Kích thước ảnh"
+        },
+        "value_i18n": {
+          "zh-TW": "透過網址下載的圖片預設上限 64 MB",
+          "zh-CN": "通过网址下载的图片默认上限 64 MB",
+          "en": "Images downloaded from a URL are limited to 64 MB by default",
+          "es": "Las imágenes descargadas desde una URL tienen un límite predeterminado de 64 MB",
+          "fr": "Les images téléchargées depuis une URL sont limitées à 64 Mo par défaut",
+          "ru": "Изображения по URL по умолчанию ограничены 64 МБ",
+          "ja": "URL から取得する画像の既定上限は 64 MB",
+          "vi": "Ảnh tải từ URL mặc định giới hạn 64 MB"
+        }
+      }
+    ],
+    "faq": [
+      {
+        "q_i18n": {
+          "zh-TW": "`flagged` 為 true，但 `categories` 全為 false，是怎麼回事？",
+          "zh-CN": "`flagged` 为 true，但 `categories` 全为 false，是怎么回事？",
+          "en": "`flagged` is true but all `categories` are false. Why?",
+          "es": "`flagged` es true pero todas las `categories` son false. ¿Por qué?",
+          "fr": "`flagged` est vrai mais toutes les `categories` sont fausses. Pourquoi ?",
+          "ru": "`flagged` равен true, но все `categories` равны false. Почему?",
+          "ja": "`flagged` が true なのに `categories` がすべて false なのはなぜですか？",
+          "vi": "`flagged` là true nhưng mọi `categories` đều false. Vì sao?"
+        },
+        "a_i18n": {
+          "zh-TW": "擴充檢查（`checks`）命中時也會讓 `flagged` 為 true。是否命中請以 `results[].flagged` 為準。",
+          "zh-CN": "扩充检查（`checks`）命中时也会让 `flagged` 为 true。是否命中请以 `results[].flagged` 为准。",
+          "en": "A hit from the extra checks (`checks`) also sets `flagged` to true. Use `results[].flagged` as the verdict.",
+          "es": "Un acierto de las comprobaciones extra (`checks`) también pone `flagged` en true. Use `results[].flagged` como veredicto.",
+          "fr": "Un hit des contrôles supplémentaires (`checks`) met aussi `flagged` à vrai. Utilisez `results[].flagged` comme verdict.",
+          "ru": "Срабатывание дополнительных проверок (`checks`) тоже ставит `flagged` в true. Вердикт смотрите в `results[].flagged`.",
+          "ja": "追加チェック（`checks`）のヒットでも `flagged` は true になります。判定は `results[].flagged` を見てください。",
+          "vi": "Khi kiểm tra bổ sung (`checks`) khớp, `flagged` cũng thành true. Hãy lấy `results[].flagged` làm kết luận."
+        }
+      }
+    ]
+  },
+  "audio-asr": {
+    "limits": [
+      {
+        "preset": "input",
+        "value_i18n": {
+          "zh-TW": "以 `multipart/form-data` 上傳音訊或影片檔（`file`），不接受 JSON",
+          "zh-CN": "以 `multipart/form-data` 上传音频或视频文件（`file`），不接受 JSON",
+          "en": "Upload an audio or video file (`file`) as `multipart/form-data`; JSON is not accepted",
+          "es": "Suba un archivo de audio o vídeo (`file`) como `multipart/form-data`; no se acepta JSON",
+          "fr": "Envoyez un fichier audio ou vidéo (`file`) en `multipart/form-data` ; JSON n'est pas accepté",
+          "ru": "Загрузите аудио- или видеофайл (`file`) как `multipart/form-data`; JSON не принимается",
+          "ja": "`multipart/form-data` で音声または動画ファイル（`file`）をアップロード。JSON は不可",
+          "vi": "Tải tệp âm thanh hoặc video (`file`) dạng `multipart/form-data`; không nhận JSON"
+        }
+      },
+      {
+        "preset": "formats",
+        "value_i18n": {
+          "zh-TW": "mp3、wav、mp4、mov、m4a、flac、ogg、webm、mkv、aac",
+          "zh-CN": "mp3、wav、mp4、mov、m4a、flac、ogg、webm、mkv、aac",
+          "en": "mp3, wav, mp4, mov, m4a, flac, ogg, webm, mkv, aac",
+          "es": "mp3, wav, mp4, mov, m4a, flac, ogg, webm, mkv, aac",
+          "fr": "mp3, wav, mp4, mov, m4a, flac, ogg, webm, mkv, aac",
+          "ru": "mp3, wav, mp4, mov, m4a, flac, ogg, webm, mkv, aac",
+          "ja": "mp3、wav、mp4、mov、m4a、flac、ogg、webm、mkv、aac",
+          "vi": "mp3, wav, mp4, mov, m4a, flac, ogg, webm, mkv, aac"
+        }
+      },
+      {
+        "preset": "timeout",
+        "value_i18n": {
+          "zh-TW": "用戶端逾時請設為至少 90 秒",
+          "zh-CN": "客户端超时请设为至少 90 秒",
+          "en": "Set the client timeout to at least 90 seconds",
+          "es": "Configure el tiempo de espera del cliente en al menos 90 segundos",
+          "fr": "Réglez le délai client à au moins 90 secondes",
+          "ru": "Установите тайм-аут клиента не меньше 90 секунд",
+          "ja": "クライアントのタイムアウトは 90 秒以上にしてください",
+          "vi": "Đặt thời gian chờ phía máy khách ít nhất 90 giây"
+        }
+      }
+    ],
+    "faq": [
+      {
+        "q_i18n": {
+          "zh-TW": "怎樣取得帶時間軸的字幕？",
+          "zh-CN": "怎样取得带时间轴的字幕？",
+          "en": "How do I get timestamped subtitles?",
+          "es": "¿Cómo obtengo subtítulos con marcas de tiempo?",
+          "fr": "Comment obtenir des sous-titres horodatés ?",
+          "ru": "Как получить субтитры с таймкодами?",
+          "ja": "タイムスタンプ付き字幕を取得するには？",
+          "vi": "Làm sao lấy phụ đề có mốc thời gian?"
+        },
+        "a_i18n": {
+          "zh-TW": "將 `response_format` 設為 `verbose_json`，回傳會包含 `segments`（秒）；或設為 `srt` / `vtt` 直接取得字幕檔。預設 `json` 只回傳 `text`。",
+          "zh-CN": "将 `response_format` 设为 `verbose_json`，返回会包含 `segments`（秒）；或设为 `srt` / `vtt` 直接取得字幕文件。默认 `json` 只返回 `text`。",
+          "en": "Set `response_format` to `verbose_json` to get `segments` (seconds), or to `srt` / `vtt` to get a subtitle file directly. The default `json` returns only `text`.",
+          "es": "Ponga `response_format` en `verbose_json` para obtener `segments` (segundos), o en `srt` / `vtt` para un archivo de subtítulos. El `json` predeterminado solo devuelve `text`.",
+          "fr": "Mettez `response_format` à `verbose_json` pour obtenir `segments` (secondes), ou à `srt` / `vtt` pour un fichier de sous-titres. Le `json` par défaut ne renvoie que `text`.",
+          "ru": "Задайте `response_format` = `verbose_json`, чтобы получить `segments` (секунды), или `srt` / `vtt` для файла субтитров. По умолчанию `json` возвращает только `text`.",
+          "ja": "`response_format` を `verbose_json` にすると `segments`（秒）が返り、`srt` / `vtt` なら字幕ファイルを直接取得できます。既定の `json` は `text` のみです。",
+          "vi": "Đặt `response_format` thành `verbose_json` để nhận `segments` (giây), hoặc `srt` / `vtt` để lấy tệp phụ đề. Mặc định `json` chỉ trả `text`."
+        }
+      }
+    ]
+  },
+  "audio-subtitles-auto": {
+    "limits": [
+      {
+        "preset": "input",
+        "value_i18n": {
+          "zh-TW": "以 `multipart/form-data` 上傳影片或音訊檔（`file`）；擷取畫面字幕請用影片檔",
+          "zh-CN": "以 `multipart/form-data` 上传视频或音频文件（`file`）；提取画面字幕请用视频文件",
+          "en": "Upload a video or audio file (`file`) as `multipart/form-data`; use a video file to extract on-screen subtitles",
+          "es": "Suba un vídeo o audio (`file`) como `multipart/form-data`; use un vídeo para extraer subtítulos en pantalla",
+          "fr": "Envoyez une vidéo ou un audio (`file`) en `multipart/form-data` ; utilisez une vidéo pour extraire les sous-titres à l'écran",
+          "ru": "Загрузите видео- или аудиофайл (`file`) как `multipart/form-data`; для экранных субтитров используйте видео",
+          "ja": "`multipart/form-data` で動画または音声（`file`）をアップロード。画面字幕の抽出には動画を使ってください",
+          "vi": "Tải tệp video hoặc âm thanh (`file`) dạng `multipart/form-data`; dùng tệp video để lấy phụ đề trên hình"
+        }
+      },
+      {
+        "preset": "formats",
+        "value_i18n": {
+          "zh-TW": "mp3、wav、mp4、mov、m4a、flac、ogg、webm、mkv、aac",
+          "zh-CN": "mp3、wav、mp4、mov、m4a、flac、ogg、webm、mkv、aac",
+          "en": "mp3, wav, mp4, mov, m4a, flac, ogg, webm, mkv, aac",
+          "es": "mp3, wav, mp4, mov, m4a, flac, ogg, webm, mkv, aac",
+          "fr": "mp3, wav, mp4, mov, m4a, flac, ogg, webm, mkv, aac",
+          "ru": "mp3, wav, mp4, mov, m4a, flac, ogg, webm, mkv, aac",
+          "ja": "mp3、wav、mp4、mov、m4a、flac、ogg、webm、mkv、aac",
+          "vi": "mp3, wav, mp4, mov, m4a, flac, ogg, webm, mkv, aac"
+        }
+      },
+      {
+        "label_i18n": {
+          "zh-TW": "注意",
+          "zh-CN": "注意",
+          "en": "Note",
+          "es": "Nota",
+          "fr": "Note",
+          "ru": "Примечание",
+          "ja": "注意",
+          "vi": "Lưu ý"
+        },
+        "value_i18n": {
+          "zh-TW": "無聲或純音樂的片段可能無法擷取",
+          "zh-CN": "无声或纯音乐的片段可能无法提取",
+          "en": "Silent or music-only clips may fail",
+          "es": "Los clips mudos o solo con música pueden fallar",
+          "fr": "Les extraits silencieux ou uniquement musicaux peuvent échouer",
+          "ru": "Беззвучные или чисто музыкальные фрагменты могут не обработаться",
+          "ja": "無音や音楽のみのクリップは抽出できないことがあります",
+          "vi": "Đoạn không tiếng hoặc chỉ có nhạc có thể không trích được"
+        }
+      },
+      {
+        "preset": "timeout",
+        "value_i18n": {
+          "zh-TW": "用戶端逾時請設為至少 90 秒",
+          "zh-CN": "客户端超时请设为至少 90 秒",
+          "en": "Set the client timeout to at least 90 seconds",
+          "es": "Configure el tiempo de espera del cliente en al menos 90 segundos",
+          "fr": "Réglez le délai client à au moins 90 secondes",
+          "ru": "Установите тайм-аут клиента не меньше 90 секунд",
+          "ja": "クライアントのタイムアウトは 90 秒以上にしてください",
+          "vi": "Đặt thời gian chờ phía máy khách ít nhất 90 giây"
+        }
+      }
+    ],
+    "faq": [
+      {
+        "q_i18n": {
+          "zh-TW": "怎樣取得帶時間軸的字幕？",
+          "zh-CN": "怎样取得带时间轴的字幕？",
+          "en": "How do I get timestamped subtitles?",
+          "es": "¿Cómo obtengo subtítulos con marcas de tiempo?",
+          "fr": "Comment obtenir des sous-titres horodatés ?",
+          "ru": "Как получить субтитры с таймкодами?",
+          "ja": "タイムスタンプ付き字幕を取得するには？",
+          "vi": "Làm sao lấy phụ đề có mốc thời gian?"
+        },
+        "a_i18n": {
+          "zh-TW": "將 `response_format` 設為 `verbose_json`，回傳會包含 `segments`（秒）；或設為 `srt` / `vtt` 直接取得字幕檔。預設 `json` 只回傳 `text`。",
+          "zh-CN": "将 `response_format` 设为 `verbose_json`，返回会包含 `segments`（秒）；或设为 `srt` / `vtt` 直接取得字幕文件。默认 `json` 只返回 `text`。",
+          "en": "Set `response_format` to `verbose_json` to get `segments` (seconds), or to `srt` / `vtt` to get a subtitle file directly. The default `json` returns only `text`.",
+          "es": "Ponga `response_format` en `verbose_json` para obtener `segments` (segundos), o en `srt` / `vtt` para un archivo de subtítulos. El `json` predeterminado solo devuelve `text`.",
+          "fr": "Mettez `response_format` à `verbose_json` pour obtenir `segments` (secondes), ou à `srt` / `vtt` pour un fichier de sous-titres. Le `json` par défaut ne renvoie que `text`.",
+          "ru": "Задайте `response_format` = `verbose_json`, чтобы получить `segments` (секунды), или `srt` / `vtt` для файла субтитров. По умолчанию `json` возвращает только `text`.",
+          "ja": "`response_format` を `verbose_json` にすると `segments`（秒）が返り、`srt` / `vtt` なら字幕ファイルを直接取得できます。既定の `json` は `text` のみです。",
+          "vi": "Đặt `response_format` thành `verbose_json` để nhận `segments` (giây), hoặc `srt` / `vtt` để lấy tệp phụ đề. Mặc định `json` chỉ trả `text`."
+        }
+      }
+    ]
+  },
+  "audio-subtitles-translate": {
+    "limits": [
+      {
+        "preset": "input",
+        "value_i18n": {
+          "zh-TW": "JSON 請求；字幕放在 `messages[0].content` 的 JSON 字串中",
+          "zh-CN": "JSON 请求；字幕放在 `messages[0].content` 的 JSON 字符串中",
+          "en": "JSON request; cues go in the JSON string in `messages[0].content`",
+          "es": "Petición JSON; los subtítulos van en la cadena JSON de `messages[0].content`",
+          "fr": "Requête JSON ; les sous-titres vont dans la chaîne JSON de `messages[0].content`",
+          "ru": "JSON-запрос; реплики передаются JSON-строкой в `messages[0].content`",
+          "ja": "JSON リクエスト。字幕は `messages[0].content` の JSON 文字列に入れます",
+          "vi": "Yêu cầu JSON; phụ đề nằm trong chuỗi JSON ở `messages[0].content`"
+        }
+      },
+      {
+        "label_i18n": {
+          "zh-TW": "時間單位",
+          "zh-CN": "时间单位",
+          "en": "Time unit",
+          "es": "Unidad de tiempo",
+          "fr": "Unité de temps",
+          "ru": "Единица времени",
+          "ja": "時間単位",
+          "vi": "Đơn vị thời gian"
+        },
+        "value_i18n": {
+          "zh-TW": "毫秒（`start_ms`、`end_ms`）；語音轉文字的 `start`、`end` 是秒",
+          "zh-CN": "毫秒（`start_ms`、`end_ms`）；语音转文字的 `start`、`end` 是秒",
+          "en": "Milliseconds (`start_ms`, `end_ms`); `start`/`end` from transcription are seconds",
+          "es": "Milisegundos (`start_ms`, `end_ms`); `start`/`end` de la transcripción son segundos",
+          "fr": "Millisecondes (`start_ms`, `end_ms`) ; `start`/`end` de la transcription sont en secondes",
+          "ru": "Миллисекунды (`start_ms`, `end_ms`); `start`/`end` из расшифровки — секунды",
+          "ja": "ミリ秒（`start_ms`、`end_ms`）。文字起こしの `start` / `end` は秒です",
+          "vi": "Mili giây (`start_ms`, `end_ms`); `start`/`end` từ nhận dạng giọng nói là giây"
+        }
+      },
+      {
+        "preset": "timeout",
+        "value_i18n": {
+          "zh-TW": "用戶端逾時請設為至少 90 秒，或使用 `stream: true`",
+          "zh-CN": "客户端超时请设为至少 90 秒，或使用 `stream: true`",
+          "en": "Set the client timeout to at least 90 seconds, or use `stream: true`",
+          "es": "Configure el tiempo de espera en al menos 90 segundos, o use `stream: true`",
+          "fr": "Réglez le délai à au moins 90 secondes, ou utilisez `stream: true`",
+          "ru": "Установите тайм-аут не меньше 90 секунд или используйте `stream: true`",
+          "ja": "タイムアウトは 90 秒以上にするか、`stream: true` を使ってください",
+          "vi": "Đặt thời gian chờ ít nhất 90 giây, hoặc dùng `stream: true`"
+        }
+      }
+    ],
+    "faq": []
+  }
+}

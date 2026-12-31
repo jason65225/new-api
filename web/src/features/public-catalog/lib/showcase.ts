@@ -51,16 +51,44 @@ export function featuredPriceLine(
 
 export function featuredMetaRest(
   capability: PublicCapability,
-  t: (key: string) => string
+  t: (key: string, opts?: Record<string, string>) => string
 ): string {
-  const price = capabilityPriceSummary(capability)
   const parts: string[] = []
-  if (capability.billing_mode === 'per_second') parts.push(t('Per second'))
-  else if (capability.billing_mode === 'per_token') parts.push(t('Per token'))
-  else parts.push(t('Per call'))
-  const tiers = price.skuLines.map((sku) => sku.label || sku.value).filter(Boolean)
-  if (tiers.length > 0) parts.push(tiers.join(' · '))
+  const feature = featuredFeatureChip(capability, t)
+  if (feature) parts.push(feature)
+  parts.push(capability.is_async ? t('Async task') : t('Synchronous response'))
   return parts.join(' · ')
+}
+
+function featuredFeatureChip(
+  capability: PublicCapability,
+  t: (key: string, opts?: Record<string, string>) => string
+): string {
+  const id = capability.public_id
+  if (
+    id === 'video-watermark-remove' ||
+    id === 'video-watermark-remove-audit' ||
+    id === 'video-watermark-remove-vsr'
+  ) {
+    const price = capabilityPriceSummary(capability)
+    const values = price.skuLines.map((sku) => sku.value)
+    const highest =
+      ['2160p', '1440p', '1080p', '720p', '480p'].find((tier) =>
+        values.includes(tier)
+      ) || values.at(-1)
+    return highest ? t('Up to {{tier}}', { tier: highest }) : ''
+  }
+  if (id === 'video-upscale') return t('1080p to 4K')
+  if (id === 'moderation-multimodal') return t('Text and images')
+  if (id === 'image-watermark-remove') return t('PNG output')
+  if (id === 'audio-asr' || id === 'audio-subtitles-auto') {
+    return t('Timestamped text')
+  }
+  if (id === 'audio-subtitles-translate') {
+    return t('English, Japanese, Thai, Vietnamese')
+  }
+  if (id === 'video-subtitle-render') return t('Burned-in subtitles')
+  return ''
 }
 
 export function docsPriceRow(

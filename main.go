@@ -493,6 +493,11 @@ func InitResources() error {
 	if err = capability.UpgradePublishedCapabilityDocs(); err != nil {
 		common.SysError(common.LogText("failed to upgrade capability docs: %s", err.Error()))
 	}
+	if common.IsMasterNode {
+		if err = capability.MigrateCapabilityDocsLayoutV1(); err != nil {
+			common.SysError(common.LogText("failed to migrate capability docs layout: %s", err.Error()))
+		}
+	}
 	// Before the loads below: a write made while they run is reloaded later.
 	service.ReadStartupSyncRevisions()
 	if err = authz.Init(model.DB); err != nil {

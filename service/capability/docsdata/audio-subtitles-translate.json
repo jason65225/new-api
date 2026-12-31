@@ -35,14 +35,14 @@
       "vi": "Dịch phụ đề đồng bộ. `messages[0].content` là chuỗi JSON; phân tích lại `choices[0].message.content`. Thời gian tính bằng mili giây."
     },
     "notes_i18n": {
-      "zh-TW": "- 音訊／ASR 的 start、end 是秒；本能力與字幕壓製使用 start_ms、end_ms 毫秒。\n- 可傳 cue_id；解析結果含 cue_id 與 status。status 完整允許值未在閘道程式列出。\n- 支援語言代碼完整清單未在閘道程式列出。範例使用 zh 與 en。\n- 多個 target_languages 是否加總計費，以及空白間隔是否計入，程式未單獨寫明；公開規則是按字幕時間軸秒數。\n- 按秒計費，金額 USD。逾時至少 90 秒，或使用 stream: true。實際扣費見用量紀錄。",
-      "zh-CN": "- 音频／ASR 的 start、end 是秒；本能力与字幕压制使用 start_ms、end_ms 毫秒。\n- 可传 cue_id；解析结果含 cue_id 与 status。status 完整允许值未在网关程序列出。\n- 支持语言代码完整清单未在网关程序列出。示例使用 zh 与 en。\n- 多个 target_languages 是否加总计费，以及空白间隔是否计入，程序未单独写明；公开规则是按字幕时间轴秒数。\n- 按秒计费，金额 USD。超时至少 90 秒，或使用 stream: true。实际扣费见用量记录。",
-      "en": "- ASR start/end values are seconds; this capability and subtitle burn-in use start_ms/end_ms milliseconds.\n- You may pass cue_id. Parsed results include cue_id and status. The gateway code does not list every status value.\n- The gateway code does not list every supported language code. Examples use zh and en.\n- The code does not separately state whether multiple target_languages add charges or whether gaps count. The published rule is subtitle timeline seconds.\n- Billed per second in USD. Use a timeout of at least 90 seconds, or stream: true. See usage logs.",
-      "es": "- ASR usa segundos; aquí y en incrustación, milisegundos.\n- Puede enviar cue_id. El resultado incluye cue_id y status.\n- No hay lista completa de idiomas en el código. Ejemplos: zh y en.\n- No está escrito si varios target_languages suman el cobro.\n- Cobro por segundo en USD. Timeout 90 s o stream: true.",
-      "fr": "- L'ASR utilise des secondes ; ici et pour l'incrustation, des millisecondes.\n- Vous pouvez passer cue_id. Le résultat contient cue_id et status.\n- Pas de liste complète des langues dans le code. Exemples : zh et en.\n- Le code ne dit pas si plusieurs target_languages s'additionnent.\n- Facturé à la seconde en USD. Délai 90 s ou stream: true.",
-      "ru": "- ASR использует секунды; здесь и при вшивании — миллисекунды.\n- Можно передать cue_id. В результате есть cue_id и status.\n- Полного списка языков в коде нет. Примеры: zh и en.\n- Не указано, суммируется ли оплата за несколько target_languages.\n- Оплата за секунду в USD. Таймаут 90 с или stream: true.",
-      "ja": "- ASR の start/end は秒。本能力と字幕焼き付けは start_ms/end_ms ミリ秒。\n- cue_id を渡せます。解析結果に cue_id と status。\n- 対応言語の完全な一覧はコードにありません。例は zh と en。\n- 複数 target_languages の加算有無はコードに明記なし。公開ルールは字幕タイムライン秒。\n- 秒課金、USD。タイムアウト 90 秒以上、または stream: true。",
-      "vi": "- ASR dùng giây; năng lực này và gắn phụ đề dùng mili giây.\n- Có thể gửi cue_id. Kết quả có cue_id và status.\n- Mã cổng không liệt kê đủ mã ngôn ngữ. Ví dụ dùng zh và en.\n- Chưa ghi rõ nhiều target_languages có cộng phí hay không.\n- Tính phí theo giây, USD. Timeout 90 giây hoặc stream: true."
+      "zh-TW": "",
+      "zh-CN": "",
+      "en": "",
+      "es": "",
+      "fr": "",
+      "ru": "",
+      "ja": "",
+      "vi": ""
     },
     "parameters": [
       {
@@ -158,14 +158,67 @@
       ]
     },
     "input_limits_i18n": {
-      "zh-TW": "JSON 請求；字幕時間軸為毫秒；請求內容上限 128 MB。",
-      "zh-CN": "JSON 请求；字幕时间轴为毫秒；请求内容上限 128 MB。",
-      "en": "JSON request. Cue times in milliseconds. Body limit 128 MB.",
-      "es": "Petición JSON. Tiempos en milisegundos. Cuerpo 128 MB.",
-      "fr": "Requête JSON. Temps en millisecondes. Corps 128 Mo.",
-      "ru": "JSON-запрос. Время в миллисекундах. Тело 128 МБ.",
-      "ja": "JSON リクエスト。時刻はミリ秒。本文 128 MB。",
-      "vi": "Yêu cầu JSON. Thời gian mili giây. Nội dung 128 MB."
+      "zh-TW": "JSON 請求；字幕時間軸為毫秒。",
+      "zh-CN": "JSON 请求；字幕时间轴为毫秒。",
+      "en": "JSON request. Cue times in milliseconds.",
+      "es": "Petición JSON. Tiempos en milisegundos.",
+      "fr": "Requête JSON. Temps en millisecondes.",
+      "ru": "JSON-запрос. Время в миллисекундах.",
+      "ja": "JSON リクエスト。時刻はミリ秒。",
+      "vi": "Yêu cầu JSON. Thời gian mili giây."
     }
+  },
+  "docs_layout": {
+    "limits": [
+      {
+        "preset": "input",
+        "value_i18n": {
+          "zh-TW": "JSON 請求；字幕放在 `messages[0].content` 的 JSON 字串中",
+          "zh-CN": "JSON 请求；字幕放在 `messages[0].content` 的 JSON 字符串中",
+          "en": "JSON request; cues go in the JSON string in `messages[0].content`",
+          "es": "Petición JSON; los subtítulos van en la cadena JSON de `messages[0].content`",
+          "fr": "Requête JSON ; les sous-titres vont dans la chaîne JSON de `messages[0].content`",
+          "ru": "JSON-запрос; реплики передаются JSON-строкой в `messages[0].content`",
+          "ja": "JSON リクエスト。字幕は `messages[0].content` の JSON 文字列に入れます",
+          "vi": "Yêu cầu JSON; phụ đề nằm trong chuỗi JSON ở `messages[0].content`"
+        }
+      },
+      {
+        "label_i18n": {
+          "zh-TW": "時間單位",
+          "zh-CN": "时间单位",
+          "en": "Time unit",
+          "es": "Unidad de tiempo",
+          "fr": "Unité de temps",
+          "ru": "Единица времени",
+          "ja": "時間単位",
+          "vi": "Đơn vị thời gian"
+        },
+        "value_i18n": {
+          "zh-TW": "毫秒（`start_ms`、`end_ms`）；語音轉文字的 `start`、`end` 是秒",
+          "zh-CN": "毫秒（`start_ms`、`end_ms`）；语音转文字的 `start`、`end` 是秒",
+          "en": "Milliseconds (`start_ms`, `end_ms`); `start`/`end` from transcription are seconds",
+          "es": "Milisegundos (`start_ms`, `end_ms`); `start`/`end` de la transcripción son segundos",
+          "fr": "Millisecondes (`start_ms`, `end_ms`) ; `start`/`end` de la transcription sont en secondes",
+          "ru": "Миллисекунды (`start_ms`, `end_ms`); `start`/`end` из расшифровки — секунды",
+          "ja": "ミリ秒（`start_ms`、`end_ms`）。文字起こしの `start` / `end` は秒です",
+          "vi": "Mili giây (`start_ms`, `end_ms`); `start`/`end` từ nhận dạng giọng nói là giây"
+        }
+      },
+      {
+        "preset": "timeout",
+        "value_i18n": {
+          "zh-TW": "用戶端逾時請設為至少 90 秒，或使用 `stream: true`",
+          "zh-CN": "客户端超时请设为至少 90 秒，或使用 `stream: true`",
+          "en": "Set the client timeout to at least 90 seconds, or use `stream: true`",
+          "es": "Configure el tiempo de espera en al menos 90 segundos, o use `stream: true`",
+          "fr": "Réglez le délai à au moins 90 secondes, ou utilisez `stream: true`",
+          "ru": "Установите тайм-аут не меньше 90 секунд или используйте `stream: true`",
+          "ja": "タイムアウトは 90 秒以上にするか、`stream: true` を使ってください",
+          "vi": "Đặt thời gian chờ ít nhất 90 giây, hoặc dùng `stream: true`"
+        }
+      }
+    ],
+    "faq": []
   }
 }

@@ -27,6 +27,7 @@ export type DocSchemaParameter = {
   description: string
   description_i18n: CapabilityI18n
   in?: string
+  children?: DocSchemaParameter[]
 }
 
 export type DocSchemaResponseField = {
@@ -144,6 +145,24 @@ export function stringifyDocSchema(schema: CapabilityDocSchema): string {
         item.description_i18n,
         item.description
       ),
+      ...(item.children && item.children.length > 0
+        ? {
+            children: item.children
+              .filter((child) => child.name.trim())
+              .map((child) => ({
+                id: child.id,
+                name: child.name.trim(),
+                type: child.type || 'string',
+                in: child.in || 'body',
+                required: child.required,
+                example: child.example || undefined,
+                description_i18n: compactLocaleMap(
+                  child.description_i18n,
+                  child.description
+                ),
+              })),
+          }
+        : {}),
     }))
   if (schema.response_fields.length > 0) {
     payload.response_fields = schema.response_fields
@@ -237,6 +256,11 @@ function normalizeParameter(raw: Record<string, unknown>): DocSchemaParameter {
       stringValue(raw.description)
     ),
     in: stringValue(raw.in) || 'body',
+    children: Array.isArray(raw.children)
+      ? raw.children
+          .filter((item) => item && typeof item === 'object')
+          .map((item) => normalizeParameter(item as Record<string, unknown>))
+      : undefined,
   }
 }
 

@@ -35,14 +35,14 @@
       "vi": "Phiên âm đồng bộ. Tải tệp âm thanh hoặc video."
     },
     "notes_i18n": {
-      "zh-TW": "- 必須使用 multipart/form-data 上傳檔案，不要傳 JSON。\n- `response_format` 預設 json，只回傳 `text`。`verbose_json` 另含 duration 與 segments（秒）。`srt`、`vtt`、`text` 回傳純文字。\n- 常見格式含 mp3、wav、mp4、mov、m4a、flac、ogg、webm、mkv、aac。請求內容上限 128 MB。最長時長未在閘道另訂。\n- 按秒計費，金額 USD。請將逾時設為至少 90 秒。實際扣費見用量紀錄。",
-      "zh-CN": "- 必须使用 multipart/form-data 上传文件，不要传 JSON。\n- `response_format` 默认 json，只返回 `text`。`verbose_json` 另含 duration 与 segments（秒）。`srt`、`vtt`、`text` 返回纯文本。\n- 常见格式含 mp3、wav、mp4、mov、m4a、flac、ogg、webm、mkv、aac。请求内容上限 128 MB。最长时长未在网关另订。\n- 按秒计费，金额 USD。请将超时设为至少 90 秒。实际扣费见用量记录。",
-      "en": "- Upload the file as multipart/form-data. Do not send JSON.\n- `response_format` defaults to json and returns only `text`. `verbose_json` also returns duration and segments in seconds. `srt`, `vtt`, and `text` return plain text.\n- Common formats include mp3, wav, mp4, mov, m4a, flac, ogg, webm, mkv, aac. Request body limit 128 MB. No separate max duration is enforced in the gateway.\n- Billed per second in USD. Set timeout to at least 90 seconds. See usage logs.",
-      "es": "- Suba el archivo como multipart/form-data.\n- `response_format` predeterminado json. verbose_json incluye duration y segments en segundos. srt/vtt/text son texto plano.\n- Formatos habituales mp3, wav, mp4. Cuerpo 128 MB.\n- Cobro por segundo en USD. Timeout 90 s.",
-      "fr": "- Envoyez le fichier en multipart/form-data.\n- `response_format` par défaut json. verbose_json ajoute duration et segments en secondes. srt/vtt/text sont du texte brut.\n- Formats courants mp3, wav, mp4. Corps 128 Mo.\n- Facturé à la seconde en USD. Délai 90 s.",
-      "ru": "- Загружайте файл как multipart/form-data.\n- `response_format` по умолчанию json. verbose_json добавляет duration и segments в секундах. srt/vtt/text — простой текст.\n- Обычные форматы mp3, wav, mp4. Тело 128 МБ.\n- Оплата за секунду в USD. Таймаут 90 с.",
-      "ja": "- multipart/form-data でファイルを送ってください。JSON は不可。\n- `response_format` の既定は json で `text` のみ。verbose_json は秒単位の duration と segments。srt / vtt / text はプレーンテキスト。\n- よく使う形式は mp3、wav、mp4 など。本文 128 MB。\n- 秒課金、USD。タイムアウト 90 秒以上。",
-      "vi": "- Tải tệp bằng multipart/form-data. Không gửi JSON.\n- `response_format` mặc định json, chỉ trả `text`. verbose_json thêm duration và segments theo giây. srt/vtt/text là văn bản thuần.\n- Định dạng thường gặp mp3, wav, mp4. Nội dung 128 MB.\n- Tính phí theo giây, USD. Timeout 90 giây."
+      "zh-TW": "",
+      "zh-CN": "",
+      "en": "",
+      "es": "",
+      "fr": "",
+      "ru": "",
+      "ja": "",
+      "vi": ""
     },
     "parameters": [
       {
@@ -213,14 +213,81 @@
       ]
     },
     "input_limits_i18n": {
-      "zh-TW": "multipart 檔案；常見音影片格式；請求內容上限 128 MB。",
-      "zh-CN": "multipart 文件；常见音视频格式；请求内容上限 128 MB。",
-      "en": "Multipart file. Common audio/video formats. Body limit 128 MB.",
-      "es": "Archivo multipart. Formatos habituales. Cuerpo 128 MB.",
-      "fr": "Fichier multipart. Formats courants. Corps 128 Mo.",
-      "ru": "Multipart-файл. Обычные форматы. Тело 128 МБ.",
-      "ja": "multipart ファイル。一般的な形式。本文 128 MB。",
-      "vi": "Tệp multipart. Định dạng phổ biến. Nội dung 128 MB."
+      "zh-TW": "multipart 檔案；常見音影片格式。",
+      "zh-CN": "multipart 文件；常见音视频格式。",
+      "en": "Multipart file. Common audio/video formats.",
+      "es": "Archivo multipart. Formatos habituales.",
+      "fr": "Fichier multipart. Formats courants.",
+      "ru": "Multipart-файл. Обычные форматы.",
+      "ja": "multipart ファイル。一般的な形式。",
+      "vi": "Tệp multipart. Định dạng phổ biến."
     }
+  },
+  "docs_layout": {
+    "limits": [
+      {
+        "preset": "input",
+        "value_i18n": {
+          "zh-TW": "以 `multipart/form-data` 上傳音訊或影片檔（`file`），不接受 JSON",
+          "zh-CN": "以 `multipart/form-data` 上传音频或视频文件（`file`），不接受 JSON",
+          "en": "Upload an audio or video file (`file`) as `multipart/form-data`; JSON is not accepted",
+          "es": "Suba un archivo de audio o vídeo (`file`) como `multipart/form-data`; no se acepta JSON",
+          "fr": "Envoyez un fichier audio ou vidéo (`file`) en `multipart/form-data` ; JSON n'est pas accepté",
+          "ru": "Загрузите аудио- или видеофайл (`file`) как `multipart/form-data`; JSON не принимается",
+          "ja": "`multipart/form-data` で音声または動画ファイル（`file`）をアップロード。JSON は不可",
+          "vi": "Tải tệp âm thanh hoặc video (`file`) dạng `multipart/form-data`; không nhận JSON"
+        }
+      },
+      {
+        "preset": "formats",
+        "value_i18n": {
+          "zh-TW": "mp3、wav、mp4、mov、m4a、flac、ogg、webm、mkv、aac",
+          "zh-CN": "mp3、wav、mp4、mov、m4a、flac、ogg、webm、mkv、aac",
+          "en": "mp3, wav, mp4, mov, m4a, flac, ogg, webm, mkv, aac",
+          "es": "mp3, wav, mp4, mov, m4a, flac, ogg, webm, mkv, aac",
+          "fr": "mp3, wav, mp4, mov, m4a, flac, ogg, webm, mkv, aac",
+          "ru": "mp3, wav, mp4, mov, m4a, flac, ogg, webm, mkv, aac",
+          "ja": "mp3、wav、mp4、mov、m4a、flac、ogg、webm、mkv、aac",
+          "vi": "mp3, wav, mp4, mov, m4a, flac, ogg, webm, mkv, aac"
+        }
+      },
+      {
+        "preset": "timeout",
+        "value_i18n": {
+          "zh-TW": "用戶端逾時請設為至少 90 秒",
+          "zh-CN": "客户端超时请设为至少 90 秒",
+          "en": "Set the client timeout to at least 90 seconds",
+          "es": "Configure el tiempo de espera del cliente en al menos 90 segundos",
+          "fr": "Réglez le délai client à au moins 90 secondes",
+          "ru": "Установите тайм-аут клиента не меньше 90 секунд",
+          "ja": "クライアントのタイムアウトは 90 秒以上にしてください",
+          "vi": "Đặt thời gian chờ phía máy khách ít nhất 90 giây"
+        }
+      }
+    ],
+    "faq": [
+      {
+        "q_i18n": {
+          "zh-TW": "怎樣取得帶時間軸的字幕？",
+          "zh-CN": "怎样取得带时间轴的字幕？",
+          "en": "How do I get timestamped subtitles?",
+          "es": "¿Cómo obtengo subtítulos con marcas de tiempo?",
+          "fr": "Comment obtenir des sous-titres horodatés ?",
+          "ru": "Как получить субтитры с таймкодами?",
+          "ja": "タイムスタンプ付き字幕を取得するには？",
+          "vi": "Làm sao lấy phụ đề có mốc thời gian?"
+        },
+        "a_i18n": {
+          "zh-TW": "將 `response_format` 設為 `verbose_json`，回傳會包含 `segments`（秒）；或設為 `srt` / `vtt` 直接取得字幕檔。預設 `json` 只回傳 `text`。",
+          "zh-CN": "将 `response_format` 设为 `verbose_json`，返回会包含 `segments`（秒）；或设为 `srt` / `vtt` 直接取得字幕文件。默认 `json` 只返回 `text`。",
+          "en": "Set `response_format` to `verbose_json` to get `segments` (seconds), or to `srt` / `vtt` to get a subtitle file directly. The default `json` returns only `text`.",
+          "es": "Ponga `response_format` en `verbose_json` para obtener `segments` (segundos), o en `srt` / `vtt` para un archivo de subtítulos. El `json` predeterminado solo devuelve `text`.",
+          "fr": "Mettez `response_format` à `verbose_json` pour obtenir `segments` (secondes), ou à `srt` / `vtt` pour un fichier de sous-titres. Le `json` par défaut ne renvoie que `text`.",
+          "ru": "Задайте `response_format` = `verbose_json`, чтобы получить `segments` (секунды), или `srt` / `vtt` для файла субтитров. По умолчанию `json` возвращает только `text`.",
+          "ja": "`response_format` を `verbose_json` にすると `segments`（秒）が返り、`srt` / `vtt` なら字幕ファイルを直接取得できます。既定の `json` は `text` のみです。",
+          "vi": "Đặt `response_format` thành `verbose_json` để nhận `segments` (giây), hoặc `srt` / `vtt` để lấy tệp phụ đề. Mặc định `json` chỉ trả `text`."
+        }
+      }
+    ]
   }
 }

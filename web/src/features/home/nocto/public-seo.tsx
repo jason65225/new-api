@@ -1,8 +1,9 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useStatus } from '@/hooks/use-status'
 
+import { getDocsSeo, subscribeDocsSeo } from './docs-seo'
 import { siteOrigin } from './site-origin'
 import { getNoctoRouteTitle } from './use-nocto-page-title'
 
@@ -38,15 +39,19 @@ function upsertLink(rel: string, href: string) {
 export function PublicSeo(props: PublicSeoProps) {
   const { i18n } = useTranslation()
   const { status } = useStatus()
+  const [docsTick, setDocsTick] = useState(0)
+  useEffect(() => subscribeDocsSeo(() => setDocsTick((value) => value + 1)), [])
   useEffect(() => {
     const origin = siteOrigin(status as Record<string, unknown> | undefined)
     const url = `${origin}${props.path}`
     const image = `${origin}/og-nocto.png`
-    const title = getNoctoRouteTitle() || props.title
+    const docs = props.path.startsWith('/docs') ? getDocsSeo() : null
+    const title = docs?.title || getNoctoRouteTitle() || props.title
+    const description = docs?.description || props.description
     document.title = title
     upsertMeta('meta[name="description"]', {
       name: 'description',
-      content: props.description,
+      content: description,
     })
     upsertMeta('meta[property="og:title"]', {
       property: 'og:title',
@@ -54,7 +59,7 @@ export function PublicSeo(props: PublicSeoProps) {
     })
     upsertMeta('meta[property="og:description"]', {
       property: 'og:description',
-      content: props.description,
+      content: description,
     })
     upsertMeta('meta[property="og:url"]', { property: 'og:url', content: url })
     upsertMeta('meta[property="og:image"]', {
@@ -75,7 +80,7 @@ export function PublicSeo(props: PublicSeoProps) {
     })
     upsertMeta('meta[name="twitter:description"]', {
       name: 'twitter:description',
-      content: props.description,
+      content: description,
     })
     upsertMeta('meta[name="twitter:image"]', {
       name: 'twitter:image',
@@ -103,6 +108,7 @@ export function PublicSeo(props: PublicSeoProps) {
     props.path,
     props.title,
     status,
+    docsTick,
   ])
   return null
 }
