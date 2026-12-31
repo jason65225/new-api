@@ -1012,8 +1012,23 @@ For commercial licensing, please contact support@quantumnous.com
   color: #8e9aab;
 }
 
+.nocto-docs-search-field {
+  position: relative;
+}
+
+.nocto-docs-search-field > input {
+  display: block;
+}
+
 .nocto-docs-search-icon {
-  left: 10px;
+  left: 11px;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
 }
 
 .nocto-docs-search-clear {
