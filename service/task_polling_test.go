@@ -968,7 +968,7 @@ func TestUpdateVideoSingleTaskPollClassification(t *testing.T) {
 			statusCode:    http.StatusNotFound,
 			wantStatus:    model.TaskStatusFailure,
 			wantRefund:    true,
-			wantReason:    "Upstream task not found",
+			wantReason:    "Task not found",
 			wantUnchanged: false,
 		},
 		{
@@ -986,7 +986,7 @@ func TestUpdateVideoSingleTaskPollClassification(t *testing.T) {
 			wantStatus:    model.TaskStatusFailure,
 			wantFailures:  3,
 			wantRefund:    true,
-			wantReason:    "Failed to query the upstream task status",
+			wantReason:    "Failed to query task status",
 		},
 		{
 			name:          "UNKNOWN increments",
@@ -1105,7 +1105,7 @@ func TestUpdateBatchTasksPollClassification(t *testing.T) {
 			statusCode: http.StatusNotFound,
 			wantStatus: model.TaskStatusFailure,
 			wantRefund: true,
-			wantReason: "Upstream task not found",
+			wantReason: "Task not found",
 		},
 		{
 			name:         "401 increments every task",
