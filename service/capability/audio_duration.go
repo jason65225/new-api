@@ -7,7 +7,9 @@ import (
 	"io"
 	"math"
 	"mime"
+	"net/http"
 	"net/url"
+	"os"
 	"path"
 	"strings"
 	"time"
@@ -22,14 +24,19 @@ import (
 // submits. The duration is measured here, never taken from request fields
 // such as seconds or duration, which the caller controls.
 const (
-	audioProbeTimeout   = 20 * time.Second
-	audioProbeMaxBytes  = 16 << 20
-	minAudioBillSeconds = 1
+	audioProbeTimeout  = 20 * time.Second
+	audioProbeMaxBytes = 16 << 20
+	// Full-file fallback when the remote server ignores Range or the
+	// header cannot be read. 500 MB matches the platform upload cap.
+	audioFullDownloadMaxBytes = 500 << 20
+	audioFullDownloadTimeout  = 90 * time.Second
+	minAudioBillSeconds       = 1
 )
 
 var (
 	ErrAudioInputMissing       = errors.New("file or audio_url is required")
-	ErrAudioDurationUnknown    = errors.New("could not determine the duration of the submitted audio or video; upload a supported file (MP3, WAV, FLAC, M4A, MP4, MOV, WebM, OGG, AAC), or provide a public, directly downloadable audio_url whose server supports range requests")
+	ErrAudioDurationUnknown    = errors.New("could not determine the duration of the submitted audio or video; upload a supported file (MP3, WAV, FLAC, M4A, MP4, MOV, WebM, OGG, AAC), or provide a public, directly downloadable audio_url")
+	ErrSubtitleBodyUnreadable  = errors.New("could not read the request body; send a valid JSON body that includes cues")
 	ErrAudioDurationTooLong    = errors.New("the audio or video is longer than 3600 seconds, which is the maximum for this capability")
 	ErrSubtitleDurationUnknown = errors.New("could not determine the subtitle duration; cues must contain a positive end_ms")
 	ErrSubtitleDurationTooLong = errors.New("the subtitle timeline is longer than 3600 seconds, which is the maximum for this capability")
@@ -44,6 +51,7 @@ func AudioDurationErrorMessage(err error) string {
 		errors.Is(err, ErrAudioDurationUnknown),
 		errors.Is(err, ErrAudioDurationTooLong),
 		errors.Is(err, ErrSubtitleDurationUnknown),
+		errors.Is(err, ErrSubtitleBodyUnreadable),
 		errors.Is(err, ErrSubtitleDurationTooLong):
 		return err.Error()
 	}
@@ -159,9 +167,60 @@ func measureSubmittedAudioSeconds(c *gin.Context, payload map[string]any) (float
 	}
 	seconds, err := ProbeRemoteMediaDuration(c.Request.Context(), audioURL)
 	if err != nil || seconds <= 0 {
+		seconds, err = ProbeRemoteMediaDurationFull(c.Request.Context(), audioURL)
+	}
+	if err != nil || seconds <= 0 {
 		return 0, ErrAudioDurationUnknown
 	}
 	return seconds, nil
+}
+
+// ProbeRemoteMediaDurationFull downloads the remote file sequentially, up to
+// audioFullDownloadMaxBytes, and measures its duration from the saved copy.
+// It uses the same SSRF-safe client as the Range probe.
+func ProbeRemoteMediaDurationFull(ctx context.Context, mediaURL string) (float64, error) {
+	ctx, cancel := context.WithTimeout(ctx, audioFullDownloadTimeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, mediaURL, nil)
+	if err != nil {
+		return 0, err
+	}
+	req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; NoctoProbe/1.0)")
+	base := probeHTTPClient()
+	client := *base
+	client.Timeout = audioFullDownloadTimeout
+	resp, err := client.Do(req)
+	if err != nil {
+		return 0, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusPartialContent {
+		return 0, errors.New("unexpected status")
+	}
+	if resp.ContentLength > audioFullDownloadMaxBytes {
+		return 0, errors.New("media exceeds download limit")
+	}
+	tmp, err := os.CreateTemp("", "nocto-audio-probe-*")
+	if err != nil {
+		return 0, err
+	}
+	defer os.Remove(tmp.Name())
+	defer tmp.Close()
+	written, err := io.Copy(tmp, io.LimitReader(resp.Body, audioFullDownloadMaxBytes+1))
+	if err != nil {
+		return 0, err
+	}
+	if written > audioFullDownloadMaxBytes || written < 4 {
+		return 0, errors.New("media exceeds download limit or is too short")
+	}
+	if _, err := tmp.Seek(0, io.SeekStart); err != nil {
+		return 0, err
+	}
+	name := ""
+	if parsed, err := url.Parse(mediaURL); err == nil {
+		name = path.Base(parsed.Path)
+	}
+	return mediaDurationSeconds(tmp, name)
 }
 
 // ProbeRemoteMediaDuration reads container metadata of a remote audio or video

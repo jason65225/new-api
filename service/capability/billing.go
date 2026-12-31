@@ -230,6 +230,9 @@ func ReadBillingUsageForCapability(c *gin.Context, capability *model.Capability)
 	}
 	payload, err := readRequestPayload(c)
 	if err != nil {
+		if capability != nil && isSubtitleTranslateCapability(capability.PublicID) {
+			return usage, ErrSubtitleBodyUnreadable
+		}
 		if capability != nil && IsAudioDurationCapability(capability.PublicID) {
 			return usage, ErrAudioDurationUnknown
 		}

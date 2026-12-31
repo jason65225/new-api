@@ -10,6 +10,7 @@ import {
 } from '@/features/public-catalog/lib/code-samples'
 import { resolveCapabilityDocSchema } from '@/features/public-catalog/lib/doc-fallback'
 import { sanitizePublicText } from '@/features/public-catalog/lib/sanitize'
+import { capabilityLocaleKey } from '@/features/public-catalog/lib/locale'
 import type {
   PublicCapability,
   PublicShowcaseSample,
@@ -101,7 +102,8 @@ export function CapabilityShowcase(props: CapabilityShowcaseProps) {
   const curl = sample
     ? showcaseCurl(props.apiBaseUrl, props.capability, sample)
     : fallback?.curl || ''
-  const localized = sample ? localizeSample(sample, props.previewLocale) : null
+  const sampleLocale = props.previewLocale || i18n.resolvedLanguage || i18n.language
+  const localized = sample ? localizeSample(sample, sampleLocale) : null
 
   return (
     <section className='nocto-showcase' aria-labelledby='sc-title'>
@@ -118,7 +120,7 @@ export function CapabilityShowcase(props: CapabilityShowcaseProps) {
                 aria-selected={index === active}
                 onClick={() => setActive(index)}
               >
-                {localizeSample(item, props.previewLocale).title}
+                {localizeSample(item, sampleLocale).title}
               </button>
             ))}
           </div>
@@ -308,11 +310,13 @@ function defaultShowcaseRequest(
 
 function localizeSample(sample: PublicShowcaseSample, locale?: string): PublicShowcaseSample {
   if (!locale) return sample
-  const key = locale === 'zhTW' ? 'zh-TW' : locale
+  const key = capabilityLocaleKey(locale)
+  const titles = sample.title_i18n || {}
+  const captions = sample.caption_i18n || {}
   return {
     ...sample,
-    title: sample.title_i18n?.[key] || sample.title_i18n?.en || sample.title,
-    caption: sample.caption_i18n?.[key] || sample.caption_i18n?.en || sample.caption,
+    title: titles[key] || titles[locale] || titles.en || sample.title,
+    caption: captions[key] || captions[locale] || captions.en || sample.caption,
   }
 }
 

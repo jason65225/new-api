@@ -40,9 +40,15 @@ type sourceTierRule struct {
 	Tier         string `json:"tier"`
 }
 
+type sourceAreaTierRule struct {
+	MaxArea int64  `json:"max_area"`
+	Tier    string `json:"tier"`
+}
+
 type sourceResolutionConfig struct {
-	Enabled bool             `json:"enabled"`
-	Tiers   []sourceTierRule `json:"tiers,omitempty"`
+	Enabled   bool                 `json:"enabled"`
+	Tiers     []sourceTierRule     `json:"tiers,omitempty"`
+	AreaTiers []sourceAreaTierRule `json:"area_tiers,omitempty"`
 }
 
 var defaultSourceTiers = []sourceTierRule{
@@ -50,6 +56,20 @@ var defaultSourceTiers = []sourceTierRule{
 	{MaxShortSide: 720, Tier: "720p"},
 	{MaxShortSide: 1080, Tier: "1080p"},
 	{MaxShortSide: 1440, Tier: "1440p"},
+}
+
+var defaultSourceAreaTiers = []sourceAreaTierRule{
+	{MaxArea: 854 * 480, Tier: "480p"},
+	{MaxArea: 1280 * 720, Tier: "720p"},
+	{MaxArea: 1920 * 1080, Tier: "1080p"},
+	{MaxArea: 2560 * 1440, Tier: "1440p"},
+}
+
+var sourceTierRank = map[string]int{
+	"480p":  1,
+	"720p":  2,
+	"1080p": 3,
+	"1440p": 4,
 }
 
 func readSourceResolutionConfig(capability *model.Capability) (sourceResolutionConfig, bool) {
@@ -84,6 +104,18 @@ func readSourceResolutionConfig(capability *model.Capability) (sourceResolutionC
 	}
 	sort.Slice(tiers, func(i, j int) bool { return tiers[i].MaxShortSide < tiers[j].MaxShortSide })
 	cfg.Tiers = tiers
+	areas := make([]sourceAreaTierRule, 0, len(cfg.AreaTiers))
+	for _, rule := range cfg.AreaTiers {
+		if rule.MaxArea > 0 && strings.TrimSpace(rule.Tier) != "" {
+			rule.Tier = strings.ToLower(strings.TrimSpace(rule.Tier))
+			areas = append(areas, rule)
+		}
+	}
+	if len(areas) == 0 {
+		areas = append(areas, defaultSourceAreaTiers...)
+	}
+	sort.Slice(areas, func(i, j int) bool { return areas[i].MaxArea < areas[j].MaxArea })
+	cfg.AreaTiers = areas
 	return cfg, true
 }
 
@@ -94,19 +126,39 @@ func UsesSourceResolutionBilling(capability *model.Capability) bool {
 	return ok
 }
 
-// SourceResolutionTier maps a short side to a billing tier. ok is false when
-// the video is larger than every configured tier.
+// SourceResolutionTier maps a source frame to a billing tier. The short-side
+// tier and the pixel-area tier are both computed, and the higher one is billed.
+// ok is false when the short side or the area exceeds every configured tier.
 func SourceResolutionTier(cfg sourceResolutionConfig, width, height int) (string, bool) {
 	short := width
 	if height < short {
 		short = height
 	}
+	shortTier := ""
 	for _, rule := range cfg.Tiers {
 		if short <= rule.MaxShortSide {
-			return rule.Tier, true
+			shortTier = rule.Tier
+			break
 		}
 	}
-	return "", false
+	if shortTier == "" {
+		return "", false
+	}
+	area := int64(width) * int64(height)
+	areaTier := ""
+	for _, rule := range cfg.AreaTiers {
+		if area <= rule.MaxArea {
+			areaTier = rule.Tier
+			break
+		}
+	}
+	if areaTier == "" {
+		return "", false
+	}
+	if sourceTierRank[areaTier] > sourceTierRank[shortTier] {
+		return areaTier, true
+	}
+	return shortTier, true
 }
 
 func videoURLFromPayload(payload map[string]any) string {

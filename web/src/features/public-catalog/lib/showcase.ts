@@ -78,14 +78,14 @@ function featuredFeatureChip(
       ) || values.at(-1)
     return highest ? t('Up to {{tier}}', { tier: highest }) : ''
   }
-  if (id === 'video-upscale') return t('1080p to 4K')
+  if (id === 'video-upscale') return t('Up to about 1080p')
   if (id === 'moderation-multimodal') return t('Text and images')
   if (id === 'image-watermark-remove') return t('PNG output')
   if (id === 'audio-asr' || id === 'audio-subtitles-auto') {
     return t('Timestamped text')
   }
   if (id === 'audio-subtitles-translate') {
-    return t('English, Japanese, Thai, Vietnamese')
+    return t('English, Japanese, Thai, Vietnamese, Hindi')
   }
   if (id === 'video-subtitle-render') return t('Burned-in subtitles')
   return ''

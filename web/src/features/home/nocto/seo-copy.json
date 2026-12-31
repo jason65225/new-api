@@ -30,7 +30,7 @@
       },
       "capabilities": {
         "title": "AI Capabilities Catalog for Video, Audio & Image — NOCTO",
-        "description": "Browse production AI capabilities on Nocto: video watermark removal, 4K upscaling, audio transcription and moderation."
+        "description": "Browse production AI capabilities on Nocto: video watermark removal, video upscaling up to about 1080p, audio transcription and moderation."
       },
       "docs": {
         "title": "NOCTO API Documentation: Quick Start, Guides & Reference",
@@ -63,11 +63,11 @@
     "zh-TW": {
       "home": {
         "title": "NOCTO | 靈梟 — 影片、圖片與音訊 AI 能力統一介面",
-        "description": "透過單一介面整合內容審核、影片去浮水印、4K 超分與音訊字幕等 AI 能力，提供透明計費與完整開發文件。"
+        "description": "透過單一介面整合內容審核、影片去浮水印、最高約 1080p 的超清放大與音訊字幕等 AI 能力，提供透明計費與完整開發文件。"
       },
       "capabilities": {
         "title": "AI 能力中心：影片、圖片、音訊與審核 — NOCTO | 靈梟",
-        "description": "瀏覽 NOCTO 已上線的生產級 AI 能力，涵蓋多模態內容審核、影片去浮水印、4K 修復與自動字幕轉寫。"
+        "description": "瀏覽 NOCTO 已上線的生產級 AI 能力，涵蓋多模態內容審核、影片去浮水印、最高約 1080p 的超清放大與自動字幕轉寫。"
       },
       "docs": {
         "title": "NOCTO | 靈梟 API 開發文件：快速開始與能力參考",
@@ -100,7 +100,7 @@
     "ja": {
       "home": {
         "title": "NOCTO | 霊梟 — 動画・画像・音声 AI 機能統合 API",
-        "description": "動画透かし除去、4K 高画質化、音声文字起こし、コンテンツ審査などの AI 機能を単一 API で統合できます。"
+        "description": "動画透かし除去、最大約 1080p の高画質化、音声文字起こし、コンテンツ審査などの AI 機能を単一 API で統合できます。"
       },
       "capabilities": {
         "title": "AI 機能一覧：動画・画像・音声・審査 — NOCTO | 霊梟",
@@ -141,7 +141,7 @@
       },
       "capabilities": {
         "title": "Catalogue des capacités IA vidéo, audio et image — NOCTO",
-        "description": "Explorez les capacités IA Nocto prêtes pour la production : suppression de filigrane, 4K, transcription et modération."
+        "description": "Explorez les capacités IA Nocto prêtes pour la production : suppression de filigrane, amélioration jusqu’à environ 1080p, transcription et modération."
       },
       "docs": {
         "title": "Documentation API NOCTO : démarrage, guides et référence",
@@ -178,7 +178,7 @@
       },
       "capabilities": {
         "title": "Каталог AI-возможностей для видео, аудио и фото — NOCTO",
-        "description": "Изучите готовые AI-возможности Nocto: удаление водяных знаков, 4K-апскейл, распознавание речи и модерация контента."
+        "description": "Изучите готовые AI-возможности Nocto: удаление водяных знаков, повышение чёткости до примерно 1080p, распознавание речи и модерация контента."
       },
       "docs": {
         "title": "Документация NOCTO API: быстрый старт и справочник",
@@ -215,7 +215,7 @@
       },
       "capabilities": {
         "title": "Danh mục năng lực AI video, hình ảnh và âm thanh — NOCTO",
-        "description": "Khám phá năng lực AI sẵn sàng sản xuất trên Nocto: xóa watermark video, nâng cấp 4K, tạo phụ đề và kiểm duyệt nội dung."
+        "description": "Khám phá năng lực AI sẵn sàng sản xuất trên Nocto: xóa watermark video, nâng cấp tối đa khoảng 1080p, tạo phụ đề và kiểm duyệt nội dung."
       },
       "docs": {
         "title": "Tài liệu API NOCTO: hướng dẫn nhanh và tham chiếu đầy đủ",
@@ -252,7 +252,7 @@
       },
       "capabilities": {
         "title": "Catálogo de capacidades IA de video, audio e imagen — NOCTO",
-        "description": "Explora capacidades IA de Nocto listas para producción: eliminación de marcas de agua, 4K, transcripción y moderación."
+        "description": "Explora capacidades IA de Nocto listas para producción: eliminación de marcas de agua, mejora hasta unos 1080p, transcripción y moderación."
       },
       "docs": {
         "title": "Documentación API NOCTO: inicio rápido y referencia IA",
