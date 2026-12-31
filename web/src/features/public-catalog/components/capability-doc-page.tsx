@@ -26,6 +26,7 @@ import { sanitizePublicText } from '../lib/sanitize'
 import { CapabilityShowcase } from './capability-showcase'
 import { DocsCodePanel } from './docs-code-panel'
 import { useResultRetentionHours, renderInlineCode } from './docs-notes'
+import { capabilityLocaleKey } from '../lib/locale'
 import { DocsParameterTable } from './docs-parameter-table'
 
 type CapabilityDocPageProps = {
@@ -108,7 +109,15 @@ export function CapabilityDocPage(props: CapabilityDocPageProps) {
             {limits.length > 0 ? (
               <div className='nocto-bill-col'>
                 <p className='nocto-bill-sub'>{t('Limits')}</p>
-                <dl className='nocto-bill-limits'>
+                <dl
+                  className={
+                    ['zh-TW', 'zh-CN'].includes(
+                      capabilityLocaleKey(props.language)
+                    )
+                      ? 'nocto-bill-limits'
+                      : 'nocto-bill-limits is-flexible'
+                  }
+                >
                   {limits.map((item) => {
                     const label = item.preset
                       ? t(LIMIT_PRESET_KEYS[item.preset] || item.preset)
@@ -406,7 +415,7 @@ export function CapabilityToc(props: { blocks: Array<{ id: string; label: string
       let current = props.blocks[0]?.id || ''
       for (const block of props.blocks) {
         const el = document.getElementById(block.id)
-        if (el && el.offsetTop <= y) current = block.id
+        if (el && el.getBoundingClientRect().top + window.scrollY <= y) current = block.id
       }
       if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
         current = props.blocks.at(-1)?.id || current

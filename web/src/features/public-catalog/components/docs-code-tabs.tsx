@@ -36,6 +36,7 @@ type DocsCodeTabsProps = {
   title: string | ((lang: DocsCodeLang, label: string) => string)
   footerLeft?: ReactNode | ((lang: DocsCodeLang) => ReactNode)
   footerRight?: ReactNode | ((lang: DocsCodeLang) => ReactNode)
+  variant?: 'default' | 'capability'
 }
 
 export function DocsCodeTabs(props: DocsCodeTabsProps) {
@@ -53,14 +54,18 @@ export function DocsCodeTabs(props: DocsCodeTabsProps) {
     typeof props.footerRight === 'function'
       ? props.footerRight(lang)
       : props.footerRight
-  const showFooter = footerLeft != null || footerRight != null
+  const showFooter =
+    props.variant !== 'capability' &&
+    (footerLeft != null || footerRight != null)
 
   return (
     <div className='nocto-docs-code-card'>
       <div className='nocto-docs-code-tabs'>
-        <span className='nocto-docs-code-title' title={title}>
-          {title}
-        </span>
+        {props.variant === 'capability' ? null : (
+          <span className='nocto-docs-code-title' title={title}>
+            {title}
+          </span>
+        )}
         <div className='nocto-docs-code-lang'>
           {DOCS_CODE_LANGS.map((item) => (
             <button

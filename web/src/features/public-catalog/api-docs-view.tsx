@@ -38,6 +38,7 @@ import { DocsNavIcon } from './components/docs-icons'
 import {
   AsyncTaskCallbackSlot,
   ResultRetentionNotice,
+  renderInlineCode,
   useResultRetentionHours,
 } from './components/docs-notes'
 import { DocsParameterTable } from './components/docs-parameter-table'
@@ -288,6 +289,28 @@ export function ApiDocsView(props: ApiDocsViewProps) {
   })
   const capabilityGroups = groupCapabilitiesByCategory(visibleCapabilities)
   const scrollRef = useRef<HTMLDivElement | null>(null)
+  const tocToggleRef = useRef<HTMLButtonElement | null>(null)
+  const tocCloseRef = useRef<HTMLButtonElement | null>(null)
+
+  useEffect(() => {
+    if (!tocOpen) return
+    const toggle = tocToggleRef.current
+    tocCloseRef.current?.focus({ preventScroll: true })
+    const mobile = window.matchMedia('(max-width: 768px)')
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setTocOpen(false)
+    }
+    const onResize = () => {
+      if (!mobile.matches) setTocOpen(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    mobile.addEventListener('change', onResize)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      mobile.removeEventListener('change', onResize)
+      if (mobile.matches) toggle?.focus({ preventScroll: true })
+    }
+  }, [tocOpen])
   const [fade, setFade] = useState({ up: false, down: false })
   const updateFades = () => {
     const el = scrollRef.current
@@ -366,9 +389,11 @@ export function ApiDocsView(props: ApiDocsViewProps) {
         </div>
       </CatalogHero>
       <button
+        ref={tocToggleRef}
         type='button'
         className='nocto-docs-toc-toggle'
         aria-expanded={tocOpen}
+        aria-controls='nocto-docs-navigation'
         onClick={() => setTocOpen((open) => !open)}
       >
         {t('Contents and search')}
@@ -380,10 +405,19 @@ export function ApiDocsView(props: ApiDocsViewProps) {
             : 'nocto-docs-layout'
         }
       >
+        {tocOpen ? (
+          <div
+            className='nocto-docs-backdrop'
+            aria-hidden='true'
+            onClick={() => setTocOpen(false)}
+          />
+        ) : null}
         <nav
+          id='nocto-docs-navigation'
           className={tocOpen ? 'nocto-docs-toc is-open' : 'nocto-docs-toc'}
           aria-label={t('Integration guide')}
         >
+          <div className='nocto-docs-nav-top'>
           <div className='nocto-docs-search'>
             <span className='nocto-docs-search-icon' aria-hidden='true'>
               <svg width='14' height='14' viewBox='0 0 16 16' fill='none'>
@@ -418,6 +452,19 @@ export function ApiDocsView(props: ApiDocsViewProps) {
                 ×
               </button>
             ) : null}
+          </div>
+          <button
+            ref={tocCloseRef}
+            type='button'
+            className='nocto-docs-nav-close'
+            aria-label={t('Close')}
+            title={t('Close')}
+            onClick={() => setTocOpen(false)}
+          >
+            <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.8' aria-hidden='true'>
+              <path d='M18 6 6 18M6 6l12 12' strokeLinecap='round' />
+            </svg>
+          </button>
           </div>
           <div
             className={`nocto-docs-scrollwrap${fade.up ? ' can-up' : ''}${fade.down ? ' can-down' : ''}`}
@@ -775,7 +822,7 @@ function CommonDocSection(props: {
                     <code>{row.code}</code>
                   </td>
                   <td>{row.status}</td>
-                  <td>{t(row.meaning)}</td>
+                  <td>{renderInlineCode(t(row.meaning))}</td>
                 </tr>
               ))}
             </tbody>

@@ -303,7 +303,7 @@ function PatternBody(props: {
     return <ModerationShowcase sample={props.sample} curl={props.curl} t={props.t} onView={props.onView} requestOpen={props.requestOpen} />
   }
   if (props.pattern === 'P4') {
-    return <AudioShowcase sample={props.sample} curl={props.curl} t={props.t} onView={props.onView} />
+    return <AudioShowcase sample={props.sample} curl={props.curl} t={props.t} onView={props.onView} requestOpen={props.requestOpen} />
   }
   if (props.pattern === 'P2' || props.pattern === 'P3') {
     return (
@@ -313,10 +313,11 @@ function PatternBody(props: {
         pattern={props.pattern}
         t={props.t}
         onView={props.onView}
+        requestOpen={props.requestOpen}
       />
     )
   }
-  return <CompareShowcase sample={props.sample} curl={props.curl} t={props.t} onView={props.onView} />
+  return <CompareShowcase sample={props.sample} curl={props.curl} t={props.t} onView={props.onView} requestOpen={props.requestOpen} />
 }
 
 function CompareShowcase(props: {
@@ -324,6 +325,7 @@ function CompareShowcase(props: {
   curl: string
   t: (key: string) => string
   onView: () => void
+  requestOpen?: boolean
 }) {
   const before = props.sample.inputs[0]
   const after = props.sample.outputs[0]
@@ -741,6 +743,7 @@ function AudioShowcase(props: {
   curl: string
   t: (key: string) => string
   onView: () => void
+  requestOpen?: boolean
 }) {
   const media = props.sample.inputs[0] || props.sample.outputs[0]
   const tracks = props.sample.subtitle_tracks || []
@@ -789,7 +792,7 @@ function AudioShowcase(props: {
           </div>
         ) : null}
       </div>
-      <ShowcaseDetails sample={props.sample} curl={props.curl} t={props.t} onView={props.onView} />
+      <ShowcaseDetails sample={props.sample} curl={props.curl} t={props.t} onView={props.onView} requestOpen={props.requestOpen} />
     </div>
   )
 }
@@ -800,6 +803,7 @@ function GenericShowcase(props: {
   pattern: 'P2' | 'P3'
   t: (key: string) => string
   onView: () => void
+  requestOpen?: boolean
 }) {
   return (
     <div className='nocto-sc-grid'>
@@ -822,7 +826,7 @@ function GenericShowcase(props: {
           </div>
         )}
       </div>
-      <ShowcaseDetails sample={props.sample} curl={props.curl} t={props.t} onView={props.onView} />
+      <ShowcaseDetails sample={props.sample} curl={props.curl} t={props.t} onView={props.onView} requestOpen={props.requestOpen} />
     </div>
   )
 }

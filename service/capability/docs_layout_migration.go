@@ -257,30 +257,39 @@ func cleanSummaryMap(publicID string, values map[string]string) map[string]strin
 }
 
 func cleanSummaryText(publicID, text string) string {
-	replacements := []string{
-		"。公開 ID 含 audit，不是內容審核。",
-		"。公开 ID 含 audit，不是内容审核。",
-		" The public ID contains audit; this is not content moderation.",
-		" ID 中的 audit 不是內容審核。",
-		" ID 中的 audit 不是内容审核。",
-		" The audit in the ID is not content moderation.",
-		"。公開 ID 含 vsr，不是超解析放大。",
-		"。公开 ID 含 vsr，不是超分辨率放大。",
-		" The public ID contains vsr; this is not super-resolution.",
-		" ID 中的 vsr 不是超解析。",
-		" ID 中的 vsr 不是超分辨率。",
-		" The vsr in the ID is not super-resolution.",
-		"。ID 中的 audit 不是內容審核。",
-		"。ID 中的 audit 不是内容审核。",
-		"。ID 中的 vsr 不是超解析。",
-		"。ID 中的 vsr 不是超分辨率。",
+	phrases := []string{
+		"公開 ID 含 audit，不是內容審核。",
+		"公开 ID 含 audit，不是内容审核。",
+		"The public ID contains audit; this is not content moderation.",
+		"The audit in the ID is not content moderation.",
+		"ID 中的 audit 不是內容審核。",
+		"ID 中的 audit 不是内容审核。",
+		"公開 ID 含 vsr，不是超解析放大。",
+		"公开 ID 含 vsr，不是超分辨率放大。",
+		"The public ID contains vsr; this is not super-resolution.",
+		"The vsr in the ID is not super-resolution.",
+		"ID 中的 vsr 不是超解析。",
+		"ID 中的 vsr 不是超分辨率。",
+		"audit en el ID no es moderación.",
+		"audit dans l'ID n'est pas de la modération.",
+		"ID の audit は内容審査ではありません。",
+		"audit в ID — не модерация.",
+		"audit trong ID không phải kiểm duyệt.",
+		"vsr no es superresolución.",
+		"vsr n'est pas de la super-résolution.",
+		"ID の vsr は超解像ではありません。",
+		"vsr — не суперразрешение.",
+		"vsr không phải siêu phân giải.",
+	}
+	if publicID != "video-watermark-remove-audit" && publicID != "video-watermark-remove-vsr" {
+		return strings.TrimSpace(text)
 	}
 	out := text
-	for _, phrase := range replacements {
+	for _, phrase := range phrases {
+		out = strings.ReplaceAll(out, " "+phrase+" ", " ")
+		out = strings.ReplaceAll(out, phrase+" ", "")
+		out = strings.ReplaceAll(out, " "+phrase, "")
 		out = strings.ReplaceAll(out, phrase, "")
-	}
-	if publicID == "video-watermark-remove-audit" || publicID == "video-watermark-remove-vsr" {
-		out = strings.TrimSpace(out)
 	}
 	return strings.TrimSpace(out)
 }

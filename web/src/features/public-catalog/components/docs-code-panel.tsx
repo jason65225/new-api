@@ -88,6 +88,7 @@ export function DocsCodePanel(props: DocsCodePanelProps) {
         </div>
       ) : null}
       <DocsCodeTabs
+        variant={capability ? 'capability' : 'default'}
         samples={samples}
         title={(_lang, label) => `${label} · ${t('Send a request')}`}
         footerLeft={(lang) =>
