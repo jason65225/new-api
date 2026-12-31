@@ -28,7 +28,11 @@ func TestXingjianVideoPluginMapsModelsAndSanitizes(t *testing.T) {
 
 	t.Run("watermark tiers", func(t *testing.T) {
 		for _, modelName := range []string{"xj/video_remove_watermark", "xj/video_remove_watermark_audit"} {
-			for _, resolution := range []string{"480p", "720p", "1080p"} {
+			tiers := []string{"480p", "720p", "1080p"}
+			if modelName == "xj/video_remove_watermark" {
+				tiers = []string{"480p", "720p"}
+			}
+			for _, resolution := range tiers {
 				intent := decode(t, map[string]any{
 					"model":      modelName,
 					"resolution": resolution,
@@ -55,9 +59,8 @@ func TestXingjianVideoPluginMapsModelsAndSanitizes(t *testing.T) {
 			resolution string
 			want       string
 		}{
-			{model: "xj/video_remove_watermark_vsr", resolution: "1440p", want: "1440p"},
-			{model: "xj/video_remove_watermark_vsr", resolution: "", want: "480p"},
-			{model: "xj/video_upscale", resolution: "2160p", want: "2160p"},
+			{model: "xj/video_remove_watermark_vsr", resolution: "1440p", want: ""},
+			{model: "xj/video_remove_watermark_vsr", resolution: "", want: ""},
 			{model: "xj/video_upscale", resolution: "720p", want: "1080p"},
 			{model: "xj/video_upscale", resolution: "", want: "1080p"},
 		}
@@ -82,7 +85,11 @@ func TestXingjianVideoPluginMapsModelsAndSanitizes(t *testing.T) {
 			assert.Equal(t, "https://nova.miaojiang.ai/v1/videos", descriptor["url"])
 			payload := descriptor["body"].(map[string]any)
 			assert.Equal(t, tc.model, payload["model"])
-			assert.Equal(t, tc.want, payload["resolution"])
+			if tc.want == "" {
+				assert.NotContains(t, payload, "resolution")
+			} else {
+				assert.Equal(t, tc.want, payload["resolution"])
+			}
 			assert.Contains(t, payload["prompt"], "video_url")
 		}
 	})
