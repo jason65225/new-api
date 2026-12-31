@@ -90,6 +90,12 @@ func settleUsageQuota(ctx *gin.Context, info *relaycommon.RelayInfo, quota int, 
 			quota = reserved
 		}
 	}
+	if info.SettlementWaivedQuota > 0 {
+		quota -= info.SettlementWaivedQuota
+		if quota < 0 {
+			quota = 0
+		}
+	}
 	if billable || quota > 0 {
 		model.UpdateUserUsedQuotaAndRequestCount(info.UserId, quota)
 		model.UpdateChannelUsedQuota(info.ChannelId, quota)
@@ -131,6 +137,9 @@ func SettleBilling(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, actualQuo
 		if err := relayInfo.Billing.Settle(actualQuota); err != nil {
 			return err
 		}
+		if session, ok := relayInfo.Billing.(*BillingSession); ok && session.waivedQuota > 0 {
+			relayInfo.SettlementWaivedQuota = session.waivedQuota
+		}
 
 		// 发送额度通知（订阅计费使用订阅剩余额度）
 		if actualQuota != 0 {
@@ -145,6 +154,18 @@ func SettleBilling(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, actualQuo
 
 	// 回退：无 BillingSession 时使用旧路径
 	quotaDelta := actualQuota - relayInfo.FinalPreConsumedQuota
+	if quotaDelta > 0 && relayInfo.BillingSource != BillingSourceSubscription && capsDurationSettlement(relayInfo) {
+		charged, err := model.SettleWalletQuotaCapped(relayInfo.UserId, quotaDelta, settlementToken(relayInfo))
+		if err != nil {
+			return err
+		}
+		relayInfo.SettlementWaivedQuota = quotaDelta - charged
+		logCappedDurationSettlement(relayInfo, quotaDelta, charged)
+		if charged+relayInfo.FinalPreConsumedQuota != 0 {
+			checkAndSendQuotaNotify(relayInfo)
+		}
+		return nil
+	}
 	if quotaDelta != 0 {
 		return PostConsumeQuota(relayInfo, quotaDelta, relayInfo.FinalPreConsumedQuota, true)
 	}
