@@ -80,8 +80,10 @@ func audioPayload(envelope *taskEnvelope, responseFormat string) ([]byte, error)
 	switch responseFormat {
 	case "text":
 		return []byte(text), nil
-	case "srt", "vtt":
+	case "srt":
 		return []byte(text), nil
+	case "vtt":
+		return []byte(srtToVTT(text)), nil
 	case "verbose_json":
 		cleaned := common.RewriteResultURLs(StripInternalFields(result)).(map[string]any)
 		return marshalJSON(cleaned)
@@ -301,4 +303,21 @@ func intFromAny(value any) int {
 	default:
 		return 0
 	}
+}
+
+// srtToVTT converts SubRip subtitles to WebVTT. The upstream is asked for srt
+// when the caller wants vtt, because srt results include the media duration.
+func srtToVTT(srt string) string {
+	text := strings.ReplaceAll(srt, "\r\n", "\n")
+	lines := strings.Split(text, "\n")
+	for i, line := range lines {
+		if strings.Contains(line, "-->") {
+			lines[i] = strings.ReplaceAll(line, ",", ".")
+		}
+	}
+	body := strings.TrimLeft(strings.Join(lines, "\n"), "\n")
+	if strings.HasPrefix(body, "WEBVTT") {
+		return body
+	}
+	return "WEBVTT" + "\n\n" + body
 }

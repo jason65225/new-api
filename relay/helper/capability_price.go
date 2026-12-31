@@ -53,6 +53,9 @@ func applyCapabilityPrice(c *gin.Context, info *relaycommon.RelayInfo, promptTok
 		if msg := capability.SourceResolutionErrorMessage(usageErr); msg != "" {
 			return hosttypes.PriceData{}, true, errors.New(msg)
 		}
+		if msg := capability.AudioDurationErrorMessage(usageErr); msg != "" {
+			return hosttypes.PriceData{}, true, errors.New(msg)
+		}
 		return hosttypes.PriceData{}, true, usageErr
 	}
 	usage.PromptTokens = promptTokens
