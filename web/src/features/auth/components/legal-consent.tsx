@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
+import { i18nToUrlLocale, localizePublicPath } from '@/lib/public-locale'
 
 import type { SystemStatus } from '../types'
 
@@ -37,7 +38,8 @@ export function LegalConsent({
   onCheckedChange,
   className,
 }: LegalConsentProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const locale = i18nToUrlLocale(i18n.resolvedLanguage || i18n.language)
   const hasUserAgreement = true
   const hasPrivacyPolicy = true
   const consentRequired =
@@ -48,7 +50,7 @@ export function LegalConsent({
     return (
       <p className={cn('text-muted-foreground text-xs leading-5', className)}>
         <a
-          href='/terms'
+          href={localizePublicPath('/terms', locale)}
           target='_blank'
           rel='noopener noreferrer'
           className='text-primary hover:underline'
@@ -57,7 +59,7 @@ export function LegalConsent({
         </a>
         {` ${t('and')} `}
         <a
-          href='/privacy'
+          href={localizePublicPath('/privacy', locale)}
           target='_blank'
           rel='noopener noreferrer'
           className='text-primary hover:underline'
@@ -93,7 +95,7 @@ export function LegalConsent({
           {t('I have read and agree to the')}{' '}
           {hasUserAgreement && (
             <a
-              href='/terms'
+              href={localizePublicPath('/terms', locale)}
               target='_blank'
               rel='noopener noreferrer'
               className='text-primary hover:underline'
@@ -104,7 +106,7 @@ export function LegalConsent({
           {hasUserAgreement && hasPrivacyPolicy && ` ${t('and')} `}
           {hasPrivacyPolicy && (
             <a
-              href='/privacy'
+              href={localizePublicPath('/privacy', locale)}
               target='_blank'
               rel='noopener noreferrer'
               className='text-primary hover:underline'

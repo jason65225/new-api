@@ -30,6 +30,11 @@ import {
 } from '@/i18n/languages'
 import { api, getSelf } from '@/lib/api'
 import { formatQuota } from '@/lib/format'
+import {
+  i18nToUrlLocale,
+  localizePublicPath,
+  persistPreferredLanguage,
+} from '@/lib/public-locale'
 import { ROLE } from '@/lib/roles'
 import { accountDisplayName } from '@/lib/sync-auth-user'
 import { useAuthStore } from '@/stores/auth-store'
@@ -97,6 +102,7 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
   const isUserPage = USER_PATHS.has(pathname)
   const languageOptions = interfaceLanguageOptionsForRole(user?.role)
   const currentLanguage = publicInterfaceLanguage(i18n.language, user?.role)
+  const publicLocale = i18nToUrlLocale(currentLanguage)
   const currentLabel =
     languageOptions.find((item) => item.code === currentLanguage)?.label ??
     'English'
@@ -170,7 +176,8 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
   if (!signedIn) return null
 
   async function changeLanguage(code: string) {
-    await i18n.changeLanguage(code)
+    persistPreferredLanguage(code)
+    if (i18n.language !== code) await i18n.changeLanguage(code)
     setLangMenuPath(null)
     try {
       await api.put('/api/user/self', { language: code })
@@ -309,13 +316,13 @@ export function NoctoConsoleLayout(props: NoctoConsoleLayoutProps) {
               <span className='crumb-cur'>{crumbForPath(pathname, t)}</span>
             </div>
             <div className='topbar-right'>
-              <a className='ghost-link home-link' href='/'>
+              <a className='ghost-link home-link' href={localizePublicPath('/', publicLocale)}>
                 {t('Home')} ↗
               </a>
-              <a className='ghost-link' href='/capabilities'>
+              <a className='ghost-link' href={localizePublicPath('/capabilities', publicLocale)}>
                 {t('Capability Center')} ↗
               </a>
-              <a className='ghost-link' href='/docs'>
+              <a className='ghost-link' href={localizePublicPath('/docs', publicLocale)}>
                 {t('API Docs')} ↗
               </a>
               <div

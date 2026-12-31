@@ -21,12 +21,14 @@ import { useTranslation } from 'react-i18next'
 
 import { AuthScroll } from '@/features/auth/components/auth-scroll'
 import { useStatus } from '@/hooks/use-status'
+import { i18nToUrlLocale, localizePublicPath } from '@/lib/public-locale'
 
 import { AuthLayout } from '../auth-layout'
 import { ForgotPasswordForm } from './components/forgot-password-form'
 
 export function ForgotPassword() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const locale = i18nToUrlLocale(i18n.resolvedLanguage || i18n.language)
   const { status } = useStatus()
   const passwordLoginEnabled =
     status?.password_login_enabled ??
@@ -70,7 +72,7 @@ export function ForgotPassword() {
             <Link to='/sign-in' className='btn-primary'>
               {t('Return and use quick sign-in')}
             </Link>
-            <a className='btn-ghost' href='/contact'>
+            <a className='btn-ghost' href={localizePublicPath('/contact', locale)}>
               <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
                 <path d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z' />
               </svg>
