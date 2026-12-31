@@ -652,7 +652,7 @@
     "Amount the user pays to purchase this plan (USD).": "Amount the user pays to purchase this plan (USD).",
     "Amount the user pays to purchase this plan; the actual currency depends on the payment gateway.": "Amount the user pays to purchase this plan; the actual currency depends on the payment gateway.",
     "Amount to pay:": "Amount to pay:",
-    "Amounts are USD. See usage logs for the actual charge. Responses do not include a cost field.": "Amounts are USD. See usage logs for the actual charge. Responses do not include a cost field.",
+    "Amounts are in USD; see usage logs for the actual charge.": "Amounts are in USD; see usage logs for the actual charge.",
     "An async job returned after a video capability is submitted.": "An async job returned after a video capability is submitted.",
     "An auto-generated username can be changed only once.": "An auto-generated username can be changed only once.",
     "An empty field uses the system website address. If Passkeys already work, keep the existing domain.": "An empty field uses the system website address. If Passkeys already work, keep the existing domain.",
@@ -3446,7 +3446,7 @@
     "footer.columns.related.links.oneApi": "One API",
     "footer.columns.related.title": "Related Projects",
     "footer.defaultCopyright": "All rights reserved.",
-    "footer.new\u0061pi.projectAttributionSuffix": "All rights reserved. Designed and developed by the project contributors.",
+    "footer.newapi.projectAttributionSuffix": "All rights reserved. Designed and developed by the project contributors.",
     "For a stronger password": "For a stronger password",
     "For account security, the system records the source IP of calls.": "For account security, the system records the source IP of calls.",
     "For advanced custom channels this applies only to /v1/responses routes without protocol conversion.": "For advanced custom channels this applies only to /v1/responses routes without protocol conversion.",
@@ -7566,7 +7566,7 @@
     "The following models have billing type conflicts (fixed price vs ratio billing). Confirm to proceed with the changes.": "The following models have billing type conflicts (fixed price vs ratio billing). Confirm to proceed with the changes.",
     "The following models in the model redirect have not been added to the \"Models\" list and may fail during invocation due to missing available models:": "The following models in the model redirect have not been added to the \"Models\" list and may fail during invocation due to missing available models:",
     "The full API key is shown only once, when it is created.": "The full API key is shown only once, when it is created.",
-    "The gateway holds an estimated charge at submit, settles after completion, and refunds a failed task in full.": "The gateway holds an estimated charge at submit, settles after completion, and refunds a failed task in full.",
+    "Nocto holds an estimated charge when you submit, settles it when the task completes, and refunds failed tasks in full.": "Nocto holds an estimated charge when you submit, settles it when the task completes, and refunds failed tasks in full.",
     "The gateway rejected this plugin": "The gateway rejected this plugin",
     "The guide must start with a level-1 heading": "The guide must start with a level-1 heading",
     "The HTTP path and method of a capability.": "The HTTP path and method of a capability.",
@@ -8914,6 +8914,7 @@
     "Zhipu": "Zhipu",
     "Zhipu GLM": "Zhipu GLM",
     "Zhipu V4": "Zhipu V4",
-    "Zoom": "Zoom"
+    "Zoom": "Zoom",
+    "Sign in to the Nocto console.": "Sign in to the Nocto console."
   }
 }

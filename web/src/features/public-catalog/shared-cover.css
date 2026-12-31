@@ -1,0 +1,23 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+.b6-cover-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:48px 20px 20px;background:radial-gradient(circle at 50% 42%,rgba(255,107,26,.12),transparent 58%),linear-gradient(145deg,#171a1e 0%,#0B0D0F 72%);color:#FFFFFF;pointer-events:none;user-select:none}
+:is(.b6-media, .nocto-sc-default-stage) .b6-cover-placeholder img.b6-cover-placeholder-icon{position:static;inset:auto;width:64px;height:64px;object-fit:contain;flex:none}
+.b6-cover-placeholder svg{flex:none;width:64px;height:64px}
+.b6-cover-placeholder>span{max-width:100%;font-size:14px;line-height:1.4;text-align:center;color:rgba(255,255,255,.72);overflow-wrap:anywhere}
+:is(.b6-media, .nocto-sc-default-stage) .b6-cover-video-marker{pointer-events:none}

@@ -652,7 +652,7 @@
     "Amount the user pays to purchase this plan (USD).": "Montant que l'utilisateur paie pour acheter ce forfait (USD).",
     "Amount the user pays to purchase this plan; the actual currency depends on the payment gateway.": "Montant que l'utilisateur paie pour acheter ce forfait ; la devise réelle dépend de la passerelle de paiement.",
     "Amount to pay:": "Montant à payer :",
-    "Amounts are USD. See usage logs for the actual charge. Responses do not include a cost field.": "Les montants sont en USD. Consultez les journaux d’usage pour le montant réel. Les réponses n’incluent pas de champ de coût.",
+    "Amounts are in USD; see usage logs for the actual charge.": "Les montants sont en USD. Consultez les journaux d’usage pour le montant réel.",
     "An async job returned after a video capability is submitted.": "Une tâche asynchrone renvoyée après l’envoi d’une capacité vidéo.",
     "An auto-generated username can be changed only once.": "Un nom généré automatiquement ne peut être modifié qu’une fois.",
     "An empty field uses the system website address. If Passkeys already work, keep the existing domain.": "Si ce champ est vide, l’adresse du site système est utilisée. Si les Passkeys fonctionnent déjà, conservez le domaine actuel.",
@@ -3446,7 +3446,7 @@
     "footer.columns.related.links.oneApi": "One API",
     "footer.columns.related.title": "Projets liés",
     "footer.defaultCopyright": "Tous droits réservés.",
-    "footer.new\u0061pi.projectAttributionSuffix": "Tous droits réservés. Conçu et développé par les contributeurs du projet.",
+    "footer.newapi.projectAttributionSuffix": "Tous droits réservés. Conçu et développé par les contributeurs du projet.",
     "For a stronger password": "Pour un mot de passe plus robuste",
     "For account security, the system records the source IP of calls.": "Pour la sécurité du compte, le système enregistre l’IP source des appels.",
     "For advanced custom channels this applies only to /v1/responses routes without protocol conversion.": "Pour les canaux personnalisés avancés, ceci ne s’applique qu’aux routes /v1/responses sans conversion de protocole.",
@@ -7566,7 +7566,7 @@
     "The following models have billing type conflicts (fixed price vs ratio billing). Confirm to proceed with the changes.": "Les modèles suivants présentent des conflits de type de facturation (prix fixe vs facturation au ratio). Confirmez pour procéder aux changements.",
     "The following models in the model redirect have not been added to the \"Models\" list and may fail during invocation due to missing available models:": "Les modèles suivants dans la redirection du modèle n'ont pas été ajoutés à la liste \"Modèles\" et peuvent échouer lors de l'invocation en raison de modèles disponibles manquants :",
     "The full API key is shown only once, when it is created.": "La clé API complète n’est affichée qu’une fois, à sa création.",
-    "The gateway holds an estimated charge at submit, settles after completion, and refunds a failed task in full.": "La passerelle retient un montant estimé à l’envoi, règle après la fin et rembourse intégralement une tâche échouée.",
+    "Nocto holds an estimated charge when you submit, settles it when the task completes, and refunds failed tasks in full.": "Nocto préautorise un montant estimé lors de l’envoi, facture le montant réel à la fin de la tâche et rembourse intégralement les tâches échouées.",
     "The gateway rejected this plugin": "La passerelle a rejeté ce plugin",
     "The guide must start with a level-1 heading": "Le guide doit commencer par un titre de niveau 1",
     "The HTTP path and method of a capability.": "Le chemin et la méthode HTTP d’une capacité.",
@@ -8914,6 +8914,7 @@
     "Zhipu": "Zhipu",
     "Zhipu GLM": "Zhipu GLM",
     "Zhipu V4": "Zhipu V4",
-    "Zoom": "Zoom"
+    "Zoom": "Zoom",
+    "Sign in to the Nocto console.": "Connectez-vous à la console Nocto."
   }
 }

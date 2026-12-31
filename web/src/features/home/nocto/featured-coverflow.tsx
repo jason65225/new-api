@@ -4,7 +4,9 @@ import { useTranslation } from 'react-i18next'
 
 import type { PublicCapability, PublicShowcaseSample } from '@/features/capabilities/types'
 import { NoctoContainer } from '@/features/home/nocto/nocto-container'
+import { FeaturedCover } from '@/features/public-catalog/components/shared-capability-cover'
 import { usePublicCapabilities } from '@/features/public-catalog/hooks/use-public-capabilities'
+import { isVideoMediaUrl } from '@/features/public-catalog/lib/sanitize'
 import { capabilityDisplayPattern, featuredMetaRest, featuredPriceLine } from '@/features/public-catalog/lib/showcase'
 import { api } from '@/lib/api'
 
@@ -16,6 +18,7 @@ type FeaturedItem = {
   description: string
   category: string
   cover_url?: string
+  cover_type?: string
   icon_url?: string
   display_pattern: string
   endpoint_path: string
@@ -194,7 +197,7 @@ export function FeaturedCoverflow() {
                   <div className='b6-inner'>
                     <BleedCanvas item={item} />
                     <div className='b6-media'>
-                      <FeaturedMedia item={item} active={index === active} capability={capability} />
+                      <FeaturedMedia item={item} active={index === active} capability={capability} visible={!offscreen && !hidden} />
                       <Link
                         to='/docs'
                         search={{ capability: item.public_id }}
@@ -272,23 +275,67 @@ export function FeaturedCoverflow() {
   )
 }
 
+function seekFeaturedFirstFrame(video: HTMLVideoElement) {
+  try {
+    const target =
+      Number.isFinite(video.duration) && video.duration > 0
+        ? Math.min(0.1, video.duration / 2)
+        : 0.1
+    if (video.currentTime !== target) video.currentTime = target
+  } catch {
+    // Some browsers reject seeking before metadata is available.
+  }
+}
+
 function BleedCanvas(props: { item: FeaturedItem }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const sample = props.item.sample
+  let sampleMedia = sample?.inputs[0]?.url ? sample.inputs[0] : undefined
+  if (sample?.outputs[0]?.url) sampleMedia = sample.outputs[0]
   const src =
-    props.item.sample?.outputs[0]?.url ||
-    props.item.sample?.inputs[0]?.url ||
+    sampleMedia?.url ||
     props.item.cover_url ||
     props.item.icon_url
+  let video = false
+  if (src) {
+    if (sampleMedia) video = isVideoMediaUrl(src, sampleMedia.type)
+    else if (props.item.cover_url) video = isVideoMediaUrl(src, props.item.cover_type)
+  }
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas || !src) return
     const ctx = canvas.getContext('2d')
     if (!ctx) return
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    if (video) {
+      const element = document.createElement('video')
+      element.muted = true
+      element.playsInline = true
+      element.preload = 'metadata'
+      const draw = () => {
+        if (element.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return
+        try {
+          ctx.drawImage(element, 0, 0, canvas.width, canvas.height)
+        } catch {
+          // The background is decorative.
+        }
+      }
+      element.addEventListener('loadedmetadata', () => seekFeaturedFirstFrame(element))
+      element.addEventListener('seeked', draw)
+      element.addEventListener('loadeddata', draw)
+      element.src = src
+      return () => {
+        element.removeAttribute('src')
+        element.load()
+      }
+    }
     const image = new Image()
     image.crossOrigin = 'anonymous'
-    image.addEventListener('load', () => ctx.drawImage(image, 0, 0, canvas.width, canvas.height))
+    const drawImage = () => ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
+    image.addEventListener('load', drawImage)
     image.src = src
-  }, [src])
+    return () => image.removeEventListener('load', drawImage)
+  }, [src, video])
   return (
     <div className='b6-bleed' aria-hidden='true'>
       <canvas ref={canvasRef} width={320} height={200} />
@@ -299,6 +346,7 @@ function BleedCanvas(props: { item: FeaturedItem }) {
 function FeaturedMedia(props: {
   item: FeaturedItem
   active: boolean
+  visible: boolean
   capability?: PublicCapability
 }) {
   const { t } = useTranslation()
@@ -308,8 +356,15 @@ function FeaturedMedia(props: {
     display_pattern: props.item.display_pattern,
   } as PublicCapability)
   if (!props.active || !sample) {
-    const src = props.item.cover_url || props.item.icon_url
-    return src ? <img src={src} alt='' /> : null
+    return (
+      <FeaturedCover
+        key={JSON.stringify([props.item.cover_url, props.item.cover_type, props.item.icon_url])}
+        item={props.item}
+        active={props.active}
+        visible={props.visible}
+        capability={props.capability}
+      />
+    )
   }
   if (pattern === 'P5') {
     return <HomeAnalysis sample={sample} />

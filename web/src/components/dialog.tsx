@@ -27,6 +27,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import { useAuthScrollFade } from '@/features/auth/hooks/use-auth-scroll-fade'
 import { cn } from '@/lib/utils'
 
 type DialogProps = React.ComponentProps<typeof DialogRoot> & {
@@ -44,6 +45,7 @@ type DialogProps = React.ComponentProps<typeof DialogRoot> & {
   footerClassName?: string
   initialFocus?: boolean
   showCloseButton?: boolean
+  fitViewport?: boolean
 }
 
 const dialogContentMotionClassName =
@@ -64,8 +66,16 @@ export function Dialog({
   footerClassName,
   initialFocus,
   showCloseButton,
+  fitViewport = false,
   ...dialogProps
 }: DialogProps) {
+  const bodyRef = React.useRef<HTMLDivElement>(null)
+  const [bodyNode, setBodyNode] = React.useState<HTMLDivElement | null>(null)
+  const attachBody = React.useCallback((node: HTMLDivElement | null) => {
+    bodyRef.current = node
+    setBodyNode(node)
+  }, [])
+  useAuthScrollFade(bodyRef, fitViewport && bodyNode !== null)
   return (
     <DialogRoot {...dialogProps}>
       {trigger ? <DialogTrigger render={trigger} /> : null}
@@ -95,6 +105,8 @@ export function Dialog({
         </DialogHeader>
 
         <div
+          ref={fitViewport ? attachBody : undefined}
+          data-auth-dialog-body={fitViewport ? '' : undefined}
           className={cn(
             '-mx-1 min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain',
             'h-[var(--dialog-content-height)]'

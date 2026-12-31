@@ -297,7 +297,8 @@ export function SecureVerificationDialog(props: SecureVerificationDialogProps) {
         state.request.description ??
         verificationDescription(input?.method, acceptsBackupCode, login, t)
       }
-      contentClassName='sm:max-w-md'
+      contentClassName={login ? 'sm:max-w-md auth-dialog-fit' : 'sm:max-w-md'}
+      fitViewport={login}
       contentHeight='auto'
       titleClassName='flex items-center gap-2'
       footer={

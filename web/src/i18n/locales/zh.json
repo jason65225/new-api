@@ -652,7 +652,7 @@
     "Amount the user pays to purchase this plan (USD).": "用户购买该套餐需支付的金额（美元）。",
     "Amount the user pays to purchase this plan; the actual currency depends on the payment gateway.": "用户购买该套餐需支付的金额，具体币种由支付渠道决定",
     "Amount to pay:": "待支付金额：",
-    "Amounts are USD. See usage logs for the actual charge. Responses do not include a cost field.": "金额单位为美元。实际扣费请查看用量记录。响应中没有费用字段。",
+    "Amounts are in USD; see usage logs for the actual charge.": "金额单位为美元。实际扣费请查看用量记录。",
     "An async job returned after a video capability is submitted.": "提交视频能力后返回的异步任务。",
     "An auto-generated username can be changed only once.": "自动产生的用户名只能修改一次。",
     "An empty field uses the system website address. If Passkeys already work, keep the existing domain.": "留空时使用系统网站地址。若Passkey已能正常使用，请保留现有域名。",
@@ -3446,7 +3446,7 @@
     "footer.columns.related.links.oneApi": "One API",
     "footer.columns.related.title": "相关项目",
     "footer.defaultCopyright": "版权所有。",
-    "footer.new\u0061pi.projectAttributionSuffix": "版权所有，由项目贡献者设计与开发。",
+    "footer.newapi.projectAttributionSuffix": "版权所有，由项目贡献者设计与开发。",
     "For a stronger password": "让密码更强",
     "For account security, the system records the source IP of calls.": "为了账户安全，系统会记录调用源 IP。",
     "For advanced custom channels this applies only to /v1/responses routes without protocol conversion.": "高级自定义渠道仅对 /v1/responses 且不做协议转换的路由生效。",
@@ -7566,7 +7566,7 @@
     "The following models have billing type conflicts (fixed price vs ratio billing). Confirm to proceed with the changes.": "以下模型存在计费类型冲突（固定价格 vs 比例计费）。确认以继续更改。",
     "The following models in the model redirect have not been added to the \"Models\" list and may fail during invocation due to missing available models:": "模型重定向里的下列模型尚未添加到\"模型\"列表，调用时会因为缺少可用模型而失败：",
     "The full API key is shown only once, when it is created.": "完整 API 密钥只在创建时显示一次。",
-    "The gateway holds an estimated charge at submit, settles after completion, and refunds a failed task in full.": "网关在提交时预扣估计费用，完成后结算，失败则全额退款。",
+    "Nocto holds an estimated charge when you submit, settles it when the task completes, and refunds failed tasks in full.": "提交时先预扣预估费用，任务完成后按实际结算，失败任务全额退款。",
     "The gateway rejected this plugin": "网关拒绝了该插件",
     "The guide must start with a level-1 heading": "使用说明必须以一级标题开头",
     "The HTTP path and method of a capability.": "能力的 HTTP 路径与方法。",
@@ -8914,6 +8914,7 @@
     "Zhipu": "智谱",
     "Zhipu GLM": "智谱GLM",
     "Zhipu V4": "智谱 V4",
-    "Zoom": "缩放"
+    "Zoom": "缩放",
+    "Sign in to the Nocto console.": "登录 Nocto 控制台。"
   }
 }

@@ -2,6 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
+import { FeaturedCover } from '@/features/public-catalog/components/shared-capability-cover'
+import { capabilityDisplayDescription } from '@/features/public-catalog/lib/catalog'
+import {
+  capabilityCodeSample,
+  capabilityRequestExample,
+} from '@/features/public-catalog/lib/code-samples'
+import { resolveCapabilityDocSchema } from '@/features/public-catalog/lib/doc-fallback'
+import { sanitizePublicText } from '@/features/public-catalog/lib/sanitize'
 import type {
   PublicCapability,
   PublicShowcaseSample,
@@ -54,29 +62,38 @@ export function CapabilityShowcase(props: CapabilityShowcaseProps) {
   const [requestOpen, setRequestOpen] = useState(false)
   const sample = samples[Math.min(active, Math.max(samples.length - 1, 0))]
 
-  if (!sample) return null
-
-  const curl = showcaseCurl(props.apiBaseUrl, props.capability, sample)
-  const localized = localizeSample(sample, props.previewLocale)
+  const fallback = sample ? null : defaultShowcaseRequest(
+    props.capability,
+    props.apiBaseUrl,
+    props.previewLocale || i18n.resolvedLanguage || i18n.language
+  )
+  const curl = sample
+    ? showcaseCurl(props.apiBaseUrl, props.capability, sample)
+    : fallback?.curl || ''
+  const localized = sample ? localizeSample(sample, props.previewLocale) : null
 
   return (
     <section className='nocto-showcase' aria-labelledby='sc-title'>
       <div className='nocto-sc-head'>
         <h2 id='sc-title'>{t('Showcase')}</h2>
-        <div className='nocto-sc-tabs' role='tablist'>
-          {samples.map((item, index) => (
-            <button
-              key={item.id}
-              type='button'
-              className='nocto-sc-tab'
-              role='tab'
-              aria-selected={index === active}
-              onClick={() => setActive(index)}
-            >
-              {localizeSample(item, props.previewLocale).title}
-            </button>
-          ))}
-        </div>
+        {sample ? (
+          <div className='nocto-sc-tabs' role='tablist'>
+            {samples.map((item, index) => (
+              <button
+                key={item.id}
+                type='button'
+                className='nocto-sc-tab'
+                role='tab'
+                aria-selected={index === active}
+                onClick={() => setActive(index)}
+              >
+                {localizeSample(item, props.previewLocale).title}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className='nocto-sc-tabs' />
+        )}
         <button
           type='button'
           className='nocto-sc-btn'
@@ -90,7 +107,7 @@ export function CapabilityShowcase(props: CapabilityShowcaseProps) {
           {collapsed ? t('Expand') : t('Collapse')}
         </button>
       </div>
-      {collapsed ? null : (
+      {!collapsed && localized ? (
         <div className='nocto-sc-body'>
           <PatternBody
             pattern={pattern}
@@ -110,7 +127,60 @@ export function CapabilityShowcase(props: CapabilityShowcaseProps) {
             </div>
           ) : null}
         </div>
-      )}
+      ) : null}
+      {!collapsed && !localized && fallback ? (
+        <div className='nocto-sc-body'>
+          <div className='nocto-sc-grid'>
+            <div className='min-w-0'>
+              <div className='nocto-sc-stage nocto-sc-default-stage'>
+                <FeaturedCover
+                  key={JSON.stringify([props.capability.public_id, props.capability.cover_url, props.capability.cover_type, props.capability.icon_url])}
+                  item={props.capability}
+                  active
+                  visible
+                />
+              </div>
+              <div className='nocto-sc-source'>
+                <p>{t('Only process media you own or are authorized to use.')}</p>
+              </div>
+            </div>
+            <div className='nocto-sc-details'>
+              {fallback?.description ? (
+                <p className='nocto-sc-caption nocto-sc-default-caption' title={fallback.description}>
+                  {fallback.description}
+                </p>
+              ) : null}
+              <div className='nocto-sc-detail-title'>{t('Parameters used')}</div>
+              <dl className='nocto-sc-params'>
+                {Object.entries(fallback?.params || {}).map(([key, value]) => {
+                  const text = typeof value === 'string' ? value : JSON.stringify(value)
+                  return (
+                    <div className='nocto-sc-param' key={key}>
+                      <dt>{key}</dt>
+                      <dd title={text}>{text}</dd>
+                    </div>
+                  )
+                })}
+              </dl>
+              <div className='nocto-sc-actions nocto-sc-default-actions'>
+                <CopyButton
+                  value={curl}
+                  className='nocto-sc-btn nocto-sc-primary'
+                  copiedChildren={t('Copied')}
+                >
+                  {t('Copy cURL')}
+                </CopyButton>
+                <button type='button' className='nocto-sc-btn' onClick={() => setRequestOpen(true)}>
+                  {t('View request')}
+                </button>
+              </div>
+              <p className='nocto-sc-note'>
+                {t('Running this request is billed at the current price. Replace YOUR_API_KEY.')}
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : null}
       {requestOpen ? (
         <dialog open className='nocto-sc-dialog'>
           <div className='nocto-sc-dialog-head'>
@@ -134,6 +204,78 @@ export function CapabilityShowcase(props: CapabilityShowcaseProps) {
       ) : null}
     </section>
   )
+}
+
+const INTERNAL_PARAM = /^(sku|sku_.*|upstream.*|channel_id|channel|xj_.*)$/i
+
+function publicDisplayParam(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(publicDisplayParam)
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>)
+        .filter(([key]) => !INTERNAL_PARAM.test(key))
+        .map(([key, item]) => [key, publicDisplayParam(item)])
+    )
+  }
+  return value
+}
+
+function placeholderUrls(value: unknown, key = ''): unknown {
+  if (Array.isArray(value)) return value.map((item) => placeholderUrls(item, key))
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>).map(([name, item]) => [
+        name,
+        placeholderUrls(item, name === 'url' || name === 'uri' ? key || name : name),
+      ])
+    )
+  }
+  if (typeof value !== 'string' || !/^https?:[/][/]/i.test(value)) return value
+  const hasNonEnglish = [...value].some((char) => char.charCodeAt(0) > 127)
+  if (!hasNonEnglish) return value
+  let decoded = value
+  try {
+    decoded = decodeURI(value)
+  } catch {
+    // Keep the original value for detecting the media type.
+  }
+  const hint = [key, decoded].join(' ').toLowerCase()
+  if (/image|img|[.](png|jpe?g|webp|gif)/.test(hint)) return 'https://example.com/your-image.png'
+  if (/audio|[.](mp3|wav|m4a)/.test(hint)) return 'https://example.com/your-audio.mp3'
+  if (/video|[.](mp4|webm|mov)/.test(hint)) return 'https://example.com/your-video.mp4'
+  return 'https://example.com/your-file'
+}
+
+function defaultShowcaseRequest(
+  capability: PublicCapability,
+  apiBaseUrl: string,
+  language?: string
+) {
+  const schema = resolveCapabilityDocSchema(capability)
+  const original = capabilityRequestExample(schema, capability.public_id, capability, language)
+  const normalized = placeholderUrls(original) as Record<string, unknown>
+  const changed = JSON.stringify(original) !== JSON.stringify(normalized)
+  const effectiveSchema = changed
+    ? { ...schema, example_request: JSON.stringify(normalized) }
+    : schema
+  const params = publicDisplayParam(normalized) as Record<string, unknown>
+  const filtered = JSON.stringify(params) !== JSON.stringify(normalized)
+  const requestSchema = filtered
+    ? { ...effectiveSchema, example_request: JSON.stringify(params) }
+    : effectiveSchema
+  const curl = capabilityCodeSample(
+    'curl',
+    requestSchema,
+    capability.public_id,
+    apiBaseUrl,
+    capability,
+    language
+  )
+  const description = sanitizePublicText(
+    capabilityDisplayDescription(capability, language),
+    language
+  )
+  return { params, curl, description }
 }
 
 function localizeSample(sample: PublicShowcaseSample, locale?: string): PublicShowcaseSample {
@@ -740,13 +882,13 @@ export function CapabilityPricingBlock(props: { capability: PublicCapability }) 
       ) : null}
       <p>
         {t(
-          'Amounts are USD. See usage logs for the actual charge. Responses do not include a cost field.'
+          'Amounts are in USD; see usage logs for the actual charge.'
         )}
       </p>
       <p>
         {props.capability.is_async
           ? t(
-              'The gateway holds an estimated charge at submit, settles after completion, and refunds a failed task in full.'
+              'Nocto holds an estimated charge when you submit, settles it when the task completes, and refunds failed tasks in full.'
             )
           : t('A synchronous call is charged when it succeeds. Check usage logs for the amount.')}
       </p>

@@ -25,7 +25,7 @@ import { OtpForm } from './components/otp-form'
 export function Otp() {
   const { t } = useTranslation()
   return (
-    <AuthLayout>
+    <AuthLayout fitViewport>
       <div className='card-header'>
         <h2 className='card-title'>{t('Security verification')}</h2>
         <p className='card-subtitle'>
