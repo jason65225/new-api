@@ -29,15 +29,35 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({
     children,
     to,
+    params,
+    onClick,
     ...props
   }: {
     children: React.ReactNode
     to: string
-  }) => (
-    <a href={typeof to === 'string' ? to : '/'} {...props}>
-      {children}
-    </a>
-  ),
+    params?: Record<string, string>
+    onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void
+  }) => {
+    const base = typeof to === 'string' ? to : '/'
+    const href = params
+      ? Object.entries(params).reduce(
+          (acc, [k, v]) => acc.replace('$' + k, v),
+          base
+        )
+      : base
+    return (
+      <a
+        href={href}
+        onClick={(e) => {
+          e.preventDefault()
+          onClick?.(e)
+        }}
+        {...props}
+      >
+        {children}
+      </a>
+    )
+  },
   useNavigate: () => () => undefined,
 }))
 
@@ -95,7 +115,7 @@ describe('CapabilityCenterView', () => {
     expect(screen.getByText('Transparent billing')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /API Docs/ })).toHaveAttribute(
       'href',
-      '/docs'
+      '/docs/video-watermark-remove'
     )
     expect(
       screen.queryByRole('link', { name: 'Start Integrating' })

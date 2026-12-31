@@ -51,6 +51,7 @@ var reservedRouteNamespaces = []string{
 	"/redemption-codes",
 	"/capabilities",
 	"/capability-management",
+	"/home-featured",
 	"/request-processing",
 	"/security",
 	"/statement-disputes",
