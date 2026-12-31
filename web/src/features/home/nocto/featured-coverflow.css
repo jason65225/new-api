@@ -58,9 +58,9 @@ html[lang=ru] .b6-panel h3{font-size:21px}
  z-index:-1;
  pointer-events:none;
  background:radial-gradient(ellipse 85% 75% at 50% 50%,
-   rgba(255,107,26,.28) 0%,
-   rgba(255,107,26,.168) 30%,
-   rgba(255,107,26,.0616) 60%,
+   rgba(255,107,26,.16) 0%,
+   rgba(255,107,26,.096) 30%,
+   rgba(255,107,26,.0352) 60%,
    rgba(255,107,26,0) 100%);
 }
 #capabilities.b6-section::after{
