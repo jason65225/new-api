@@ -2,7 +2,9 @@ name: CI
 
 on:
   pull_request:
-    types: [opened, synchronize, closed]
+    branches: [main]
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -11,12 +13,32 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# Checkout the event commit in both jobs. A PR merge ref can disappear while
-# queued runs start, and a base branch can advance after the merge event.
+# Release PRs into main are the single CI gate.
+# Do not use workflow-level paths filters: every release PR must report a result.
+# For a PR, github.sha is the merge commit; its first parent is the base branch.
 jobs:
+  changes:
+    name: Detect changed areas
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      frontend: ${{ steps.detect.outputs.frontend }}
+      backend: ${{ steps.detect.outputs.backend }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+
+      - name: Detect changed areas
+        id: detect
+        run: python3 .github/scripts/detect-changes.py
+
   backend:
     name: Backend vet, build, and test
-    if: github.event.action != 'closed' || github.event.pull_request.merged == true
+    needs: changes
+    if: ${{ needs.changes.outputs.backend == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -26,7 +48,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
-          repository: ${{ github.event.pull_request.base.repo.full_name }}
+          repository: ${{ github.event.pull_request.base.repo.full_name || github.repository }}
           ref: ${{ github.sha }}
 
       - name: Set up Go
@@ -79,7 +101,8 @@ jobs:
 
   frontend:
     name: Frontend typecheck and test
-    if: github.event.action != 'closed' || github.event.pull_request.merged == true
+    needs: changes
+    if: ${{ needs.changes.outputs.frontend == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -90,7 +113,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
-          repository: ${{ github.event.pull_request.base.repo.full_name }}
+          repository: ${{ github.event.pull_request.base.repo.full_name || github.repository }}
           ref: ${{ github.sha }}
 
       - name: Set up Bun
@@ -115,3 +138,31 @@ jobs:
 
       - name: Docs quality check
         run: bun run docs:check
+
+  ci-required:
+    name: CI required
+    needs: [changes, backend, frontend]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify selected jobs passed
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          BACKEND: ${{ needs.backend.result }}
+          FRONTEND: ${{ needs.frontend.result }}
+          WANT_BACKEND: ${{ needs.changes.outputs.backend }}
+          WANT_FRONTEND: ${{ needs.changes.outputs.frontend }}
+        run: |
+          set -euo pipefail
+          echo "changes=$CHANGES backend=$BACKEND (selected=$WANT_BACKEND) frontend=$FRONTEND (selected=$WANT_FRONTEND)"
+          [[ "$CHANGES" == success ]] || { echo 'Change detection did not succeed.'; exit 1; }
+          check() {
+            local name="$1" wanted="$2" result="$3"
+            if [[ "$wanted" == true && "$result" == success ]]; then return 0; fi
+            if [[ "$wanted" == false && ( "$result" == skipped || "$result" == success ) ]]; then return 0; fi
+            echo "$name failed or did not report the expected result."
+            return 1
+          }
+          check backend "$WANT_BACKEND" "$BACKEND"
+          check frontend "$WANT_FRONTEND" "$FRONTEND"
