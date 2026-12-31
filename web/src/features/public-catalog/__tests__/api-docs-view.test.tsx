@@ -29,15 +29,37 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({
     children,
     to,
+    params,
+    onClick,
     ...props
   }: {
     children: React.ReactNode
     to: string
-  }) => (
-    <a href={typeof to === 'string' ? to : '/'} {...props}>
-      {children}
-    </a>
-  ),
+    params?: Record<string, string>
+    onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void
+  }) => {
+    const base = typeof to === 'string' ? to : '/'
+    const href = params
+      ? Object.entries(params).reduce(
+          (acc, [k, v]) => acc.replace('$' + k, v),
+          base
+        )
+      : base
+    return (
+      <a
+        href={href}
+        onClick={(e) => {
+          e.preventDefault()
+          onClick?.(e)
+        }}
+        {...props}
+      >
+        {children}
+      </a>
+    )
+  },
+  useNavigate: () => () => Promise.resolve(),
+  useRouterState: ({ select }: { select: (s: { location: { pathname: string } }) => string }) => select({ location: { pathname: '/docs' } }),
 }))
 
 afterEach(() => {
@@ -92,7 +114,7 @@ describe('ApiDocsView', () => {
       await screen.findByRole('heading', { name: 'Quick Start' })
     ).toBeInTheDocument()
     expect(
-      await screen.findByRole('button', { name: 'Nocto Chat' })
+      await screen.findByRole('link', { name: 'Nocto Chat' })
     ).toBeInTheDocument()
     expect(
       screen.queryByRole('heading', { name: 'Nocto Chat' })
@@ -102,15 +124,15 @@ describe('ApiDocsView', () => {
     expect(screen.getByText(/curl --location/)).toBeInTheDocument()
     expect(screen.getByText('Glossary')).toBeInTheDocument()
     expect(
-      screen.getAllByRole('button', { name: 'CLI tool' }).length
+      screen.getAllByRole('link', { name: 'CLI tool' }).length
     ).toBeGreaterThan(0)
 
     const user = userEvent.setup()
-    await user.click(screen.getAllByRole('button', { name: 'CLI tool' })[0])
+    await user.click(screen.getAllByRole('link', { name: 'CLI tool' })[0])
     expect(
       screen.getByRole('heading', { name: 'CLI tool' })
     ).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Nocto Chat' }))
+    await user.click(screen.getByRole('link', { name: 'Nocto Chat' }))
     expect(
       screen.getByRole('heading', { name: 'Nocto Chat' })
     ).toBeInTheDocument()

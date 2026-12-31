@@ -32,6 +32,7 @@ import { Route as AboutIndexRouteImport } from './routes/about/index'
 import { Route as CapabilitiesIndexRouteImport } from './routes/capabilities/index'
 import { Route as ContactIndexRouteImport } from './routes/contact/index'
 import { Route as DocsIndexRouteImport } from './routes/docs/index'
+import { Route as DocsCapabilityIdRouteImport } from './routes/docs/$capabilityId'
 import { Route as OauthProviderRouteImport } from './routes/oauth/$provider'
 import { Route as PricingIndexRouteImport } from './routes/pricing/index'
 import { Route as PrivacyIndexRouteImport } from './routes/privacy/index'
@@ -45,6 +46,7 @@ import { Route as AuthenticatedChatChatIdRouteImport } from './routes/_authentic
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard/index'
 import { Route as AuthenticatedDashboardSectionRouteImport } from './routes/_authenticated/dashboard/$section'
 import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenticated/errors/$error'
+import { Route as AuthenticatedHomeFeaturedIndexRouteImport } from './routes/_authenticated/home-featured/index'
 import { Route as AuthenticatedKeysIndexRouteImport } from './routes/_authenticated/keys/index'
 import { Route as AuthenticatedMediaIndexRouteImport } from './routes/_authenticated/media/index'
 import { Route as AuthenticatedModelsIndexRouteImport } from './routes/_authenticated/models/index'
@@ -203,6 +205,11 @@ const DocsIndexRoute = DocsIndexRouteImport.update({
   path: '/docs/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DocsCapabilityIdRoute = DocsCapabilityIdRouteImport.update({
+  id: '/docs/$capabilityId',
+  path: '/docs/$capabilityId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OauthProviderRoute = OauthProviderRouteImport.update({
   id: '/oauth/$provider',
   path: '/oauth/$provider',
@@ -271,6 +278,12 @@ const AuthenticatedErrorsErrorRoute =
   AuthenticatedErrorsErrorRouteImport.update({
     id: '/errors/$error',
     path: '/errors/$error',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedHomeFeaturedIndexRoute =
+  AuthenticatedHomeFeaturedIndexRouteImport.update({
+    id: '/home-featured/',
+    path: '/home-featured/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedKeysIndexRoute = AuthenticatedKeysIndexRouteImport.update({
@@ -545,6 +558,7 @@ export interface FileRoutesByFullPath {
   '/500': typeof errors500Route
   '/503': typeof errors503Route
   '/chat2link': typeof AuthenticatedChat2linkRoute
+  '/docs/$capabilityId': typeof DocsCapabilityIdRoute
   '/oauth/$provider': typeof OauthProviderRoute
   '/about/': typeof AboutIndexRoute
   '/capabilities/': typeof CapabilitiesIndexRoute
@@ -566,6 +580,7 @@ export interface FileRoutesByFullPath {
   '/capability-management/': typeof AuthenticatedCapabilityManagementIndexRoute
   '/channels/': typeof AuthenticatedChannelsIndexRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/home-featured/': typeof AuthenticatedHomeFeaturedIndexRoute
   '/keys/': typeof AuthenticatedKeysIndexRoute
   '/media/': typeof AuthenticatedMediaIndexRoute
   '/models/': typeof AuthenticatedModelsIndexRoute
@@ -623,6 +638,7 @@ export interface FileRoutesByTo {
   '/500': typeof errors500Route
   '/503': typeof errors503Route
   '/chat2link': typeof AuthenticatedChat2linkRoute
+  '/docs/$capabilityId': typeof DocsCapabilityIdRoute
   '/oauth/$provider': typeof OauthProviderRoute
   '/about': typeof AboutIndexRoute
   '/capabilities': typeof CapabilitiesIndexRoute
@@ -644,6 +660,7 @@ export interface FileRoutesByTo {
   '/capability-management': typeof AuthenticatedCapabilityManagementIndexRoute
   '/channels': typeof AuthenticatedChannelsIndexRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
+  '/home-featured': typeof AuthenticatedHomeFeaturedIndexRoute
   '/keys': typeof AuthenticatedKeysIndexRoute
   '/media': typeof AuthenticatedMediaIndexRoute
   '/models': typeof AuthenticatedModelsIndexRoute
@@ -705,6 +722,7 @@ export interface FileRoutesById {
   '/(errors)/500': typeof errors500Route
   '/(errors)/503': typeof errors503Route
   '/_authenticated/chat2link': typeof AuthenticatedChat2linkRoute
+  '/docs/$capabilityId': typeof DocsCapabilityIdRoute
   '/oauth/$provider': typeof OauthProviderRoute
   '/about/': typeof AboutIndexRoute
   '/capabilities/': typeof CapabilitiesIndexRoute
@@ -726,6 +744,7 @@ export interface FileRoutesById {
   '/_authenticated/capability-management/': typeof AuthenticatedCapabilityManagementIndexRoute
   '/_authenticated/channels/': typeof AuthenticatedChannelsIndexRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/_authenticated/home-featured/': typeof AuthenticatedHomeFeaturedIndexRoute
   '/_authenticated/keys/': typeof AuthenticatedKeysIndexRoute
   '/_authenticated/media/': typeof AuthenticatedMediaIndexRoute
   '/_authenticated/models/': typeof AuthenticatedModelsIndexRoute
@@ -786,6 +805,7 @@ export interface FileRouteTypes {
     | '/500'
     | '/503'
     | '/chat2link'
+    | '/docs/$capabilityId'
     | '/oauth/$provider'
     | '/about/'
     | '/capabilities/'
@@ -807,6 +827,7 @@ export interface FileRouteTypes {
     | '/capability-management/'
     | '/channels/'
     | '/dashboard/'
+    | '/home-featured/'
     | '/keys/'
     | '/media/'
     | '/models/'
@@ -864,6 +885,7 @@ export interface FileRouteTypes {
     | '/500'
     | '/503'
     | '/chat2link'
+    | '/docs/$capabilityId'
     | '/oauth/$provider'
     | '/about'
     | '/capabilities'
@@ -885,6 +907,7 @@ export interface FileRouteTypes {
     | '/capability-management'
     | '/channels'
     | '/dashboard'
+    | '/home-featured'
     | '/keys'
     | '/media'
     | '/models'
@@ -945,6 +968,7 @@ export interface FileRouteTypes {
     | '/(errors)/500'
     | '/(errors)/503'
     | '/_authenticated/chat2link'
+    | '/docs/$capabilityId'
     | '/oauth/$provider'
     | '/about/'
     | '/capabilities/'
@@ -966,6 +990,7 @@ export interface FileRouteTypes {
     | '/_authenticated/capability-management/'
     | '/_authenticated/channels/'
     | '/_authenticated/dashboard/'
+    | '/_authenticated/home-featured/'
     | '/_authenticated/keys/'
     | '/_authenticated/media/'
     | '/_authenticated/models/'
@@ -1018,6 +1043,7 @@ export interface RootRouteChildren {
   errors404Route: typeof errors404Route
   errors500Route: typeof errors500Route
   errors503Route: typeof errors503Route
+  DocsCapabilityIdRoute: typeof DocsCapabilityIdRoute
   OauthProviderRoute: typeof OauthProviderRoute
   AboutIndexRoute: typeof AboutIndexRoute
   CapabilitiesIndexRoute: typeof CapabilitiesIndexRoute
@@ -1196,6 +1222,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/docs/$capabilityId': {
+      id: '/docs/$capabilityId'
+      path: '/docs/$capabilityId'
+      fullPath: '/docs/$capabilityId'
+      preLoaderRoute: typeof DocsCapabilityIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/oauth/$provider': {
       id: '/oauth/$provider'
       path: '/oauth/$provider'
@@ -1285,6 +1318,13 @@ declare module '@tanstack/react-router' {
       path: '/errors/$error'
       fullPath: '/errors/$error'
       preLoaderRoute: typeof AuthenticatedErrorsErrorRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/home-featured/': {
+      id: '/_authenticated/home-featured/'
+      path: '/home-featured'
+      fullPath: '/home-featured/'
+      preLoaderRoute: typeof AuthenticatedHomeFeaturedIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/keys/': {
@@ -1699,6 +1739,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCapabilityManagementIndexRoute: typeof AuthenticatedCapabilityManagementIndexRoute
   AuthenticatedChannelsIndexRoute: typeof AuthenticatedChannelsIndexRoute
   AuthenticatedDashboardIndexRoute: typeof AuthenticatedDashboardIndexRoute
+  AuthenticatedHomeFeaturedIndexRoute: typeof AuthenticatedHomeFeaturedIndexRoute
   AuthenticatedKeysIndexRoute: typeof AuthenticatedKeysIndexRoute
   AuthenticatedMediaIndexRoute: typeof AuthenticatedMediaIndexRoute
   AuthenticatedModelsIndexRoute: typeof AuthenticatedModelsIndexRoute
@@ -1733,6 +1774,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedCapabilityManagementIndexRoute,
   AuthenticatedChannelsIndexRoute: AuthenticatedChannelsIndexRoute,
   AuthenticatedDashboardIndexRoute: AuthenticatedDashboardIndexRoute,
+  AuthenticatedHomeFeaturedIndexRoute: AuthenticatedHomeFeaturedIndexRoute,
   AuthenticatedKeysIndexRoute: AuthenticatedKeysIndexRoute,
   AuthenticatedMediaIndexRoute: AuthenticatedMediaIndexRoute,
   AuthenticatedModelsIndexRoute: AuthenticatedModelsIndexRoute,
@@ -1770,6 +1812,7 @@ const rootRouteChildren: RootRouteChildren = {
   errors404Route: errors404Route,
   errors500Route: errors500Route,
   errors503Route: errors503Route,
+  DocsCapabilityIdRoute: DocsCapabilityIdRoute,
   OauthProviderRoute: OauthProviderRoute,
   AboutIndexRoute: AboutIndexRoute,
   CapabilitiesIndexRoute: CapabilitiesIndexRoute,

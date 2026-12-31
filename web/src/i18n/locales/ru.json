@@ -3467,7 +3467,7 @@
     "footer.columns.related.links.oneApi": "Один API",
     "footer.columns.related.title": "Связанные проекты",
     "footer.defaultCopyright": "Все права защищены.",
-    "footer.new\u0061pi.projectAttributionSuffix": "Все права защищены. Разработано участниками проекта.",
+    "footer.newapi.projectAttributionSuffix": "Все права защищены. Разработано участниками проекта.",
     "For a stronger password": "Чтобы сделать пароль надёжнее",
     "For account security, the system records the source IP of calls.": "В целях безопасности аккаунта система записывает IP-адрес источника запросов.",
     "For advanced custom channels this applies only to /v1/responses routes without protocol conversion.": "Для расширенных пользовательских каналов это действует только для маршрутов /v1/responses без преобразования протокола.",
@@ -8957,6 +8957,15 @@
     "Zhipu": "Zhipu",
     "Zhipu GLM": "Zhipu GLM",
     "Zhipu V4": "Zhipu V4",
-    "Zoom": "Zoom"
+    "Zoom": "Zoom",
+    "Site content": "Контент сайта",
+    "Home Featured": "Избранное на главной",
+    "Selected {{count}} / 6": "Выбрано {{count}} / 6",
+    "Choose up to 6 enabled capabilities and their published showcase samples for the homepage featured section.": "Выберите до 6 включённых возможностей и их опубликованных примеров для блока избранного на главной странице.",
+    "The homepage hides the featured section when fewer than 3 capabilities are selected.": "Главная страница скрывает блок избранного, если выбрано менее 3 возможностей.",
+    "Maximum 6 capabilities selected": "Выбран максимум из 6 возможностей",
+    "No more enabled capabilities available": "Нет других доступных включённых возможностей",
+    "Select an enabled capability to add": "Выберите включённую возможность для добавления",
+    "No featured capabilities selected yet.": "Избранные возможности ещё не выбраны."
   }
 }

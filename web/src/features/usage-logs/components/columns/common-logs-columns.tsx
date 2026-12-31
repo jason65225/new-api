@@ -148,6 +148,11 @@ function buildTypeDetailSegments(
     return [{ text: t('Async task refund') }]
   }
 
+  if (log.type === 5) {
+    const text = renderLogContent(other, t) ?? log.content
+    return text ? [{ text }] : []
+  }
+
   if (log.type !== 2) return []
 
   const isViolation = isViolationFeeLog(other)

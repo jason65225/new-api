@@ -36,6 +36,11 @@ import { initializeFrontendCache } from '@/lib/frontend-cache'
 import { createAppQueryClient } from '@/lib/query-client'
 import { readCachedStatus, statusQueryOptions } from '@/lib/status-query'
 import { getNoctoRouteTitle } from '@/features/home/nocto/use-nocto-page-title'
+import {
+  parsePublicLocalePath,
+  rewritePublicInput,
+  rewritePublicOutput,
+} from '@/lib/public-locale'
 
 import { DirectionProvider } from './context/direction-provider'
 import { FontProvider } from './context/font-provider'
@@ -61,6 +66,10 @@ const router = createRouter({
   context: { queryClient },
   defaultPreload: 'intent',
   defaultPreloadStaleTime: 0,
+  rewrite: {
+    input: ({ url }) => rewritePublicInput(url),
+    output: ({ url }) => rewritePublicOutput(url),
+  },
 })
 
 // Register the router instance for type safety
@@ -82,6 +91,7 @@ if (!rootElement) {
     let configuredName = DEFAULT_SYSTEM_NAME
     const apply = (name: string) => {
       configuredName = name
+      if (parsePublicLocalePath(window.location.pathname).isPublic) return
       const title =
         getNoctoRouteTitle() ||
         localizedSystemName(name, i18n.resolvedLanguage || i18n.language)

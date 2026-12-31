@@ -39,14 +39,14 @@ func SanitizeErrorMessage(message string) string {
 	lower := strings.ToLower(trimmed)
 	for _, marker := range leakMarkers {
 		if strings.Contains(lower, marker) {
-			return "The upstream task failed"
+			return "The task failed"
 		}
 	}
 	if strings.Contains(trimmed, "video_") && looksLikeOpaqueID(trimmed) {
-		return "The upstream task failed"
+		return "The task failed"
 	}
 	if strings.Contains(lower, "http://") || strings.Contains(lower, "https://") {
-		return "The upstream task failed"
+		return "The task failed"
 	}
 	return trimmed
 }

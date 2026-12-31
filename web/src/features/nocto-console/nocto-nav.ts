@@ -64,6 +64,12 @@ export const ADMIN_GROUPS = [
     ],
   },
   {
+    label: 'Site content',
+    items: [
+      { to: '/home-featured', label: 'Home Featured', icon: IconCapabilities },
+    ],
+  },
+  {
     label: 'Users & finance',
     items: [
       { to: '/users', label: 'User management', icon: IconUsers },

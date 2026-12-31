@@ -42,9 +42,7 @@ import { Hairline, WingSolid } from './nocto-visuals'
 import { FeaturedCoverflow } from './featured-coverflow'
 import { ParticleStage } from './particle-engine'
 import { PublicSeo } from './public-seo'
-import { siteOrigin } from './site-origin'
 import { useNoctoPageTitle } from './use-nocto-page-title'
-import { useStatus } from '@/hooks/use-status'
 
 const SLIDE_COUNT = 4
 const AUTOPLAY_MS = 6000
@@ -56,10 +54,7 @@ function endpointPath(endpoint: EndpointId): string {
 
 export function NoctoHome() {
   const copy = useNoctoCopy()
-  const homeTitle = `${copy.t('Home')} — Nocto`
   useNoctoPageTitle(copy.t('Home'))
-  const { status } = useStatus()
-  const origin = siteOrigin(status as Record<string, unknown> | undefined)
   const user = useAuthStore((s) => s.auth.user)
   const apiBaseUrl = usePublicApiBaseUrl()
   const capabilitiesQuery = usePublicCapabilities()
@@ -223,25 +218,7 @@ export function NoctoHome() {
         overflowX: 'clip',
       }}
     >
-      <PublicSeo
-        title={homeTitle}
-        description={copy.ui.heroSecondary}
-        path='/'
-        jsonLd={[
-          {
-            '@context': 'https://schema.org',
-            '@type': 'Organization',
-            name: 'Nocto',
-            url: origin || '/',
-          },
-          {
-            '@context': 'https://schema.org',
-            '@type': 'WebSite',
-            name: 'Nocto',
-            url: origin || '/',
-          },
-        ]}
-      />
+      <PublicSeo path='/' pageKey='home' />
       <style>{NOCTO_HOME_CSS}</style>
       <div
         className='nocto-ambient'

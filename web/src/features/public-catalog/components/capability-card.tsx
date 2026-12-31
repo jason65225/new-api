@@ -59,9 +59,8 @@ export function CapabilityCard(props: CapabilityCardProps) {
       />
       <div className='nocto-cap-card-body'>
         <Link
-          to='/docs'
-          search={{ capability: props.capability.public_id }}
-          hash={props.capability.public_id}
+          to='/docs/$capabilityId'
+          params={{ capabilityId: props.capability.public_id }}
           className='nocto-cap-card-link'
           aria-labelledby={[
             `${id}-title`,

@@ -24,6 +24,7 @@ import {
   Outlet,
   redirect,
   useNavigate,
+  useRouterState,
 } from '@tanstack/react-router'
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 import { useEffect } from 'react'
@@ -48,6 +49,12 @@ import {
 } from '@/lib/auth-session'
 import { subscribeAuthSessionEvents } from '@/lib/auth-session-sync'
 import { resolveLegacyRoute } from '@/lib/legacy-route'
+import { loadPublicLanguage } from '@/i18n/config'
+import {
+  parsePublicLocalePath,
+  setActivePublicLocale,
+  urlLocaleToI18n,
+} from '@/lib/public-locale'
 import { useAuthStore } from '@/stores/auth-store'
 
 function RootComponent() {
@@ -55,8 +62,24 @@ function RootComponent() {
   const queryClient = useQueryClient()
   const { i18n } = useTranslation()
   const role = useAuthStore((s) => s.auth.user?.role)
+  const publicHref = useRouterState({
+    select: (state) => state.location.publicHref || state.location.pathname,
+  })
 
   useEffect(() => {
+    const rawPath = publicHref.split(/[?#]/)[0] || '/'
+    const parsed = parsePublicLocalePath(rawPath)
+    if (parsed.isPublic) {
+      setActivePublicLocale(parsed.locale)
+      const targetLang = urlLocaleToI18n(parsed.locale)
+      if (i18n.language !== targetLang) {
+        void loadPublicLanguage(targetLang)
+      }
+      if (typeof document !== 'undefined') {
+        document.documentElement.lang = parsed.locale
+      }
+      return
+    }
     const next = publicInterfaceLanguage(i18n.language, role)
     if (
       normalizeInterfaceLanguage(i18n.language) !== next ||
@@ -64,7 +87,7 @@ function RootComponent() {
     ) {
       void i18n.changeLanguage(next)
     }
-  }, [i18n, role])
+  }, [i18n, publicHref, role])
 
   // Load system configuration (logo, system name, etc.) from backend
   useSystemConfig({ autoLoad: true })

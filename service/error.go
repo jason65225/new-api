@@ -65,7 +65,7 @@ func ClaudeErrorWrapper(err error, code string, statusCode int) *dto.ClaudeError
 	if !strings.HasPrefix(lowerText, "get file base64 from url") {
 		if strings.Contains(lowerText, "post") || strings.Contains(lowerText, "dial") || strings.Contains(lowerText, "http") {
 			common.SysLog(common.LogText("error: %s", text))
-			text = "request to the upstream address failed"
+			text = "service request failed"
 		}
 	}
 	claudeError := types.ClaudeError{

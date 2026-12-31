@@ -29,6 +29,6 @@ const rankingsSearchSchema = z.object({
 export const Route = createFileRoute('/rankings/')({
   validateSearch: rankingsSearchSchema,
   beforeLoad: () => {
-    throw redirect({ to: '/capabilities', replace: false, statusCode: 301 })
+    throw redirect({ to: '/', replace: true, statusCode: 301 })
   },
 })

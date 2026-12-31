@@ -3467,7 +3467,7 @@
     "footer.columns.related.links.oneApi": "One API",
     "footer.columns.related.title": "Related Projects",
     "footer.defaultCopyright": "All rights reserved.",
-    "footer.new\u0061pi.projectAttributionSuffix": "All rights reserved. Designed and developed by the project contributors.",
+    "footer.newapi.projectAttributionSuffix": "All rights reserved. Designed and developed by the project contributors.",
     "For a stronger password": "For a stronger password",
     "For account security, the system records the source IP of calls.": "For account security, the system records the source IP of calls.",
     "For advanced custom channels this applies only to /v1/responses routes without protocol conversion.": "For advanced custom channels this applies only to /v1/responses routes without protocol conversion.",
@@ -8957,6 +8957,15 @@
     "Zhipu": "Zhipu",
     "Zhipu GLM": "Zhipu GLM",
     "Zhipu V4": "Zhipu V4",
-    "Zoom": "Zoom"
+    "Zoom": "Zoom",
+    "Site content": "Site content",
+    "Home Featured": "Home Featured",
+    "Selected {{count}} / 6": "Selected {{count}} / 6",
+    "Choose up to 6 enabled capabilities and their published showcase samples for the homepage featured section.": "Choose up to 6 enabled capabilities and their published showcase samples for the homepage featured section.",
+    "The homepage hides the featured section when fewer than 3 capabilities are selected.": "The homepage hides the featured section when fewer than 3 capabilities are selected.",
+    "Maximum 6 capabilities selected": "Maximum 6 capabilities selected",
+    "No more enabled capabilities available": "No more enabled capabilities available",
+    "Select an enabled capability to add": "Select an enabled capability to add",
+    "No featured capabilities selected yet.": "No featured capabilities selected yet."
   }
 }

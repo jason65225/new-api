@@ -68,6 +68,10 @@ func CreateCapability(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
+	if id := strings.TrimSpace(capabilityRow.PublicID); id == "." || id == ".." {
+		common.ApiErrorT(c, "Invalid public_id")
+		return
+	}
 	if !capability.Known(capabilityRow.ProtocolType) {
 		common.ApiErrorT(c, "Unknown protocol type")
 		return
@@ -127,6 +131,10 @@ func UpdateCapability(c *gin.Context) {
 	capabilityRow.CreatedTime = existing.CreatedTime
 	if _, present := rawMap["docs_layout"]; !present {
 		capabilityRow.DocsLayout = existing.DocsLayout
+	}
+	if id := strings.TrimSpace(capabilityRow.PublicID); id != existing.PublicID && (id == "." || id == "..") {
+		common.ApiErrorT(c, "Invalid public_id")
+		return
 	}
 	if !capability.Known(capabilityRow.ProtocolType) {
 		common.ApiErrorT(c, "Unknown protocol type")

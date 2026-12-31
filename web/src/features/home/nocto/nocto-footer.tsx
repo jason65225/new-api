@@ -19,6 +19,8 @@ For commercial licensing, please contact support@quantumnous.com
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { i18nToUrlLocale, localizePublicPath } from '@/lib/public-locale'
+
 import { useStatus } from '@/hooks/use-status'
 
 import { NoctoBrandLockup } from './nocto-brand-lockup'
@@ -51,12 +53,13 @@ type NoctoFooterProps = {
   narrow?: boolean
 }
 
-function mapFooterHref(href: string): string {
-  return href
+function mapFooterHref(href: string, language: string): string {
+  if (!href.startsWith('/')) return href
+  return localizePublicPath(href, i18nToUrlLocale(language))
 }
 
 export function NoctoFooter(props: NoctoFooterProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const copy = useNoctoCopy()
   const page = copy.page
   const { status } = useStatus()
@@ -146,7 +149,7 @@ export function NoctoFooter(props: NoctoFooterProps) {
               {col.links.map((link) => (
                 <li key={link.label}>
                   <a
-                    href={mapFooterHref(link.href)}
+                    href={mapFooterHref(link.href, i18n.resolvedLanguage || i18n.language)}
                     style={{
                       color: '#8E9AAB',
                       textDecoration: 'none',

@@ -2,7 +2,6 @@ package router
 
 import (
 	"embed"
-	"net/http"
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
@@ -19,6 +18,7 @@ type WebAssets struct {
 }
 
 func SetWebRouter(router *gin.Engine, assets WebAssets, pluginDispatcher gin.HandlerFunc) {
+	controller.LoadSEOCopy(assets.BuildFS)
 	frontendFS := common.EmbedFolder(assets.BuildFS, "web/dist")
 	compress := gzip.Gzip(gzip.DefaultCompression)
 
@@ -49,12 +49,7 @@ func SetWebRouter(router *gin.Engine, assets WebAssets, pluginDispatcher gin.Han
 				controller.RelayNotFound(c)
 				return
 			}
-			c.Header("Cache-Control", "no-cache")
-			status := http.StatusOK
-			if !controller.IsPublicSPAPath(c.Request.URL.Path) {
-				status = http.StatusNotFound
-			}
-			c.Data(status, "text/html; charset=utf-8", assets.IndexPage)
+			controller.RenderIndexHTML(c, assets.IndexPage)
 		},
 	)
 }

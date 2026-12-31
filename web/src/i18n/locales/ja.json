@@ -3467,7 +3467,7 @@
     "footer.columns.related.links.oneApi": "1つのAPI",
     "footer.columns.related.title": "関連プロジェクト",
     "footer.defaultCopyright": "すべての権利を留保します。",
-    "footer.new\u0061pi.projectAttributionSuffix": "すべての権利を留保します。プロジェクトコントリビューターにより設計・開発されています。",
+    "footer.newapi.projectAttributionSuffix": "すべての権利を留保します。プロジェクトコントリビューターにより設計・開発されています。",
     "For a stronger password": "より強いパスワードにするには",
     "For account security, the system records the source IP of calls.": "アカウント保護のため、呼び出し元 IP を記録します。",
     "For advanced custom channels this applies only to /v1/responses routes without protocol conversion.": "高度なカスタムチャネルでは、プロトコル変換を行わない /v1/responses ルートにのみ適用されます。",
@@ -8957,6 +8957,15 @@
     "Zhipu": "Zhipu",
     "Zhipu GLM": "Zhipu GLM",
     "Zhipu V4": "Zhipu V 4",
-    "Zoom": "ズーム"
+    "Zoom": "ズーム",
+    "Site content": "サイトコンテンツ",
+    "Home Featured": "ホーム注目機能",
+    "Selected {{count}} / 6": "選択中 {{count}} / 6",
+    "Choose up to 6 enabled capabilities and their published showcase samples for the homepage featured section.": "トップページの注目セクションに表示する有効な機能と公開サンプルを最大 6 件まで選択します。",
+    "The homepage hides the featured section when fewer than 3 capabilities are selected.": "選択数が 3 件未満の場合、トップページの注目セクションは自動的に非表示になります。",
+    "Maximum 6 capabilities selected": "上限の 6 件に達しました",
+    "No more enabled capabilities available": "追加できる有効な機能はありません",
+    "Select an enabled capability to add": "追加する有効な機能を選択",
+    "No featured capabilities selected yet.": "注目機能はまだ選択されていません。"
   }
 }

@@ -31,8 +31,8 @@ func TestMain(m *testing.M) {
 }
 
 func TestSanitizeErrorMessageStripsProviderLeaks(t *testing.T) {
-	assert.Equal(t, "The upstream task failed", SanitizeErrorMessage("litellm.BadRequestError: OpenAIException - 上游返回 3600：字幕任务失败"))
-	assert.Equal(t, "The upstream task failed", SanitizeErrorMessage("failed video_bGl0ZWxsbTpjdXN0b21fbGxtX3Byb3ZpZGVyOnhpbmdqaWFu"))
+	assert.Equal(t, "The task failed", SanitizeErrorMessage("litellm.BadRequestError: OpenAIException - 上游返回 3600：字幕任务失败"))
+	assert.Equal(t, "The task failed", SanitizeErrorMessage("failed video_bGl0ZWxsbTpjdXN0b21fbGxtX3Byb3ZpZGVyOnhpbmdqaWFu"))
 	assert.Equal(t, "quota exceeded", SanitizeErrorMessage("quota exceeded"))
 }
 
@@ -193,7 +193,7 @@ func TestAudioAutoFailureIsSanitizedAndUnbilledPath(t *testing.T) {
 	assert.NotContains(t, string(raw), "litellm")
 	assert.NotContains(t, string(raw), "OpenAIException")
 	assert.NotContains(t, string(raw), "上游返回")
-	assert.Contains(t, string(raw), "The upstream task failed")
+	assert.Contains(t, string(raw), "The task failed")
 }
 
 func TestTranslateSyncAndStreamKeepAlive(t *testing.T) {
