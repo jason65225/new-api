@@ -67,6 +67,7 @@ export function NoctoHome() {
   const heroSectionRef = useRef<HTMLElement | null>(null)
   const heroRailRef = useRef<HTMLDivElement | null>(null)
   const swipeStartX = useRef<number | null>(null)
+  const touchSwipe = useRef<{ id: number; x: number; y: number } | null>(null)
   const [slide, setSlide] = useState(0)
   const [copySlide, setCopySlide] = useState(0)
   const [copyPhase, setCopyPhase] = useState<'idle' | 'out' | 'in'>('idle')
@@ -293,19 +294,59 @@ export function NoctoHome() {
       <NoctoHeader />
 
       <section
-        className={heroClass}
+        className={['nocto-home-hero', heroClass].filter(Boolean).join(' ')}
         ref={heroSectionRef}
-        onMouseEnter={() => setHovering(true)}
-        onMouseLeave={() => setHovering(false)}
+        onPointerEnter={(event) => {
+          if (event.pointerType !== 'touch') setHovering(true)
+        }}
+        onPointerLeave={(event) => {
+          if (event.pointerType !== 'touch') setHovering(false)
+        }}
         onPointerDown={(event) => {
+          if (event.pointerType === 'touch' || event.pointerType === 'pen') {
+            if (!event.isPrimary) {
+              touchSwipe.current = null
+              return
+            }
+            const target = event.target as Element
+            if (
+              target.closest(
+                'a, button, input, select, textarea, [role="button"]'
+              )
+            ) {
+              touchSwipe.current = null
+              return
+            }
+            touchSwipe.current = {
+              id: event.pointerId,
+              x: event.clientX,
+              y: event.clientY,
+            }
+            return
+          }
           swipeStartX.current = event.clientX
         }}
         onPointerUp={(event) => {
+          if (event.pointerType === 'touch' || event.pointerType === 'pen') {
+            const start = touchSwipe.current
+            touchSwipe.current = null
+            if (!start || start.id !== event.pointerId) return
+            const dx = event.clientX - start.x
+            const dy = event.clientY - start.y
+            if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) {
+              go(dx < 0 ? 1 : -1)
+            }
+            return
+          }
           if (swipeStartX.current === null) return
           const delta = event.clientX - swipeStartX.current
           swipeStartX.current = null
           if (Math.abs(delta) < 48) return
           go(delta < 0 ? 1 : -1)
+        }}
+        onPointerCancel={() => {
+          touchSwipe.current = null
+          swipeStartX.current = null
         }}
         style={{
           position: 'relative',
@@ -327,6 +368,7 @@ export function NoctoHome() {
           railRef={heroRailRef}
         />
         <div
+          data-hero-overlay='true'
           style={{
             position: 'absolute',
             inset: 0,

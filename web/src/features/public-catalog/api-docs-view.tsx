@@ -430,6 +430,7 @@ export function ApiDocsView(props: ApiDocsViewProps) {
         >
           <div className='nocto-docs-nav-top'>
           <div className='nocto-docs-search'>
+            <div className='nocto-docs-search-field'>
             <span className='nocto-docs-search-icon' aria-hidden='true'>
               <svg width='14' height='14' viewBox='0 0 16 16' fill='none'>
                 <circle
@@ -463,6 +464,7 @@ export function ApiDocsView(props: ApiDocsViewProps) {
                 ×
               </button>
             ) : null}
+            </div>
           </div>
           <button
             ref={tocCloseRef}
