@@ -264,7 +264,8 @@ describe('public catalog helpers', () => {
       vsr.public_id,
       vsr
     )
-    expect(example.resolution).toBe('480p')
+    // Billed by source resolution; the example carries no resolution.
+    expect(example.resolution).toBeUndefined()
     expect(example.detection).toBeUndefined()
     expect(example.region_x).toBeUndefined()
     expect(example.prompt).toEqual({
