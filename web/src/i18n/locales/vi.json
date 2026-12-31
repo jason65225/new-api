@@ -8966,6 +8966,8 @@
     "Maximum 6 capabilities selected": "Đã chọn tối đa 6 năng lực",
     "No more enabled capabilities available": "Không còn năng lực đã bật nào khác",
     "Select an enabled capability to add": "Chọn một năng lực đã bật để thêm",
-    "No featured capabilities selected yet.": "Chưa có năng lực nổi bật nào được chọn."
+    "No featured capabilities selected yet.": "Chưa có năng lực nổi bật nào được chọn.",
+    "No published samples yet": "Chưa có mẫu nào được xuất bản",
+    "Failed to load samples": "Không thể tải các mẫu"
   }
 }

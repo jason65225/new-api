@@ -20,6 +20,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useStatus } from '@/hooks/use-status'
+import { i18nToUrlLocale, localizePublicPath } from '@/lib/public-locale'
 
 function statusValue(status: unknown, key: string): unknown {
   const root = status as { data?: Record<string, unknown> } | Record<string, unknown> | null
@@ -31,7 +32,7 @@ function statusValue(status: unknown, key: string): unknown {
 }
 
 export function NoctoAnnouncementBar() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { status } = useStatus()
   const [dismissed, setDismissed] = useState(false)
   const enabled = statusValue(status, 'nocto_announcement_enabled') === true
@@ -55,7 +56,17 @@ export function NoctoAnnouncementBar() {
       }}
     >
       {link ? (
-        <a href={link} style={{ color: 'inherit' }}>
+        <a
+          href={
+            link.startsWith('/') && !link.startsWith('//')
+              ? localizePublicPath(
+                  link,
+                  i18nToUrlLocale(i18n.resolvedLanguage || i18n.language)
+                )
+              : link
+          }
+          style={{ color: 'inherit' }}
+        >
           {text}
         </a>
       ) : (

@@ -8966,6 +8966,8 @@
     "Maximum 6 capabilities selected": "已達上限（6 項）",
     "No more enabled capabilities available": "沒有更多可新增的已啟用能力",
     "Select an enabled capability to add": "選擇要新增的已啟用能力",
-    "No featured capabilities selected yet.": "尚未選擇任何精選能力。"
+    "No featured capabilities selected yet.": "尚未選擇任何精選能力。",
+    "No published samples yet": "尚無已發布樣例",
+    "Failed to load samples": "樣例載入失敗"
   }
 }

@@ -8966,6 +8966,8 @@
     "Maximum 6 capabilities selected": "Выбран максимум из 6 возможностей",
     "No more enabled capabilities available": "Нет других доступных включённых возможностей",
     "Select an enabled capability to add": "Выберите включённую возможность для добавления",
-    "No featured capabilities selected yet.": "Избранные возможности ещё не выбраны."
+    "No featured capabilities selected yet.": "Избранные возможности ещё не выбраны.",
+    "No published samples yet": "Опубликованных примеров пока нет",
+    "Failed to load samples": "Не удалось загрузить примеры"
   }
 }

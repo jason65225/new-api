@@ -31,6 +31,7 @@ import {
 import { handleServerError } from '@/lib/handle-server-error'
 import { createServerError } from '@/lib/server-error-message'
 import { useAuthStore } from '@/stores/auth-store'
+import { persistPreferredLanguage } from '@/lib/public-locale'
 
 import { updateUserLanguage } from '../api'
 import { parseUserSettings } from '../lib'
@@ -68,6 +69,7 @@ export function LanguagePreferencesCard(props: LanguagePreferencesCardProps) {
     const previousLanguage = currentLanguage
     setCurrentLanguage(nextLanguage)
     setSaving(true)
+    persistPreferredLanguage(nextLanguage)
     await i18n.changeLanguage(nextLanguage)
 
     try {
@@ -94,6 +96,7 @@ export function LanguagePreferencesCard(props: LanguagePreferencesCardProps) {
       toast.success(t('Language preference saved'))
     } catch (error) {
       setCurrentLanguage(previousLanguage)
+      persistPreferredLanguage(previousLanguage)
       await i18n.changeLanguage(previousLanguage)
       handleServerError(error, t('Failed to update settings'))
     } finally {

@@ -37,6 +37,7 @@ import { NoctoContainer } from './nocto-container'
 import { useNoctoCopy } from './nocto-copy'
 import { NOCTO_HOME_CSS } from './nocto-css'
 import { NoctoFooter } from './nocto-footer'
+import { LanguageSuggestionBanner } from './language-suggestion'
 import { NoctoHeader } from './nocto-header'
 import { Hairline, WingSolid } from './nocto-visuals'
 import { FeaturedCoverflow } from './featured-coverflow'
@@ -268,6 +269,7 @@ export function NoctoHome() {
         </div>
       </div>
 
+      <LanguageSuggestionBanner />
       <NoctoHeader />
 
       <section

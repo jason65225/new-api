@@ -22,6 +22,7 @@ import { AuthenticatedLayout } from '@/components/layout'
 import { PublicSeo } from '@/features/home/nocto/public-seo'
 import { loadAppLanguage } from '@/i18n/config'
 import { resolveAuthentication } from '@/lib/auth-session'
+import { getSavedPreferredLanguage } from '@/lib/public-locale'
 import { useAuthStore } from '@/stores/auth-store'
 
 export const Route = createFileRoute('/_authenticated')({
@@ -30,8 +31,10 @@ export const Route = createFileRoute('/_authenticated')({
     // present. That skip is an optimization for public pages and must not
     // decide a protected route, so resolve against the server before
     // redirecting. An in-memory session returns without a request.
-    await loadAppLanguage()
     await resolveAuthentication()
+    await loadAppLanguage(
+      getSavedPreferredLanguage(useAuthStore.getState().auth.user)
+    )
 
     const { auth } = useAuthStore.getState()
 

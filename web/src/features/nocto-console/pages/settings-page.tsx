@@ -30,6 +30,7 @@ import {
 } from '@/i18n/languages'
 import { getCurrencyDisplay } from '@/lib/currency'
 import { handleServerError } from '@/lib/handle-server-error'
+import { persistPreferredLanguage } from '@/lib/public-locale'
 import { syncAuthenticatedUser } from '@/lib/sync-auth-user'
 import { useAuthStore } from '@/stores/auth-store'
 import { useStatus } from '@/hooks/use-status'
@@ -108,6 +109,7 @@ export function NoctoSettingsPage() {
 
   async function saveLanguage(code: string) {
     setLanguage(code)
+    persistPreferredLanguage(code)
     await i18n.changeLanguage(code)
     const response = await updateUserLanguage(code)
     if (!response.success) {

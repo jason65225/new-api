@@ -77,9 +77,9 @@ export function HomeFeaturedPage() {
       await Promise.all(
         capabilities.map(async (capability) => {
           const res = await api.get(
-            `/api/capability/${capability.id}/showcase-samples`
+            `/api/capability/${capability.id}/showcase`
           )
-          out[capability.id] = (res.data?.data || []) as ShowcaseSample[]
+          out[capability.id] = (res.data?.data?.samples || []) as ShowcaseSample[]
         })
       )
       return out
@@ -250,6 +250,7 @@ export function HomeFeaturedPage() {
                       <NativeSelect
                         aria-label={t('Choose a published sample')}
                         value={row.sample_id}
+                        disabled={published.length === 0}
                         onChange={(event) => {
                           const next = [...items]
                           next[index] = {
@@ -260,8 +261,16 @@ export function HomeFeaturedPage() {
                         }}
                         className='min-w-[200px]'
                       >
-                        <option value='0'>
-                          {t('Choose a published sample')}
+                        <option
+                          value={published.length === 0 ? row.sample_id : 0}
+                        >
+                          {published.length > 0
+                            ? t('Choose a published sample')
+                            : samplesQuery.isPending
+                              ? t('Loading...')
+                              : samplesQuery.isError
+                                ? t('Failed to load samples')
+                                : t('No published samples yet')}
                         </option>
                         {published.map((sample) => {
                           const titles = parseI18nField(sample.title_i18n) as Record<string, string | undefined>

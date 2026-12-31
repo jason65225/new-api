@@ -8966,6 +8966,8 @@
     "Maximum 6 capabilities selected": "Maximum de 6 capacités atteint",
     "No more enabled capabilities available": "Aucune autre capacité activée disponible",
     "Select an enabled capability to add": "Sélectionner une capacité activée à ajouter",
-    "No featured capabilities selected yet.": "Aucune capacité vedette sélectionnée pour le moment."
+    "No featured capabilities selected yet.": "Aucune capacité vedette sélectionnée pour le moment.",
+    "No published samples yet": "Aucun exemple publié pour le moment",
+    "Failed to load samples": "Impossible de charger les exemples"
   }
 }
