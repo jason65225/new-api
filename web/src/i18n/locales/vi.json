@@ -3467,7 +3467,7 @@
     "footer.columns.related.links.oneApi": "One API",
     "footer.columns.related.title": "Các Dự Án Liên Quan",
     "footer.defaultCopyright": "Bản quyền được bảo lưu.",
-    "footer.new\u0061pi.projectAttributionSuffix": "Bản quyền được bảo lưu. Được thiết kế và phát triển bởi các cộng tác viên dự án.",
+    "footer.newapi.projectAttributionSuffix": "Bản quyền được bảo lưu. Được thiết kế và phát triển bởi các cộng tác viên dự án.",
     "For a stronger password": "Để mật khẩu mạnh hơn",
     "For account security, the system records the source IP of calls.": "Để bảo mật tài khoản, hệ thống ghi IP nguồn của lệnh gọi.",
     "For advanced custom channels this applies only to /v1/responses routes without protocol conversion.": "Với kênh tùy chỉnh nâng cao, thiết lập này chỉ áp dụng cho các route /v1/responses không chuyển đổi giao thức.",
@@ -8957,6 +8957,15 @@
     "Zhipu": "Zhipu",
     "Zhipu GLM": "Zhipu GLM",
     "Zhipu V4": "Zhipu V4",
-    "Zoom": "Zoom"
+    "Zoom": "Zoom",
+    "Site content": "Nội dung trang web",
+    "Home Featured": "Nổi bật trang chủ",
+    "Selected {{count}} / 6": "Đã chọn {{count}} / 6",
+    "Choose up to 6 enabled capabilities and their published showcase samples for the homepage featured section.": "Chọn tối đa 6 năng lực đã bật và mẫu trình diễn đã xuất bản cho mục nổi bật trên trang chủ.",
+    "The homepage hides the featured section when fewer than 3 capabilities are selected.": "Trang chủ sẽ ẩn mục nổi bật khi có ít hơn 3 năng lực được chọn.",
+    "Maximum 6 capabilities selected": "Đã chọn tối đa 6 năng lực",
+    "No more enabled capabilities available": "Không còn năng lực đã bật nào khác",
+    "Select an enabled capability to add": "Chọn một năng lực đã bật để thêm",
+    "No featured capabilities selected yet.": "Chưa có năng lực nổi bật nào được chọn."
   }
 }

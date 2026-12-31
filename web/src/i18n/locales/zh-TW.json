@@ -3467,7 +3467,7 @@
     "footer.columns.related.links.oneApi": "One API",
     "footer.columns.related.title": "相關項目",
     "footer.defaultCopyright": "版權所有。",
-    "footer.new\u0061pi.projectAttributionSuffix": "版權所有，由項目貢獻者設計與開發。",
+    "footer.newapi.projectAttributionSuffix": "版權所有，由項目貢獻者設計與開發。",
     "For a stronger password": "讓密碼更強",
     "For account security, the system records the source IP of calls.": "為了帳戶安全，系統會記錄呼叫來源 IP。",
     "For advanced custom channels this applies only to /v1/responses routes without protocol conversion.": "進階自訂渠道僅對 /v1/responses 且不做協定轉換的路由生效。",
@@ -8957,6 +8957,15 @@
     "Zhipu": "智譜",
     "Zhipu GLM": "智譜GLM",
     "Zhipu V4": "智譜 V4",
-    "Zoom": "縮放"
+    "Zoom": "縮放",
+    "Site content": "網站內容",
+    "Home Featured": "首頁精選",
+    "Selected {{count}} / 6": "已選 {{count}} / 6",
+    "Choose up to 6 enabled capabilities and their published showcase samples for the homepage featured section.": "選擇最多 6 項已啟用能力及其已發布展示樣例，顯示在首頁「核心能力精選」區塊。",
+    "The homepage hides the featured section when fewer than 3 capabilities are selected.": "已選數量少於 3 項時，首頁會自動隱藏精選區塊。",
+    "Maximum 6 capabilities selected": "已達上限（6 項）",
+    "No more enabled capabilities available": "沒有更多可新增的已啟用能力",
+    "Select an enabled capability to add": "選擇要新增的已啟用能力",
+    "No featured capabilities selected yet.": "尚未選擇任何精選能力。"
   }
 }

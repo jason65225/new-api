@@ -20,6 +20,11 @@ import i18n from 'i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
 import { initReactI18next } from 'react-i18next'
 
+import {
+  parsePublicLocalePath,
+  urlLocaleToI18n,
+} from '@/lib/public-locale'
+
 import { convertDetectedLanguage } from './languages'
 
 type LocaleModule = { default: { translation: Record<string, string> } }
@@ -142,12 +147,19 @@ export async function ensureI18n() {
         },
         detection: {
           order: ['localStorage', 'navigator'],
-          caches: ['localStorage'],
+          caches: [],
           convertDetectedLanguage,
         },
       })
   }
-  await loadPublicLanguage(i18n.resolvedLanguage || i18n.language)
+  const initialPublic =
+    typeof window !== 'undefined'
+      ? parsePublicLocalePath(window.location.pathname)
+      : null
+  const initialLang = initialPublic?.isPublic
+    ? urlLocaleToI18n(initialPublic.locale)
+    : i18n.resolvedLanguage || i18n.language
+  await loadPublicLanguage(initialLang)
   if (!languageListenerRegistered) {
     languageListenerRegistered = true
     i18n.on('languageChanged', (language) => {

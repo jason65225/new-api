@@ -84,7 +84,7 @@ func pollTask(ctx context.Context, c *gin.Context, info *relaycommon.RelayInfo, 
 		case "completed", "succeeded", "success":
 			return envelope, nil
 		case "failed", "error", "cancelled", "canceled":
-			message := "The upstream task failed"
+			message := "The task failed"
 			if envelope.Error != nil {
 				message = SanitizeErrorMessage(envelope.Error.Message)
 			}
@@ -166,7 +166,7 @@ func extractErrorMessage(raw []byte, status int) string {
 			return message
 		}
 	}
-	return fmt.Sprintf("upstream request failed with status %d", status)
+	return fmt.Sprintf("request failed with status %d", status)
 }
 
 func syntheticJSONResponse(status int, body []byte) *http.Response {

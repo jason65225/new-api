@@ -1,6 +1,7 @@
 export type DocsSeoState = {
   title: string
   description: string
+  capabilityName?: string
 } | null
 
 let docsSeo: DocsSeoState = null

@@ -1,4 +1,6 @@
 import type { PublicCapability } from '@/features/capabilities/types'
+import { getStaticPageSeo } from '@/features/home/nocto/public-seo'
+import { i18nToUrlLocale } from '@/lib/public-locale'
 
 import {
   capabilityDisplayDescription,
@@ -34,13 +36,70 @@ export function capabilityDocBlocks(
   return items
 }
 
+function stripMarkdownPlain(raw: string): string {
+  return raw
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/[*_~#>]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function truncateChars(text: string, max: number, cjk: boolean): string {
+  const chars = [...text]
+  if (chars.length <= max) return text
+  let cut = chars.slice(0, max).join('')
+  if (!cjk) {
+    const idx = cut.lastIndexOf(' ')
+    if (idx > max / 2) cut = cut.slice(0, idx)
+  }
+  return cut.replace(/[ ,.;:\-—–|·、，。]+$/, '')
+}
+
 export function capabilityDocSeo(
   capability: PublicCapability,
   language: string,
-  docsTitle: string
-): { title: string; description: string } {
-  return {
-    title: `${capabilityDisplayName(capability, language)} — ${docsTitle}`,
-    description: capabilityDisplayDescription(capability, language),
+  _docsTitle?: string
+): { title: string; description: string; capabilityName: string } {
+  const locale = i18nToUrlLocale(language)
+  const cjk = locale === 'zh-TW' || locale === 'ja'
+  const lc = getStaticPageSeo('docs', locale)
+  let name = stripMarkdownPlain(capabilityDisplayName(capability, language))
+  if (locale === 'zh-TW') name = name.replaceAll('模型', '能力')
+  if (!name) name = capability.public_id
+
+  let desc = stripMarkdownPlain(
+    capabilityDisplayDescription(capability, language)
+  )
+  if (locale === 'zh-TW') desc = desc.replaceAll('模型', '能力')
+
+  let title = `${name} — ${lc.capTitleSuffix}`
+  const maxTitle = cjk ? 38 : 60
+  if ([...title].length > maxTitle) {
+    const avail = Math.max(12, maxTitle - [...' — NOCTO'].length)
+    title = `${truncateChars(name, avail, cjk)} — NOCTO`
   }
+  if (!cjk && [...title].length < 50) {
+    const candidate = `${name} — ${lc.capTitleSuffix}`
+    title =
+      [...candidate].length < 50
+        ? truncateChars(`${candidate} | AI Capability`, 60, false)
+        : candidate
+  }
+
+  const minDesc = cjk ? 35 : 80
+  const maxDesc = cjk ? 75 : 125
+  if (!desc) desc = lc.capDescFallback
+  if ([...desc].length < minDesc && !desc.includes(lc.capDescSuffix)) {
+    const sep = cjk ? '' : ' '
+    if (!desc.endsWith('.') && !desc.endsWith('。')) {
+      desc += cjk ? '。' : '.'
+    }
+    desc = `${desc}${sep}${lc.capDescSuffix}`
+  }
+  if ([...desc].length > maxDesc) {
+    desc = `${truncateChars(desc, maxDesc - 1, cjk)}${cjk ? '。' : '.'}`
+  }
+
+  return { title, description: desc, capabilityName: name }
 }

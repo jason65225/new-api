@@ -3467,7 +3467,7 @@
     "footer.columns.related.links.oneApi": "One API",
     "footer.columns.related.title": "相关项目",
     "footer.defaultCopyright": "版权所有。",
-    "footer.new\u0061pi.projectAttributionSuffix": "版权所有，由项目贡献者设计与开发。",
+    "footer.newapi.projectAttributionSuffix": "版权所有，由项目贡献者设计与开发。",
     "For a stronger password": "让密码更强",
     "For account security, the system records the source IP of calls.": "为了账户安全，系统会记录调用源 IP。",
     "For advanced custom channels this applies only to /v1/responses routes without protocol conversion.": "高级自定义渠道仅对 /v1/responses 且不做协议转换的路由生效。",
@@ -8957,6 +8957,15 @@
     "Zhipu": "智谱",
     "Zhipu GLM": "智谱GLM",
     "Zhipu V4": "智谱 V4",
-    "Zoom": "缩放"
+    "Zoom": "缩放",
+    "Site content": "网站内容",
+    "Home Featured": "首页精选",
+    "Selected {{count}} / 6": "已选 {{count}} / 6",
+    "Choose up to 6 enabled capabilities and their published showcase samples for the homepage featured section.": "选择最多 6 项已启用能力及其已发布展示样例，显示在首页「核心能力精选」区块。",
+    "The homepage hides the featured section when fewer than 3 capabilities are selected.": "已选数量少于 3 项时，首页会自动隐藏精选区块。",
+    "Maximum 6 capabilities selected": "已达上限（6 项）",
+    "No more enabled capabilities available": "没有更多可新增的已启用能力",
+    "Select an enabled capability to add": "选择要新增的已启用能力",
+    "No featured capabilities selected yet.": "尚未选择任何精选能力。"
   }
 }
