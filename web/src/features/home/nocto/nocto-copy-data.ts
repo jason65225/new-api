@@ -1539,7 +1539,7 @@ export const V19_T: Record<
       },
       upscale: {
         name: '影片 / 圖片超清放大',
-        sum: '480p → 4K · 畫質修復 · 細節增強',
+        sum: '最高約 1080p · 畫質修復 · 細節增強',
       },
       subtitle: {
         name: '智能字幕與翻譯',
@@ -1562,7 +1562,7 @@ export const V19_T: Record<
       },
       upscale: {
         name: 'Video & Image Super-Resolution',
-        sum: '480p → 4K · Restoration · Detail',
+        sum: 'Up to about 1080p · Restoration · Detail',
       },
       subtitle: {
         name: 'Smart Subtitles & Translation',
@@ -1589,7 +1589,7 @@ export const V19_T: Record<
       },
       upscale: {
         name: 'Super-résolution vidéo / image',
-        sum: '480p → 4K · Restauration · Détail',
+        sum: 'Jusqu’à environ 1080p · Restauration · Détail',
       },
       subtitle: {
         name: 'Sous-titres intelligents et traduction',
@@ -1616,7 +1616,7 @@ export const V19_T: Record<
       },
       upscale: {
         name: 'Суперразрешение видео / фото',
-        sum: '480p → 4K · Восстановление · Детали',
+        sum: 'До примерно 1080p · Восстановление · Детали',
       },
       subtitle: {
         name: 'Умные субтитры и перевод',
@@ -1646,7 +1646,7 @@ export const V19_T: Record<
       },
       upscale: {
         name: '動画 / 画像の超解像',
-        sum: '480p → 4K · 画質修復 · ディテール強調',
+        sum: '最大約 1080p · 画質修復 · ディテール強調',
       },
       subtitle: {
         name: 'スマート字幕と翻訳',
@@ -1669,7 +1669,7 @@ export const V19_T: Record<
       },
       upscale: {
         name: 'Siêu phân giải video / ảnh',
-        sum: '480p → 4K · Phục hồi · Chi tiết',
+        sum: 'Tối đa khoảng 1080p · Phục hồi · Chi tiết',
       },
       subtitle: {
         name: 'Phụ đề thông minh và dịch thuật',
@@ -1699,7 +1699,7 @@ export const V19_T: Record<
       },
       upscale: {
         name: 'Superresolución de video e imagen',
-        sum: '480p → 4K · Restauración · Detalle',
+        sum: 'Hasta unos 1080p · Restauración · Detalle',
       },
       subtitle: {
         name: 'Subtítulos inteligentes y traducción',
