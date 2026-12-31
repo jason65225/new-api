@@ -26,7 +26,7 @@ export function SignUp() {
   const { t } = useTranslation()
 
   return (
-    <AuthLayout>
+    <AuthLayout fitViewport>
       <div className='card-header'>
         <h2 className='card-title'>{t('Create a Nocto account')}</h2>
         <p className='card-subtitle'>

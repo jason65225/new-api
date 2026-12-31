@@ -904,3 +904,118 @@ html:has(.nocto-console) {
   .nocto-auth .card-header { padding-right: 38px; }
   .nocto-auth .card-title { font-size: 22px; }
 }
+
+/* Auth cards constrained to the viewport */
+.nocto-auth.auth-fit {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: clip;
+}
+.nocto-auth.auth-fit .top-bar { flex: none; }
+.nocto-auth.auth-fit .auth-shell {
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+.nocto-auth.auth-fit .visual-pane {
+  min-height: 0;
+  max-height: 100%;
+}
+.nocto-auth.auth-fit .auth-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: calc(100vh - 48px);
+  max-height: min(100%, calc(100dvh - 48px));
+}
+.nocto-auth.auth-fit .auth-card > .card-header,
+.nocto-auth.auth-fit .auth-card > .card-footer,
+.nocto-auth.auth-fit .auth-fit-form > .btn-primary {
+  flex: none;
+}
+.nocto-auth.auth-fit .auth-fit-form {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.nocto-auth .auth-scroll {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex: 0 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: -4px -8px;
+  padding: 4px 8px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+.nocto-auth .auth-scroll > * { flex-shrink: 0; }
+.nocto-auth .auth-scroll.auth-scroll-support { display: block; }
+.nocto-auth .auth-scroll::-webkit-scrollbar,
+.auth-dialog-fit [data-auth-dialog-body]::-webkit-scrollbar {
+  width: 4px;
+}
+.nocto-auth .auth-scroll::-webkit-scrollbar-track,
+.auth-dialog-fit [data-auth-dialog-body]::-webkit-scrollbar-track {
+  background: transparent;
+}
+.nocto-auth .auth-scroll::-webkit-scrollbar-thumb,
+.auth-dialog-fit [data-auth-dialog-body]::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+}
+.nocto-auth.auth-fit .auth-card {
+  overflow-wrap: break-word;
+}
+.nocto-auth.auth-fit .auth-card .btn-primary,
+.nocto-auth.auth-fit .auth-card .oauth-btn,
+.nocto-auth.auth-fit .auth-card .btn-ghost {
+  white-space: normal;
+  height: auto;
+  min-height: 46px;
+  text-align: center;
+}
+.nocto-auth.auth-fit .auth-card .oauth-btn { min-height: 42px; }
+.nocto-auth.auth-fit .auth-card .btn-ghost { min-height: 44px; }
+
+.auth-dialog-fit {
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
+  overflow-y: hidden;
+}
+.auth-dialog-fit [data-auth-dialog-body] {
+  flex: 0 1 auto;
+  min-height: 0;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+
+@media (max-width: 430px) {
+  .nocto-auth.auth-fit .auth-card {
+    max-height: calc(100vh - 24px);
+    max-height: min(100%, calc(100dvh - 24px));
+  }
+  .auth-dialog-fit {
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+  }
+}
+@media (max-height: 700px) {
+  .nocto-auth.auth-fit .auth-shell { margin-bottom: 16px; }
+}
+@media (max-width: 360px) {
+  .nocto-auth.auth-fit .auth-shell { padding-left: 12px; padding-right: 12px; }
+}
+
+.nocto-auth.auth-fit .v4-stage {
+  max-width: min(540px, calc(100vh - 200px));
+  max-width: min(540px, calc(100dvh - 200px));
+}

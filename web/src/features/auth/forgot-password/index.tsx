@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
+import { AuthScroll } from '@/features/auth/components/auth-scroll'
 import { useStatus } from '@/hooks/use-status'
 
 import { AuthLayout } from '../auth-layout'
@@ -35,7 +36,7 @@ export function ForgotPassword() {
     status?.email_verification ?? status?.data?.email_verification ?? false
 
   return (
-    <AuthLayout>
+    <AuthLayout fitViewport>
       <div className='card-header'>
         <h2 className='card-title'>{t('Forgot password?')}</h2>
         <p className='card-subtitle'>
@@ -49,7 +50,7 @@ export function ForgotPassword() {
       {passwordLoginEnabled && emailVerification ? (
         <ForgotPasswordForm />
       ) : (
-        <>
+        <AuthScroll className='auth-scroll-support'>
           <div className='support-box'>
             <div className='support-box-title'>
               <svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='#FF8A47' strokeWidth='2'>
@@ -76,7 +77,7 @@ export function ForgotPassword() {
               {t('Contact technical support / administrator')}
             </a>
           </div>
-        </>
+</AuthScroll>
       )}
       <div className='card-footer'>
         {t('Remembered your password?')}

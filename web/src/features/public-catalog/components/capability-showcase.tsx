@@ -882,13 +882,13 @@ export function CapabilityPricingBlock(props: { capability: PublicCapability }) 
       ) : null}
       <p>
         {t(
-          'Amounts are USD. See usage logs for the actual charge. Responses do not include a cost field.'
+          'Amounts are in USD; see usage logs for the actual charge.'
         )}
       </p>
       <p>
         {props.capability.is_async
           ? t(
-              'The gateway holds an estimated charge at submit, settles after completion, and refunds a failed task in full.'
+              'Nocto holds an estimated charge when you submit, settles it when the task completes, and refunds failed tasks in full.'
             )
           : t('A synchronous call is charged when it succeeds. Check usage logs for the amount.')}
       </p>
