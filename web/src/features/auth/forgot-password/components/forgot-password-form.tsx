@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { Loader2 } from 'lucide-react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -23,6 +24,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import type { z } from 'zod'
 
+import { AuthScroll } from '@/features/auth/components/auth-scroll'
 import { Turnstile } from '@/components/turnstile'
 import {
   Form,
@@ -54,6 +56,7 @@ export function ForgotPasswordForm({
   const {
     isTurnstileEnabled,
     turnstileReady,
+    turnstilePending,
     turnstileWidgetKey,
     turnstileProps,
     consumeTurnstileToken,
@@ -101,9 +104,10 @@ export function ForgotPasswordForm({
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(onSubmit)}
-        className={cn('form-stack', className)}
+        className={cn('form-stack auth-fit-form', className)}
         {...props}
       >
+        <AuthScroll>
         <FormField
           control={form.control}
           name='email'
@@ -126,19 +130,24 @@ export function ForgotPasswordForm({
           )}
         />
 
+        {isTurnstileEnabled && (
+          <Turnstile key={turnstileWidgetKey} {...turnstileProps} />
+        )}
+        </AuthScroll>
         <button
-          className='btn-primary'
+          className={cn('btn-primary', turnstilePending && !isActive && 'is-turnstile-pending')}
           type='submit'
           disabled={isLoading || isActive || !turnstileReady}
+          aria-busy={isLoading || turnstilePending}
         >
+          {(isLoading || turnstilePending) && !isActive ? (
+            <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' />
+          ) : null}
           {isActive
             ? t('Resend ({{seconds}}s)', { seconds: secondsLeft })
             : t('Send reset email')}
         </button>
 
-        {isTurnstileEnabled && (
-          <Turnstile key={turnstileWidgetKey} {...turnstileProps} />
-        )}
       </form>
     </Form>
   )

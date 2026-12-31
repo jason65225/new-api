@@ -25,6 +25,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import type { z } from 'zod'
 
+import { AuthScroll } from '@/features/auth/components/auth-scroll'
 import { Dialog } from '@/components/dialog'
 import { Turnstile } from '@/components/turnstile'
 import { Button } from '@/components/ui/button'
@@ -95,6 +96,8 @@ export function UserAuthForm({
       false) === true
   const {
     isTurnstileEnabled,
+    turnstileReady,
+    turnstilePending,
     turnstileWidgetKey,
     turnstileProps,
     consumeTurnstileToken,
@@ -297,9 +300,10 @@ export function UserAuthForm({
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(onSubmit)}
-        className={cn('form-stack', className)}
+        className={cn('form-stack auth-fit-form', className)}
         {...props}
       >
+        <AuthScroll>
         {passwordLoginEnabled && (
           <>
             <FormField
@@ -369,18 +373,12 @@ export function UserAuthForm({
               )}
             />
 
-            <button className='btn-primary' type='submit' disabled={isLoading}>
-              {isLoading ? t('Signing in...') : t('Sign in to console')}
-              <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.4'>
-                <path d='M5 12h14' />
-                <path d='m12 5 7 7-7 7' />
-              </svg>
-            </button>
 
-            {isTurnstileEnabled && (
-              <Turnstile key={turnstileWidgetKey} {...turnstileProps} />
-            )}
           </>
+        )}
+
+        {passwordLoginEnabled && isTurnstileEnabled && (
+          <Turnstile key={turnstileWidgetKey} {...turnstileProps} />
         )}
 
         <LegalConsent
@@ -426,6 +424,22 @@ export function UserAuthForm({
             />
           </>
         ) : null}
+        </AuthScroll>
+        {passwordLoginEnabled && (
+          <button
+            className={cn('btn-primary', turnstilePending && 'is-turnstile-pending')}
+            type='submit'
+            disabled={isLoading || !turnstileReady}
+            aria-busy={isLoading || turnstilePending}
+          >
+              {turnstilePending && !isLoading ? <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' /> : null}
+            {isLoading ? t('Signing in...') : t('Sign in to console')}
+              <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.4'>
+                <path d='M5 12h14' />
+                <path d='m12 5 7 7-7 7' />
+              </svg>
+            </button>
+        )}
       </form>
 
       {hasWeChatLogin && (

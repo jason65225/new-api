@@ -269,7 +269,7 @@ export function CheckinCalendarCard({
         <div className='text-muted-foreground text-sm'>
           {t('Please complete the security check to continue.')}
         </div>
-        <div className='flex justify-center py-4'>
+        <div className='flex w-full justify-center'>
           <Turnstile
             key={turnstileWidgetKey}
             siteKey={turnstileSiteKey}

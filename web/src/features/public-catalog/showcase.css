@@ -66,3 +66,7 @@
  .nocto-sc-mod-content{grid-template-columns:minmax(0,1fr);height:auto}
 }
 @media(prefers-reduced-motion:reduce){.nocto-showcase *{transition:none!important}}
+
+.nocto-sc-default-caption{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nocto-sc-default-actions{margin-top:auto;padding-top:10px}
+@media(max-width:650px){.nocto-sc-default-actions{margin-top:10px}}

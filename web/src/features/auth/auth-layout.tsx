@@ -27,13 +27,14 @@ import { NoctoLangPill } from './nocto/nocto-lang-pill'
 
 type AuthLayoutProps = {
   children: React.ReactNode
+  fitViewport?: boolean
 }
 
 export function AuthLayout(props: AuthLayoutProps) {
   const { t } = useTranslation()
 
   return (
-    <div className='nocto-auth'>
+    <div className={props.fitViewport ? 'nocto-auth auth-fit' : 'nocto-auth'}>
       <div className='bg-glow' />
       <header className='top-bar'>
         <Link to='/' className='brand-link'>

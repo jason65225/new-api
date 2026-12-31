@@ -652,7 +652,7 @@
     "Amount the user pays to purchase this plan (USD).": "Số tiền người dùng trả để mua gói này (USD).",
     "Amount the user pays to purchase this plan; the actual currency depends on the payment gateway.": "Số tiền người dùng trả để mua gói này; loại tiền tệ thực tế tùy thuộc vào cổng thanh toán.",
     "Amount to pay:": "Amount due:",
-    "Amounts are USD. See usage logs for the actual charge. Responses do not include a cost field.": "Số tiền tính bằng USD. Xem phí thực tế trong nhật ký sử dụng. Phản hồi không có trường chi phí.",
+    "Amounts are in USD; see usage logs for the actual charge.": "Số tiền tính bằng USD. Xem phí thực tế trong nhật ký sử dụng.",
     "An async job returned after a video capability is submitted.": "Tác vụ bất đồng bộ trả về sau khi gửi năng lực video.",
     "An auto-generated username can be changed only once.": "Tên tự tạo chỉ đổi được một lần.",
     "An empty field uses the system website address. If Passkeys already work, keep the existing domain.": "Nếu để trống, địa chỉ trang web của hệ thống sẽ được sử dụng. Nếu Passkey đang hoạt động, hãy giữ tên miền hiện tại.",
@@ -3446,7 +3446,7 @@
     "footer.columns.related.links.oneApi": "One API",
     "footer.columns.related.title": "Các Dự Án Liên Quan",
     "footer.defaultCopyright": "Bản quyền được bảo lưu.",
-    "footer.new\u0061pi.projectAttributionSuffix": "Bản quyền được bảo lưu. Được thiết kế và phát triển bởi các cộng tác viên dự án.",
+    "footer.newapi.projectAttributionSuffix": "Bản quyền được bảo lưu. Được thiết kế và phát triển bởi các cộng tác viên dự án.",
     "For a stronger password": "Để mật khẩu mạnh hơn",
     "For account security, the system records the source IP of calls.": "Để bảo mật tài khoản, hệ thống ghi IP nguồn của lệnh gọi.",
     "For advanced custom channels this applies only to /v1/responses routes without protocol conversion.": "Với kênh tùy chỉnh nâng cao, thiết lập này chỉ áp dụng cho các route /v1/responses không chuyển đổi giao thức.",
@@ -7566,7 +7566,7 @@
     "The following models have billing type conflicts (fixed price vs ratio billing). Confirm to proceed with the changes.": "Các mô hình sau có xung đột loại thanh toán (giá cố định so với thanh toán theo tỷ lệ). Xác nhận để tiếp tục với các thay đổi.",
     "The following models in the model redirect have not been added to the \"Models\" list and may fail during invocation due to missing available models:": "Các mô hình sau trong chuyển hướng mô hình chưa được thêm vào danh sách \"Mô hình\" và có thể gọi thất bại do thiếu các mô hình có sẵn:",
     "The full API key is shown only once, when it is created.": "Khóa API đầy đủ chỉ hiện một lần khi được tạo.",
-    "The gateway holds an estimated charge at submit, settles after completion, and refunds a failed task in full.": "Cổng giữ phí ước tính khi gửi, quyết toán sau khi xong, và hoàn đủ nếu tác vụ thất bại.",
+    "Nocto holds an estimated charge when you submit, settles it when the task completes, and refunds failed tasks in full.": "Nocto tạm giữ khoản phí ước tính khi bạn gửi yêu cầu, tính phí thực tế khi tác vụ hoàn tất và hoàn lại toàn bộ phí cho các tác vụ thất bại.",
     "The gateway rejected this plugin": "Cổng đã từ chối plugin này",
     "The guide must start with a level-1 heading": "Hướng dẫn phải bắt đầu bằng tiêu đề cấp 1",
     "The HTTP path and method of a capability.": "Đường dẫn và phương thức HTTP của năng lực.",
@@ -8914,6 +8914,7 @@
     "Zhipu": "Zhipu",
     "Zhipu GLM": "Zhipu GLM",
     "Zhipu V4": "Zhipu V4",
-    "Zoom": "Zoom"
+    "Zoom": "Zoom",
+    "Sign in to the Nocto console.": "Đăng nhập vào bảng điều khiển Nocto."
   }
 }

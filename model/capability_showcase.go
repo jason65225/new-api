@@ -109,6 +109,7 @@ type PublicHomeFeaturedItem struct {
 	Description    string                `json:"description"`
 	Category       string                `json:"category"`
 	CoverURL       string                `json:"cover_url,omitempty"`
+	CoverType       string                `json:"cover_type"`
 	IconURL        string                `json:"icon_url,omitempty"`
 	DisplayPattern string                `json:"display_pattern"`
 	PriceLine      string                `json:"price_line,omitempty"`
@@ -424,6 +425,7 @@ func ListPublicHomeFeatured(locale string) []PublicHomeFeaturedItem {
 			Description:    CapabilityLocaleText(capability.DescriptionI18n, locale),
 			Category:       capability.Category,
 			CoverURL:       capability.CoverURL,
+			CoverType:      capability.CoverType,
 			IconURL:        capability.IconURL,
 			DisplayPattern: capability.DisplayPattern,
 			EndpointPath:   capability.EndpointPath,

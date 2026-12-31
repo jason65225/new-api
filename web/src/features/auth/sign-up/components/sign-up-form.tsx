@@ -24,6 +24,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import type { z } from 'zod'
 
+import { AuthScroll } from '@/features/auth/components/auth-scroll'
 import { Dialog } from '@/components/dialog'
 import {
   PasswordConfirmationStatus,
@@ -77,6 +78,7 @@ export function SignUpForm({
   const { status } = useStatus()
   const {
     isTurnstileEnabled,
+    turnstilePending,
     turnstileReady,
     turnstileWidgetKey,
     turnstileProps,
@@ -452,9 +454,10 @@ export function SignUpForm({
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(onSubmit)}
-        className={cn('form-stack', className)}
+        className={cn('form-stack auth-fit-form', className)}
         {...props}
       >
+        <AuthScroll>
         {passwordFields}
         <LegalConsent
           status={status}
@@ -462,24 +465,6 @@ export function SignUpForm({
           onCheckedChange={setAgreedToLegal}
         />
 
-        {passwordRegisterEnabled && (
-          <button
-            className='btn-primary'
-            type='submit'
-            disabled={
-              isLoading ||
-              isSendingCode ||
-              (requiresLegalConsent && !agreedToLegal) ||
-              !turnstileReady
-            }
-          >
-            {isLoading ? t('Creating account...') : t('Create account and enter console')}
-            <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.4'>
-              <path d='M5 12h14' />
-              <path d='m12 5 7 7-7 7' />
-            </svg>
-          </button>
-        )}
 
         {oauthRegisterEnabled && (
           <OAuthProviders
@@ -489,6 +474,27 @@ export function SignUpForm({
             isWeChatLoading={isWeChatSubmitting}
             variant='nocto'
           />
+        )}
+        </AuthScroll>
+        {passwordRegisterEnabled && (
+          <button
+            className={cn('btn-primary', turnstilePending && 'is-turnstile-pending')}
+            aria-busy={isLoading || turnstilePending}
+            type='submit'
+            disabled={
+              isLoading ||
+              isSendingCode ||
+              (requiresLegalConsent && !agreedToLegal) ||
+              !turnstileReady
+            }
+          >
+            {turnstilePending && !isLoading ? <Loader2 className='h-4 w-4 animate-spin' aria-hidden='true' /> : null}
+            {isLoading ? t('Creating account...') : t('Create account and enter console')}
+            <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.4'>
+              <path d='M5 12h14' />
+              <path d='m12 5 7 7-7 7' />
+            </svg>
+          </button>
         )}
       </form>
 

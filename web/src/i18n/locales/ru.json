@@ -652,7 +652,7 @@
     "Amount the user pays to purchase this plan (USD).": "Сумма, которую пользователь платит за покупку этого тарифа (USD).",
     "Amount the user pays to purchase this plan; the actual currency depends on the payment gateway.": "Сумма, которую пользователь платит за покупку тарифа; фактическая валюта зависит от платёжного шлюза.",
     "Amount to pay:": "Сумма к оплате:",
-    "Amounts are USD. See usage logs for the actual charge. Responses do not include a cost field.": "Суммы указаны в USD. Фактическое списание смотрите в журнале использования. В ответах нет поля стоимости.",
+    "Amounts are in USD; see usage logs for the actual charge.": "Суммы указаны в USD. Фактическое списание смотрите в журнале использования.",
     "An async job returned after a video capability is submitted.": "Асинхронная задача, возвращаемая после отправки видеовозможности.",
     "An auto-generated username can be changed only once.": "Автоматически созданное имя можно изменить только один раз.",
     "An empty field uses the system website address. If Passkeys already work, keep the existing domain.": "Если поле пустое, используется адрес сайта системы. Если Passkey уже работают, сохраните текущий домен.",
@@ -3446,7 +3446,7 @@
     "footer.columns.related.links.oneApi": "Один API",
     "footer.columns.related.title": "Связанные проекты",
     "footer.defaultCopyright": "Все права защищены.",
-    "footer.new\u0061pi.projectAttributionSuffix": "Все права защищены. Разработано участниками проекта.",
+    "footer.newapi.projectAttributionSuffix": "Все права защищены. Разработано участниками проекта.",
     "For a stronger password": "Чтобы сделать пароль надёжнее",
     "For account security, the system records the source IP of calls.": "В целях безопасности аккаунта система записывает IP-адрес источника запросов.",
     "For advanced custom channels this applies only to /v1/responses routes without protocol conversion.": "Для расширенных пользовательских каналов это действует только для маршрутов /v1/responses без преобразования протокола.",
@@ -7566,7 +7566,7 @@
     "The following models have billing type conflicts (fixed price vs ratio billing). Confirm to proceed with the changes.": "Следующие модели имеют конфликты типов тарификации (фиксированная цена против тарификации по соотношению). Подтвердите, чтобы продолжить изменения.",
     "The following models in the model redirect have not been added to the \"Models\" list and may fail during invocation due to missing available models:": "Следующие модели в перенаправлении модели не были добавлены в список \"Модели\" и могут не работать при вызове из-за отсутствия доступных моделей:",
     "The full API key is shown only once, when it is created.": "Полный ключ API показывается только один раз, при создании.",
-    "The gateway holds an estimated charge at submit, settles after completion, and refunds a failed task in full.": "Шлюз удерживает оценку при отправке, рассчитывает после завершения и полностью возвращает оплату при ошибке.",
+    "Nocto holds an estimated charge when you submit, settles it when the task completes, and refunds failed tasks in full.": "При отправке запроса Nocto резервирует предполагаемую сумму, после завершения задачи списывает фактическую стоимость и полностью возвращает средства за невыполненные задачи.",
     "The gateway rejected this plugin": "Шлюз отклонил этот плагин",
     "The guide must start with a level-1 heading": "Руководство должно начинаться с заголовка первого уровня",
     "The HTTP path and method of a capability.": "HTTP-путь и метод возможности.",
@@ -8914,6 +8914,7 @@
     "Zhipu": "Zhipu",
     "Zhipu GLM": "Zhipu GLM",
     "Zhipu V4": "Zhipu V4",
-    "Zoom": "Zoom"
+    "Zoom": "Zoom",
+    "Sign in to the Nocto console.": "Войдите в консоль Nocto."
   }
 }

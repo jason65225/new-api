@@ -32,7 +32,7 @@ export function SignIn() {
     !status?.self_use_mode_enabled && status?.register_enabled !== false
 
   return (
-    <AuthLayout>
+    <AuthLayout fitViewport>
       <div className='card-header'>
         <h2 className='card-title'>{t('Welcome back to Nocto')}</h2>
         <p className='card-subtitle'>

@@ -29,7 +29,20 @@ export function useTurnstile() {
   const { status } = useStatus()
   const [turnstileToken, setTurnstileToken] = useState('')
   const [turnstileWidgetKey, setTurnstileWidgetKey] = useState(0)
+  const [turnstileFailed, setTurnstileFailed] = useState(false)
   const clearToken = useCallback(() => setTurnstileToken(''), [])
+  const verify = useCallback((token: string) => {
+    setTurnstileFailed(false)
+    setTurnstileToken(token)
+  }, [])
+  const fail = useCallback(() => {
+    setTurnstileToken('')
+    setTurnstileFailed(true)
+  }, [])
+  const retry = useCallback(() => {
+    setTurnstileToken('')
+    setTurnstileFailed(false)
+  }, [])
 
   const isTurnstileEnabled =
     status?.turnstile_check ?? status?.data?.turnstile_check ?? false
@@ -55,11 +68,16 @@ export function useTurnstile() {
   return {
     isTurnstileEnabled,
     turnstileReady,
+    turnstilePending: Boolean(
+      isTurnstileEnabled && siteKey && !turnstileToken && !turnstileFailed
+    ),
     turnstileWidgetKey,
     turnstileProps: {
       siteKey,
-      onVerify: setTurnstileToken,
+      onVerify: verify,
       onExpire: clearToken,
+      onError: fail,
+      onRetry: retry,
     },
     consumeTurnstileToken,
   }

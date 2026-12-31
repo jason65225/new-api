@@ -21,6 +21,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { AuthScroll } from '@/features/auth/components/auth-scroll'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useCountdown } from '@/hooks/use-countdown'
 import { api } from '@/lib/api'
@@ -107,7 +108,7 @@ export function ResetPasswordConfirm({
   }
 
   return (
-    <AuthLayout>
+    <AuthLayout fitViewport>
       <div className='card-header'>
         <h2 className='card-title'>{t('Reset password')}</h2>
         <p className='card-subtitle'>
@@ -117,7 +118,8 @@ export function ResetPasswordConfirm({
         </p>
       </div>
 
-      <div className='form-stack'>
+      <div className='form-stack auth-fit-form'>
+        <AuthScroll>
         {!isValidResetLink && (
           <Alert variant='destructive'>
             <AlertDescription>
@@ -159,6 +161,7 @@ export function ResetPasswordConfirm({
           </div>
         )}
 
+        </AuthScroll>
         <button
           className='btn-primary'
           type='button'
