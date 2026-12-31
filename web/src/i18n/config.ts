@@ -48,6 +48,7 @@ const appLoaders: Record<string, () => Promise<LocaleModule>> = {
 
 const loadedPublic = new Set<string>()
 const loadedApp = new Set<string>()
+let languageListenerRegistered = false
 
 function localeCode(language?: string | null): string {
   const detected = convertDetectedLanguage(language || 'en')
@@ -66,15 +67,40 @@ async function addBundle(
 
 export async function loadPublicLanguage(language?: string | null) {
   const code = localeCode(language)
+  let added = false
   if (!loadedPublic.has(code)) {
     await addBundle(code, publicLoaders[code])
     loadedPublic.add(code)
+    added = true
   }
   if (code !== 'en' && !loadedPublic.has('en')) {
     await addBundle('en', publicLoaders.en)
     loadedPublic.add('en')
+    added = true
   }
-  await i18n.changeLanguage(code)
+  await applyLanguage(code, added)
+}
+
+// i18next emits `languageChanged` on every changeLanguage call, even when the
+// language stays the same. The listener below reloads bundles through
+// loadPublicLanguage, so calling changeLanguage unconditionally re-enters the
+// listener forever (RangeError: Maximum call stack size exceeded) and freezes
+// the console. Only switch when the normalized language actually differs, and
+// never re-enter while a switch is already in flight.
+let applyingLanguage = false
+
+async function applyLanguage(code: string, bundleAdded = false) {
+  if (applyingLanguage) return
+  const current = localeCode(i18n.resolvedLanguage || i18n.language)
+  // Already on this language: only re-apply when a bundle was just added, so
+  // mounted components re-render with the new translations.
+  if (i18n.language && current === code && !bundleAdded) return
+  applyingLanguage = true
+  try {
+    await i18n.changeLanguage(code)
+  } finally {
+    applyingLanguage = false
+  }
 }
 
 export async function loadAppLanguage(language?: string | null) {
@@ -83,6 +109,19 @@ export async function loadAppLanguage(language?: string | null) {
   if (!loadedApp.has(code)) {
     await addBundle(code, appLoaders[code])
     loadedApp.add(code)
+    // Components re-render on `languageChanged`; the language itself did not
+    // change here, so re-apply it once to pick up the newly added bundle.
+    if (
+      !applyingLanguage &&
+      localeCode(i18n.resolvedLanguage || i18n.language) === code
+    ) {
+      applyingLanguage = true
+      try {
+        await i18n.changeLanguage(code)
+      } finally {
+        applyingLanguage = false
+      }
+    }
   }
 }
 
@@ -109,10 +148,13 @@ export async function ensureI18n() {
       })
   }
   await loadPublicLanguage(i18n.resolvedLanguage || i18n.language)
-  i18n.on('languageChanged', (language) => {
-    void loadPublicLanguage(language)
-    if (loadedApp.size > 0) void loadAppLanguage(language)
-  })
+  if (!languageListenerRegistered) {
+    languageListenerRegistered = true
+    i18n.on('languageChanged', (language) => {
+      void loadPublicLanguage(language)
+      if (loadedApp.size > 0) void loadAppLanguage(language)
+    })
+  }
 }
 
 export default i18n
