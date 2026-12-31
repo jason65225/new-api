@@ -254,25 +254,36 @@ export function ApiDocsView(props: ApiDocsViewProps) {
     setClickedId(id)
     setTocOpen(false)
     if (typeof window === 'undefined') return
-    window.history.replaceState(null, '', `#${publicDocsHash(id)}`)
+    // Switching documents only changes local state. Prevent the router from
+    // scrolling to the document hash; this handler owns the scroll position.
+    const previousState = window.history.state
+    window.history.replaceState(
+      {
+        ...(previousState && typeof previousState === 'object'
+          ? previousState
+          : {}),
+        __hashScrollIntoViewOptions: false,
+      },
+      '',
+      `#${publicDocsHash(id)}`
+    )
     window.requestAnimationFrame(() => {
-      const docsMain = document.querySelector('.nocto-docs-main')
-      if (
-        docsMain instanceof HTMLElement &&
-        typeof docsMain.scrollTo === 'function'
-      ) {
-        docsMain.scrollTo({ top: 0, behavior: 'smooth' })
+      for (const selector of ['.nocto-docs-main', '.nocto-docs-page']) {
+        const el = document.querySelector(selector)
+        if (el instanceof HTMLElement && el.scrollTop !== 0) el.scrollTop = 0
       }
-      const docsPage = document.querySelector('.nocto-docs-page')
-      if (
-        docsPage instanceof HTMLElement &&
-        typeof docsPage.scrollTo === 'function'
-      ) {
-        docsPage.scrollTo({ top: 0, behavior: 'smooth' })
-      }
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      const layout = document.querySelector('.nocto-docs-layout')
+      if (!layout) return
+      const header = layout
+        .closest('.nocto-public')
+        ?.querySelector(':scope > header')
+      const headerHeight = header?.getBoundingClientRect().height ?? 0
+      const top =
+        layout.getBoundingClientRect().top + window.scrollY - headerHeight - 16
+      window.scrollTo({ top: Math.max(0, top), behavior: 'instant' })
     })
   }
+
   const query = navQuery.trim().toLowerCase()
   const visibleGuides = GUIDE_SECTIONS.filter((section) =>
     matchesQuery(t(section.label), query)
