@@ -49,7 +49,7 @@ const TERMS: Record<NoctoLocaleId, LegalDocCopy> = {
       {
         id: 'usage',
         title: '可接受使用',
-        body: '不得利用本服務從事違法、侵害他人權利、繞過安全控制或干擾平台穩定的行為。我們可暫停違規帳戶。',
+        body: '不得利用本服務從事違法、侵害他人權利、繞過安全控制或干擾平台穩定的行為。我們可暫停違規帳戶。 禁止上傳或處理涉及未成年人的內容及 NSFW（色情露骨）內容；違反者，我們可暫停或終止其帳戶。',
       },
       {
         id: 'billing',
@@ -81,7 +81,7 @@ const TERMS: Record<NoctoLocaleId, LegalDocCopy> = {
       {
         id: 'usage',
         title: '可接受使用',
-        body: '不得利用本服务从事违法、侵害他人权利、绕过安全控制或干扰平台稳定的行为。我们可暂停违规账户。',
+        body: '不得利用本服务从事违法、侵害他人权利、绕过安全控制或干扰平台稳定的行为。我们可暂停违规账户。 禁止上传或处理涉及未成年人的内容及 NSFW（色情露骨）内容；违反者，我们可暂停或终止其账户。',
       },
       {
         id: 'billing',
@@ -113,7 +113,7 @@ const TERMS: Record<NoctoLocaleId, LegalDocCopy> = {
       {
         id: 'usage',
         title: 'Acceptable use',
-        body: 'You may not use the service for unlawful activity, to infringe others’ rights, to bypass security controls, or to disrupt platform stability. We may suspend violating accounts.',
+        body: 'You may not use the service for unlawful activity, to infringe others’ rights, to bypass security controls, or to disrupt platform stability. We may suspend violating accounts. Uploading or processing content involving minors, or NSFW (sexually explicit) content, is prohibited. Accounts that violate this rule may be suspended or terminated.',
       },
       {
         id: 'billing',
@@ -145,7 +145,7 @@ const TERMS: Record<NoctoLocaleId, LegalDocCopy> = {
       {
         id: 'usage',
         title: 'Usage acceptable',
-        body: 'Vous ne pouvez pas utiliser le service pour une activité illégale, porter atteinte aux droits d’autrui, contourner les contrôles de sécurité ou perturber la plateforme.',
+        body: 'Vous ne pouvez pas utiliser le service pour une activité illégale, porter atteinte aux droits d’autrui, contourner les contrôles de sécurité ou perturber la plateforme. Il est interdit de téléverser ou de traiter des contenus impliquant des mineurs ou des contenus NSFW (sexuellement explicites). Les comptes en infraction peuvent être suspendus ou résiliés.',
       },
       {
         id: 'billing',
@@ -177,7 +177,7 @@ const TERMS: Record<NoctoLocaleId, LegalDocCopy> = {
       {
         id: 'usage',
         title: 'Допустимое использование',
-        body: 'Запрещено использовать сервис для незаконной деятельности, нарушения прав третьих лиц, обхода защиты или нарушения стабильности платформы.',
+        body: 'Запрещено использовать сервис для незаконной деятельности, нарушения прав третьих лиц, обхода защиты или нарушения стабильности платформы. Запрещено загружать или обрабатывать материалы с участием несовершеннолетних, а также NSFW-контент (откровенного сексуального характера). При нарушении аккаунт может быть приостановлен или закрыт.',
       },
       {
         id: 'billing',
@@ -209,7 +209,7 @@ const TERMS: Record<NoctoLocaleId, LegalDocCopy> = {
       {
         id: 'usage',
         title: '許容される利用',
-        body: '違法行為、他者の権利侵害、セキュリティ制御の回避、プラットフォームの妨害に本サービスを使ってはなりません。',
+        body: '違法行為、他者の権利侵害、セキュリティ制御の回避、プラットフォームの妨害に本サービスを使ってはなりません。 未成年者に関わるコンテンツおよび NSFW（性的に露骨な）コンテンツのアップロードまたは処理は禁止します。違反した場合、アカウントを停止または終了することがあります。',
       },
       {
         id: 'billing',
@@ -241,7 +241,7 @@ const TERMS: Record<NoctoLocaleId, LegalDocCopy> = {
       {
         id: 'usage',
         title: 'Sử dụng được chấp nhận',
-        body: 'Không được dùng dịch vụ cho hành vi trái pháp luật, xâm phạm quyền người khác, vượt kiểm soát bảo mật hoặc làm gián đoạn nền tảng.',
+        body: 'Không được dùng dịch vụ cho hành vi trái pháp luật, xâm phạm quyền người khác, vượt kiểm soát bảo mật hoặc làm gián đoạn nền tảng. Cấm tải lên hoặc xử lý nội dung liên quan đến trẻ vị thành niên và nội dung NSFW (khiêu dâm lộ liễu). Tài khoản vi phạm có thể bị tạm ngưng hoặc chấm dứt.',
       },
       {
         id: 'billing',
@@ -273,7 +273,7 @@ const TERMS: Record<NoctoLocaleId, LegalDocCopy> = {
       {
         id: 'usage',
         title: 'Uso aceptable',
-        body: 'No puedes usar el servicio para actividades ilegales, vulnerar derechos de terceros, eludir controles de seguridad o alterar la estabilidad de la plataforma.',
+        body: 'No puedes usar el servicio para actividades ilegales, vulnerar derechos de terceros, eludir controles de seguridad o alterar la estabilidad de la plataforma. Está prohibido subir o procesar contenido que involucre a menores y contenido NSFW (sexualmente explícito). Las cuentas que lo incumplan pueden ser suspendidas o canceladas.',
       },
       {
         id: 'billing',

@@ -680,7 +680,7 @@ function V19Split({ id }: { id: 'watermark' | 'upscale' }) {
   }
   const wm = id === 'watermark'
   const leftLabel = wm ? 'WATERMARK' : '480P'
-  const rightLabel = wm ? 'CLEAN' : '4K UHD'
+  const rightLabel = wm ? 'CLEAN' : '1080P'
   const tagStyle: React.CSSProperties = {
     position: 'absolute',
     top: 12,
