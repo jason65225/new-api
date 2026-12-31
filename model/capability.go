@@ -35,6 +35,7 @@ type Capability struct {
 	NameI18n        string  `json:"name_i18n" gorm:"type:text"`
 	DescriptionI18n string  `json:"description_i18n" gorm:"type:text"`
 	DocSchema       string  `json:"doc_schema" gorm:"type:text"`
+	DocsLayout      string  `json:"docs_layout" gorm:"type:text"`
 	IconURL         string  `json:"icon_url" gorm:"size:512"`
 	CoverType       string  `json:"cover_type" gorm:"size:16"`
 	CoverURL        string  `json:"cover_url" gorm:"size:512"`
@@ -119,6 +120,7 @@ func (capability *Capability) Normalize() {
 	capability.PricingTiers = strings.TrimSpace(capability.PricingTiers)
 	capability.SkuMatchKey = strings.TrimSpace(capability.SkuMatchKey)
 	capability.SkuPrices = strings.TrimSpace(capability.SkuPrices)
+	capability.DocsLayout = strings.TrimSpace(capability.DocsLayout)
 	capability.migrateLegacyPricingTiers()
 	if capability.HTTPMethod == "" {
 		capability.HTTPMethod = "POST"
@@ -409,6 +411,7 @@ func (capability *Capability) Update() error {
 		"name_i18n":        capability.NameI18n,
 		"description_i18n": capability.DescriptionI18n,
 		"doc_schema":       capability.DocSchema,
+		"docs_layout":      capability.DocsLayout,
 		"icon_url":         capability.IconURL,
 		"cover_type":       capability.CoverType,
 		"cover_url":        capability.CoverURL,

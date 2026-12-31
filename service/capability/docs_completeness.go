@@ -213,6 +213,20 @@ func parametersComplete(schema map[string]any) bool {
 		if !hasAllLocales(desc) {
 			return false
 		}
+		children, _ := param["children"].([]any)
+		for _, child := range children {
+			childRow, _ := child.(map[string]any)
+			if childRow == nil {
+				return false
+			}
+			childDesc := localeMapFromAny(childRow["description_i18n"])
+			if fallback, _ := childRow["description"].(string); fallback != "" && childDesc["en"] == "" {
+				childDesc["en"] = fallback
+			}
+			if !hasAllLocales(childDesc) {
+				return false
+			}
+		}
 	}
 	return true
 }
@@ -239,6 +253,18 @@ func docsLocalesComplete(name, desc map[string]string, schema map[string]any) bo
 			}
 			if !hasAllLocales(localeMapFromAny(row["description_i18n"])) {
 				return false
+			}
+			if key == "parameters" {
+				children, _ := row["children"].([]any)
+				for _, child := range children {
+					childRow, _ := child.(map[string]any)
+					if childRow == nil {
+						return false
+					}
+					if !hasAllLocales(localeMapFromAny(childRow["description_i18n"])) {
+						return false
+					}
+				}
 			}
 		}
 	}

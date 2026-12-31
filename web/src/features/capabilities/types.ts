@@ -48,6 +48,7 @@ export type Capability = {
   name_i18n: string
   description_i18n: string
   doc_schema: string
+  docs_layout?: string
   icon_url: string
   cover_type: string
   cover_url: string
@@ -105,6 +106,7 @@ export type PublicCapability = {
   }>
   is_free: boolean
   doc_schema: unknown
+  docs_layout?: unknown
   protocol_type: string
   showcase_enabled?: boolean
   display_pattern?: string

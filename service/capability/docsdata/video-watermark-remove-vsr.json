@@ -11,38 +11,38 @@
     "vi": "Xóa watermark video (mặt nạ nhanh)"
   },
   "description_i18n": {
-    "zh-TW": "針對固定位置浮水印的較低價方案。公開 ID 含 vsr，不是超解析放大。",
-    "zh-CN": "针对固定位置水印的较低价方案。公开 ID 含 vsr，不是超分辨率放大。",
-    "en": "Lower-priced removal for fixed-position marks. The public ID contains vsr; this is not super-resolution.",
-    "es": "Opción más económica para marcas fijas. El ID contiene vsr; no es superresolución.",
-    "fr": "Option moins chère pour marques fixes. L'ID contient vsr ; ce n'est pas de la super-résolution.",
-    "ru": "Более дешёвый вариант для фиксированных знаков. В ID есть vsr — это не суперразрешение.",
-    "ja": "固定位置の透かし向けの低価格方案。公開 ID の vsr は超解像ではありません。",
-    "vi": "Phương án giá thấp cho watermark cố định. ID có vsr, không phải siêu phân giải."
+    "zh-TW": "以矩形遮罩去除固定位置的浮水印，例如角落標誌，價格較低。",
+    "zh-CN": "以矩形遮罩去除固定位置的浮水印，例如角落标志，价格较低。",
+    "en": "Removes fixed-position watermarks such as corner logos with a rectangle mask, at a lower price.",
+    "es": "Elimina marcas de agua fijas, como logotipos de esquina, con una máscara rectangular, a un precio menor.",
+    "fr": "Retire les filigranes fixes, comme les logos d'angle, avec un masque rectangulaire, à un prix plus bas.",
+    "ru": "Удаляет водяные знаки в фиксированной позиции, например угловые логотипы, прямоугольной маской по более низкой цене.",
+    "ja": "矩形マスクで隅のロゴなど固定位置の透かしを除去します。価格は低めです。",
+    "vi": "Xóa watermark cố định như logo góc bằng mặt nạ chữ nhật, với giá thấp hơn."
   },
   "doc_schema": {
     "endpoint": "/v1/videos",
     "method": "POST",
     "execution_mode": "async",
     "summary_i18n": {
-      "zh-TW": "非同步以矩形遮罩去除固定位置浮水印，例如角落台標。需提供區域座標。ID 中的 vsr 不是超解析。",
-      "zh-CN": "异步以矩形遮罩去除固定位置水印，例如角落台标。需提供区域坐标。ID 中的 vsr 不是超分辨率。",
-      "en": "Async rectangle-mask removal for fixed marks such as a corner logo. Provide the region. The vsr in the ID is not super-resolution.",
-      "es": "Máscara rectangular asíncrona para marcas fijas. Indique la región. vsr no es superresolución.",
-      "fr": "Masque rectangulaire asynchrone pour marques fixes. Indiquez la zone. vsr n'est pas de la super-résolution.",
-      "ru": "Асинхронная прямоугольная маска для фиксированных знаков. Укажите область. vsr — не суперразрешение.",
-      "ja": "固定位置の透かしを矩形マスクで非同期除去。領域座標が必要。ID の vsr は超解像ではありません。",
-      "vi": "Mặt nạ chữ nhật bất đồng bộ cho watermark cố định. Cần tọa độ vùng. vsr không phải siêu phân giải."
+      "zh-TW": "非同步以矩形遮罩去除固定位置浮水印，例如角落台標。需提供區域座標",
+      "zh-CN": "异步以矩形遮罩去除固定位置水印，例如角落台标。需提供区域坐标",
+      "en": "Async rectangle-mask removal for fixed marks such as a corner logo. Provide the region.",
+      "es": "Máscara rectangular asíncrona para marcas fijas. Indique la región.",
+      "fr": "Masque rectangulaire asynchrone pour marques fixes. Indiquez la zone.",
+      "ru": "Асинхронная прямоугольная маска для фиксированных знаков. Укажите область.",
+      "ja": "固定位置の透かしを矩形マスクで非同期除去。領域座標が必要。",
+      "vi": "Mặt nạ chữ nhật bất đồng bộ cho watermark cố định. Cần tọa độ vùng."
     },
     "notes_i18n": {
-      "zh-TW": "三種影片去浮水印怎麼選：全畫面版處理飄動或大面積浮水印，不必先框區域，480p $0.16／秒；局部重繪版（ID 含 audit，不是內容審核）只重繪指定區域，480p $0.095／秒；極速遮罩版（ID 含 vsr，不是超解析）適合固定位置角標，480p $0.017／秒，需提供矩形區域。\n- 建議請求：頂層 `video_url`，`prompt` 用物件。把 `video_url` 寫進 `prompt` JSON 字串也可以。\n- 影片須為公網可存取的直鏈。請求內容上限 128 MB。支援的副檔名未在閘道強制列出。\n- 按秒能力在提交時依預估秒數預扣（未傳 `seconds` 時按 5 秒），完成後按實際成片秒數結算，失敗全額退款。金額單位 USD。實際扣費見用量紀錄。\n- 再次提交會再次扣費。`task_not_found` 後請先確認原任務，不要直接重送。\n- `client_request_id` 只方便對帳，相同值再送仍會建立新任務並扣費。\n- 結果完成後保留 72 小時，請盡快下載。\n- 適合固定位置的角落標記。請提供 region_x、region_y、region_width、region_height，單位為畫面寬高比例 0–1。\n- 文件中出現過的 detection 範例為 rectangle，method 範例為 LaMa。完整允許值未在閘道程式中列出。",
-      "zh-CN": "三种视频去水印怎么选：全画面版处理飘动或大面积水印，不必先框区域，480p $0.16／秒；局部重绘版（ID 含 audit，不是内容审核）只重绘指定区域，480p $0.095／秒；极速遮罩版（ID 含 vsr，不是超分辨率）适合固定位置角标，480p $0.017／秒，需提供矩形区域。\n- 建议请求：顶层 `video_url`，`prompt` 用对象。把 `video_url` 写进 `prompt` JSON 字符串也可以。\n- 视频须为公网可访问的直链。请求内容上限 128 MB。支持的扩展名未在网关强制列出。\n- 按秒能力在提交时按预估秒数预扣（未传 `seconds` 时按 5 秒），完成后按实际成片秒数结算，失败全额退款。金额单位 USD。实际扣费见用量记录。\n- 再次提交会再次扣费。`task_not_found` 后请先确认原任务，不要直接重送。\n- `client_request_id` 只方便对账，相同值再送仍会建立新任务并扣费。\n- 结果完成后保留 72 小时，请尽快下载。\n- 适合固定位置的角落标记。请提供 region_x、region_y、region_width、region_height，单位为画面宽高比例 0–1。\n- 文档中出现过的 detection 示例为 rectangle，method 示例为 LaMa。完整允许值未在网关程序中列出。",
-      "en": "How to choose: full-frame removal handles moving or large marks and needs no region, 480p $0.16/second; local redraw (the id contains audit, which is not content moderation) redraws a marked region, 480p $0.095/second; fast mask (the id contains vsr, which is not super-resolution) suits fixed corner marks, 480p $0.017/second, and needs a rectangle.\n- Preferred request: top-level `video_url` and `prompt` as an object. A JSON string `prompt` that contains `video_url` is also accepted.\n- The video must be a public direct URL. Request bodies are limited to 128 MB. The gateway does not publish a forced file-extension list.\n- Per-second capabilities hold an estimated charge at submit (5 seconds if `seconds` is omitted), settle on the actual output duration, and refund failed tasks in full. Amounts are USD. See usage logs for the final charge.\n- Submitting again charges again. After `task_not_found`, check the original task before resubmitting.\n- `client_request_id` is only for reconciliation. Reusing it still creates a new billed task.\n- Results stay available for 72 hours after completion. Download them promptly.\n- Best for a fixed corner mark. Provide region_x, region_y, region_width, region_height as fractions of frame width and height from 0 to 1.\n- Recorded examples use detection rectangle and method LaMa. The gateway code does not list a full enum.",
-      "es": "Cómo elegir: pantalla completa para marcas móviles o grandes, sin región, 480p $0.16/s; redibujo local (el id contiene audit, no es moderación) redibuja una región, 480p $0.095/s; máscara rápida (el id contiene vsr, no es superresolución) sirve para marcas fijas, 480p $0.017/s, y pide un rectángulo.\n- Petición recomendada: `video_url` arriba y `prompt` como objeto. También se acepta `prompt` como cadena JSON con `video_url`.\n- El vídeo debe ser una URL pública directa. Cuerpo máximo 128 MB. No hay lista forzada de extensiones.\n- Las capacidades por segundo retienen una estimación al enviar (5 s si omite `seconds`), liquidan por la duración real y reembolsan fallos. Importes en USD.\n- Reenviar cobra de nuevo. Tras `task_not_found`, compruebe la tarea original.\n- `client_request_id` solo sirve para conciliar y no evita un nuevo cobro.\n- El resultado se conserva 72 horas.\n- Mejor para una marca fija en una esquina. Indique region_x, region_y, region_width, region_height como fracciones 0–1.\n- Los ejemplos registrados usan detection rectangle y method LaMa. El código no lista un enum completo.",
-      "fr": "Comment choisir : plein cadre pour marques mobiles ou larges, sans zone, 480p 0,16 $/s ; redessin local (l'id contient audit, ce n'est pas de la modération) redessine une zone, 480p 0,095 $/s ; masque rapide (l'id contient vsr, ce n'est pas de la super-résolution) pour marques fixes, 480p 0,017 $/s, avec un rectangle.\n- Requête recommandée : `video_url` au premier niveau et `prompt` en objet. Une chaîne JSON `prompt` avec `video_url` est aussi acceptée.\n- La vidéo doit être une URL publique directe. Corps limité à 128 Mo. Aucune liste d'extensions n'est imposée.\n- Les capacités à la seconde retiennent une estimation à l'envoi (5 s si `seconds` est omis), règlent sur la durée réelle et remboursent les échecs. Montants en USD.\n- Un nouvel envoi est facturé à nouveau. Après `task_not_found`, vérifiez la tâche d'origine.\n- `client_request_id` sert au rapprochement et n'empêche pas une nouvelle facturation.\n- Le résultat reste 72 heures.\n- Adapté à une marque fixe en coin. Indiquez region_x, region_y, region_width, region_height en fractions 0–1.\n- Les exemples connus utilisent detection rectangle et method LaMa. Le code ne liste pas d'énumération complète.",
-      "ru": "Как выбрать: полный кадр для плавающих или крупных знаков, область не нужна, 480p $0.16/с; локальная перерисовка (в id есть audit — это не модерация) перерисовывает область, 480p $0.095/с; быстрая маска (в id есть vsr — это не суперразрешение) для фиксированных угловых знаков, 480p $0.017/с, нужен прямоугольник.\n- Рекомендуемый запрос: `video_url` сверху и `prompt` как объект. JSON-строка `prompt` с `video_url` тоже принимается.\n- Видео должно быть общедоступной прямой ссылкой. Тело до 128 МБ. Жёсткого списка расширений нет.\n- Посекундные возможности удерживают оценку при отправке (5 с без `seconds`), считают по факту и возвращают оплату при ошибке. Суммы в USD.\n- Повторная отправка списывает снова. После `task_not_found` сначала проверьте исходную задачу.\n- `client_request_id` только для сверки и не отменяет новое списание.\n- Результат хранится 72 часа.\n- Подходит для фиксированного углового знака. Укажите region_x, region_y, region_width, region_height как доли 0–1.\n- В записанных примерах detection=rectangle и method=LaMa. Полного перечня в коде шлюза нет.",
-      "ja": "選び方：全画面版は移動・広範囲の透かし向けで領域指定不要、480p $0.16／秒。局所再描画版（ID の audit は内容審査ではない）は指定領域のみ、480p $0.095／秒。高速マスク版（ID の vsr は超解像ではない）は固定位置のロゴ向け、480p $0.017／秒、矩形が必要。\n- 推奨：トップレベル `video_url` とオブジェクトの `prompt`。`video_url` を含む JSON 文字列 `prompt` も可。\n- 動画は公開直リンク。本文は 128 MB まで。拡張子の強制リストはありません。\n- 秒課金は送信時に見積を預かり（`seconds` 省略時 5 秒）、完了後に実秒で精算し、失敗は全額返金。金額は USD。\n- 再送信は再課金。`task_not_found` のあとは元タスクを確認。\n- `client_request_id` は照合用で、再利用しても新規課金されます。\n- 結果は完了後 72 時間保持。\n- 固定位置の隅のマーク向け。region_x、region_y、region_width、region_height は画面比 0〜1。\n- 記録されている例は detection=rectangle、method=LaMa。ゲートウェイコードに完全な列挙はありません。",
-      "vi": "Cách chọn: bản toàn khung cho watermark chuyển động hoặc lớn, không cần vùng, 480p $0.16/giây; vẽ lại cục bộ (id có audit, không phải kiểm duyệt) chỉ vẽ lại vùng chỉ định, 480p $0.095/giây; mặt nạ nhanh (id có vsr, không phải siêu phân giải) hợp logo cố định, 480p $0.017/giây, cần hình chữ nhật.\n- Nên gửi `video_url` cấp trên cùng và `prompt` dạng đối tượng. Chuỗi JSON `prompt` chứa `video_url` cũng được.\n- Video phải là liên kết công khai. Nội dung tối đa 128 MB. Không có danh sách phần mở rộng bắt buộc.\n- Năng lực theo giây giữ phí ước tính khi gửi (5 giây nếu bỏ `seconds`), quyết toán theo thời lượng thực, thất bại hoàn đủ. USD.\n- Gửi lại bị tính phí lại. Sau `task_not_found` hãy kiểm tra tác vụ gốc.\n- `client_request_id` chỉ để đối soát, dùng lại vẫn tạo tác vụ mới.\n- Kết quả giữ 72 giờ.\n- Hợp với dấu cố định ở góc. Cung cấp region_x, region_y, region_width, region_height theo tỉ lệ 0–1.\n- Ví dụ đã ghi dùng detection rectangle và method LaMa. Mã cổng không liệt kê đủ giá trị."
+      "zh-TW": "",
+      "zh-CN": "",
+      "en": "",
+      "es": "",
+      "fr": "",
+      "ru": "",
+      "ja": "",
+      "vi": ""
     },
     "parameters": [
       {
@@ -71,14 +71,14 @@
         "required": true,
         "example": "https://cdn.example.com/sample.mp4",
         "description_i18n": {
-          "zh-TW": "公網可存取的來源影片直鏈。建議放在頂層。",
-          "zh-CN": "公网可访问的来源视频直链。建议放在顶层。",
-          "en": "Public direct URL of the source video. Prefer the top-level field.",
-          "es": "URL pública directa del vídeo de origen. Prefiera el campo de nivel superior.",
-          "fr": "URL publique directe de la vidéo source. Préférez le champ de premier niveau.",
-          "ru": "Публичная прямая ссылка на исходное видео. Лучше передавать на верхнем уровне.",
-          "ja": "元動画の公開直リンク。トップレベルを推奨。",
-          "vi": "Liên kết công khai trực tiếp của video nguồn. Nên đặt ở cấp trên cùng."
+          "zh-TW": "來源影片的公網直鏈，需可直接下載。",
+          "zh-CN": "来源视频的公网直链，需可直接下载。",
+          "en": "Public direct URL of the source video; it must be directly downloadable.",
+          "es": "URL pública directa del vídeo de origen; debe poder descargarse directamente.",
+          "fr": "URL publique directe de la vidéo source ; elle doit être téléchargeable directement.",
+          "ru": "Публичная прямая ссылка на исходное видео; файл должен скачиваться напрямую.",
+          "ja": "元動画の公開直リンク。直接ダウンロードできる必要があります。",
+          "vi": "Liên kết công khai trực tiếp của video nguồn; phải tải xuống trực tiếp được."
         }
       },
       {
@@ -89,14 +89,14 @@
         "required": false,
         "example": "480p",
         "description_i18n": {
-          "zh-TW": "輸出解析度：480p（預設）、720p、1080p、1440p、2160p。",
-          "zh-CN": "输出分辨率：480p（默认）、720p、1080p、1440p、2160p。",
-          "en": "Output resolution: 480p (default), 720p, 1080p, 1440p, 2160p.",
-          "es": "Resolución: 480p (predeterminado), 720p, 1080p, 1440p, 2160p.",
-          "fr": "Résolution : 480p (défaut), 720p, 1080p, 1440p, 2160p.",
-          "ru": "Разрешение: 480p (по умолчанию), 720p, 1080p, 1440p, 2160p.",
-          "ja": "解像度：480p（既定）、720p、1080p、1440p、2160p。",
-          "vi": "Độ phân giải: 480p (mặc định), 720p, 1080p, 1440p, 2160p."
+          "zh-TW": "輸出解析度：480p（預設）、720p、1080p、1440p、2160p。 價格依此選擇。",
+          "zh-CN": "输出分辨率：480p（默认）、720p、1080p、1440p、2160p。 价格依此选择。",
+          "en": "Output resolution: 480p (default), 720p, 1080p, 1440p, 2160p. The price depends on this choice.",
+          "es": "Resolución: 480p (predeterminado), 720p, 1080p, 1440p, 2160p. El precio depende de esta elección.",
+          "fr": "Résolution : 480p (défaut), 720p, 1080p, 1440p, 2160p. Le prix dépend de ce choix.",
+          "ru": "Разрешение: 480p (по умолчанию), 720p, 1080p, 1440p, 2160p. Цена зависит от этого выбора.",
+          "ja": "解像度：480p（既定）、720p、1080p、1440p、2160p。 価格はこの選択で決まります。",
+          "vi": "Độ phân giải: 480p (mặc định), 720p, 1080p, 1440p, 2160p. Giá phụ thuộc vào lựa chọn này."
         }
       },
       {
@@ -107,15 +107,136 @@
         "required": false,
         "example": "",
         "description_i18n": {
-          "zh-TW": "可選物件。固定位置遮罩可含 detection、method、region_x、region_y、region_width、region_height、client_request_id。",
-          "zh-CN": "可选对象。固定位置遮罩可含 detection、method、region_x、region_y、region_width、region_height、client_request_id。",
-          "en": "Optional object. A fixed-position mask may include detection, method, region_x, region_y, region_width, region_height, and client_request_id.",
-          "es": "Objeto opcional. La máscara puede incluir detection, method, region_* y client_request_id.",
-          "fr": "Objet facultatif. Le masque peut contenir detection, method, region_* et client_request_id.",
-          "ru": "Необязательный объект. Маска может содержать detection, method, region_* и client_request_id.",
-          "ja": "任意オブジェクト。detection、method、region_*、client_request_id。",
-          "vi": "Đối tượng tùy chọn. Mặt nạ có thể gồm detection, method, region_* và client_request_id."
-        }
+          "zh-TW": "其他處理選項，包含下列欄位。",
+          "zh-CN": "其他处理选项，包含下列字段。",
+          "en": "Other processing options, listed below.",
+          "es": "Otras opciones de proceso, enumeradas a continuación.",
+          "fr": "Autres options de traitement, listées ci-dessous.",
+          "ru": "Другие параметры обработки перечислены ниже.",
+          "ja": "その他の処理オプション。以下の項目です。",
+          "vi": "Các tùy chọn xử lý khác, liệt kê bên dưới."
+        },
+        "children": [
+          {
+            "id": "video-watermark-remove-vsr-prompt-region_x",
+            "name": "region_x",
+            "type": "number",
+            "in": "body",
+            "required": false,
+            "description_i18n": {
+              "zh-TW": "矩形區域左上角 x，以畫面寬的比例表示，範圍 0–1。",
+              "zh-CN": "矩形区域左上角 x，以画面宽的比例表示，范围 0–1。",
+              "en": "Left x of the rectangle, as a fraction of frame width, from 0 to 1.",
+              "es": "X de la esquina superior izquierda, como fracción del ancho, de 0 a 1.",
+              "fr": "X du coin supérieur gauche, en fraction de la largeur, de 0 à 1.",
+              "ru": "X левого верхнего угла прямоугольника как доля ширины кадра, от 0 до 1.",
+              "ja": "矩形左上の x。画面幅に対する比率で、範囲は 0〜1。",
+              "vi": "Tọa độ x góc trên trái của hình chữ nhật, theo tỉ lệ chiều rộng khung, từ 0 đến 1."
+            }
+          },
+          {
+            "id": "video-watermark-remove-vsr-prompt-region_y",
+            "name": "region_y",
+            "type": "number",
+            "in": "body",
+            "required": false,
+            "description_i18n": {
+              "zh-TW": "矩形區域左上角 y，以畫面高的比例表示，範圍 0–1。",
+              "zh-CN": "矩形区域左上角 y，以画面高的比例表示，范围 0–1。",
+              "en": "Top y of the rectangle, as a fraction of frame height, from 0 to 1.",
+              "es": "Y de la esquina superior izquierda, como fracción de la altura, de 0 a 1.",
+              "fr": "Y du coin supérieur gauche, en fraction de la hauteur, de 0 à 1.",
+              "ru": "Y левого верхнего угла прямоугольника как доля высоты кадра, от 0 до 1.",
+              "ja": "矩形左上の y。画面高さに対する比率で、範囲は 0〜1。",
+              "vi": "Tọa độ y góc trên trái của hình chữ nhật, theo tỉ lệ chiều cao khung, từ 0 đến 1."
+            }
+          },
+          {
+            "id": "video-watermark-remove-vsr-prompt-region_width",
+            "name": "region_width",
+            "type": "number",
+            "in": "body",
+            "required": false,
+            "description_i18n": {
+              "zh-TW": "矩形區域寬度，以畫面寬的比例表示，範圍 0–1。",
+              "zh-CN": "矩形区域宽度，以画面宽的比例表示，范围 0–1。",
+              "en": "Width of the rectangle, as a fraction of frame width, from 0 to 1.",
+              "es": "Ancho del rectángulo, como fracción del ancho, de 0 a 1.",
+              "fr": "Largeur du rectangle, en fraction de la largeur, de 0 à 1.",
+              "ru": "Ширина прямоугольника как доля ширины кадра, от 0 до 1.",
+              "ja": "矩形の幅。画面幅に対する比率で、範囲は 0〜1。",
+              "vi": "Chiều rộng hình chữ nhật, theo tỉ lệ chiều rộng khung, từ 0 đến 1."
+            }
+          },
+          {
+            "id": "video-watermark-remove-vsr-prompt-region_height",
+            "name": "region_height",
+            "type": "number",
+            "in": "body",
+            "required": false,
+            "description_i18n": {
+              "zh-TW": "矩形區域高度，以畫面高的比例表示，範圍 0–1。",
+              "zh-CN": "矩形区域高度，以画面高的比例表示，范围 0–1。",
+              "en": "Height of the rectangle, as a fraction of frame height, from 0 to 1.",
+              "es": "Alto del rectángulo, como fracción de la altura, de 0 a 1.",
+              "fr": "Hauteur du rectangle, en fraction de la hauteur, de 0 à 1.",
+              "ru": "Высота прямоугольника как доля высоты кадра, от 0 до 1.",
+              "ja": "矩形の高さ。画面高さに対する比率で、範囲は 0〜1。",
+              "vi": "Chiều cao hình chữ nhật, theo tỉ lệ chiều cao khung, từ 0 đến 1."
+            }
+          },
+          {
+            "id": "video-watermark-remove-vsr-prompt-detection",
+            "name": "detection",
+            "type": "string",
+            "in": "body",
+            "required": false,
+            "description_i18n": {
+              "zh-TW": "區域類型，矩形區域填 `rectangle`。",
+              "zh-CN": "区域类型，矩形区域填 `rectangle`。",
+              "en": "Region type; use `rectangle` for a rectangular region.",
+              "es": "Tipo de región; use `rectangle` para una región rectangular.",
+              "fr": "Type de zone ; utilisez `rectangle` pour une zone rectangulaire.",
+              "ru": "Тип области; для прямоугольника укажите `rectangle`.",
+              "ja": "領域タイプ。矩形の場合は `rectangle`。",
+              "vi": "Loại vùng; dùng `rectangle` cho vùng chữ nhật."
+            }
+          },
+          {
+            "id": "video-watermark-remove-vsr-prompt-method",
+            "name": "method",
+            "type": "string",
+            "in": "body",
+            "required": false,
+            "description_i18n": {
+              "zh-TW": "修補方式，範例使用 `LaMa`。",
+              "zh-CN": "修补方式，示例使用 `LaMa`。",
+              "en": "Inpaint method; the example uses `LaMa`.",
+              "es": "Método de relleno; el ejemplo usa `LaMa`.",
+              "fr": "Méthode de retouche ; l'exemple utilise `LaMa`.",
+              "ru": "Способ восстановления; в примере используется `LaMa`.",
+              "ja": "補修方法。例では `LaMa` を使います。",
+              "vi": "Cách vá; ví dụ dùng `LaMa`."
+            }
+          },
+          {
+            "id": "video-watermark-remove-vsr-prompt-client_request_id",
+            "name": "client_request_id",
+            "type": "string",
+            "in": "body",
+            "required": false,
+            "description_i18n": {
+              "zh-TW": "你自訂的請求編號，方便對帳。它不會防止重複提交：用相同值再次提交，仍會建立新任務並扣費。",
+              "zh-CN": "你自定义的请求编号，方便对账。它不会防止重复提交：用相同值再次提交，仍会建立新任务并扣费。",
+              "en": "Your own request reference, useful for reconciliation. It does not prevent duplicates: submitting again with the same value still creates a new billed task.",
+              "es": "Su propia referencia de petición, útil para conciliar. No evita duplicados: reenviar el mismo valor crea otra tarea cobrada.",
+              "fr": "Votre propre référence de requête, utile au rapprochement. Elle n'empêche pas les doublons : renvoyer la même valeur crée une nouvelle tâche facturée.",
+              "ru": "Ваш собственный номер запроса для сверки. Он не предотвращает повтор: та же величина снова создаёт новую платную задачу.",
+              "ja": "照合用の任意のリクエスト番号。重複送信は防ぎません。同じ値で再送すると新しいタスクが作られ課金されます。",
+              "vi": "Mã yêu cầu tự đặt để đối soát. Nó không chống gửi trùng: gửi lại cùng giá trị vẫn tạo tác vụ mới và bị tính phí."
+            }
+          }
+        ]
       }
     ],
     "response_fields": [
@@ -169,14 +290,14 @@
         "name": "status",
         "type": "string",
         "description_i18n": {
-          "zh-TW": "queued、in_progress、completed 或 failed。",
-          "zh-CN": "queued、in_progress、completed 或 failed。",
-          "en": "queued, in_progress, completed, or failed.",
-          "es": "queued, in_progress, completed o failed.",
-          "fr": "queued, in_progress, completed ou failed.",
-          "ru": "queued, in_progress, completed или failed.",
-          "ja": "queued、in_progress、completed、failed のいずれか。",
-          "vi": "queued, in_progress, completed hoặc failed."
+          "zh-TW": "任務狀態：`queued`（排隊中）、`in_progress`（處理中）、`completed`（已完成）、`failed`（失敗）。",
+          "zh-CN": "任务状态：`queued`（排队中）、`in_progress`（处理中）、`completed`（已完成）、`failed`（失败）。",
+          "en": "Task status: `queued` (queued), `in_progress` (in progress), `completed` (completed), `failed` (failed).",
+          "es": "Estado de la tarea: `queued` (en cola), `in_progress` (en curso), `completed` (completada), `failed` (fallida).",
+          "fr": "Statut de la tâche : `queued` (en file), `in_progress` (en cours), `completed` (terminée), `failed` (échouée).",
+          "ru": "Статус задачи: `queued` (в очереди), `in_progress` (выполняется), `completed` (завершена), `failed` (ошибка).",
+          "ja": "タスク状態：`queued`（待機）、`in_progress`（処理中）、`completed`（完了）、`failed`（失敗）。",
+          "vi": "Trạng thái tác vụ: `queued` (đang chờ), `in_progress` (đang xử lý), `completed` (hoàn tất), `failed` (thất bại)."
         }
       },
       {
@@ -244,14 +365,14 @@
         "name": "url",
         "type": "string",
         "description_i18n": {
-          "zh-TW": "完成後為相對路徑 /v1/videos/{id}/content。下載需帶金鑰。結果檔經 dl.noctoapi.com 提供，完成後保留 72 小時。",
-          "zh-CN": "完成后为相对路径 /v1/videos/{id}/content。下载需带密钥。结果文件经 dl.noctoapi.com 提供，完成后保留 72 小时。",
-          "en": "After completion, the relative path /v1/videos/{id}/content. Download requires the API key. Result files are served via dl.noctoapi.com and kept for 72 hours after completion.",
-          "es": "Tras completar, la ruta relativa /v1/videos/{id}/content. La descarga requiere la clave. Los archivos se sirven en dl.noctoapi.com y se conservan 72 horas.",
-          "fr": "Après succès, le chemin relatif /v1/videos/{id}/content. Le téléchargement exige la clé. Les fichiers passent par dl.noctoapi.com et restent 72 heures.",
-          "ru": "После завершения — относительный путь /v1/videos/{id}/content. Для скачивания нужен ключ. Файлы отдаются через dl.noctoapi.com и хранятся 72 часа.",
-          "ja": "完了後は相対パス /v1/videos/{id}/content。ダウンロードにはキーが必要です。結果は dl.noctoapi.com 経由で、完了後 72 時間保持されます。",
-          "vi": "Sau khi xong là đường dẫn tương đối /v1/videos/{id}/content. Tải xuống cần khóa. Tệp đi qua dl.noctoapi.com và được giữ 72 giờ."
+          "zh-TW": "完成後為相對路徑 /v1/videos/{id}/content。下載需帶金鑰。結果檔經 dl.noctoapi.com 提供。",
+          "zh-CN": "完成后为相对路径 /v1/videos/{id}/content。下载需带密钥。结果文件经 dl.noctoapi.com 提供。",
+          "en": "After completion, the relative path /v1/videos/{id}/content. Download requires the API key.",
+          "es": "Tras completar, la ruta relativa /v1/videos/{id}/content. La descarga requiere la clave.",
+          "fr": "Après succès, le chemin relatif /v1/videos/{id}/content. Le téléchargement exige la clé.",
+          "ru": "После завершения — относительный путь /v1/videos/{id}/content. Для скачивания нужен ключ.",
+          "ja": "完了後は相対パス /v1/videos/{id}/content。ダウンロードにはキーが必要です。",
+          "vi": "Sau khi xong là đường dẫn tương đối /v1/videos/{id}/content. Tải xuống cần khóa."
         }
       },
       {
@@ -297,14 +418,168 @@
       "error": null
     },
     "input_limits_i18n": {
-      "zh-TW": "公網影片直鏈；請求內容上限 128 MB；需提供 0–1 的矩形區域。",
-      "zh-CN": "公网视频直链；请求内容上限 128 MB；需提供 0–1 的矩形区域。",
-      "en": "Public video URL. Request body limit 128 MB. Provide a 0–1 rectangle.",
-      "es": "URL pública. Cuerpo 128 MB. Rectángulo 0–1.",
-      "fr": "URL publique. Corps 128 Mo. Rectangle 0–1.",
-      "ru": "Публичный URL. Тело 128 МБ. Прямоугольник 0–1.",
-      "ja": "公開 URL。本文 128 MB。0〜1 の矩形。",
-      "vi": "URL công khai. Nội dung 128 MB. Hình chữ nhật 0–1."
+      "zh-TW": "公網影片直鏈；需提供 0–1 的矩形區域。",
+      "zh-CN": "公网视频直链；需提供 0–1 的矩形区域。",
+      "en": "Public video URL. Provide a 0–1 rectangle.",
+      "es": "URL pública. Rectángulo 0–1.",
+      "fr": "URL publique. Rectangle 0–1.",
+      "ru": "Публичный URL. Прямоугольник 0–1.",
+      "ja": "公開 URL。0〜1 の矩形。",
+      "vi": "URL công khai. Hình chữ nhật 0–1."
     }
+  },
+  "docs_layout": {
+    "variant_group": "video-watermark-remove",
+    "variant_order": 3,
+    "variant_label_i18n": {
+      "zh-TW": "極速遮罩版",
+      "zh-CN": "极速遮罩版",
+      "en": "Fast mask",
+      "es": "Máscara rápida",
+      "fr": "Masque rapide",
+      "ru": "Быстрая маска",
+      "ja": "高速マスク",
+      "vi": "Mặt nạ nhanh"
+    },
+    "compare_cells": {
+      "scene": {
+        "zh-TW": "固定位置的角落標誌",
+        "zh-CN": "固定位置的角落标志",
+        "en": "Fixed corner logos",
+        "es": "Logotipos fijos de esquina",
+        "fr": "Logos d'angle fixes",
+        "ru": "Фиксированные угловые логотипы",
+        "ja": "固定位置の隅のロゴ",
+        "vi": "Logo góc cố định"
+      },
+      "region": {
+        "zh-TW": "需要，提供矩形區域",
+        "zh-CN": "需要，提供矩形区域",
+        "en": "Required: provide a rectangle",
+        "es": "Requerida: indique un rectángulo",
+        "fr": "Requise : fournissez un rectangle",
+        "ru": "Требуется: укажите прямоугольник",
+        "ja": "必要。矩形領域を指定",
+        "vi": "Cần cung cấp vùng chữ nhật"
+      }
+    },
+    "limits": [
+      {
+        "preset": "input",
+        "value_i18n": {
+          "zh-TW": "公網可直接下載的影片連結（`video_url`）",
+          "zh-CN": "公网可直接下载的视频链接（`video_url`）",
+          "en": "A publicly downloadable video URL (`video_url`)",
+          "es": "Una URL de vídeo pública y descargable (`video_url`)",
+          "fr": "Une URL vidéo publique et téléchargeable (`video_url`)",
+          "ru": "Публичная скачиваемая ссылка на видео (`video_url`)",
+          "ja": "公開かつ直接ダウンロードできる動画 URL（`video_url`）",
+          "vi": "Liên kết video công khai tải trực tiếp được (`video_url`)"
+        }
+      },
+      {
+        "label_i18n": {
+          "zh-TW": "區域座標",
+          "zh-CN": "区域坐标",
+          "en": "Region",
+          "es": "Región",
+          "fr": "Zone",
+          "ru": "Область",
+          "ja": "領域座標",
+          "vi": "Tọa độ vùng"
+        },
+        "value_i18n": {
+          "zh-TW": "`region_x`、`region_y`、`region_width`、`region_height`，以畫面寬高比例表示，範圍 0–1",
+          "zh-CN": "`region_x`、`region_y`、`region_width`、`region_height`，以画面宽高比例表示，范围 0–1",
+          "en": "`region_x`, `region_y`, `region_width`, `region_height` as fractions of frame width and height, 0–1",
+          "es": "`region_x`, `region_y`, `region_width`, `region_height` como fracciones del ancho y alto, 0–1",
+          "fr": "`region_x`, `region_y`, `region_width`, `region_height` en fractions de largeur et hauteur, 0–1",
+          "ru": "`region_x`, `region_y`, `region_width`, `region_height` как доли ширины и высоты кадра, 0–1",
+          "ja": "`region_x`、`region_y`、`region_width`、`region_height`。画面の幅と高さに対する比率、0〜1",
+          "vi": "`region_x`, `region_y`, `region_width`, `region_height` theo tỉ lệ chiều rộng và cao khung, 0–1"
+        }
+      },
+      {
+        "preset": "retention",
+        "value_i18n": {
+          "zh-TW": "完成後保留 {hours} 小時，請盡快下載",
+          "zh-CN": "完成后保留 {hours} 小时，请尽快下载",
+          "en": "Kept for {hours} hours after completion; download promptly",
+          "es": "Se conserva {hours} horas tras completar; descárguelo pronto",
+          "fr": "Conservé {hours} heures après la fin ; téléchargez rapidement",
+          "ru": "Хранится {hours} часов после завершения; скачайте сразу",
+          "ja": "完了後 {hours} 時間保持。早めにダウンロードしてください",
+          "vi": "Giữ {hours} giờ sau khi hoàn tất; hãy tải xuống sớm"
+        }
+      }
+    ],
+    "faq": [
+      {
+        "q_i18n": {
+          "zh-TW": "重複提交同一個請求會再扣費嗎？",
+          "zh-CN": "重复提交同一个请求会再扣费吗？",
+          "en": "Does submitting the same request again charge again?",
+          "es": "¿Volver a enviar la misma petición cobra de nuevo?",
+          "fr": "Un nouvel envoi de la même requête est-il facturé à nouveau ?",
+          "ru": "Повторная отправка того же запроса списывает оплату снова?",
+          "ja": "同じリクエストを再送信すると再度課金されますか？",
+          "vi": "Gửi lại cùng một yêu cầu có bị tính phí lại không?"
+        },
+        "a_i18n": {
+          "zh-TW": "會。每次提交都會建立一個新任務，並依規則預扣與結算。",
+          "zh-CN": "会。每次提交都会建立一个新任务，并依规则预扣与结算。",
+          "en": "Yes. Each submission creates a new task and is held and settled under the billing rules.",
+          "es": "Sí. Cada envío crea una tarea nueva y se retiene y liquida según las reglas de cobro.",
+          "fr": "Oui. Chaque envoi crée une nouvelle tâche, retenue et réglée selon les règles de facturation.",
+          "ru": "Да. Каждая отправка создаёт новую задачу, удерживает и списывает оплату по правилам.",
+          "ja": "はい。送信のたびに新しいタスクが作られ、課金ルールに従って預かりと精算が行われます。",
+          "vi": "Có. Mỗi lần gửi tạo một tác vụ mới và được giữ phí rồi quyết toán theo quy tắc."
+        }
+      },
+      {
+        "q_i18n": {
+          "zh-TW": "`client_request_id` 可以避免重複扣費嗎？",
+          "zh-CN": "`client_request_id` 可以避免重复扣费吗？",
+          "en": "Does `client_request_id` prevent duplicate charges?",
+          "es": "¿`client_request_id` evita cobros duplicados?",
+          "fr": "`client_request_id` empêche-t-il une double facturation ?",
+          "ru": "Предотвращает ли `client_request_id` повторное списание?",
+          "ja": "`client_request_id` で重複課金を防げますか？",
+          "vi": "`client_request_id` có tránh bị tính phí trùng không?"
+        },
+        "a_i18n": {
+          "zh-TW": "不能。`client_request_id` 只方便你對帳，用相同值再次提交仍會建立新任務並扣費。請在自己的系統中記錄已提交的任務 `id`。",
+          "zh-CN": "不能。`client_request_id` 只方便你对账，用相同值再次提交仍会建立新任务并扣费。请在自己的系统中记录已提交的任务 `id`。",
+          "en": "No. `client_request_id` is only for reconciliation; submitting again with the same value still creates a new billed task. Record the returned task `id` in your own system.",
+          "es": "No. `client_request_id` solo sirve para conciliar; reenviar el mismo valor crea otra tarea cobrada. Guarde el `id` de la tarea en su sistema.",
+          "fr": "Non. `client_request_id` sert seulement au rapprochement ; renvoyer la même valeur crée une nouvelle tâche facturée. Enregistrez l'`id` renvoyé dans votre système.",
+          "ru": "Нет. `client_request_id` нужен только для сверки; повтор с тем же значением создаёт новую платную задачу. Сохраните возвращённый `id` в своей системе.",
+          "ja": "いいえ。`client_request_id` は照合用です。同じ値で再送すると新しいタスクが作られ課金されます。返されたタスク `id` を自分のシステムに記録してください。",
+          "vi": "Không. `client_request_id` chỉ để đối soát; gửi lại cùng giá trị vẫn tạo tác vụ mới và bị tính phí. Hãy lưu `id` tác vụ trả về trong hệ thống của bạn."
+        }
+      },
+      {
+        "q_i18n": {
+          "zh-TW": "查詢時回傳 `task_not_found` 怎麼辦？",
+          "zh-CN": "查询时返回 `task_not_found` 怎么办？",
+          "en": "What if polling returns `task_not_found`?",
+          "es": "¿Qué hacer si la consulta devuelve `task_not_found`?",
+          "fr": "Que faire si l'interrogation renvoie `task_not_found` ?",
+          "ru": "Что делать, если опрос возвращает `task_not_found`?",
+          "ja": "照会で `task_not_found` が返ったらどうしますか？",
+          "vi": "Nếu hỏi trạng thái trả về `task_not_found` thì làm gì?"
+        },
+        "a_i18n": {
+          "zh-TW": "請先確認使用的任務 `id` 是否為提交時回傳的原任務 `id`，以及 API 金鑰是否屬於提交任務的帳號。結果超過保留期限也會回傳此錯誤。確認之前不要直接重新提交，以免重複扣費。",
+          "zh-CN": "请先确认使用的任务 `id` 是否为提交时返回的原任务 `id`，以及 API 密钥是否属于提交任务的账号。结果超过保留期限也会返回此错误。确认之前不要直接重新提交，以免重复扣费。",
+          "en": "Check that the task `id` is the one returned at submission and that the API key belongs to the account that submitted it. An expired result also returns this error. Do not resubmit before checking, to avoid duplicate charges.",
+          "es": "Compruebe que el `id` es el devuelto al enviar y que la clave pertenece a la cuenta que envió la tarea. Un resultado caducado también devuelve este error. No reenvíe antes de comprobarlo.",
+          "fr": "Vérifiez que l'`id` est celui renvoyé à l'envoi et que la clé appartient au compte qui a soumis la tâche. Un résultat expiré renvoie aussi cette erreur. Ne renvoyez pas avant d'avoir vérifié.",
+          "ru": "Проверьте, что `id` совпадает с возвращённым при отправке и что ключ принадлежит аккаунту отправителя. Истёкший результат тоже даёт эту ошибку. Не отправляйте повторно до проверки.",
+          "ja": "送信時に返されたタスク `id` か、送信したアカウントの API キーかを確認してください。保存期限切れでもこのエラーになります。確認前に再送しないでください。",
+          "vi": "Hãy kiểm tra `id` tác vụ có phải id trả về lúc gửi và khóa API thuộc tài khoản đã gửi. Kết quả hết hạn cũng trả lỗi này. Đừng gửi lại trước khi kiểm tra."
+        }
+      }
+    ]
   }
 }

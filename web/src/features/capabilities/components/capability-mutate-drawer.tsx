@@ -107,6 +107,7 @@ function formFromCapability(row?: Capability) {
     is_free: row.is_free,
     protocol_config: row.protocol_config,
     doc_schema: row.doc_schema,
+    docs_layout: row.docs_layout || '',
     enabled: row.enabled,
     sort_order: row.sort_order,
   }
@@ -136,6 +137,7 @@ const emptyForm = {
   is_free: false,
   protocol_config: '',
   doc_schema: '',
+  docs_layout: '',
   enabled: false,
   sort_order: 0,
 }
@@ -143,6 +145,73 @@ const emptyForm = {
 function publicIdHasUpstreamPrefix(value: string): boolean {
   const pid = value.trim()
   return /\//.test(pid)
+}
+
+function docsLayoutError(raw: string): string {
+  const trimmed = raw.trim()
+  if (!trimmed) return ''
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(trimmed) as unknown
+  } catch {
+    return 'docs_layout must be a JSON object'
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return 'docs_layout must be a JSON object'
+  }
+  const payload = parsed as Record<string, unknown>
+  const allowed = new Set([
+    'variant_group',
+    'variant_order',
+    'variant_label_i18n',
+    'group_compare_rows',
+    'compare_cells',
+    'limits',
+    'faq',
+  ])
+  for (const key of Object.keys(payload)) {
+    if (!allowed.has(key)) return `docs_layout.${key} is not a supported field`
+  }
+  const banned = [
+    'xj/',
+    'xingjian',
+    '星鉴',
+    '星鑑',
+    'nova',
+    'titan',
+    'miaojiang',
+    '妙匠',
+    'sku',
+    '閘道',
+    '网关',
+    '網關',
+    'gateway',
+    '上游',
+    'upstream',
+    '128 mb',
+  ]
+  const scan = (value: unknown, path: string): string => {
+    if (typeof value === 'string') {
+      const lower = value.toLowerCase()
+      if (banned.some((item) => lower.includes(item) || value.includes(item))) {
+        return `${path} contains a banned term`
+      }
+      return ''
+    }
+    if (Array.isArray(value)) {
+      for (let i = 0; i < value.length; i++) {
+        const hit = scan(value[i], `${path}[${i}]`)
+        if (hit) return hit
+      }
+    } else if (value && typeof value === 'object') {
+      for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+        const hit = scan(item, `${path}.${key}`)
+        if (hit) return hit
+      }
+    }
+    return ''
+  }
+  return scan(payload, 'docs_layout')
 }
 
 export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
@@ -216,6 +285,11 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
       toast.error(t('Add at least one price tier'))
       return
     }
+    const layoutError = docsLayoutError(form.docs_layout)
+    if (layoutError) {
+      toast.error(layoutError)
+      return
+    }
     if (form.enabled) {
       const gate = checkCapabilityDocsGate({
         names: form.names,
@@ -275,6 +349,7 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
           method: form.http_method || 'POST',
           execution_mode: form.is_async ? 'async' : 'sync',
         }),
+        docs_layout: form.docs_layout,
         enabled: form.enabled,
         sort_order: Number(form.sort_order) || 0,
       }
@@ -717,6 +792,36 @@ export function CapabilityMutateDrawer(props: CapabilityMutateDrawerProps) {
                 setForm((prev) => ({ ...prev, doc_schema: value }))
               }
             />
+            <details style={{ marginTop: 14 }}>
+              <summary>{t('Docs layout JSON (advanced)')}</summary>
+              <p className='sec-hint'>
+                {t(
+                  'JSON object with variant_group, variant_order, variant_label_i18n, group_compare_rows, compare_cells, limits, and faq. Locale maps need en. Empty value clears the layout.'
+                )}
+              </p>
+              <textarea
+                value={form.docs_layout}
+                onChange={(event) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    docs_layout: event.target.value,
+                  }))
+                }
+                spellCheck={false}
+                style={{
+                  width: '100%',
+                  minHeight: 160,
+                  fontFamily:
+                    'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+                  fontSize: 12,
+                }}
+              />
+              {docsLayoutError(form.docs_layout) ? (
+                <p style={{ color: '#ff9152', fontSize: 12 }}>
+                  {docsLayoutError(form.docs_layout)}
+                </p>
+              ) : null}
+            </details>
             <CapabilityDocsGate
               input={{
                 names: form.names,
