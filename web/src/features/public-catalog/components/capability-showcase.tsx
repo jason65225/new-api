@@ -153,7 +153,7 @@ export function CapabilityShowcase(props: CapabilityShowcaseProps) {
               </div>
             </div>
             <div className='nocto-sc-details'>
-              <div className='nocto-sc-detail-title'>{t('Request parameters')}</div>
+              <div className='nocto-sc-detail-title'>{t('Parameters used')}</div>
               <dl className='nocto-sc-params'>
                 {paramRows.map((row) => (
                   <div className='nocto-sc-param' key={row.key}>
