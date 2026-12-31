@@ -2659,7 +2659,7 @@
     "Edit API key": "Editar clave API",
     "Edit API Shortcut": "Edit API Shortcut",
     "Edit billing ratios and user-selectable groups in one table.": "Editar ratios de facturación y grupos seleccionados por el usuario en una tabla.",
-    "Edit capability": "Edit capability",
+    "Edit capability": "Editar capacidad",
     "Edit Channel": "Edit Channel",
     "Edit channel routing": "Editar canal de enrutamiento",
     "Edit chat preset": "Edit chat preset",
@@ -8968,6 +8968,9 @@
     "Select an enabled capability to add": "Selecciona una capacidad habilitada para añadir",
     "No featured capabilities selected yet.": "Aún no se han seleccionado capacidades destacadas.",
     "No published samples yet": "Aún no hay ejemplos publicados",
-    "Failed to load samples": "No se pudieron cargar los ejemplos"
+    "Failed to load samples": "No se pudieron cargar los ejemplos",
+    "Featured selected: {{count}}": "Seleccionadas: {{count}}",
+    "Choose enabled capabilities and their published showcase samples for the homepage featured section.": "Elija las capacidades habilitadas y sus ejemplos publicados para la sección destacada de la página de inicio.",
+    "More than 8 capabilities are selected. The homepage featured section may become crowded; consider keeping 8 or fewer.": "Se han seleccionado más de 8 capacidades. La sección destacada de la página de inicio puede quedar sobrecargada; considere mantener 8 o menos."
   }
 }

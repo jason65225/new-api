@@ -5,7 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime"
+	"net"
 	"net/http"
+	"net/url"
 	"path/filepath"
 	"strings"
 
@@ -134,18 +137,36 @@ func (a *Adaptor) ConvertAudioRequest(c *gin.Context, info *relaycommon.RelayInf
 	if modelName != ModelAudioSubtitlesASR && modelName != ModelAudioSubtitlesAuto {
 		return nil, fmt.Errorf("model %s is not supported on audio transcriptions", request.Model)
 	}
-	dataURL, language, err := audioDataURL(c, request)
+	input, err := readAudioInput(c, request)
 	if err != nil {
 		return nil, err
 	}
+	language := input.language
 	a.responseFormat = request.ResponseFormat
+	if a.responseFormat == "" && isJSONRequest(c) {
+		storage, storageErr := common.GetBodyStorage(c)
+		if storageErr == nil {
+			if raw, readErr := storage.Bytes(); readErr == nil {
+				var payload map[string]any
+				if unmarshalJSON(raw, &payload) == nil {
+					if format, ok := payload["response_format"].(string); ok {
+						a.responseFormat = strings.TrimSpace(format)
+					}
+				}
+			}
+		}
+	}
 	if a.responseFormat == "" {
 		a.responseFormat = "json"
 	}
 	a.language = language
 	params := map[string]any{
-		"file":            dataURL,
 		"response_format": a.responseFormat,
+	}
+	if input.audioURL != "" {
+		params["audio_url"] = input.audioURL
+	} else {
+		params["file"] = input.dataURL
 	}
 	if language != "" {
 		params["language"] = language
@@ -160,10 +181,79 @@ func (a *Adaptor) ConvertAudioRequest(c *gin.Context, info *relaycommon.RelayInf
 	return strings.NewReader(string(body)), nil
 }
 
+// audioInput is the resolved audio source: either an uploaded file (data URL)
+// or a public audio_url. Exactly one must be provided.
+type audioInput struct {
+	dataURL  string
+	audioURL string
+	language string
+}
+
+func isJSONRequest(c *gin.Context) bool {
+	mediaType, _, err := mime.ParseMediaType(c.GetHeader("Content-Type"))
+	if err != nil {
+		return false
+	}
+	return mediaType == "application/json" || strings.HasSuffix(mediaType, "+json")
+}
+
+func validateAudioURL(raw string) (string, error) {
+	value := strings.TrimSpace(raw)
+	parsed, err := url.Parse(value)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Hostname() == "" {
+		return "", errors.New("audio_url must be a public http(s) URL")
+	}
+	host := strings.ToLower(parsed.Hostname())
+	if host == "localhost" || strings.HasSuffix(host, ".localhost") || strings.HasSuffix(host, ".local") || strings.HasSuffix(host, ".internal") {
+		return "", errors.New("audio_url must be a public http(s) URL")
+	}
+	if ip := net.ParseIP(host); ip != nil && (ip.IsLoopback() || ip.IsPrivate() || ip.IsUnspecified() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast()) {
+		return "", errors.New("audio_url must be a public http(s) URL")
+	}
+	return value, nil
+}
+
+func readJSONAudioInput(c *gin.Context) (audioInput, error) {
+	var input audioInput
+	storage, err := common.GetBodyStorage(c)
+	if err != nil {
+		return input, fmt.Errorf("failed to read request body: %w", err)
+	}
+	raw, err := storage.Bytes()
+	if err != nil {
+		return input, fmt.Errorf("failed to read request body: %w", err)
+	}
+	var payload map[string]any
+	if err := unmarshalJSON(raw, &payload); err != nil {
+		return input, errors.New("request body must be a JSON object")
+	}
+	if language, ok := payload["language"].(string); ok {
+		input.language = strings.TrimSpace(language)
+	}
+	audioURL, _ := payload["audio_url"].(string)
+	if strings.TrimSpace(audioURL) == "" {
+		return input, errors.New("audio_url is required for JSON requests; upload a file with multipart/form-data instead")
+	}
+	if file, ok := payload["file"].(string); ok && strings.TrimSpace(file) != "" {
+		return input, errors.New("provide either file or audio_url, not both")
+	}
+	input.audioURL, err = validateAudioURL(audioURL)
+	return input, err
+}
+
 func audioDataURL(c *gin.Context, request dto.AudioRequest) (string, string, error) {
+	input, err := readAudioInput(c, request)
+	return input.dataURL, input.language, err
+}
+
+func readAudioInput(c *gin.Context, request dto.AudioRequest) (audioInput, error) {
+	if isJSONRequest(c) {
+		return readJSONAudioInput(c)
+	}
+	var input audioInput
 	form, err := common.ParseMultipartFormReusable(c)
 	if err != nil {
-		return "", "", fmt.Errorf("failed to parse audio upload: %w", err)
+		return input, fmt.Errorf("failed to parse audio upload: %w", err)
 	}
 	language := ""
 	if values := form.Value["language"]; len(values) > 0 {
@@ -174,21 +264,34 @@ func audioDataURL(c *gin.Context, request dto.AudioRequest) (string, string, err
 			language = strings.Trim(string(request.Language), `"`)
 		}
 	}
+	input.language = language
 	files := form.File["file"]
+	audioURL := ""
+	if values := form.Value["audio_url"]; len(values) > 0 {
+		audioURL = strings.TrimSpace(values[0])
+	}
+	if len(files) > 0 && audioURL != "" {
+		return input, errors.New("provide either file or audio_url, not both")
+	}
 	if len(files) == 0 {
-		return "", language, errors.New("file is required")
+		if audioURL == "" {
+			return input, errors.New("file or audio_url is required")
+		}
+		input.audioURL, err = validateAudioURL(audioURL)
+		return input, err
 	}
 	file, err := files[0].Open()
 	if err != nil {
-		return "", language, err
+		return input, err
 	}
 	defer file.Close()
 	data, err := io.ReadAll(file)
 	if err != nil {
-		return "", language, err
+		return input, err
 	}
 	mimeType := detectAudioMediaMIME(files[0].Filename, files[0].Header.Get("Content-Type"), data)
-	return "data:" + mimeType + ";base64," + base64.StdEncoding.EncodeToString(data), language, nil
+	input.dataURL = "data:" + mimeType + ";base64," + base64.StdEncoding.EncodeToString(data)
+	return input, nil
 }
 
 func (a *Adaptor) ConvertImageRequest(c *gin.Context, info *relaycommon.RelayInfo, request dto.ImageRequest) (any, error) {

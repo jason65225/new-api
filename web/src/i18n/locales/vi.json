@@ -8968,6 +8968,9 @@
     "Select an enabled capability to add": "Chọn một năng lực đã bật để thêm",
     "No featured capabilities selected yet.": "Chưa có năng lực nổi bật nào được chọn.",
     "No published samples yet": "Chưa có mẫu nào được xuất bản",
-    "Failed to load samples": "Không thể tải các mẫu"
+    "Failed to load samples": "Không thể tải các mẫu",
+    "Featured selected: {{count}}": "Đã chọn {{count}}",
+    "Choose enabled capabilities and their published showcase samples for the homepage featured section.": "Chọn các năng lực đã bật và mẫu trưng bày đã xuất bản của chúng cho mục nổi bật trên trang chủ.",
+    "More than 8 capabilities are selected. The homepage featured section may become crowded; consider keeping 8 or fewer.": "Đã chọn hơn 8 năng lực. Mục nổi bật trên trang chủ có thể bị quá tải; nên giữ tối đa 8 năng lực."
   }
 }

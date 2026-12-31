@@ -8968,6 +8968,9 @@
     "Select an enabled capability to add": "Select an enabled capability to add",
     "No featured capabilities selected yet.": "No featured capabilities selected yet.",
     "No published samples yet": "No published samples yet",
-    "Failed to load samples": "Failed to load samples"
+    "Failed to load samples": "Failed to load samples",
+    "Featured selected: {{count}}": "Selected {{count}}",
+    "Choose enabled capabilities and their published showcase samples for the homepage featured section.": "Choose enabled capabilities and their published showcase samples for the homepage featured section.",
+    "More than 8 capabilities are selected. The homepage featured section may become crowded; consider keeping 8 or fewer.": "More than 8 capabilities are selected. The homepage featured section may become crowded; consider keeping 8 or fewer."
   }
 }

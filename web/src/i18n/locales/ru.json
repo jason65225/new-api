@@ -8968,6 +8968,9 @@
     "Select an enabled capability to add": "Выберите включённую возможность для добавления",
     "No featured capabilities selected yet.": "Избранные возможности ещё не выбраны.",
     "No published samples yet": "Опубликованных примеров пока нет",
-    "Failed to load samples": "Не удалось загрузить примеры"
+    "Failed to load samples": "Не удалось загрузить примеры",
+    "Featured selected: {{count}}": "Выбрано: {{count}}",
+    "Choose enabled capabilities and their published showcase samples for the homepage featured section.": "Выберите включённые возможности и их опубликованные примеры для блока избранного на главной странице.",
+    "More than 8 capabilities are selected. The homepage featured section may become crowded; consider keeping 8 or fewer.": "Выбрано более 8 возможностей. Блок избранного на главной странице может стать перегруженным; рекомендуется оставить не более 8."
   }
 }

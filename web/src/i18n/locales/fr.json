@@ -8968,6 +8968,9 @@
     "Select an enabled capability to add": "Sélectionner une capacité activée à ajouter",
     "No featured capabilities selected yet.": "Aucune capacité vedette sélectionnée pour le moment.",
     "No published samples yet": "Aucun exemple publié pour le moment",
-    "Failed to load samples": "Impossible de charger les exemples"
+    "Failed to load samples": "Impossible de charger les exemples",
+    "Featured selected: {{count}}": "Sélectionnées : {{count}}",
+    "Choose enabled capabilities and their published showcase samples for the homepage featured section.": "Choisissez les capacités activées et leurs exemples publiés pour la section sélection de la page d'accueil.",
+    "More than 8 capabilities are selected. The homepage featured section may become crowded; consider keeping 8 or fewer.": "Plus de 8 capacités sont sélectionnées. La section sélection de la page d'accueil risque d'être surchargée ; envisagez d'en garder 8 au maximum."
   }
 }
