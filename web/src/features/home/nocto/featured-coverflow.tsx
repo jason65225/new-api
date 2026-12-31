@@ -1,20 +1,11 @@
 import { Link } from '@tanstack/react-router'
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Spinner } from '@/components/ui/spinner'
 import type { PublicCapability, PublicShowcaseSample } from '@/features/capabilities/types'
 import { NoctoContainer } from '@/features/home/nocto/nocto-container'
-import { CategoryGlyph } from '@/features/public-catalog/components/category-glyph'
+import { FeaturedCover } from '@/features/public-catalog/components/shared-capability-cover'
 import { usePublicCapabilities } from '@/features/public-catalog/hooks/use-public-capabilities'
-import { CATEGORY_LABEL_KEYS } from '@/features/public-catalog/lib/catalog'
 import { isVideoMediaUrl } from '@/features/public-catalog/lib/sanitize'
 import { capabilityDisplayPattern, featuredMetaRest, featuredPriceLine } from '@/features/public-catalog/lib/showcase'
 import { api } from '@/lib/api'
@@ -284,22 +275,6 @@ export function FeaturedCoverflow() {
   )
 }
 
-function useFeaturedMediaQuery(query: string) {
-  const subscribe = useCallback(
-    (onChange: () => void) => {
-      const media = window.matchMedia(query)
-      media.addEventListener('change', onChange)
-      return () => media.removeEventListener('change', onChange)
-    },
-    [query]
-  )
-  return useSyncExternalStore(
-    subscribe,
-    () => window.matchMedia(query).matches,
-    () => false
-  )
-}
-
 function seekFeaturedFirstFrame(video: HTMLVideoElement) {
   try {
     const target =
@@ -365,131 +340,6 @@ function BleedCanvas(props: { item: FeaturedItem }) {
     <div className='b6-bleed' aria-hidden='true'>
       <canvas ref={canvasRef} width={320} height={200} />
     </div>
-  )
-}
-
-function FeaturedPlaceholder(props: { item: FeaturedItem }) {
-  const { t } = useTranslation()
-  const icon = props.item.icon_url?.trim() || ''
-  const [brokenIcon, setBrokenIcon] = useState('')
-  const category = props.item.category || 'other'
-  const label = Object.hasOwn(CATEGORY_LABEL_KEYS, category)
-    ? CATEGORY_LABEL_KEYS[category]
-    : CATEGORY_LABEL_KEYS.other
-  return (
-    <div className='b6-cover-placeholder' aria-hidden='true'>
-      {icon && brokenIcon !== icon ? (
-        <img
-          className='b6-cover-placeholder-icon'
-          src={icon}
-          alt=''
-          draggable={false}
-          onError={() => setBrokenIcon(icon)}
-        />
-      ) : (
-        <CategoryGlyph category={category} />
-      )}
-      <span>{t(label)}</span>
-    </div>
-  )
-}
-
-function FeaturedVideoCover(props: {
-  item: FeaturedItem
-  src: string
-  active: boolean
-  visible: boolean
-}) {
-  const { t } = useTranslation()
-  const videoRef = useRef<HTMLVideoElement>(null)
-  const [ready, setReady] = useState(false)
-  const [broken, setBroken] = useState(false)
-  const mobile = useFeaturedMediaQuery('(max-width: 699px)')
-  const reduced = useFeaturedMediaQuery('(prefers-reduced-motion: reduce)')
-  const shouldPlay = props.active && props.visible && !mobile && !reduced && !broken
-
-  useEffect(() => {
-    const video = videoRef.current
-    if (!video) return
-    video.muted = true
-    if (!shouldPlay) {
-      video.pause()
-      if (video.readyState >= HTMLMediaElement.HAVE_METADATA) {
-        seekFeaturedFirstFrame(video)
-      }
-      return
-    }
-    const playing = video.play()
-    if (playing) {
-      playing.catch(() => {
-        // Autoplay may be blocked or interrupted; the first frame remains visible.
-      })
-    }
-    return () => {
-      video.pause()
-    }
-  }, [shouldPlay])
-
-  if (broken) return <FeaturedPlaceholder item={props.item} />
-
-  return (
-    <>
-      <video
-        className='b6-cover-video-marker'
-        ref={videoRef}
-        src={props.src}
-        muted
-        loop
-        playsInline
-        autoPlay={shouldPlay}
-        preload='metadata'
-        aria-hidden='true'
-        onLoadedMetadata={(event) => {
-          const video = event.currentTarget
-          if (!shouldPlay) seekFeaturedFirstFrame(video)
-        }}
-        onLoadedData={() => setReady(true)}
-        onSeeked={() => setReady(true)}
-        onPlaying={() => setReady(true)}
-        onError={() => setBroken(true)}
-      />
-      {!ready && (
-        <span className='nocto-cap-cover-loading'>
-          <Spinner className='size-6' aria-label={t('Loading')} />
-        </span>
-      )}
-    </>
-  )
-}
-
-function FeaturedCover(props: {
-  item: FeaturedItem
-  active: boolean
-  visible: boolean
-  capability?: PublicCapability
-}) {
-  const src = props.item.cover_url?.trim() || ''
-  const [broken, setBroken] = useState(false)
-  const coverType = props.item.cover_type || props.capability?.cover_type
-
-  if (!src || broken) return <FeaturedPlaceholder item={props.item} />
-  if (isVideoMediaUrl(src, coverType)) {
-    return (
-      <FeaturedVideoCover
-        item={props.item}
-        src={src}
-        active={props.active}
-        visible={props.visible}
-      />
-    )
-  }
-  return (
-    <img
-      src={src}
-      alt=''
-      draggable={false}
-      onError={() => setBroken(true)}
-    />
   )
 }
 
