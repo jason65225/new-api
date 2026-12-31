@@ -193,14 +193,29 @@ export function rewritePublicInput(url: URL): URL {
   return url
 }
 
+let privateLocaleProvider: (() => PublicLocale) | null = null
+
+export function setPrivateLocaleProvider(provider: () => PublicLocale) {
+  privateLocaleProvider = provider
+}
+
 export function rewritePublicOutput(url: URL): URL {
   const parsed = parsePublicLocalePath(url.pathname)
   if (!parsed.isPublic) {
     return url
   }
+  let currentLocale = activePublicLocale
+  if (typeof window !== 'undefined') {
+    const current = parsePublicLocalePath(window.location.pathname)
+    if (current.isPublic) {
+      currentLocale = current.locale
+    } else if (privateLocaleProvider) {
+      currentLocale = privateLocaleProvider()
+    }
+  }
   const targetLocale = parsed.hasLocalePrefix
     ? parsed.locale
-    : activePublicLocale
+    : currentLocale
   const next = new URL(url.href)
   next.pathname = localizePublicPath(parsed.internalPath, targetLocale)
   return next
@@ -247,6 +262,48 @@ export function detectBrowserSuggestedLocale(): PublicLocale | null {
     if (lower === 'es' || lower.startsWith('es-')) return 'es'
   }
   return null
+}
+
+type LanguageUser = {
+  language?: string
+  setting?: Record<string, unknown> | string
+}
+
+function supportedPreference(value: unknown): string | undefined {
+  if (typeof value !== 'string' || !value.trim()) return undefined
+  const normalized = value.trim().replaceAll('_', '-').toLowerCase()
+  const base = normalized.split('-')[0]
+  if (
+    !['en', 'zh', 'zhcn', 'zhtw', 'ja', 'fr', 'ru', 'vi', 'es'].includes(base)
+  ) {
+    return undefined
+  }
+  return urlLocaleToI18n(i18nToUrlLocale(normalized))
+}
+
+export function getSavedPreferredLanguage(
+  user?: LanguageUser | null
+): string | undefined {
+  try {
+    const local =
+      typeof window !== 'undefined' ? localStorage.getItem('i18nextLng') : null
+    const saved = supportedPreference(local)
+    if (saved) return saved
+  } catch {
+    // Storage may be unavailable; fall back to the account preference.
+  }
+  const account = supportedPreference(user?.language)
+  if (account) return account
+  if (user?.setting) {
+    try {
+      const setting =
+        typeof user.setting === 'string' ? JSON.parse(user.setting) : user.setting
+      return supportedPreference(setting?.language)
+    } catch {
+      // Ignore invalid account settings.
+    }
+  }
+  return undefined
 }
 
 export function persistPreferredLanguage(i18nCode: string) {

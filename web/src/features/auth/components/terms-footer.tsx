@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/utils'
+import { i18nToUrlLocale, localizePublicPath } from '@/lib/public-locale'
 
 import type { SystemStatus } from '../types'
 
@@ -33,7 +34,8 @@ export function TermsFooter({
   className,
   status,
 }: TermsFooterProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const locale = i18nToUrlLocale(i18n.resolvedLanguage || i18n.language)
   const text =
     variant === 'sign-in'
       ? 'By clicking sign in, you agree to our'
@@ -70,7 +72,7 @@ export function TermsFooter({
       {t(text)}{' '}
       {firstLink && (
         <a
-          href={firstLink.href}
+          href={localizePublicPath(firstLink.href, locale)}
           className='hover:text-primary underline underline-offset-4'
         >
           {t(firstLink.label)}
@@ -81,7 +83,7 @@ export function TermsFooter({
           {' '}
           {t('and')}{' '}
           <a
-            href={secondLink.href}
+            href={localizePublicPath(secondLink.href, locale)}
             className='hover:text-primary underline underline-offset-4'
           >
             {t(secondLink.label)}

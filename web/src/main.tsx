@@ -37,9 +37,11 @@ import { createAppQueryClient } from '@/lib/query-client'
 import { readCachedStatus, statusQueryOptions } from '@/lib/status-query'
 import { getNoctoRouteTitle } from '@/features/home/nocto/use-nocto-page-title'
 import {
+  i18nToUrlLocale,
   parsePublicLocalePath,
   rewritePublicInput,
   rewritePublicOutput,
+  setPrivateLocaleProvider,
 } from '@/lib/public-locale'
 
 import { DirectionProvider } from './context/direction-provider'
@@ -59,6 +61,10 @@ installBuildMetadata()
 const queryClient = createAppQueryClient(() => {
   void router.navigate({ to: '/500' })
 })
+
+setPrivateLocaleProvider(() =>
+  i18nToUrlLocale(i18n.resolvedLanguage || i18n.language)
+)
 
 // Create a new router instance
 const router = createRouter({

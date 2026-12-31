@@ -24,6 +24,7 @@ import {
   publicInterfaceLanguage,
 } from '@/i18n/languages'
 import { api } from '@/lib/api'
+import { persistPreferredLanguage } from '@/lib/public-locale'
 import { useAuthStore } from '@/stores/auth-store'
 
 export function NoctoLangPill() {
@@ -45,6 +46,7 @@ export function NoctoLangPill() {
   }, [])
 
   async function changeLanguage(code: string) {
+    persistPreferredLanguage(code)
     await i18n.changeLanguage(code)
     setOpen(false)
     if (user) {

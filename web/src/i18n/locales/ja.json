@@ -8966,6 +8966,8 @@
     "Maximum 6 capabilities selected": "上限の 6 件に達しました",
     "No more enabled capabilities available": "追加できる有効な機能はありません",
     "Select an enabled capability to add": "追加する有効な機能を選択",
-    "No featured capabilities selected yet.": "注目機能はまだ選択されていません。"
+    "No featured capabilities selected yet.": "注目機能はまだ選択されていません。",
+    "No published samples yet": "公開済みのサンプルはありません",
+    "Failed to load samples": "サンプルの読み込みに失敗しました"
   }
 }

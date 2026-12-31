@@ -49,8 +49,9 @@ import {
 } from '@/lib/auth-session'
 import { subscribeAuthSessionEvents } from '@/lib/auth-session-sync'
 import { resolveLegacyRoute } from '@/lib/legacy-route'
-import { loadPublicLanguage } from '@/i18n/config'
+import { loadAppLanguage, loadPublicLanguage } from '@/i18n/config'
 import {
+  getSavedPreferredLanguage,
   parsePublicLocalePath,
   setActivePublicLocale,
   urlLocaleToI18n,
@@ -62,6 +63,8 @@ function RootComponent() {
   const queryClient = useQueryClient()
   const { i18n } = useTranslation()
   const role = useAuthStore((s) => s.auth.user?.role)
+  const userId = useAuthStore((s) => s.auth.user?.id)
+  const accountLanguage = useAuthStore((s) => s.auth.user?.language || '')
   const publicHref = useRouterState({
     select: (state) => state.location.publicHref || state.location.pathname,
   })
@@ -80,14 +83,36 @@ function RootComponent() {
       }
       return
     }
-    const next = publicInterfaceLanguage(i18n.language, role)
+    const saved = getSavedPreferredLanguage(useAuthStore.getState().auth.user)
+    const next = publicInterfaceLanguage(saved || i18n.language, role)
+    document.documentElement.lang = next === 'zhTW' ? 'zh-TW' : next
     if (
       normalizeInterfaceLanguage(i18n.language) !== next ||
       (next === 'zhTW' && i18n.language !== 'zhTW')
     ) {
-      void i18n.changeLanguage(next)
+      void loadAppLanguage(next)
     }
-  }, [i18n, publicHref, role])
+  }, [i18n, publicHref, role, userId, accountLanguage])
+
+  useEffect(() => {
+    const syncDocumentLanguage = (language?: string) => {
+      const current = parsePublicLocalePath(window.location.pathname)
+      const code = normalizeInterfaceLanguage(language || i18n.language)
+      const lang = current.isPublic
+        ? current.locale
+        : code === 'zhTW'
+          ? 'zh-TW'
+          : code
+      if (document.documentElement.lang !== lang) {
+        document.documentElement.lang = lang
+      }
+    }
+    syncDocumentLanguage()
+    i18n.on('languageChanged', syncDocumentLanguage)
+    return () => {
+      i18n.off('languageChanged', syncDocumentLanguage)
+    }
+  }, [i18n, publicHref])
 
   // Load system configuration (logo, system name, etc.) from backend
   useSystemConfig({ autoLoad: true })

@@ -8966,6 +8966,8 @@
     "Maximum 6 capabilities selected": "Maximum 6 capabilities selected",
     "No more enabled capabilities available": "No more enabled capabilities available",
     "Select an enabled capability to add": "Select an enabled capability to add",
-    "No featured capabilities selected yet.": "No featured capabilities selected yet."
+    "No featured capabilities selected yet.": "No featured capabilities selected yet.",
+    "No published samples yet": "No published samples yet",
+    "Failed to load samples": "Failed to load samples"
   }
 }
