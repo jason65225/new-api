@@ -720,6 +720,7 @@ uniform vec2 u_res;
 uniform vec2 u_centerNdc;
 uniform float u_scale;
 uniform float u_pointCap;
+uniform float u_mobileParticles;
 uniform vec2 u_rot;
 
 out float v_tone;
@@ -872,9 +873,10 @@ void main() {
 
     gl_Position = vec4(p.x, p.y, 0.0, 1.0);
     float sz = a_toSize * (0.85 + depth * 0.35) + flare * 0.5 + spark * 0.25;
-    gl_PointSize = clamp(sz * u_dpr, 1.0 * u_dpr, 2.6 * u_dpr);
+    gl_PointSize = clamp(sz * u_dpr, 1.0 * u_dpr, 2.6 * u_dpr) * mix(1.0, 0.85, u_mobileParticles);
     v_tone = spark > 0.5 ? 0.92 : a_toTone;
     v_alpha = clamp(alpha, 0.05, spark > 0.5 ? 0.98 : 0.95);
+    if (u_mobileParticles > 0.5 && a_seed.w > 0.7) v_alpha = 0.0;
     v_depth = 0.35 + depth * 0.6;
     return;
   }
@@ -924,7 +926,7 @@ void main() {
   float shimmer = 0.90 + 0.10 * sin(u_time * (1.2 + a_seed.w * 1.4) + idlePhase);
 
   gl_Position = vec4(ndc, 0.0, 1.0);
-    gl_PointSize = clamp(pSize * 0.92 * persp * u_dpr, 0.85 * u_dpr, u_pointCap * u_dpr);
+    gl_PointSize = clamp(pSize * 0.92 * persp * u_dpr, 0.85 * u_dpr, u_pointCap * u_dpr) * mix(1.0, 0.85, u_mobileParticles);
   v_tone = tone;
   v_alpha = clamp(pAlpha * (0.72 + 0.40 * depthFactor) * shimmer * (1.0 - burst * 0.08), 0.06, 1.0);
   v_depth = depthFactor;
@@ -1112,6 +1114,74 @@ export function ParticleStage({
     })
     for (let i = 0; i < shapes[2].size.length; i++) {
       shapes[2].size[i] *= SOUND_WAVE_SIZE
+    }
+
+    // Fit each slide into the mobile particle stage.
+    type MobileBounds = { w: number; h: number; cx: number; cy: number }
+    const mobileBoundsCache: {
+      projected?: MobileBounds[]
+      flat?: MobileBounds[]
+    } = {}
+    let mobileLastSlide = slideRef.current
+    let mobilePreviousSlide = slideRef.current
+    const getMobileFit = (progress: number, flat = false) => {
+      if (window.innerWidth > 768) return null
+      const key = flat ? 'flat' : 'projected'
+      let bounds = mobileBoundsCache[key]
+      if (!bounds) {
+        bounds = shapes.map((sh) => {
+          let minX = Infinity,
+            maxX = -Infinity,
+            minY = Infinity,
+            maxY = -Infinity
+          for (let i = 0; i < FOCAL_COUNT; i++) {
+            if (sh.alpha[i] <= 0) continue
+            const p = flat ? 1 : 3.35 / Math.max(0.8, 3.35 - sh.pos[i * 3 + 2])
+            const x = sh.pos[i * 3] * p
+            const y = sh.pos[i * 3 + 1] * p
+            minX = Math.min(minX, x)
+            maxX = Math.max(maxX, x)
+            minY = Math.min(minY, y)
+            maxY = Math.max(maxY, y)
+          }
+          return {
+            w: Math.max(0.001, maxX - minX),
+            h: Math.max(0.001, maxY - minY),
+            cx: (minX + maxX) / 2,
+            cy: (minY + maxY) / 2,
+          }
+        })
+        mobileBoundsCache[key] = bounds
+      }
+      const slideIndex = slideRef.current
+      if (slideIndex !== mobileLastSlide) {
+        mobilePreviousSlide = mobileLastSlide
+        mobileLastSlide = slideIndex
+      }
+      const stage = window.matchMedia(
+        '(max-width: 768px) and (max-height: 740px)'
+      ).matches
+        ? 300
+        : 320
+      const fit = (index: number) => {
+        const b = bounds[index] ?? bounds[0]
+        return {
+          ...b,
+          scale:
+            Math.min((stage * 0.85) / b.h, (window.innerWidth * 0.8) / b.w) *
+            1.2,
+        }
+      }
+      const from = fit(mobilePreviousSlide)
+      const to = fit(slideIndex)
+      const t = Math.max(0, Math.min(1, progress))
+      const e = t * t * (3 - 2 * t)
+      return {
+        scale: from.scale + (to.scale - from.scale) * e,
+        cx: from.cx + (to.cx - from.cx) * e,
+        cy: from.cy + (to.cy - from.cy) * e,
+        centerY: 68 + stage / 2,
+      }
     }
 
     // Build shared full-bleed ambient stardust + per-particle deterministic seeds
@@ -1390,6 +1460,10 @@ export function ParticleStage({
         const uCenterNdc = gl.getUniformLocation(prog, 'u_centerNdc')
         const uScale = gl.getUniformLocation(prog, 'u_scale')
         const uPointCap = gl.getUniformLocation(prog, 'u_pointCap')
+        const uMobileParticles = gl.getUniformLocation(
+          prog,
+          'u_mobileParticles'
+        )
         const uRot = gl.getUniformLocation(prog, 'u_rot')
 
         gl.enable(gl.BLEND)
@@ -1586,9 +1660,15 @@ export function ParticleStage({
             railLeft: rail.railLeft,
             railRight: rail.railRight,
           })
-          const centerNdcX = aligned.centerNdcX
-          const centerNdcY = aligned.centerNdcY
-          const scalePx = aligned.scale
+          const mobileFit = getMobileFit(progVal)
+          const scalePx = mobileFit ? mobileFit.scale : aligned.scale
+          const centerNdcX = mobileFit
+            ? aligned.centerNdcX - (mobileFit.cx * scalePx) / (width * 0.5)
+            : aligned.centerNdcX
+          const centerNdcY = mobileFit
+            ? -((mobileFit.centerY / height) * 2 - 1) -
+              (mobileFit.cy * scalePx) / (height * 0.5)
+            : aligned.centerNdcY
           const sculptureX = projectSculptureXBounds(
             toPos,
             rotY,
@@ -1621,6 +1701,7 @@ export function ParticleStage({
             uPointCap,
             slideRef.current === 2 ? 3.3 * SOUND_WAVE_SIZE : 3.3
           )
+          gl.uniform1f(uMobileParticles, mobileFit ? 1 : 0)
           gl.uniform2f(uRot, rotY, rotX)
 
           gl.drawArrays(gl.POINTS, 0, drawCount)
@@ -1691,9 +1772,14 @@ export function ParticleStage({
         railLeft: rail2.railLeft,
         railRight: rail2.railRight,
       })
-      const cx = aligned2.centerX
-      const cy = aligned2.centerY
-      const sc = aligned2.scale
+      const mobileFit = getMobileFit(progVal, true)
+      const sc = mobileFit ? mobileFit.scale : aligned2.scale
+      const cx = mobileFit
+        ? aligned2.centerX - mobileFit.cx * sc
+        : aligned2.centerX
+      const cy = mobileFit
+        ? mobileFit.centerY + mobileFit.cy * sc
+        : aligned2.centerY
       for (let i = 0; i < FOCAL_COUNT; i += 2) {
         const x = fromPos[i * 3] + (toPos[i * 3] - fromPos[i * 3]) * ep
         const y =
@@ -1701,7 +1787,9 @@ export function ParticleStage({
         const t = toTone[i]
         ctx2d.fillStyle =
           t > 0.6 ? 'rgba(255,112,32,0.92)' : 'rgba(236,243,255,0.82)'
-        const dot = slideRef.current === 2 ? 1.35 * SOUND_WAVE_SIZE : 1.35
+        const dot =
+          (slideRef.current === 2 ? 1.35 * SOUND_WAVE_SIZE : 1.35) *
+          (mobileFit ? 0.85 : 1)
         ctx2d.fillRect(cx + x * sc, cy - y * sc, dot, dot)
       }
       if (

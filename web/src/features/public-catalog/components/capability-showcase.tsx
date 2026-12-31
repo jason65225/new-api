@@ -25,6 +25,31 @@ import {
 import { showcaseParamRows } from '../lib/showcase-params'
 import '../showcase.css'
 
+function RequestToggleLabel(props: {
+  open: boolean
+  t: (key: string) => string
+}) {
+  return (
+    <>
+      <span>{props.t(props.open ? 'Hide request' : 'View request')}</span>
+      <svg
+        className='nocto-sc-request-chevron'
+        width='14'
+        height='14'
+        viewBox='0 0 24 24'
+        fill='none'
+        stroke='currentColor'
+        strokeWidth='2'
+        strokeLinecap='round'
+        strokeLinejoin='round'
+        aria-hidden='true'
+      >
+        <path d='m6 9 6 6 6-6' />
+      </svg>
+    </>
+  )
+}
+
 const COLLAPSE_KEY = 'nocto.showcase.collapsed'
 const FPS = 16
 
@@ -174,12 +199,12 @@ export function CapabilityShowcase(props: CapabilityShowcaseProps) {
                 </CopyButton>
                 <button
                   type='button'
-                  className='nocto-sc-btn'
+                  className='nocto-sc-btn nocto-sc-request-toggle'
                   aria-expanded={requestOpen}
                   aria-controls='nocto-sc-req'
                   onClick={() => setRequestOpen((open) => !open)}
                 >
-                  {t('View request')}
+                  <RequestToggleLabel open={requestOpen} t={t} />
                 </button>
               </div>
               <p className='nocto-sc-note'>
@@ -195,6 +220,7 @@ export function CapabilityShowcase(props: CapabilityShowcaseProps) {
             <span>{t('cURL request')}</span>
             <CopyButton
               value={curl}
+              size='sm'
               className='nocto-sc-btn'
               copiedChildren={t('Copied')}
             >
@@ -613,12 +639,12 @@ function ShowcaseDetails(props: {
         </CopyButton>
         <button
           type='button'
-          className='nocto-sc-btn'
+          className='nocto-sc-btn nocto-sc-request-toggle'
           aria-expanded={Boolean(props.requestOpen)}
           aria-controls='nocto-sc-req'
           onClick={props.onView}
         >
-          {props.t('View request')}
+          <RequestToggleLabel open={Boolean(props.requestOpen)} t={props.t} />
         </button>
       </div>
       <p className='nocto-sc-note'>
@@ -697,12 +723,12 @@ function ModerationShowcase(props: {
           </CopyButton>
           <button
             type='button'
-            className='nocto-sc-btn'
+            className='nocto-sc-btn nocto-sc-request-toggle'
             aria-expanded={Boolean(props.requestOpen)}
             aria-controls='nocto-sc-req'
             onClick={props.onView}
           >
-            {props.t('View request')}
+            <RequestToggleLabel open={Boolean(props.requestOpen)} t={props.t} />
           </button>
         </div>
       </div>
