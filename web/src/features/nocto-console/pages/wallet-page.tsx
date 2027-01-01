@@ -50,7 +50,6 @@ import type {
 import { useStatus } from '@/hooks/use-status'
 import { getSelf } from '@/lib/api'
 import { getCurrencyDisplay } from '@/lib/currency'
-import { formatQuota } from '@/lib/format'
 
 function statusRecord(status: unknown): Record<string, unknown> | null {
   if (!status || typeof status !== 'object') return null
