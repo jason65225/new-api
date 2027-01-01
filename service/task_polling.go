@@ -591,6 +591,10 @@ func updateVideoSingleTask(ctx context.Context, adaptor TaskPollingAdaptor, ch *
 	switch classifyPollHTTP(resp.StatusCode) {
 	case pollClassNotFound:
 		logger.LogWarn(ctx, common.LogText("task %s poll %s (failures=%d, http=%d): %s", task.TaskID, pollClassNotFound, task.PrivateData.PollFailures, resp.StatusCode, unrecognizedPollDetail("", responseBody)))
+		if completed := completedResultFromTaskData(task); completed != nil {
+			logger.LogInfo(ctx, common.LogText("task %s poll returned 404 but already has completed result; settling as success", task.TaskID))
+			return succeedTaskFromPoll(ctx, adaptor, task, snap.Status, completed)
+		}
 		return failTaskFromPoll(ctx, adaptor, task, snap.Status, "Task not found")
 	case pollClassAuth:
 		logger.LogWarn(ctx, common.LogText("task poll auth failure channel_id=%d task=%s http=%d", ch.Id, task.TaskID, resp.StatusCode))
@@ -786,7 +790,7 @@ func settleTaskBillingOnComplete(ctx context.Context, adaptor TaskPollingAdaptor
 			SkuValue:   bc.CapabilityBilling.SkuValue,
 		}
 		if taskResult != nil {
-			if seconds := usageFactNumber(taskResult.UsageFacts, "seconds"); seconds > 0 {
+			if seconds := usageFactNumber(taskResult.UsageFacts, "seconds"); seconds > 0 && !capability.IsVideoDurationPublicID(bc.CapabilityBilling.PublicID) {
 				usage.Seconds = seconds
 			}
 			if resolution := usageFactString(taskResult.UsageFacts, "resolution"); resolution != "" && !capability.IsSourceResolutionCapability(bc.CapabilityBilling.PublicID) {
@@ -930,6 +934,57 @@ func recordPollFailureForTasks(ctx context.Context, adaptor TaskPollingAdaptor, 
 		}
 	}
 	return firstErr
+}
+
+func completedResultFromTaskData(task *model.Task) *relaycommon.TaskInfo {
+	if task == nil || len(task.Data) == 0 {
+		return nil
+	}
+	var payload map[string]any
+	if err := common.Unmarshal(task.Data, &payload); err != nil {
+		return nil
+	}
+	status, _ := payload["status"].(string)
+	switch strings.ToLower(strings.TrimSpace(status)) {
+	case "completed", "succeeded", "success":
+	default:
+		return nil
+	}
+	resultURL, _ := payload["url"].(string)
+	resultURL = strings.TrimSpace(resultURL)
+	if resultURL == "" {
+		resultURL = strings.TrimSpace(task.PrivateData.ResultURL)
+	}
+	if resultURL == "" {
+		return nil
+	}
+	return &relaycommon.TaskInfo{
+		TaskID:   task.GetUpstreamTaskID(),
+		Status:   string(model.TaskStatusSuccess),
+		Progress: taskcommon.ProgressComplete,
+		Url:      resultURL,
+	}
+}
+
+func succeedTaskFromPoll(ctx context.Context, adaptor TaskPollingAdaptor, task *model.Task, fromStatus model.TaskStatus, completed *relaycommon.TaskInfo) error {
+	now := time.Now().Unix()
+	task.Status = model.TaskStatusSuccess
+	task.Progress = taskcommon.ProgressComplete
+	if task.FinishTime == 0 {
+		task.FinishTime = now
+	}
+	if completed != nil && completed.Url != "" {
+		task.PrivateData.ResultURL = completed.Url
+	}
+	won, err := task.UpdateWithStatus(fromStatus)
+	if err != nil {
+		return err
+	}
+	if !won {
+		return nil
+	}
+	finalizeTerminalTask(ctx, adaptor, task, completed)
+	return nil
 }
 
 func failTaskFromPoll(ctx context.Context, adaptor TaskPollingAdaptor, task *model.Task, fromStatus model.TaskStatus, reason string) error {

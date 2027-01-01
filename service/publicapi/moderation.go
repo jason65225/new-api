@@ -7,9 +7,7 @@ import (
 )
 
 var moderationCategories = []string{
-	"hate", "hate/threatening", "harassment", "harassment/threatening",
-	"self-harm", "self-harm/intent", "self-harm/instructions",
-	"sexual", "sexual/minors", "violence", "violence/graphic",
+	"minor", "qrcode", "ad", "blood_violence", "contact",
 }
 
 type ModerationFailure struct {
@@ -30,9 +28,11 @@ func BuildModerationResponse(payload map[string]any, lang string) (map[string]an
 		return nil, &ModerationFailure{Code: "moderation_failed", Status: 502}
 	}
 
-	results := normalizeModerationResults(payload["results"])
+	hits := extractHitMap(payload["hits"])
+	scores := extractConfidenceMap(payload["confidence"])
+	results := normalizeModerationResults(payload["results"], hits, scores)
 	if len(results) == 0 {
-		results = []any{emptyModerationResult(boolField(payload, "flagged"))}
+		results = []any{emptyModerationResult(boolField(payload, "flagged"), hits, scores)}
 	}
 	flagged := false
 	for _, item := range results {
@@ -108,7 +108,43 @@ func moderationAuditFailed(payload map[string]any) bool {
 	return false
 }
 
-func normalizeModerationResults(value any) []any {
+func extractHitMap(value any) map[string]bool {
+	source, ok := value.(map[string]any)
+	if !ok || len(source) == 0 {
+		return nil
+	}
+	out := make(map[string]bool, len(source))
+	for k, v := range source {
+		if b, ok := v.(bool); ok && b {
+			out[strings.ToLower(strings.TrimSpace(k))] = true
+		}
+	}
+	return out
+}
+
+func extractConfidenceMap(value any) map[string]float64 {
+	items, ok := value.([]any)
+	if !ok || len(items) == 0 {
+		return nil
+	}
+	out := make(map[string]float64, len(items))
+	for _, item := range items {
+		obj, _ := item.(map[string]any)
+		if obj == nil {
+			continue
+		}
+		label := strings.ToLower(strings.TrimSpace(stringField(obj, "label")))
+		if label == "" {
+			continue
+		}
+		if score, ok := obj["confidence"].(float64); ok && score > out[label] {
+			out[label] = score
+		}
+	}
+	return out
+}
+
+func normalizeModerationResults(value any, hits map[string]bool, scores map[string]float64) []any {
 	items, ok := value.([]any)
 	if !ok {
 		return nil
@@ -119,42 +155,75 @@ func normalizeModerationResults(value any) []any {
 		if source == nil {
 			continue
 		}
-		results = append(results, map[string]any{
-			"flagged":         boolField(source, "flagged"),
-			"categories":      categoryMap(source["categories"], false),
-			"category_scores": categoryMap(source["category_scores"], true),
-		})
+		entry := map[string]any{
+			"flagged": boolField(source, "flagged"),
+		}
+		rawCats, _ := source["categories"].(map[string]any)
+		rawScores, _ := source["category_scores"].(map[string]any)
+		if len(rawCats) > 0 || len(rawScores) > 0 || len(hits) > 0 || len(scores) > 0 {
+			entry["categories"] = mapModerationFlags(rawCats, hits)
+			entry["category_scores"] = mapModerationScores(rawScores, scores)
+		}
+		results = append(results, entry)
 	}
 	return results
 }
 
-func emptyModerationResult(flagged bool) map[string]any {
-	return map[string]any{
-		"flagged":         flagged,
-		"categories":      categoryMap(nil, false),
-		"category_scores": categoryMap(nil, true),
+func emptyModerationResult(flagged bool, hits map[string]bool, scores map[string]float64) map[string]any {
+	entry := map[string]any{
+		"flagged": flagged,
 	}
+	if len(hits) > 0 || len(scores) > 0 {
+		entry["categories"] = mapModerationFlags(nil, hits)
+		entry["category_scores"] = mapModerationScores(nil, scores)
+	}
+	return entry
 }
 
-func categoryMap(value any, scores bool) map[string]any {
+var moderationCategoryAliases = map[string][]string{
+	"minor":          {"minor", "minor_present", "sexual/minors", "sexual_minors"},
+	"qrcode":         {"qrcode"},
+	"ad":             {"ad", "harassment"},
+	"blood_violence": {"blood_violence", "violence/graphic", "violence_graphic"},
+	"contact":        {"contact"},
+}
+
+func mapModerationFlags(source map[string]any, hits map[string]bool) map[string]any {
 	out := make(map[string]any, len(moderationCategories))
-	source, _ := value.(map[string]any)
 	for _, name := range moderationCategories {
-		if scores {
-			out[name] = 0.0
+		flagged := false
+		for _, alias := range moderationCategoryAliases[name] {
+			if hits[alias] {
+				flagged = true
+				break
+			}
 			if source != nil {
-				if number, ok := source[name].(float64); ok {
-					out[name] = number
+				if v, ok := source[alias].(bool); ok && v {
+					flagged = true
+					break
 				}
 			}
-			continue
 		}
-		out[name] = false
-		if source != nil {
-			if flag, ok := source[name].(bool); ok {
-				out[name] = flag
+		out[name] = flagged
+	}
+	return out
+}
+
+func mapModerationScores(source map[string]any, conf map[string]float64) map[string]any {
+	out := make(map[string]any, len(moderationCategories))
+	for _, name := range moderationCategories {
+		best := 0.0
+		for _, alias := range moderationCategoryAliases[name] {
+			if v, ok := conf[alias]; ok && v > best {
+				best = v
+			}
+			if source != nil {
+				if v, ok := source[alias].(float64); ok && v > best {
+					best = v
+				}
 			}
 		}
+		out[name] = best
 	}
 	return out
 }

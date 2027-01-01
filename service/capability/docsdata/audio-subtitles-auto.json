@@ -98,6 +98,24 @@
           "ja": "json（既定）、verbose_json、srt、vtt、text。既定 json に segments はありません。",
           "vi": "json (mặc định), verbose_json, srt, vtt, text. json mặc định không có segments."
         }
+      },
+      {
+        "id": "audio-subtitles-auto-language",
+        "name": "language",
+        "type": "string",
+        "in": "body",
+        "required": false,
+        "example": "en",
+        "description_i18n": {
+          "zh-TW": "可選。語音語種，支援 auto、zh（預設）、zh-CN、zh-TW、yue、en、ja、ko。未傳時預設按 zh 辨識。",
+          "zh-CN": "可选。语音语种，支持 auto、zh（默认）、zh-CN、zh-TW、yue、en、ja、ko。未传时默认按 zh 识别。",
+          "en": "Optional. Spoken language: auto, zh (default), zh-CN, zh-TW, yue, en, ja, ko. Defaults to zh when omitted.",
+          "es": "Opcional. Idioma hablado: auto, zh (predeterminado), zh-CN, zh-TW, yue, en, ja, ko. Por defecto es zh si se omite.",
+          "fr": "Facultatif. Langue parlée : auto, zh (défaut), zh-CN, zh-TW, yue, en, ja, ko. Par défaut zh si omis.",
+          "ru": "Необязательно. Язык речи: auto, zh (по умолчанию), zh-CN, zh-TW, yue, en, ja, ko. Если не указан, используется zh.",
+          "ja": "省略可。音声言語：auto、zh（既定）、zh-CN、zh-TW、yue、en、ja、ko。省略時は zh として認識します。",
+          "vi": "Tùy chọn. Ngôn ngữ nói: auto, zh (mặc định), zh-CN, zh-TW, yue, en, ja, ko. Mặc định là zh nếu bỏ trống."
+        }
       }
     ],
     "response_fields": [
@@ -184,7 +202,7 @@
     },
     "example_response": {
       "text": "Episode 1 begins now.",
-      "duration": 15.0,
+      "duration": 15,
       "segments": [
         {
           "id": 0,

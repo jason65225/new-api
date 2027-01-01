@@ -73,6 +73,13 @@ func Classify(status int, code, message, lang string) ClassifiedError {
 		return classified(http.StatusBadGateway, "moderation_failed", "moderation_failed", lang)
 	case status == http.StatusTooManyRequests || lowerCode == "rate_limit_exceeded":
 		return classified(http.StatusTooManyRequests, "rate_limit_exceeded", "rate_limit_exceeded", lang)
+	case status == http.StatusBadRequest && (strings.Contains(lowerMessage, "upstream") || lowerCode == "fail_to_fetch_task" || lowerCode == "upstream_error"):
+		return ClassifiedError{
+			Status:  http.StatusBadRequest,
+			Type:    "invalid_request_error",
+			Code:    "invalid_request_error",
+			Message: Message(lang, "upstream_request_rejected"),
+		}
 	case status == http.StatusBadGateway || status == http.StatusServiceUnavailable || status == http.StatusGatewayTimeout ||
 		lowerCode == "upstream_error" || lowerCode == "service_unavailable" || strings.Contains(lowerMessage, "upstream"):
 		outStatus := status
@@ -205,7 +212,13 @@ func LooksLikeError(status int, raw []byte) bool {
 	if err := common.Unmarshal(raw, &payload); err != nil {
 		return false
 	}
-	if _, ok := payload["error"]; ok {
+	// Async task objects (e.g. OpenAI video status payloads with status:"failed"
+	// and error:{...} or error:null) are valid HTTP 200 status responses, not
+	// HTTP error envelopes.
+	if stringField(payload, "object") == "video" && stringField(payload, "status") != "" {
+		return false
+	}
+	if errVal, ok := payload["error"]; ok && errVal != nil {
 		return true
 	}
 	if success, ok := payload["success"].(bool); ok && !success {

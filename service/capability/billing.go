@@ -236,6 +236,9 @@ func ReadBillingUsageForCapability(c *gin.Context, capability *model.Capability)
 		if capability != nil && IsAudioDurationCapability(capability.PublicID) {
 			return usage, ErrAudioDurationUnknown
 		}
+		if capability != nil && IsVideoDurationCapability(capability) {
+			return usage, ErrVideoDurationUnknown
+		}
 		return usage, nil
 	}
 	if seconds := numberFromAny(payload["seconds"]); seconds > 0 {
@@ -248,6 +251,14 @@ func ReadBillingUsageForCapability(c *gin.Context, capability *model.Capability)
 		// Measured from the submitted media or subtitle timeline. Request
 		// fields such as seconds or duration are ignored for these capabilities.
 		seconds, durationErr := resolveAudioBillingSeconds(c, capability, payload)
+		if durationErr != nil {
+			return usage, durationErr
+		}
+		usage.Seconds = seconds
+	} else if capability != nil && IsVideoDurationCapability(capability) {
+		// Measured from the submitted source video. Request fields such as
+		// seconds or duration are ignored for per-second video capabilities.
+		seconds, durationErr := resolveVideoBillingSeconds(c, payload)
 		if durationErr != nil {
 			return usage, durationErr
 		}

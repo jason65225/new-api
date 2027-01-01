@@ -112,18 +112,12 @@ function paymentFailureToast(
 
 function formatLedgerUsd(usd: number, positive: boolean): string {
   const abs = Math.abs(usd)
-  const trimmed = abs.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')
-  const frac = trimmed.split('.')[1] || ''
-  const digits = Math.max(2, frac.length)
-  return `${positive ? '+' : '-'}$${abs.toFixed(digits)}`
+  return `${positive ? '+' : '-'}${abs.toFixed(4)}`
 }
 
 function formatNeutralUsd(usd: number): string {
   const abs = Math.abs(usd)
-  const trimmed = abs.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')
-  const frac = trimmed.split('.')[1] || ''
-  const digits = Math.max(2, frac.length)
-  return `$${abs.toFixed(digits)}`
+  return `${abs.toFixed(4)}`
 }
 
 function topupUsdAmount(item: TopupRecord): number {
@@ -884,7 +878,7 @@ export function NoctoWalletPage() {
                 className='mono'
                 style={{ fontSize: 22, fontWeight: 700, color: '#fff' }}
               >
-                {user ? formatQuota(user.quota) : '—'}
+                {user ? formatNeutralUsd(quotaToUsd(user.quota)) : '—'}
               </div>
             </div>
           </div>
@@ -1264,7 +1258,7 @@ export function NoctoWalletPage() {
                 {waiting.status === 'success' && user ? (
                   <div>
                     <dt>{t('Current balance')}</dt>
-                    <dd className='mono'>{formatQuota(user.quota)}</dd>
+                    <dd className='mono'>{formatNeutralUsd(quotaToUsd(user.quota))}</dd>
                   </div>
                 ) : null}
               </dl>
