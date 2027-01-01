@@ -504,6 +504,9 @@ func (a *Adaptor) DoRequest(c *gin.Context, info *relaycommon.RelayInfo, request
 	settleAudioDuration(c, info, finished)
 	sanitized, convErr := a.clientPayload(c, info, finished)
 	if convErr != nil {
+		if errors.Is(convErr, errEmptyAudioResult) {
+			return syntheticJSONResponse(http.StatusUnprocessableEntity, openaiCodedErrorBody("empty_transcription", errEmptyAudioResult.Error())), nil
+		}
 		return syntheticJSONResponse(http.StatusBadGateway, openaiErrorBody(SanitizeErrorMessage(convErr.Error()))), nil
 	}
 	return syntheticJSONResponse(http.StatusOK, sanitized), nil
@@ -544,11 +547,15 @@ func statusOrBadGateway(status int) int {
 }
 
 func openaiErrorBody(message string) []byte {
+	return openaiCodedErrorBody("upstream_error", SanitizeErrorMessage(message))
+}
+
+func openaiCodedErrorBody(code, message string) []byte {
 	body, _ := marshalJSON(map[string]any{
 		"error": map[string]any{
-			"message": SanitizeErrorMessage(message),
+			"message": message,
 			"type":    "invalid_request_error",
-			"code":    "upstream_error",
+			"code":    code,
 		},
 	})
 	return body

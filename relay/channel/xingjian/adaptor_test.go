@@ -131,7 +131,7 @@ func TestAudioTranscriptionPollsAndReturnsWhisperJSON(t *testing.T) {
 			w.WriteHeader(http.StatusAccepted)
 			_, _ = w.Write([]byte(`{"id":"asr-task","status":"queued"}`))
 		case r.URL.Path == pathTasks+"/asr-task":
-			_, _ = w.Write([]byte(`{"id":"asr-task","status":"completed","result":{"task":"transcribe","text":"","duration":3.168,"language":"zh","segments":[]}}`))
+			_, _ = w.Write([]byte(`{"id":"asr-task","status":"completed","result":{"task":"transcribe","text":"你好","duration":3.168,"language":"zh","segments":[{"id":0,"start":0,"end":1.2,"text":"你好"}]}}`))
 		default:
 			http.NotFound(w, r)
 		}
@@ -159,6 +159,36 @@ func TestAudioTranscriptionPollsAndReturnsWhisperJSON(t *testing.T) {
 	require.Nil(t, apiErr)
 	assert.Contains(t, recorder.Body.String(), `"language":"zh"`)
 	assert.Contains(t, recorder.Body.String(), `"duration":3.168`)
+}
+
+func TestAudioTranscriptionEmptyResultReturns422(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			w.WriteHeader(http.StatusAccepted)
+			_, _ = w.Write([]byte(`{"id":"empty-task","status":"queued"}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"id":"empty-task","status":"completed","result":{"task":"transcribe","text":"","duration":4.14,"language":"zh","segments":[]}}`))
+	}))
+	defer upstream.Close()
+
+	var form bytes.Buffer
+	writer := multipart.NewWriter(&form)
+	require.NoError(t, writer.WriteField("model", ModelAudioSubtitlesAuto))
+	part, err := writer.CreateFormFile("file", "silent.mp3")
+	require.NoError(t, err)
+	_, err = part.Write([]byte("ID3fake"))
+	require.NoError(t, err)
+	require.NoError(t, writer.Close())
+
+	c, _, info := newRelayContext(t, http.MethodPost, "/v1/audio/transcriptions", writer.FormDataContentType(), &form, upstream.URL, relayconstant.RelayModeAudioTranscription, ModelAudioSubtitlesAuto)
+	adaptor := &Adaptor{}
+	reader, err := adaptor.ConvertAudioRequest(c, info, dto.AudioRequest{Model: ModelAudioSubtitlesAuto, ResponseFormat: "verbose_json"})
+	require.NoError(t, err)
+	resp, err := adaptor.DoRequest(c, info, reader)
+	require.NoError(t, err)
+	httpResp := resp.(*http.Response)
+	assert.Equal(t, http.StatusUnprocessableEntity, httpResp.StatusCode)
 }
 
 func TestAudioAutoFailureIsSanitizedAndUnbilledPath(t *testing.T) {

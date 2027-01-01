@@ -167,8 +167,10 @@ function requestResolution(model, req) {
 function sanitizeErrorMessage(message) {
   const text = trimmed(message);
   if (!text) return "The video task failed";
+  // Never expose non-ASCII (e.g. Chinese) upstream failure strings to public API callers.
+  if (/[^\x20-\x7e]/.test(text)) return "The video task failed";
   const lower = text.toLowerCase();
-  const leaks = ["litellm", "openaiexception", "openai exception", "上游返回", "miaojiang", "aiaipic", "aiaibase", "internal_video_id", "upstream_task_id", "http://", "https://"];
+  const leaks = ["litellm", "openaiexception", "openai exception", "miaojiang", "aiaipic", "aiaibase", "internal_video_id", "upstream_task_id", "http://", "https://", "upstream"];
   for (let i = 0; i < leaks.length; i++) {
     if (lower.indexOf(leaks[i]) >= 0) return "The video task failed";
   }
@@ -224,7 +226,17 @@ export function parseSubmitResponse(ctx, resp) {
   const body = (resp && resp.body) || {};
   const taskId = body.id || body.task_id;
   if (!taskId) throw new Error("task_id is empty");
-  return { taskId: taskId, taskData: sanitizedTaskData(body) };
+  const parsed = { taskId: taskId, taskData: sanitizedTaskData(body) };
+  const status = String(body.status || "").toLowerCase();
+  const resultUrl = trimmed(body.url);
+  if ((status === "completed" || status === "succeeded" || status === "success") && resultUrl) {
+    parsed.immediate = {
+      status: "SUCCESS",
+      progress: "100%",
+      url: resultUrl,
+    };
+  }
+  return parsed;
 }
 
 export function extractUsage(ctx) {
@@ -240,13 +252,10 @@ export function extractUsageOnComplete(task, taskResult, body) {
   const facts = {};
   const completeModel = (task && (task.upstreamModel || task.model)) || "";
   if (usesSourceResolution(completeModel)) {
-    // Keep the tier chosen from the source video at submit time.
-    const seconds = Number((body || {}).seconds || (taskResult || {}).duration || 0);
-    if (Number.isFinite(seconds) && seconds > 0) facts.seconds = Math.min(seconds, MAX_SECONDS);
+    // Keep both the source resolution tier and probed video duration from submit time.
     return facts;
   }
-  const seconds = Number((body || {}).seconds || (taskResult || {}).duration || 0);
-  if (Number.isFinite(seconds) && seconds > 0) facts.seconds = Math.min(seconds, MAX_SECONDS);
+  // Do not overwrite the probed source video duration with upstream body.seconds.
   const resolution = trimmed((body || {}).resolution || ((task && task.data) || {}).resolution).toLowerCase();
   if (ALL_RESOLUTIONS.indexOf(resolution) >= 0) facts.resolution = resolution;
   return facts;
