@@ -71,12 +71,18 @@ func (a *Adaptor) imagePayload(envelope *taskEnvelope) ([]byte, error) {
 	}))
 }
 
+var errEmptyAudioResult = fmt.Errorf("No speech or subtitles could be extracted from the audio. No charge was applied.")
+
 func audioPayload(envelope *taskEnvelope, responseFormat string) ([]byte, error) {
 	result := envelope.Result
 	if result == nil {
 		return nil, fmt.Errorf("transcription task returned no result")
 	}
 	text, _ := result["text"].(string)
+	segments, _ := result["segments"].([]any)
+	if strings.TrimSpace(text) == "" && len(segments) == 0 {
+		return nil, errEmptyAudioResult
+	}
 	switch responseFormat {
 	case "text":
 		return []byte(text), nil

@@ -187,24 +187,24 @@
     },
     "compare_cells": {
       "scene": {
-        "zh-TW": "只重繪指定區域，保留其餘畫面",
-        "zh-CN": "只重绘指定区域，保留其余画面",
-        "en": "Redraws only the marked region and keeps the rest of the frame",
-        "es": "Redibuja solo la región marcada y conserva el resto",
-        "fr": "Redessine seulement la zone marquée et conserve le reste",
-        "ru": "Перерисовывает только указанную область и сохраняет остальное",
-        "ja": "指定領域だけを再描画し、残りの画面を残します",
-        "vi": "Chỉ vẽ lại vùng đã chọn và giữ phần còn lại"
+        "zh-TW": "自動偵測並局部重繪浮水印區域，保留其餘畫面",
+        "zh-CN": "自动检测并局部重绘水印区域，保留其余画面",
+        "en": "Automatically detects and redraws watermark areas while keeping the rest of the frame",
+        "es": "Detecta y redibuja automáticamente las zonas con marca y conserva el resto",
+        "fr": "Détecte et redessine automatiquement les zones de filigrane en préservant le reste",
+        "ru": "Автоматически находит и перерисовывает зоны знака, сохраняя остальной кадр",
+        "ja": "透かし部分を自動検出して局所的に再描画し、残りの画面を保持",
+        "vi": "Tự động phát hiện và vẽ lại cục bộ vùng watermark, giữ nguyên phần còn lại"
       },
       "region": {
-        "zh-TW": "需要，框選浮水印區域",
-        "zh-CN": "需要，框选浮水印区域",
-        "en": "Required: mark the watermark region",
-        "es": "Requerida: marque la región de la marca",
-        "fr": "Requise : marquez la zone du filigrane",
-        "ru": "Требуется: укажите область знака",
-        "ja": "必要。透かし領域を指定",
-        "vi": "Cần khoanh vùng watermark"
+        "zh-TW": "自動偵測，無需框選區域",
+        "zh-CN": "自动检测，无需框选区域",
+        "en": "Automatic detection; no region needed",
+        "es": "Detección automática; no requiere marcar región",
+        "fr": "Détection automatique ; aucune zone à tracer",
+        "ru": "Автоматическое определение, выделять область не нужно",
+        "ja": "自動検出。領域指定は不要",
+        "vi": "Tự động phát hiện, không cần khoanh vùng"
       }
     },
     "limits": [

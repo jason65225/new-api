@@ -107,14 +107,14 @@
         "required": false,
         "example": "",
         "description_i18n": {
-          "zh-TW": "其他處理選項，包含下列欄位。指定要重繪的浮水印區域時，將區域座標放在 `prompt` 物件中。",
-          "zh-CN": "其他处理选项，包含下列字段。指定要重绘的浮水印区域时，将区域坐标放在 `prompt` 对象中。",
-          "en": "Other processing options, listed below. To mark the watermark region to redraw, put the region coordinates in the `prompt` object.",
-          "es": "Otras opciones de proceso, enumeradas a continuación. Para marcar la región a redibujar, ponga las coordenadas en el objeto `prompt`.",
-          "fr": "Autres options de traitement, listées ci-dessous. Pour indiquer la zone à redessiner, placez les coordonnées dans l'objet `prompt`.",
-          "ru": "Другие параметры обработки перечислены ниже. Чтобы указать область перерисовки, поместите координаты в объект `prompt`.",
-          "ja": "その他の処理オプション。再描画する透かし領域を指定する場合は、座標を `prompt` オブジェクトに入れてください。",
-          "vi": "Các tùy chọn xử lý khác, liệt kê bên dưới. Để đánh dấu vùng watermark cần vẽ lại, hãy đặt tọa độ vùng trong đối tượng `prompt`."
+          "zh-TW": "其他處理選項，包含下列欄位（如補幀與自動切片）。浮水印位置由系統自動偵測，無需傳入區域座標。",
+          "zh-CN": "其他处理选项，包含下列字段（如补帧与自动切片）。水印位置由系统自动检测，无需传入区域坐标。",
+          "en": "Additional processing options listed below (such as frame interpolation and auto-segmentation). Watermark regions are detected automatically; do not pass region coordinates.",
+          "es": "Opciones adicionales listadas abajo (interpolación y segmentación automática). Las zonas de marca se detectan automáticamente; no envíe coordenadas.",
+          "fr": "Options supplémentaires listées ci-dessous (interpolation et découpage automatique). Les zones sont détectées automatiquement ; n'envoyez pas de coordonnées.",
+          "ru": "Дополнительные параметры ниже (интерполяция кадров и автонарезка). Области знака определяются автоматически; координаты передавать не нужно.",
+          "ja": "下記の追加オプション（フレーム補間や自動分割など）。透かし領域は自動検出されるため、座標の指定は不要です。",
+          "vi": "Các tùy chọn xử lý thêm bên dưới (nội suy khung hình, tự động cắt đoạn). Vùng watermark được phát hiện tự động, không cần truyền tọa độ."
         },
         "children": [
           {
@@ -335,24 +335,24 @@
     },
     "compare_cells": {
       "scene": {
-        "zh-TW": "只重繪指定區域，保留其餘畫面",
-        "zh-CN": "只重绘指定区域，保留其余画面",
-        "en": "Redraws only the marked region and keeps the rest of the frame",
-        "es": "Redibuja solo la región marcada y conserva el resto",
-        "fr": "Redessine seulement la zone marquée et conserve le reste",
-        "ru": "Перерисовывает только указанную область и сохраняет остальное",
-        "ja": "指定領域だけを再描画し、残りの画面を残します",
-        "vi": "Chỉ vẽ lại vùng đã chọn và giữ phần còn lại"
+        "zh-TW": "自動偵測並局部重繪浮水印區域，保留其餘畫面",
+        "zh-CN": "自动检测并局部重绘水印区域，保留其余画面",
+        "en": "Automatically detects and redraws watermark areas while keeping the rest of the frame",
+        "es": "Detecta y redibuja automáticamente las zonas con marca y conserva el resto",
+        "fr": "Détecte et redessine automatiquement les zones de filigrane en préservant le reste",
+        "ru": "Автоматически находит и перерисовывает зоны знака, сохраняя остальной кадр",
+        "ja": "透かし部分を自動検出して局所的に再描画し、残りの画面を保持",
+        "vi": "Tự động phát hiện và vẽ lại cục bộ vùng watermark, giữ nguyên phần còn lại"
       },
       "region": {
-        "zh-TW": "需要，框選浮水印區域",
-        "zh-CN": "需要，框选浮水印区域",
-        "en": "Required: mark the watermark region",
-        "es": "Requerida: marque la región de la marca",
-        "fr": "Requise : marquez la zone du filigrane",
-        "ru": "Требуется: укажите область знака",
-        "ja": "必要。透かし領域を指定",
-        "vi": "Cần khoanh vùng watermark"
+        "zh-TW": "自動偵測，無需框選區域",
+        "zh-CN": "自动检测，无需框选区域",
+        "en": "Automatic detection; no region needed",
+        "es": "Detección automática; no requiere marcar región",
+        "fr": "Détection automatique ; aucune zone à tracer",
+        "ru": "Автоматическое определение, выделять область не нужно",
+        "ja": "自動検出。領域指定は不要",
+        "vi": "Tự động phát hiện, không cần khoanh vùng"
       }
     },
     "limits": [

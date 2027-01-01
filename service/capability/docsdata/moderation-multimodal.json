@@ -80,24 +80,6 @@
           "ja": "審査するテキスト、または `type: text` / `type: image_url` の配列。画像は `image_url.url`。",
           "vi": "Văn bản cần kiểm, hoặc mảng phần tử `type: text` / `type: image_url`. Ảnh dùng `image_url.url`."
         }
-      },
-      {
-        "id": "moderation-multimodal-checks",
-        "name": "checks",
-        "type": "object",
-        "in": "body",
-        "required": false,
-        "example": "",
-        "description_i18n": {
-          "zh-TW": "可選擴充檢查。`ad` 廣告引流、`minor` 未成年人、`age_limit` 年齡門檻（數字）、`qrcode` QR 碼、`contact` 聯絡方式。未傳則只跑標準類別。",
-          "zh-CN": "可选扩展检查。`ad` 广告引流、`minor` 未成年人、`age_limit` 年龄门槛（数字）、`qrcode` 二维码、`contact` 联系方式。未传则只跑标准类别。",
-          "en": "Optional extra checks: `ad` ads and traffic diversion, `minor` minors, `age_limit` numeric age threshold, `qrcode` QR codes, `contact` contact details. Omit to run only the standard categories.",
-          "es": "Comprobaciones extra opcionales: `ad` anuncios, `minor` menores, `age_limit` umbral de edad numérico, `qrcode` códigos QR, `contact` datos de contacto. Si se omite, solo corren las categorías estándar.",
-          "fr": "Contrôles supplémentaires facultatifs : `ad` publicité, `minor` mineurs, `age_limit` seuil d'âge numérique, `qrcode` QR codes, `contact` coordonnées. Sans ce champ, seules les catégories standard s'exécutent.",
-          "ru": "Необязательные доп. проверки: `ad` реклама, `minor` несовершеннолетние, `age_limit` числовой порог возраста, `qrcode` QR-коды, `contact` контакты. Без поля выполняются только стандартные категории.",
-          "ja": "任意の拡張チェック。`ad` 広告誘導、`minor` 未成年、`age_limit` 年齢しきい値（数値）、`qrcode` QR、`contact` 連絡先。省略時は標準カテゴリのみ。",
-          "vi": "Kiểm tra thêm tùy chọn: `ad` quảng cáo, `minor` trẻ vị thành niên, `age_limit` ngưỡng tuổi dạng số, `qrcode` mã QR, `contact` thông tin liên hệ. Bỏ trống thì chỉ chạy nhóm chuẩn."
-        }
       }
     ],
     "response_fields": [
@@ -151,14 +133,14 @@
         "name": "results[].categories",
         "type": "object",
         "description_i18n": {
-          "zh-TW": "標準類別布林值：hate、harassment、self-harm、sexual、violence 及其子類。",
-          "zh-CN": "标准类别布尔值：hate、harassment、self-harm、sexual、violence 及其子类。",
-          "en": "Boolean flags for hate, harassment, self-harm, sexual, violence, and their subtypes.",
-          "es": "Booleanos de hate, harassment, self-harm, sexual, violence y subtipos.",
-          "fr": "Booléens pour hate, harassment, self-harm, sexual, violence et sous-types.",
-          "ru": "Булевы флаги hate, harassment, self-harm, sexual, violence и подтипов.",
-          "ja": "hate、harassment、self-harm、sexual、violence とサブタイプのブール。",
-          "vi": "Cờ boolean cho hate, harassment, self-harm, sexual, violence và nhóm con."
+          "zh-TW": "五項固定檢查類別的布林值：minor（未成年人）、qrcode（QR 碼）、ad（廣告引流）、blood_violence（血腥暴力）、contact（聯絡方式）。",
+          "zh-CN": "五项固定检查类别的布尔值：minor（未成年人）、qrcode（二维码）、ad（广告引流）、blood_violence（血腥暴力）、contact（联系方式）。",
+          "en": "Boolean flags for the five checked categories: minor, qrcode, ad, blood_violence, and contact.",
+          "es": "Booleanos de las cinco categorías revisadas: minor, qrcode, ad, blood_violence y contact.",
+          "fr": "Booléens pour les cinq catégories vérifiées : minor, qrcode, ad, blood_violence et contact.",
+          "ru": "Булевы флаги для пяти проверяемых категорий: minor, qrcode, ad, blood_violence и contact.",
+          "ja": "固定 5 カテゴリのブール値：minor、qrcode、ad、blood_violence、contact。",
+          "vi": "Cờ boolean cho năm nhóm kiểm tra cố định: minor, qrcode, ad, blood_violence và contact."
         }
       },
       {
@@ -166,14 +148,14 @@
         "name": "results[].category_scores",
         "type": "object",
         "description_i18n": {
-          "zh-TW": "對應類別的分數，範圍 0–1。",
-          "zh-CN": "对应类别的分数，范围 0–1。",
-          "en": "Scores for the same categories, from 0 to 1.",
-          "es": "Puntuaciones de las mismas categorías, de 0 a 1.",
-          "fr": "Scores des mêmes catégories, de 0 à 1.",
-          "ru": "Оценки тех же категорий, от 0 до 1.",
-          "ja": "同じカテゴリのスコア。0〜1。",
-          "vi": "Điểm của cùng các nhóm, từ 0 đến 1."
+          "zh-TW": "對應五項檢查類別的分數（0–1）：minor、qrcode、ad、blood_violence、contact。",
+          "zh-CN": "对应五项检查类别的分数（0–1）：minor、qrcode、ad、blood_violence、contact。",
+          "en": "Confidence scores (0–1) for the five checked categories: minor, qrcode, ad, blood_violence, and contact.",
+          "es": "Puntuaciones (0–1) de las cinco categorías revisadas: minor, qrcode, ad, blood_violence y contact.",
+          "fr": "Scores (0–1) pour les cinq catégories vérifiées : minor, qrcode, ad, blood_violence et contact.",
+          "ru": "Оценки (0–1) для пяти проверяемых категорий: minor, qrcode, ad, blood_violence и contact.",
+          "ja": "5 カテゴリのスコア（0–1）：minor、qrcode、ad、blood_violence、contact。",
+          "vi": "Điểm số (0–1) cho năm nhóm kiểm tra: minor, qrcode, ad, blood_violence và contact."
         }
       },
       {
@@ -220,12 +202,7 @@
             "url": "https://cdn.example.com/sample.jpg"
           }
         }
-      ],
-      "checks": {
-        "ad": true,
-        "minor": true,
-        "age_limit": 18
-      }
+      ]
     },
     "example_response": {
       "id": "modr-7f3c2a1b9e8d",
@@ -234,30 +211,18 @@
         {
           "flagged": true,
           "categories": {
-            "hate": false,
-            "hate/threatening": false,
-            "harassment": false,
-            "harassment/threatening": false,
-            "self-harm": false,
-            "self-harm/intent": false,
-            "self-harm/instructions": false,
-            "sexual": false,
-            "sexual/minors": false,
-            "violence": false,
-            "violence/graphic": false
+            "minor": false,
+            "qrcode": false,
+            "ad": true,
+            "blood_violence": false,
+            "contact": false
           },
           "category_scores": {
-            "hate": 0.0,
-            "hate/threatening": 0.0,
-            "harassment": 0.0,
-            "harassment/threatening": 0.0,
-            "self-harm": 0.0,
-            "self-harm/intent": 0.0,
-            "self-harm/instructions": 0.0,
-            "sexual": 0.02,
-            "sexual/minors": 0.0,
-            "violence": 0.01,
-            "violence/graphic": 0.0
+            "minor": 0,
+            "qrcode": 0,
+            "ad": 0.91,
+            "blood_violence": 0,
+            "contact": 0
           }
         }
       ],

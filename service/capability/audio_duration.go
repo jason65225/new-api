@@ -40,7 +40,73 @@ var (
 	ErrAudioDurationTooLong    = errors.New("the audio or video is longer than 3600 seconds, which is the maximum for this capability")
 	ErrSubtitleDurationUnknown = errors.New("could not determine the subtitle duration; cues must contain a positive end_ms")
 	ErrSubtitleDurationTooLong = errors.New("the subtitle timeline is longer than 3600 seconds, which is the maximum for this capability")
+	ErrVideoInputMissing       = errors.New("video_url is required")
+	ErrVideoDurationUnknown    = errors.New("could not determine the duration of the submitted video; provide a public, directly downloadable video_url (MP4, MOV, or WebM)")
+	ErrVideoDurationTooLong    = errors.New("the video is longer than 3600 seconds, which is the maximum for this capability")
 )
+
+// VideoDurationErrorMessage returns a user-facing message for video duration errors.
+func VideoDurationErrorMessage(err error) string {
+	switch {
+	case err == nil:
+		return ""
+	case errors.Is(err, ErrVideoInputMissing),
+		errors.Is(err, ErrVideoDurationUnknown),
+		errors.Is(err, ErrVideoDurationTooLong):
+		return err.Error()
+	}
+	return ""
+}
+
+// IsVideoDurationCapability reports whether a capability is a per-second video
+// capability billed by the measured duration of the submitted video.
+func IsVideoDurationCapability(capability *model.Capability) bool {
+	if capability == nil {
+		return false
+	}
+	return strings.EqualFold(strings.TrimSpace(capability.Category), "video") &&
+		capability.BillingMode == model.CapabilityBillingPerSecond
+}
+
+// IsVideoDurationPublicID reports whether a public capability ID is one of the
+// per-second video capabilities whose billed seconds come from source probing.
+func IsVideoDurationPublicID(publicID string) bool {
+	switch strings.TrimSpace(publicID) {
+	case "video-watermark-remove", "video-watermark-remove-audit", "video-watermark-remove-vsr", "video-upscale":
+		return true
+	default:
+		return false
+	}
+}
+
+func resolveVideoBillingSeconds(c *gin.Context, payload map[string]any) (float64, error) {
+	if c == nil || c.Request == nil {
+		return 0, ErrVideoDurationUnknown
+	}
+	videoURL := videoURLFromPayload(payload)
+	if videoURL == "" {
+		return 0, ErrVideoInputMissing
+	}
+	parsed, err := url.Parse(videoURL)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+		return 0, ErrVideoDurationUnknown
+	}
+	seconds, err := ProbeRemoteMediaDuration(c.Request.Context(), videoURL)
+	if err != nil || seconds <= 0 {
+		seconds, err = ProbeRemoteMediaDurationFull(c.Request.Context(), videoURL)
+	}
+	if err != nil || seconds <= 0 {
+		return 0, ErrVideoDurationUnknown
+	}
+	rounded, err := billableMeasuredSeconds(seconds, ErrVideoDurationTooLong)
+	if err != nil {
+		if seconds > float64(relaycommon.MaxTaskDurationSeconds) {
+			return 0, ErrVideoDurationTooLong
+		}
+		return 0, ErrVideoDurationUnknown
+	}
+	return rounded, nil
+}
 
 // AudioDurationErrorMessage returns a user-facing message for audio duration errors.
 func AudioDurationErrorMessage(err error) string {
